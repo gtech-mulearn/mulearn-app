@@ -48,6 +48,8 @@ jobs:
       signing: required
       environment: Production
       appbundle: true
+      # Store builds go through Shorebird so Dart fixes can be patched later.
+      shorebird: true
       upload: true
       retention-days: 30
 
