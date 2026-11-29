@@ -44,6 +44,13 @@ on:
         description: Also build an AAB (Play Store upload format).
         type: boolean
         default: false
+      shorebird:
+        description: >-
+          Build the APK and AAB with `shorebird release`, so installs can
+          receive over-the-air patches. Needs the SHOREBIRD_TOKEN secret and
+          creates a Shorebird release, which happens once per version.
+        type: boolean
+        default: false
       upload:
         description: Upload the APK (and AAB) as workflow artifacts.
         type: boolean
@@ -161,6 +168,14 @@ jobs:
         id: version
         run: bash .github/scripts/version.sh "${{ inputs.channel }}" | tee -a "$GITHUB_OUTPUT"
 
+      # Installed before signing is configured, so the installer never runs
+      # with the keystore on disk.
+      - name: Set up Shorebird
+        if: inputs.shorebird
+        uses: shorebirdtech/setup-shorebird@8b1059ddb56a926f0146edf4133cc647775c162f # v1.4.1
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
       - name: Configure signing
         env:
           ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
@@ -173,7 +188,29 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: bash .github/scripts/setup_signing.sh "${{ inputs.signing }}"
 
+      # One command builds both files from the same compiled code. Patches
+      # apply only to these exact builds, so no `flutter build` runs after it.
+      - name: Build Shorebird release (APK + AAB)
+        if: inputs.shorebird
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          FLAVOR: ${{ steps.version.outputs.flavor }}
+          BUILD_NAME: ${{ steps.version.outputs.build_name }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
+        run: |
+          if [ -z "$SHOREBIRD_TOKEN" ]; then
+            echo "::error::SHOREBIRD_TOKEN is missing. Add it to this job's GitHub environment (docs/CI-CD.md, 'Secrets')."
+            exit 1
+          fi
+          shorebird release android \
+            --flutter-version="$FLUTTER_VERSION" \
+            --flavor "$FLAVOR" -t "lib/main_${FLAVOR}.dart" \
+            --artifact apk \
+            --build-name "$BUILD_NAME" --build-number "$BUILD_NUMBER"
+          git diff --exit-code -- pubspec.lock
+
       - name: Build APK
+        if: ${{ !inputs.shorebird }}
         env:
           FLAVOR: ${{ steps.version.outputs.flavor }}
           BUILD_NAME: ${{ steps.version.outputs.build_name }}
@@ -184,7 +221,7 @@ jobs:
             --build-name "$BUILD_NAME" --build-number "$BUILD_NUMBER"
 
       - name: Build AAB
-        if: inputs.appbundle
+        if: ${{ inputs.appbundle && !inputs.shorebird }}
         env:
           FLAVOR: ${{ steps.version.outputs.flavor }}
           BUILD_NAME: ${{ steps.version.outputs.build_name }}
