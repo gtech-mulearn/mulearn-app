@@ -200,7 +200,9 @@ Releases are cut **only** from `master`, **only** by pushing a tag.
   at a commit on `master`, and that version and build number both exceed the
   previous release tag's;
 - validates the tagged commit (analyze, test, format report);
-- builds the signed prod APK and AAB;
+- builds the signed prod APK and AAB with `shorebird release`, which also
+  creates the Shorebird release for that version (see
+  [Over-the-air updates](#over-the-air-updates-shorebird));
 - creates the GitHub Release **μLearn 1.1.0** for the tag, with notes and
   `mulearn-1.1.0.apk`, `mulearn-1.1.0.aab`, `SHA256SUMS.txt` attached.
 
@@ -218,6 +220,44 @@ git push origin v1.1.0
 **Once a release is published, never reuse its tag or build number** —
 installed copies already carry that versionCode. Ship a new patch version
 instead.
+
+## Over-the-air updates (Shorebird)
+
+Release builds are made with [Shorebird](https://shorebird.dev), so a
+Dart-only fix can reach installed apps without a store review. The app ids are
+in `shorebird.yaml` (not secret).
+
+- **A patch can change Dart code only.** Native code (`android/`, `ios/`), new
+  native plugins, assets and the Flutter version need a new store release.
+  Never use a patch to change what the app is for, or anything the store
+  listings, Terms or privacy answers describe.
+- **Android:** `release.yml` creates the Shorebird release. It happens once per
+  version: if a run fails **after** `Published Release` appears in its log,
+  don't re-run it. Bump the build number and the patch version instead.
+- **iOS:** CI doesn't build iOS. Run `shorebird release ios
+  --flutter-version=3.47.9 -t lib/main_prod.dart` on a Mac signed in to the
+  foundation's Apple account, and upload that exact build to App Store Connect.
+- **Free plan:** 5,000 patch installs a month.
+
+### Publishing a patch
+
+Merge the fix to `master` through the usual `dev` → `staging` → `master` flow.
+Then, from the released code plus the fix, on a Mac with `SHOREBIRD_TOKEN` set:
+
+```bash
+shorebird patch ios --flutter-version=3.47.9 -t lib/main_prod.dart \
+  --release-version=1.1.0+4 --track=staging
+```
+
+Test it with `shorebird preview --track=staging`, then promote it:
+
+```bash
+shorebird patches promote --release-version=1.1.0+4 --patch-number=1
+```
+
+Android patches must be signed with the release key, which lives in the
+`Production` environment, so they need a workflow of their own (not set up
+yet). A bad patch can be rolled back in the Shorebird console.
 
 ## Release notes
 
@@ -296,6 +336,9 @@ artifact names and step names — a masked job output is silently dropped.
 |---|---|---|
 | `Production` | the production key for `org.mulearn.app` | stable, release |
 | `Development` | a separate test key, never used for production | dev (staging), nightly, manual dev |
+
+The `Production` environment also needs the secret `SHOREBIRD_TOKEN`: a
+Shorebird service account key, used only by release builds.
 
 Repository secret `ADD_TO_PROJECT_TOKEN` is used only by `triage.yml`.
 `GITHUB_TOKEN` is built in. No secret is needed for API hosts: the envied
