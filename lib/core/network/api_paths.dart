@@ -139,7 +139,7 @@ abstract final class ApiPaths {
   static const String changePassword =
       '/api/v1/dashboard/profile/change-password/';
 
-  /// `POST` — join an interest group (learners: at most 3; "Cannot join more
+  /// `POST` — join an interest group (learners: the server caps how many; "Cannot join more
   /// than 3 interest groups"). InterestGroupMembershipAPI.
   static String igJoin(String id) => '/api/v1/dashboard/ig/$id/join/';
 
