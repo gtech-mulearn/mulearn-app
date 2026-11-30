@@ -207,12 +207,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                   padding: const EdgeInsets.all(
                                     MuSpacing.space8,
                                   ),
-                                  child: Text(
-                                    _filter == _Filter.invites
-                                        ? 'No invites right now.'
-                                        : 'No karma news yet.',
-                                    textAlign: TextAlign.center,
-                                    style: mu.text.body.copyWith(color: c.ink3),
+                                  child: _EmptyFilter(
+                                    invites: _filter == _Filter.invites,
+                                    paged: paged,
+                                    onLoadMore: () => ref
+                                        .read(
+                                          notificationsControllerProvider
+                                              .notifier,
+                                        )
+                                        .loadMore(),
                                   ),
                                 ),
                             ],
@@ -232,6 +235,56 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A filter with no match. The filter only looks at the pages loaded so far,
+/// so while there are older ones it says that, and offers to load them.
+class _EmptyFilter extends StatelessWidget {
+  const _EmptyFilter({
+    required this.invites,
+    required this.paged,
+    required this.onLoadMore,
+  });
+
+  final bool invites;
+  final PagedState<AppNotification> paged;
+  final VoidCallback onLoadMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final mu = context.mu;
+    final what = invites ? 'invites' : 'karma news';
+    final message = !paged.hasMore
+        ? (invites ? 'No invites right now.' : 'No karma news yet.')
+        : 'No $what in these notifications.';
+    return Column(
+      children: [
+        Text(
+          message,
+          textAlign: TextAlign.center,
+          style: mu.text.body.copyWith(color: mu.colors.ink3),
+        ),
+        if (paged.loadMoreError != null) ...[
+          const SizedBox(height: MuSpacing.space3),
+          Text(
+            ApiException.messageFor(paged.loadMoreError!),
+            textAlign: TextAlign.center,
+            style: mu.text.caption.copyWith(color: mu.colors.danger),
+          ),
+        ],
+        if (paged.hasMore) ...[
+          const SizedBox(height: MuSpacing.space4),
+          MuButton(
+            label: 'Load older',
+            variant: MuButtonVariant.outline,
+            size: MuButtonSize.small,
+            loading: paged.isLoadingMore,
+            onPressed: paged.isLoadingMore ? null : onLoadMore,
+          ),
+        ],
+      ],
     );
   }
 }
