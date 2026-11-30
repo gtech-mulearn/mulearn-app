@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mulearn_app/core/design_system/foundation/mu_avatar.dart';
+import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
@@ -70,7 +71,13 @@ class MuPodium extends StatelessWidget {
               children: [
                 MuAvatar(name: e.name, url: e.photoUrl, size: MuSizes.avatarMd),
                 const SizedBox(height: 6),
-                Text(e.name, style: mu.text.label, textAlign: TextAlign.center),
+                MuKeepWords(
+                  child: Text(
+                    e.name,
+                    style: mu.text.label,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
                 Text(
                   muGrouped(e.karma),
                   style: mu.text.codeSm.copyWith(color: c.ink3),
@@ -168,11 +175,13 @@ class MuRankRow extends StatelessWidget {
         children: [
           SizedBox(
             width: 34,
-            child: Text(
-              '$rank',
-              style: mu.text.title3.copyWith(
-                fontSize: 18,
-                color: isMe ? c.cobaltText : c.ink3,
+            child: MuKeepWords(
+              child: Text(
+                '$rank',
+                style: mu.text.title3.copyWith(
+                  fontSize: 18,
+                  color: isMe ? c.cobaltText : c.ink3,
+                ),
               ),
             ),
           ),
@@ -189,8 +198,12 @@ class MuRankRow extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    // Names wrap: none is ever cut off.
-                    Expanded(child: Text(name, style: mu.text.bodyStrong)),
+                    // Names wrap: none is ever cut off or split.
+                    Expanded(
+                      child: MuKeepWords(
+                        child: Text(name, style: mu.text.bodyStrong),
+                      ),
+                    ),
                     const SizedBox(width: MuSpacing.space2),
                     Text(
                       muGrouped(entry.karma),

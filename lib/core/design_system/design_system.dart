@@ -17,6 +17,7 @@ export 'feedback/mu_sheet.dart';
 export 'feedback/mu_toast.dart';
 export 'foundation/mu_avatar.dart';
 export 'foundation/mu_avatar_stack.dart';
+export 'foundation/mu_keep_words.dart';
 export 'input/mu_button.dart';
 export 'input/mu_field_chrome.dart';
 export 'input/mu_filter_chip.dart';

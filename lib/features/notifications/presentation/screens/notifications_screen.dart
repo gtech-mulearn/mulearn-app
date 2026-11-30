@@ -146,7 +146,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   Expanded(
                     child: Semantics(
                       header: true,
-                      child: Text('Notifications', style: mu.text.title1),
+                      child: MuKeepWords(
+                        child: Text('Notifications', style: mu.text.title1),
+                      ),
                     ),
                   ),
                   MuButton(

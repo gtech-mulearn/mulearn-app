@@ -313,12 +313,12 @@ class _UpNext extends ConsumerWidget {
           title: meeting.title,
           size: MuTileSize.tall,
           fill: MuTileFill.cobalt,
-          pill: MuPill(
-            'Circle · ${formatDay(meeting.startsAt.toLocal())}',
-            tone: MuPillTone.paper,
-          ),
+          // Short: the pill shares its line with the corner arrow.
+          pill: const MuPill('Circle', tone: MuPillTone.paper),
           meta:
-              '${meeting.circleName}\n${formatTime(meeting.startsAt.toLocal())}',
+              '${meeting.circleName}\n'
+              '${formatDay(meeting.startsAt.toLocal())}\n'
+              '${formatTime(meeting.startsAt.toLocal())}',
           onTap: () => context.push(RoutePaths.meetingDetailPath(meeting.id)),
         ),
       MuTile(

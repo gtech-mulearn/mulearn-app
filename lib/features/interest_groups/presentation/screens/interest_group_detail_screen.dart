@@ -231,12 +231,14 @@ class _Hero extends StatelessWidget {
               ],
             ),
             const SizedBox(height: MuSpacing.space8),
-            Text(
-              group.name,
-              style: mu.text.display.copyWith(
-                fontSize: 38,
-                height: 1,
-                color: ink,
+            MuKeepWords(
+              child: Text(
+                group.name,
+                style: mu.text.display.copyWith(
+                  fontSize: 38,
+                  height: 1,
+                  color: ink,
+                ),
               ),
             ),
             const SizedBox(height: MuSpacing.space6),

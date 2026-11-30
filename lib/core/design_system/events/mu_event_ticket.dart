@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -299,18 +300,26 @@ class MuGeneratedPoster extends StatelessWidget {
               ),
             ),
           ),
-          Align(
-            alignment: Alignment.bottomLeft,
+          Positioned.fill(
             child: Padding(
               padding: const EdgeInsets.all(14),
-              child: Text(
-                text.toUpperCase(),
-                style: mu.text.poster.copyWith(
-                  fontSize: fontSize,
-                  color: c.onCobalt,
+              child: LayoutBuilder(
+                builder: (context, box) => FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.bottomLeft,
+                  child: SizedBox(
+                    width: box.maxWidth,
+                    child: MuKeepWords(
+                      child: Text(
+                        text.toUpperCase(),
+                        style: mu.text.poster.copyWith(
+                          fontSize: fontSize,
+                          color: c.onCobalt,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
           ),

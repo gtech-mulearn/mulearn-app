@@ -293,14 +293,16 @@ class _Stat extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Text(
-              value,
-              style: mu.text.numeral.copyWith(
-                fontSize: 26,
-                color: volt ? c.voltText : c.ink,
+            MuKeepWords(
+              child: Text(
+                value,
+                style: mu.text.numeral.copyWith(
+                  fontSize: 26,
+                  color: volt ? c.voltText : c.ink,
+                ),
               ),
             ),
-            Text(label, style: mu.text.caption),
+            MuKeepWords(child: Text(label, style: mu.text.caption)),
           ],
         ),
       ),

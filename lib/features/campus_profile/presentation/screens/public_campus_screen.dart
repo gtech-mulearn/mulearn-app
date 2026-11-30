@@ -74,11 +74,11 @@ class PublicCampusScreen extends ConsumerWidget {
             children: [
               _Hero(campus: campus),
               Padding(
-                padding: const EdgeInsets.fromLTRB(
+                padding: EdgeInsets.fromLTRB(
                   MuSpacing.space5,
                   MuSpacing.space5,
                   MuSpacing.space5,
-                  MuSpacing.space8,
+                  MuSpacing.space8 + MediaQuery.paddingOf(context).bottom,
                 ),
                 child: _Body(campus: campus),
               ),
@@ -166,12 +166,14 @@ class _Hero extends StatelessWidget {
                     const SizedBox(height: MuSpacing.space1),
                     Semantics(
                       header: true,
-                      child: Text(
-                        campus.name,
-                        style: mu.text.title1.copyWith(
-                          color: c.onNight,
-                          fontSize: 24,
-                          height: 1.1,
+                      child: MuKeepWords(
+                        child: Text(
+                          campus.name,
+                          style: mu.text.title1.copyWith(
+                            color: c.onNight,
+                            fontSize: 24,
+                            height: 1.1,
+                          ),
                         ),
                       ),
                     ),
@@ -215,30 +217,28 @@ class _Body extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: MuStatTile(
-                label: 'Learners',
-                value: muGrouped(campus.members),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: MuStatTile(
+                  label: 'Learners',
+                  value: muGrouped(campus.members),
+                ),
               ),
-            ),
-            const SizedBox(width: MuSpacing.space2),
-            Expanded(
-              child: MuStatTile(
-                label: 'Active',
-                value: muGrouped(campus.activeMembers),
+              const SizedBox(width: MuSpacing.space2),
+              Expanded(
+                child: MuStatTile(
+                  label: 'Active',
+                  value: muGrouped(campus.activeMembers),
+                ),
               ),
-            ),
-            const SizedBox(width: MuSpacing.space2),
-            Expanded(
-              child: MuStatTile(
-                label: 'Karma',
-                value: muGrouped(campus.totalKarma),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
+        const SizedBox(height: MuSpacing.space2),
+        MuStatTile(label: 'Karma', value: muGrouped(campus.totalKarma)),
         const MuSectionEyebrow('This week'),
         _WeeklyKarma(campusId: campus.id),
         if (top.isNotEmpty) ...[

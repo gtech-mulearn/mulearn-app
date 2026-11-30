@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_tones.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -137,7 +138,7 @@ class MuCampusCrest extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: mu.text.title3),
+                MuKeepWords(child: Text(name, style: mu.text.title3)),
                 if (caption != null && caption!.isNotEmpty) ...[
                   const SizedBox(height: 2),
                   Text(caption!, style: mu.text.caption),

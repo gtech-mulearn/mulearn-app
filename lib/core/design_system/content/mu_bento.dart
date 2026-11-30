@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_tones.dart';
@@ -51,7 +52,7 @@ class MuTile extends StatelessWidget {
   /// Overrides [category] for tiles not tied to an Interest Group.
   final MuTileFill? fill;
 
-  /// Two lines at most.
+  /// Shown whole.
   final String title;
 
   /// Fill colour by IG category.
@@ -125,11 +126,10 @@ class MuTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
               ],
-              Padding(
-                // Keep the title clear of the corner arrow when there's no pill above it.
-                padding: EdgeInsetsDirectional.only(
-                  end: onTap != null && pill == null ? 36 : 0,
-                ),
+              // The corner arrow has its own space above the title, which
+              // then has the tile's whole width.
+              if (onTap != null && pill == null) const SizedBox(height: 28),
+              MuKeepWords(
                 child: Text(
                   title,
                   style: mu.text.title2.copyWith(
@@ -137,17 +137,17 @@ class MuTile extends StatelessWidget {
                     height: 1.1,
                     color: ink,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               if (meta != null) ...[
                 const SizedBox(height: 6),
-                Text(
-                  meta!,
-                  style: mu.text.label.copyWith(
-                    color: ink.withValues(alpha: 0.82),
-                    fontWeight: FontWeight.w500,
+                MuKeepWords(
+                  child: Text(
+                    meta!,
+                    style: mu.text.label.copyWith(
+                      color: ink.withValues(alpha: 0.82),
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],

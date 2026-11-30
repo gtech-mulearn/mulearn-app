@@ -103,8 +103,6 @@ class MuSlab extends StatelessWidget {
                       height: 1,
                       color: fg,
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
                   if (body != null) ...[
                     const SizedBox(height: MuSpacing.space2),
@@ -114,8 +112,6 @@ class MuSlab extends StatelessWidget {
                         color: fg.withValues(alpha: 0.86),
                         fontWeight: FontWeight.w500,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                   if (footer != null) ...[

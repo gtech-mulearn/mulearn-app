@@ -400,12 +400,7 @@ class _ProgressCard extends StatelessWidget {
                   children: [
                     Text(item.name, style: context.mu.text.bodyStrong),
                     if (description != null)
-                      Text(
-                        description!,
-                        style: context.mu.text.caption,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      Text(description!, style: context.mu.text.caption),
                   ],
                 ),
               ),
@@ -536,8 +531,6 @@ class _AchievementCard extends StatelessWidget {
                   Text(
                     achievement.achievement.description!,
                     style: context.mu.text.caption,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
               ],
             ),
