@@ -218,7 +218,11 @@ class _Body extends ConsumerWidget {
               style: mu.text.body.copyWith(color: c.ink2, height: 1.55),
             ),
           ],
-          _Meetings(circleId: circleId, isLead: isLead),
+          _Meetings(
+            circleId: circleId,
+            isLead: isLead,
+            isMember: role != CircleRole.visitor,
+          ),
           _Eyebrow(
             'MEMBERS · $total',
             action: isLead
@@ -332,10 +336,15 @@ class _Eyebrow extends StatelessWidget {
 
 /// The next meeting (a night slab with RSVP), then every meeting as rows.
 class _Meetings extends ConsumerWidget {
-  const _Meetings({required this.circleId, required this.isLead});
+  const _Meetings({
+    required this.circleId,
+    required this.isLead,
+    required this.isMember,
+  });
 
   final String circleId;
   final bool isLead;
+  final bool isMember;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -388,7 +397,11 @@ class _Meetings extends ConsumerWidget {
           children: [
             if (next != null) ...[
               const _Eyebrow('NEXT MEETING'),
-              _NextMeeting(meeting: next, circleId: circleId),
+              _NextMeeting(
+                meeting: next,
+                circleId: circleId,
+                isMember: isMember,
+              ),
             ],
             _Eyebrow(
               meetings.isEmpty ? 'MEETINGS' : 'ALL MEETINGS',
@@ -439,10 +452,15 @@ class _Meetings extends ConsumerWidget {
 }
 
 class _NextMeeting extends ConsumerWidget {
-  const _NextMeeting({required this.meeting, required this.circleId});
+  const _NextMeeting({
+    required this.meeting,
+    required this.circleId,
+    required this.isMember,
+  });
 
   final Meeting meeting;
   final String circleId;
+  final bool isMember;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -511,6 +529,14 @@ class _NextMeeting extends ConsumerWidget {
                     ),
                   ],
                 )
+              else if (!isMember || meeting.isStarted)
+                // The server takes an RSVP only from members, before the start.
+                Text(
+                  isMember
+                      ? 'Open it to join with the meeting code.'
+                      : 'Join the circle to RSVP.',
+                  style: mu.text.body.copyWith(color: c.onNight2),
+                )
               else
                 MuButton(
                   label: "I'll be there",
@@ -523,6 +549,17 @@ class _NextMeeting extends ConsumerWidget {
                           await ref
                               .read(meetingActionsControllerProvider.notifier)
                               .rsvp(meeting.id);
+                          if (!context.mounted) return;
+                          final error = ref
+                              .read(meetingActionsControllerProvider)
+                              .error;
+                          if (error != null) {
+                            MuToast.show(
+                              context,
+                              message: ApiException.messageFor(error),
+                              type: MuToastType.error,
+                            );
+                          }
                           ref.invalidate(
                             circleMeetingsControllerProvider(circleId),
                           );
