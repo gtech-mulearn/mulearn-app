@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,7 +54,10 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
     final under = y > hero - top && y < both - top;
     // Where the switch sits relative to the screen top, before it pins.
     final switchTop = both - y;
-    final pad = (top - switchTop.clamp(0.0, top)).clamp(MuSpacing.space4, top);
+    // The status bar can be shorter than the resting space (split screen,
+    // or no inset at all): the resting space is then the most it needs.
+    final double most = math.max(top, MuSpacing.space4);
+    final pad = (top - switchTop.clamp(0.0, top)).clamp(MuSpacing.space4, most);
     if (under != _underStatusBar || (pad - _barPad).abs() > 0.5) {
       setState(() {
         _underStatusBar = under;
