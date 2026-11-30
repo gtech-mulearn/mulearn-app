@@ -285,7 +285,8 @@ the same version and build number.
 
    Both should report the same patch number. If one fails, fix and retry that
    one before publishing anything else.
-4. **Test on real devices.** On a Mac with the device connected:
+4. **Test it.** Store and TestFlight installs only get `stable`, so use a Mac
+   with the device connected:
 
    ```bash
    shorebird preview --track=staging
@@ -293,6 +294,13 @@ the same version and build number.
 
    Pick the app and release. Open it, wait for the download, close it fully and
    open it again: the second launch runs the patch.
+
+   - **Android:** a phone or an emulator. It **uninstalls the installed app
+     first**, with its data.
+   - **iOS:** a real iPhone or iPad, not a simulator. It installs only if that
+     device was registered with the Apple team when the release was built
+     ([preview docs](https://docs.shorebird.dev/code-push/preview/#ios-signing)).
+     If it refuses, register the device before the next release.
 5. **Promote both**: Actions → *Patch (promote or roll back)* → `promote`, the
    patch number, and both release versions.
 
