@@ -36,6 +36,8 @@ void main() {
     WidgetTester tester, {
     required String level,
     required int joined,
+    // `user-profile.max_interest_groups`; null is a server without it.
+    int? serverLimit,
     int inProfile = 0,
     bool mineFails = false,
     String? rejectJoinWith,
@@ -50,6 +52,9 @@ void main() {
           body['response'] as Map<String, dynamic>,
         );
         response['level'] = level;
+        if (serverLimit != null) {
+          response['max_interest_groups'] = serverLimit;
+        }
         response['interest_groups'] = [
           for (final link in links.take(inProfile))
             {
@@ -128,7 +133,7 @@ void main() {
   testWidgets('groups the profile leaves out still count and show as yours', (
     tester,
   ) async {
-    await pump(tester, level: 'lvl4', joined: 3);
+    await pump(tester, level: 'lvl4', joined: 3, serverLimit: 3);
 
     expect(find.text('YOURS · 3 OF 3'), findsOneWidget);
     await join7(tester);
@@ -147,16 +152,16 @@ void main() {
   testWidgets('below Level 5 the screen says what Level 5 unlocks', (
     tester,
   ) async {
-    await pump(tester, level: 'lvl2', joined: 1, inProfile: 1);
+    await pump(tester, level: 'lvl2', joined: 1, inProfile: 1, serverLimit: 3);
 
     expect(find.textContaining('up to 3 groups'), findsOneWidget);
     expect(find.textContaining('6 from Level 5'), findsOneWidget);
   });
 
-  testWidgets('at Level 5 a fourth group is sent to the server', (
+  testWidgets('when the server allows six, a fourth group is sent to it', (
     tester,
   ) async {
-    await pump(tester, level: 'lvl5', joined: 3, inProfile: 3);
+    await pump(tester, level: 'lvl5', joined: 3, inProfile: 3, serverLimit: 6);
 
     expect(find.text('YOURS · 3 OF 6'), findsOneWidget);
     expect(find.textContaining('up to 6 groups'), findsOneWidget);
@@ -166,14 +171,31 @@ void main() {
     await dismissToast(tester);
   });
 
-  testWidgets('above Level 5 the limit is still six', (tester) async {
-    await pump(tester, level: 'lvl7', joined: 6, inProfile: 6);
+  testWidgets('at six of six, joining says why', (tester) async {
+    await pump(tester, level: 'lvl7', joined: 6, inProfile: 6, serverLimit: 6);
 
     await join7(tester);
 
     expect(joinRequests(), 0);
     expect(
       find.text("You're in 6 of 6 groups. Leave one to join another."),
+      findsOneWidget,
+    );
+    await dismissToast(tester);
+  });
+
+  testWidgets('a server without the limit allows three and promises no more', (
+    tester,
+  ) async {
+    await pump(tester, level: 'lvl6', joined: 3, inProfile: 3);
+
+    expect(find.text('YOURS · 3 OF 3'), findsOneWidget);
+    expect(find.textContaining('Level 5'), findsNothing);
+    await join7(tester);
+
+    expect(joinRequests(), 0);
+    expect(
+      find.text("You're in 3 of 3 groups. Leave one to join another."),
       findsOneWidget,
     );
     await dismissToast(tester);
@@ -187,6 +209,7 @@ void main() {
       level: 'lvl5',
       joined: 3,
       inProfile: 3,
+      serverLimit: 6,
       rejectJoinWith: 'Cannot join more than 3 interest groups',
     );
 

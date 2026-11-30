@@ -61,7 +61,8 @@ class _InterestGroupsScreenState extends ConsumerState<InterestGroupsScreen> {
     final catalogState = ref.watch(interestGroupsCatalogProvider);
     final myIds =
         ref.watch(myInterestGroupIdsProvider).value ?? const <String>[];
-    final limit = ref.watch(myLearnerGroupLimitProvider).value ?? 3;
+    final allowance = ref.watch(myIgAllowanceProvider).value;
+    final limit = allowance?.limit ?? 3;
 
     return Scaffold(
       backgroundColor: c.chalk,
@@ -150,7 +151,7 @@ class _InterestGroupsScreenState extends ConsumerState<InterestGroupsScreen> {
                           ),
                           const SizedBox(height: MuSpacing.space2),
                           Text(
-                            limit < 6
+                            allowance?.moreAtLevel5 ?? false
                                 ? 'Join up to $limit groups (6 from Level 5). Your tasks, mentors and events follow them.'
                                 : 'Join up to $limit groups. Your tasks, mentors and events follow them.',
                             style: mu.text.body.copyWith(color: c.ink2),

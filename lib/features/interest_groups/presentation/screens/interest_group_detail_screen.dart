@@ -524,8 +524,9 @@ class _JoinBar extends ConsumerWidget {
         ref.watch(myInterestGroupIdsProvider).value ?? const <String>[];
     final busy = ref.watch(interestGroupMembershipControllerProvider).isLoading;
     final joined = myIds.contains(id);
-    final limit = ref.watch(myLearnerGroupLimitProvider).value;
-    final atCap = !joined && limit != null && myIds.length >= limit;
+    final allowance = ref.watch(myIgAllowanceProvider).value;
+    final atCap =
+        !joined && allowance != null && myIds.length >= allowance.limit;
 
     void toggle() => unawaited(
       toggleIgMembership(context, ref, id: id, name: name, join: !joined),
@@ -545,7 +546,7 @@ class _JoinBar extends ConsumerWidget {
       child = Padding(
         padding: const EdgeInsets.symmetric(vertical: MuSpacing.space2),
         child: Text(
-          igCapMessage(joined: myIds.length, limit: limit),
+          igCapMessage(joined: myIds.length, allowance: allowance),
           textAlign: TextAlign.center,
           style: mu.text.body.copyWith(color: c.ink2),
         ),

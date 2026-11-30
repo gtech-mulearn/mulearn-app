@@ -81,41 +81,46 @@ final class MyInterestGroupsProvider
 
 String _$myInterestGroupsHash() => r'096d8d12a291ed099ea255601ffa67be27e3bd7a';
 
-/// How many groups the signed-in user may be in, from their level.
+/// How many groups the signed-in user may be in, as the server says.
 
-@ProviderFor(myLearnerGroupLimit)
-final myLearnerGroupLimitProvider = MyLearnerGroupLimitProvider._();
+@ProviderFor(myIgAllowance)
+final myIgAllowanceProvider = MyIgAllowanceProvider._();
 
-/// How many groups the signed-in user may be in, from their level.
+/// How many groups the signed-in user may be in, as the server says.
 
-final class MyLearnerGroupLimitProvider
-    extends $FunctionalProvider<AsyncValue<int>, int, FutureOr<int>>
-    with $FutureModifier<int>, $FutureProvider<int> {
-  /// How many groups the signed-in user may be in, from their level.
-  MyLearnerGroupLimitProvider._()
+final class MyIgAllowanceProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<IgAllowance>,
+          IgAllowance,
+          FutureOr<IgAllowance>
+        >
+    with $FutureModifier<IgAllowance>, $FutureProvider<IgAllowance> {
+  /// How many groups the signed-in user may be in, as the server says.
+  MyIgAllowanceProvider._()
     : super(
         from: null,
         argument: null,
         retry: noRetry,
-        name: r'myLearnerGroupLimitProvider',
+        name: r'myIgAllowanceProvider',
         isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$myLearnerGroupLimitHash();
+  String debugGetCreateSourceHash() => _$myIgAllowanceHash();
 
   @$internal
   @override
-  $FutureProviderElement<int> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<IgAllowance> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
-  FutureOr<int> create(Ref ref) {
-    return myLearnerGroupLimit(ref);
+  FutureOr<IgAllowance> create(Ref ref) {
+    return myIgAllowance(ref);
   }
 }
 
-String _$myLearnerGroupLimitHash() =>
-    r'493b44a3009afcfdb02d09031ba995a0851e07c3';
+String _$myIgAllowanceHash() => r'13cbe8700276270ea3e4aca92a91cd99e0e2f78c';

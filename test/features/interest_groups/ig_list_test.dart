@@ -102,10 +102,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(
-      find.text(
-        "You're in 3 of 3 groups. Reach Level 5 to join up to 6, "
-        'or leave one to join another.',
-      ),
+      find.text("You're in 3 of 3 groups. Leave one to join another."),
       findsOneWidget,
     );
     expect(adapter.requests.where((r) => r.method == 'POST'), isEmpty);

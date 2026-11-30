@@ -278,7 +278,7 @@ class _UpNext extends ConsumerWidget {
     final needsGroups =
         summary != null &&
         (ref.watch(myInterestGroupsProvider).value?.isEmpty ?? false);
-    final groupLimit = ref.watch(myLearnerGroupLimitProvider).value ?? 3;
+    final groupLimit = ref.watch(myIgAllowanceProvider).value?.limit ?? 3;
     // A Mentor without an approved application: where they stand, and the
     // way to their applications (like Connect Discord, until it's done).
     final mentorStanding = (caps?.isMentor ?? false)

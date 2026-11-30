@@ -73,7 +73,7 @@ class ProfileSheet extends ConsumerWidget {
         for (final ig in profile.interestGroups) (id: ig.id, name: ig.name),
     ];
     final groupLimit = isOwn
-        ? ref.watch(myLearnerGroupLimitProvider).value ?? 3
+        ? ref.watch(myIgAllowanceProvider).value?.limit ?? 3
         : 3;
     final socials = isOwn
         ? ref.watch(socialsControllerProvider)

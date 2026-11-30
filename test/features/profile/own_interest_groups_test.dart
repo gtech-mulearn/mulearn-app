@@ -28,6 +28,7 @@ void main() {
           body['response'] as Map<String, dynamic>,
         );
         response['level'] = level;
+        response['max_interest_groups'] = level == 'lvl5' ? 6 : 3;
         response['interest_groups'] = <dynamic>[];
         return FakeResponse(200, {...body, 'response': response});
       },

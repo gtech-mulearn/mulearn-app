@@ -38,12 +38,10 @@ Future<List<MyInterestGroup>> myInterestGroups(Ref ref) async {
   }
 }
 
-/// How many groups the signed-in user may be in, from their level.
+/// How many groups the signed-in user may be in, as the server says.
 @Riverpod(retry: noRetry)
-Future<int> myLearnerGroupLimit(Ref ref) async {
-  final profile = await ref.watch(myProfilePayloadProvider.future);
-  return learnerGroupLimit(profile['level'] as String?);
-}
+Future<IgAllowance> myIgAllowance(Ref ref) async =>
+    igAllowance(await ref.watch(myProfilePayloadProvider.future));
 
 /// One entry per group id, in the server's order.
 List<MyInterestGroup> _groups(List<dynamic> rows) {

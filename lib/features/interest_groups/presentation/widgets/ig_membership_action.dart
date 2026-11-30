@@ -17,13 +17,13 @@ Future<void> toggleIgMembership(
   required bool join,
 }) async {
   if (join) {
-    // Unknown groups or level: let the server decide, and show its reason.
+    // Unknown groups or limit: let the server decide, and show its reason.
     final mine = ref.read(myInterestGroupIdsProvider).value;
-    final limit = ref.read(myLearnerGroupLimitProvider).value;
-    if (mine != null && limit != null && mine.length >= limit) {
+    final allowance = ref.read(myIgAllowanceProvider).value;
+    if (mine != null && allowance != null && mine.length >= allowance.limit) {
       MuToast.show(
         context,
-        message: igCapMessage(joined: mine.length, limit: limit),
+        message: igCapMessage(joined: mine.length, allowance: allowance),
         type: MuToastType.error,
       );
       return;
