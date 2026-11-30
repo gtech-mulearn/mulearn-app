@@ -33,8 +33,12 @@ class ProfileHeader extends ConsumerWidget {
     this.isOwn = true,
     this.onEdit,
     this.onShare,
+    this.nameKey,
     super.key,
   });
+
+  /// Marks the poster name, so the view knows when it nears the status bar.
+  final Key? nameKey;
 
   final UserProfile profile;
   final bool isOwn;
@@ -448,6 +452,7 @@ class ProfileHeader extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Semantics(
+                        key: nameKey,
                         header: true,
                         child: PosterName(
                           name,

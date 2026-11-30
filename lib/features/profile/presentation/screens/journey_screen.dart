@@ -231,12 +231,8 @@ class _JourneyBody extends StatelessWidget {
         final mu = sheetContext.mu;
         final c = mu.colors;
         return Padding(
-          padding: const EdgeInsets.fromLTRB(
-            MuSpacing.space5,
-            0,
-            MuSpacing.space5,
-            MuSpacing.space6,
-          ),
+          // No bottom padding here: it would cut rows off above a blank strip.
+          padding: const EdgeInsets.symmetric(horizontal: MuSpacing.space5),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -246,14 +242,18 @@ class _JourneyBody extends StatelessWidget {
               Text(levelLabel(level.name), style: mu.text.title2),
               const SizedBox(height: MuSpacing.space3),
               if (level.tasks.isEmpty)
-                Text(
-                  _noTasks(level),
-                  style: mu.text.body.copyWith(color: c.ink2),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: MuSpacing.space6),
+                  child: Text(
+                    _noTasks(level),
+                    style: mu.text.body.copyWith(color: c.ink2),
+                  ),
                 )
               else
                 Flexible(
                   child: ListView.separated(
                     shrinkWrap: true,
+                    padding: EdgeInsets.zero,
                     itemCount: level.tasks.length,
                     separatorBuilder: (_, _) =>
                         Divider(color: c.line, height: 1),

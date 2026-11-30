@@ -315,6 +315,17 @@ class MuGeneratedPoster extends StatelessWidget {
                         style: mu.text.poster.copyWith(
                           fontSize: fontSize,
                           color: c.onCobalt,
+                          // A long title crosses the light discs.
+                          shadows: [
+                            Shadow(
+                              color: c.night.withValues(alpha: 0.7),
+                              blurRadius: 3,
+                            ),
+                            Shadow(
+                              color: c.night.withValues(alpha: 0.45),
+                              blurRadius: 14,
+                            ),
+                          ],
                         ),
                       ),
                     ),

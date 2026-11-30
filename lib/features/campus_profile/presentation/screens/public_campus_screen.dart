@@ -61,26 +61,46 @@ class PublicCampusScreen extends ConsumerWidget {
             ],
           ),
         ),
-        data: (campus) => MuRefresh(
-          onRefresh: () => Future.wait([
-            ref.refresh(publicCampusProvider(campusId).future),
-            ref.refresh(publicCampusWeeklyKarmaProvider(campusId).future),
-          ]),
-          child: ListView(
-            physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics(),
-            ),
-            padding: EdgeInsets.zero,
+        data: (campus) => AnnotatedRegion<SystemUiOverlayStyle>(
+          // Light status-bar icons over the night header.
+          value: SystemUiOverlayStyle.light,
+          child: Stack(
             children: [
-              _Hero(campus: campus),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  MuSpacing.space5,
-                  MuSpacing.space5,
-                  MuSpacing.space5,
-                  MuSpacing.space8 + MediaQuery.paddingOf(context).bottom,
+              MuRefresh(
+                onRefresh: () => Future.wait([
+                  ref.refresh(publicCampusProvider(campusId).future),
+                  ref.refresh(publicCampusWeeklyKarmaProvider(campusId).future),
+                ]),
+                child: ListView(
+                  physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
+                  ),
+                  padding: EdgeInsets.zero,
+                  children: [
+                    _Hero(campus: campus),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        MuSpacing.space5,
+                        MuSpacing.space5,
+                        MuSpacing.space5,
+                        MuSpacing.space8 + MediaQuery.paddingOf(context).bottom,
+                      ),
+                      child: _Body(campus: campus),
+                    ),
+                  ],
                 ),
-                child: _Body(campus: campus),
+              ),
+              // The header's colour behind the clock, so the page never
+              // scrolls under it. At rest it is part of the header.
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: MediaQuery.paddingOf(context).top,
+                child: ColoredBox(
+                  key: const Key('campus-status-band'),
+                  color: context.mu.colors.night,
+                ),
               ),
             ],
           ),

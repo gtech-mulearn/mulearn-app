@@ -95,6 +95,19 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets("a level's tasks scroll to the sheet's edge, uncut", (
+    tester,
+  ) async {
+    await pump(tester);
+
+    final list = find.ancestor(
+      of: find.text('Unlisted task'),
+      matching: find.byType(ListView),
+    );
+    final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+    expect(tester.getBottomLeft(list.first).dy, screen.height);
+  });
+
   testWidgets('a task in the catalogue opens its page', (tester) async {
     await pump(tester);
 

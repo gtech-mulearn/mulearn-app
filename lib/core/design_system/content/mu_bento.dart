@@ -46,8 +46,12 @@ class MuTile extends StatelessWidget {
     this.footer,
     this.onTap,
     this.fill,
+    this.spansRow = false,
     super.key,
   });
+
+  /// Whether the tile has a whole row, as [MuBento] gives a lone one.
+  final bool spansRow;
 
   /// Overrides [category] for tiles not tied to an Interest Group.
   final MuTileFill? fill;
@@ -75,7 +79,8 @@ class MuTile extends StatelessWidget {
 
   /// This tile with another footprint (a lone square spans its row at its
   /// content height instead of a square's).
-  MuTile resized(MuTileSize size) => MuTile(
+  MuTile resized(MuTileSize size, {bool spansRow = false}) => MuTile(
+    spansRow: spansRow,
     title: title,
     category: category,
     size: size,
@@ -126,16 +131,23 @@ class MuTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
               ],
-              // The corner arrow has its own space above the title, which
-              // then has the tile's whole width.
-              if (onTap != null && pill == null) const SizedBox(height: 28),
-              MuKeepWords(
-                child: Text(
-                  title,
-                  style: mu.text.title2.copyWith(
-                    fontSize: 20,
-                    height: 1.1,
-                    color: ink,
+              // On a half-width tile the corner arrow has its own space above
+              // the title, which then has the tile's whole width. A
+              // full-width tile has room to put them side by side.
+              if (onTap != null && pill == null && !spansRow)
+                const SizedBox(height: 28),
+              Padding(
+                padding: EdgeInsetsDirectional.only(
+                  end: onTap != null && pill == null && spansRow ? 40 : 0,
+                ),
+                child: MuKeepWords(
+                  child: Text(
+                    title,
+                    style: mu.text.title2.copyWith(
+                      fontSize: 20,
+                      height: 1.1,
+                      color: ink,
+                    ),
                   ),
                 ),
               ),
@@ -246,7 +258,10 @@ class MuBento extends StatelessWidget {
         i += 2;
       } else {
         bands.add(
-          t.size == MuTileSize.square ? t.resized(MuTileSize.short) : t,
+          t.resized(
+            t.size == MuTileSize.square ? MuTileSize.short : t.size,
+            spansRow: true,
+          ),
         );
         i++;
       }

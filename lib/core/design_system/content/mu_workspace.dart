@@ -213,14 +213,16 @@ class MuBar extends StatelessWidget {
       borderRadius: BorderRadius.circular(MuRadii.round),
       child: SizedBox(
         height: 6,
-        child: Stack(
-          children: [
-            Positioned.fill(child: ColoredBox(color: c.surfaceSunk)),
-            FractionallySizedBox(
-              widthFactor: value.clamp(0, 1).toDouble(),
-              child: ColoredBox(color: color ?? c.cobalt),
-            ),
-          ],
+        width: double.infinity,
+        child: ColoredBox(
+          color: c.surfaceSunk,
+          // Both factors: a box with no child needs its height given too.
+          child: FractionallySizedBox(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: value.clamp(0, 1).toDouble(),
+            heightFactor: 1,
+            child: ColoredBox(color: color ?? c.cobalt),
+          ),
         ),
       ),
     );
