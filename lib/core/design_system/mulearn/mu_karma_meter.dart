@@ -116,9 +116,19 @@ class MuKarmaMeter extends StatelessWidget {
                   level!,
                   style: mu.text.bodyStrong.copyWith(color: c.onNight),
                 ),
-              const Spacer(),
-              if (toNext != null)
-                Text(toNext!, style: mu.text.label.copyWith(color: c.onNight2)),
+              if (toNext == null)
+                const Spacer()
+              else ...[
+                const SizedBox(width: MuSpacing.space3),
+                // It wraps beside the level when it names a long group.
+                Expanded(
+                  child: Text(
+                    toNext!,
+                    textAlign: TextAlign.end,
+                    style: mu.text.label.copyWith(color: c.onNight2),
+                  ),
+                ),
+              ],
               if (onTap != null && toNext == null)
                 Row(
                   mainAxisSize: MainAxisSize.min,
@@ -139,6 +149,8 @@ class MuKarmaMeter extends StatelessWidget {
               borderRadius: BorderRadius.circular(MuRadii.round),
               child: SizedBox(
                 height: 8,
+                // Full width: otherwise the track ends where the fill does.
+                width: double.infinity,
                 child: Stack(
                   children: [
                     Positioned.fill(
@@ -150,6 +162,8 @@ class MuKarmaMeter extends StatelessWidget {
                       // Grow from the start edge (the default centres the bar).
                       alignment: AlignmentDirectional.centerStart,
                       widthFactor: progress!.clamp(0, 1),
+                      // Without it the empty fill is zero pixels tall.
+                      heightFactor: 1,
                       child: ColoredBox(color: c.volt),
                     ),
                   ],
