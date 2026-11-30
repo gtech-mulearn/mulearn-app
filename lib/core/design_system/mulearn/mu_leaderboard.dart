@@ -70,13 +70,7 @@ class MuPodium extends StatelessWidget {
               children: [
                 MuAvatar(name: e.name, url: e.photoUrl, size: MuSizes.avatarMd),
                 const SizedBox(height: 6),
-                Text(
-                  e.name,
-                  style: mu.text.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                ),
+                Text(e.name, style: mu.text.label, textAlign: TextAlign.center),
                 Text(
                   muGrouped(e.karma),
                   style: mu.text.codeSm.copyWith(color: c.ink3),
@@ -195,14 +189,8 @@ class MuRankRow extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(
-                      child: Text(
-                        name,
-                        style: mu.text.bodyStrong,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
+                    // Names wrap: none is ever cut off.
+                    Expanded(child: Text(name, style: mu.text.bodyStrong)),
                     const SizedBox(width: MuSpacing.space2),
                     Text(
                       muGrouped(entry.karma),
@@ -211,12 +199,7 @@ class MuRankRow extends StatelessWidget {
                   ],
                 ),
                 if (entry.subtitle != null)
-                  Text(
-                    entry.subtitle!,
-                    style: mu.text.caption,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  Text(entry.subtitle!, style: mu.text.caption),
                 const SizedBox(height: 6),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),

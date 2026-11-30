@@ -137,20 +137,10 @@ class MuCampusCrest extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: mu.text.title3,
-                ),
+                Text(name, style: mu.text.title3),
                 if (caption != null && caption!.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text(
-                    caption!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: mu.text.caption,
-                  ),
+                  Text(caption!, style: mu.text.caption),
                 ],
               ],
             ),
