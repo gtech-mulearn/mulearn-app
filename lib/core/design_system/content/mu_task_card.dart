@@ -145,8 +145,6 @@ class MuTaskCard extends StatelessWidget {
                       Text(
                         eyebrow!.toUpperCase(),
                         style: mu.text.eyebrow.copyWith(color: c.ink3),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                       const SizedBox(height: MuSpacing.space1),
                     ],
@@ -156,8 +154,6 @@ class MuTaskCard extends StatelessWidget {
                         fontSize: 19,
                         color: locked ? c.ink2 : c.ink,
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/app/app_redirect.dart';
+import 'package:mulearn_app/app/journey_task_route.dart';
 import 'package:mulearn_app/app/widgets/main_shell.dart';
 import 'package:mulearn_app/app/widgets/not_found_screen.dart';
 import 'package:mulearn_app/core/auth/app_auth_controller.dart';
@@ -449,7 +450,8 @@ GoRouter goRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: RoutePaths.journey,
-                builder: (_, __) => const JourneyScreen(),
+                builder: (_, __) =>
+                    const JourneyScreen(taskRouteFor: journeyTaskRoute),
               ),
             ],
           ),

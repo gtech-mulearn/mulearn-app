@@ -70,17 +70,10 @@ class MuOpportunityRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  org,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: mu.text.caption.copyWith(color: c.ink3),
-                ),
+                Text(org, style: mu.text.caption.copyWith(color: c.ink3)),
                 const SizedBox(height: 2),
                 Text(
                   role,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: mu.text.title3.copyWith(
                     fontSize: 16,
                     color: closed ? c.ink3 : c.ink,
@@ -88,12 +81,7 @@ class MuOpportunityRow extends StatelessWidget {
                 ),
                 if (terms != null && terms!.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text(
-                    terms!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: mu.text.caption,
-                  ),
+                  Text(terms!, style: mu.text.caption),
                 ],
                 if (status != null) ...[
                   const SizedBox(height: MuSpacing.space2),

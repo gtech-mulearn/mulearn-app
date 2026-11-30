@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_tones.dart';
@@ -98,16 +99,16 @@ class MuIgSticker extends StatelessWidget {
           ),
           const SizedBox(height: MuSpacing.space5),
           ExcludeSemantics(
-            child: Text(
-              name,
-              style: mu.text.title2.copyWith(
-                fontSize: 19,
-                height: 1.05,
-                fontWeight: FontWeight.w800,
-                color: ink,
+            child: MuKeepWords(
+              child: Text(
+                name,
+                style: mu.text.title2.copyWith(
+                  fontSize: 19,
+                  height: 1.05,
+                  fontWeight: FontWeight.w800,
+                  color: ink,
+                ),
               ),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(height: MuSpacing.space5),
@@ -235,8 +236,8 @@ class MuIgChip extends StatelessWidget {
     final mu = context.mu;
     final c = mu.colors;
     final chip = Container(
-      height: 32,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      constraints: const BoxConstraints(minHeight: 32),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
         color: MuTones.forIgCategory(c, category),
         borderRadius: BorderRadius.circular(MuRadii.round),
@@ -245,11 +246,11 @@ class MuIgChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Flexible(
-            child: Text(
-              name,
-              style: mu.text.label.copyWith(color: c.inkPrint),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: MuKeepWords(
+              child: Text(
+                name,
+                style: mu.text.label.copyWith(color: c.inkPrint),
+              ),
             ),
           ),
         ],

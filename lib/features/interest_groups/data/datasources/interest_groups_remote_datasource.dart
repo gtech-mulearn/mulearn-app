@@ -25,7 +25,7 @@ class InterestGroupsRemoteDataSource {
     return payload['interestGroup'] as Map<String, dynamic>;
   }
 
-  /// `PATCH /api/v1/dashboard/profile/ig-edit/` `{"interest_group": ids}`.
+  /// `POST /api/v1/dashboard/ig/<id>/join/`, and `DELETE …/leave/` below.
   Future<void> join(String id) async => ApiEnvelope.unwrapObject(
     await _dio.post<dynamic>(ApiPaths.igJoin(id), data: <String, dynamic>{}),
   );

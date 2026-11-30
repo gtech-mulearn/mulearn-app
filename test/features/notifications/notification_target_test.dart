@@ -31,6 +31,20 @@ void main() {
       notificationTarget(x, dashboardBase: base);
 
   group('redirect_url', () {
+    test('interest group links open the group in the app', () {
+      for (final path in [
+        '/interest-groups/ig1/',
+        '/interest-groups/ig1',
+        '/dashboard/interest-groups/ig1',
+      ]) {
+        expect(
+          target(n(redirectUrl: path)),
+          const AppRoute('/interest-groups/ig1'),
+          reason: path,
+        );
+      }
+    });
+
     test('dashboard paths the app has become app routes', () {
       expect(
         target(n(redirectUrl: '/dashboard/learning-circle/')),

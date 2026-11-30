@@ -94,20 +94,10 @@ class MuCircleCard extends StatelessWidget {
                     ],
                   ),
                 const SizedBox(height: 6),
-                Text(
-                  title,
-                  style: mu.text.title3,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                Text(title, style: mu.text.title3),
                 if (caption != null) ...[
                   const SizedBox(height: 2),
-                  Text(
-                    caption!,
-                    style: mu.text.caption,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                  Text(caption!, style: mu.text.caption),
                 ],
                 if (action != null) ...[
                   const SizedBox(height: MuSpacing.space3),

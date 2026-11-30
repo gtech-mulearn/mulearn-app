@@ -148,7 +148,9 @@ class _Header extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(summary.collegeName, style: mu.text.title1),
+                child: MuKeepWords(
+                  child: Text(summary.collegeName, style: mu.text.title1),
+                ),
               ),
               const SizedBox(height: 2),
               Text(

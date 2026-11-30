@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
 import 'package:mulearn_app/core/design_system/mulearn/mu_campus_crest.dart';
 import 'package:mulearn_app/core/design_system/mulearn/mu_leaderboard.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
@@ -136,9 +137,11 @@ class MuCampusPodium extends StatelessWidget {
                     fill: onDark ? c.surface : c.night,
                     ink: onDark ? c.ink : c.onNight,
                   ),
-                Text(
-                  e.name,
-                  style: mu.text.title3.copyWith(fontSize: 16, color: ink),
+                MuKeepWords(
+                  child: Text(
+                    e.name,
+                    style: mu.text.title3.copyWith(fontSize: 16, color: ink),
+                  ),
                 ),
                 const SizedBox(height: MuSpacing.space1),
                 Text.rich(
@@ -247,7 +250,7 @@ class MuCampusRankRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (mine) _MineTag(fill: c.cobalt, ink: c.onCobalt),
-                Text(entry.name, style: mu.text.bodyStrong),
+                MuKeepWords(child: Text(entry.name, style: mu.text.bodyStrong)),
                 const SizedBox(height: 2),
                 Text.rich(
                   TextSpan(

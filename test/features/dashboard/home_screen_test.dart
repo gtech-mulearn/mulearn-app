@@ -104,6 +104,22 @@ void main() {
     return router;
   }
 
+  testWidgets("a mentor's rank says it is the mentor rank", (tester) async {
+    adapter.routes['GET /api/v1/dashboard/profile/user-profile/'] = (_) {
+      final body = loadFixture('dev/user_profile');
+      final response = Map<String, dynamic>.of(
+        body['response'] as Map<String, dynamic>,
+      );
+      response['roles'] = ['Mentor'];
+      response['rank'] = 9;
+      response['percentile'] = 95.0;
+      return FakeResponse(200, {...body, 'response': response});
+    };
+    await pumpHome(tester);
+
+    expect(find.textContaining('Mentor rank #9'), findsOneWidget);
+  });
+
   testWidgets('levels read "Level 1", never the raw "lvl1"', (tester) async {
     await pumpHome(tester);
 

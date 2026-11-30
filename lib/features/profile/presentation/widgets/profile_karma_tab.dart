@@ -62,7 +62,7 @@ class ProfileKarmaTab extends ConsumerWidget {
             ),
           if (badges.isNotEmpty)
             _Card(
-              title: 'Tasks completed',
+              title: 'Badges',
               trailing: '${badges.length}',
               child: _Badges(names: badges),
             ),
@@ -345,14 +345,7 @@ class _Distribution extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Expanded(
-                        child: Text(
-                          e.taskType,
-                          style: mu.text.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
+                      Expanded(child: Text(e.taskType, style: mu.text.label)),
                       Text(
                         muGrouped(e.karma.round()),
                         style: mu.text.code.copyWith(
@@ -475,12 +468,7 @@ class _LedgerState extends State<_Ledger> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              e.taskName,
-                              style: mu.text.bodyStrong,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
+                            Text(e.taskName, style: mu.text.bodyStrong),
                             if (when != null)
                               Text(
                                 formatAgo(when, now),

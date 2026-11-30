@@ -58,15 +58,19 @@ class MuAvatar extends StatelessWidget {
         ),
       ),
     );
+    // The ring insets the photo, so the outer circle alone would only trim
+    // its corners: the photo gets its own.
     final photo = url == null || url!.isEmpty
         ? initials
-        : CachedNetworkImage(
-            imageUrl: url!,
-            fit: BoxFit.cover,
-            width: size,
-            height: size,
-            placeholder: (_, _) => initials,
-            errorWidget: (_, _, _) => initials,
+        : ClipOval(
+            child: CachedNetworkImage(
+              imageUrl: url!,
+              fit: BoxFit.cover,
+              width: size,
+              height: size,
+              placeholder: (_, _) => initials,
+              errorWidget: (_, _, _) => initials,
+            ),
           );
     return Semantics(
       image: true,

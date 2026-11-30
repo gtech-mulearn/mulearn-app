@@ -181,7 +181,13 @@ class _LearnerSessionsScreenState extends ConsumerState<LearnerSessionsScreen> {
     return _states(
       ref.watch(availableSessionsProvider),
       availableSessionsProvider,
-      (items) {
+      (listed) {
+        // The server lists every session still marked "scheduled", including
+        // ones that have ended and weren't closed by their mentor.
+        final items = [
+          for (final a in listed)
+            if (a.session.endsAt.isAfter(today)) a,
+        ];
         if (items.isEmpty) {
           return const [
             SizedBox(height: MuSpacing.space4),

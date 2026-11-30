@@ -117,11 +117,9 @@ class MuButton extends StatelessWidget {
           const SizedBox(width: MuSpacing.space2),
         ],
         Flexible(
-          child: Text(
-            shownLabel,
-            style: textStyle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(shownLabel, style: textStyle, maxLines: 1),
           ),
         ),
         if (showKnob) ...[

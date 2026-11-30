@@ -68,9 +68,9 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         bold: 'on its way',
         lead:
             'We sent a reset link for ${_emailOrMuidController.text.trim()}. '
-            'Open it on this phone, or paste the code from the email here.',
+            'Open it on this phone, or copy the link and paste it here.',
         bottom: MuButton(
-          label: 'I have a reset code',
+          label: 'I have a reset link or code',
           block: true,
           knob: true,
           onPressed: () => context.push(RoutePaths.resetPassword),
