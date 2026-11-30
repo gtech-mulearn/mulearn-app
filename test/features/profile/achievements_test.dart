@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/config/feature_flags.dart';
 import 'package:mulearn_app/core/data/location_remote_datasource.dart';
-import 'package:mulearn_app/core/design_system/design_system.dart' show MuSpacing;
+import 'package:mulearn_app/core/design_system/design_system.dart'
+    show MuSpacing;
 import 'package:mulearn_app/core/design_system/input/mu_button.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
