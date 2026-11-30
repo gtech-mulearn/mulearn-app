@@ -1,0 +1,4 @@
+# The Xcode each App Store release was built with: <release> <Xcode version>.
+# A patch must be built with the same Xcode. Add a line after every
+# `shorebird release ios` (.github/scripts/patch_ios.sh reads this).
+1.1.0+4 27.2

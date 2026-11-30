@@ -44,6 +44,8 @@ release.yml      ───► └───────────────�
 | [`workflows/nightly.yml`](../.github/workflows/nightly.yml) | 20:30 UTC daily, builds `staging` if it moved. |
 | [`workflows/build-stable.yml`](../.github/workflows/build-stable.yml) | Push to `master`, or manual. |
 | [`workflows/release.yml`](../.github/workflows/release.yml) | Push of a `vX.Y.Z` tag on `master`. |
+| [`workflows/patch.yml`](../.github/workflows/patch.yml) | Manual: builds an Android [Shorebird patch](#over-the-air-updates-shorebird) from `master` and sends it to `staging`. |
+| [`workflows/patch-control.yml`](../.github/workflows/patch-control.yml) | Manual: promotes a patch to all users, or rolls it back (Android, iOS or both). |
 | [`workflows/triage.yml`](../.github/workflows/triage.yml) | Adds new issues/PRs to the Delivery board (unrelated to builds). |
 | [`workflows/leaderboard.yml`](../.github/workflows/leaderboard.yml) | Daily, on every push to `dev`, or manual: redraws the README's contributor leaderboard and force-pushes it to the generated `leaderboard` branch (unrelated to builds). |
 | [`scripts/version.sh`](../.github/scripts/version.sh) | versionName, versionCode and artifact name per channel. |
@@ -51,6 +53,9 @@ release.yml      ───► └───────────────�
 | [`scripts/setup_signing.sh`](../.github/scripts/setup_signing.sh) | Writes `android/key.properties` + keystore from the environment. |
 | [`scripts/check_release_tag.sh`](../.github/scripts/check_release_tag.sh) | Refuses bad release tags before anything is built. |
 | [`scripts/release_notes.sh`](../.github/scripts/release_notes.sh) | Categorised notes from commits since the previous tag. |
+| [`scripts/check_patch_request.sh`](../.github/scripts/check_patch_request.sh) | Refuses a bad release version, or a patch from any branch but `master`. |
+| [`scripts/patch_ios.sh`](../.github/scripts/patch_ios.sh) | Run on a Mac: dry-runs or publishes an iOS patch with the release's Xcode. |
+| [`scripts/patch_control.sh`](../.github/scripts/patch_control.sh) | Promotes or rolls back a patch; checks both stores before changing either. |
 | [`scripts/leaderboard.py`](../.github/scripts/leaderboard.py) | Contributor leaderboard SVGs (light and dark): merged PRs into `dev`, then commits. |
 | [`dependabot.yml`](../.github/dependabot.yml) | Monthly PR into `dev` bumping the SHA-pinned actions. |
 
@@ -235,29 +240,67 @@ in `shorebird.yaml` (not secret).
   version: if a run fails **after** `Published Release` appears in its log,
   don't re-run it. Bump the build number and the patch version instead.
 - **iOS:** CI doesn't build iOS. Run `shorebird release ios
-  --flutter-version=3.47.9 -t lib/main_prod.dart` on a Mac signed in to the
-  foundation's Apple account, and upload that exact build to App Store Connect.
+  --flutter-version=3.47.9 -t lib/main_prod.dart
+  --export-options-plist=ios/ExportOptions.plist` on a Mac signed in to the
+  foundation's Apple account, upload that exact build to App Store Connect, and
+  add the release and your Xcode version to
+  [`ios/shorebird_releases.txt`](../ios/shorebird_releases.txt).
 - **Free plan:** 5,000 patch installs a month.
 
 ### Publishing a patch
 
-Merge the fix to `master` through the usual `dev` → `staging` → `master` flow.
-Then, from the released code plus the fix, on a Mac with `SHOREBIRD_TOKEN` set:
+A patch belongs to one release on one store. Patch **both stores with the same
+commit**, one patch each, so their patch numbers stay equal. Releases in use:
 
-```bash
-shorebird patch ios --flutter-version=3.47.9 -t lib/main_prod.dart \
-  --release-version=1.1.0+4 --track=staging
-```
+| Store | Release | Shorebird app |
+|---|---|---|
+| Google Play | `1.1.1+5` | `prod` flavor |
+| App Store | `1.1.0+4` | default (iOS has no flavors) |
 
-Test it with `shorebird preview --track=staging`, then promote it:
+Both hold the same Dart code. From the next store release on, both stores get
+the same version and build number.
 
-```bash
-shorebird patches promote --release-version=1.1.0+4 --patch-number=1
-```
+1. **Merge the fix to `master`** through the usual `dev` → `staging` → `master`
+   flow. Take only what you mean to ship: if `dev` also holds unfinished or
+   native work, cherry-pick your commits onto a branch from `staging`.
+2. **Dry run both.** Nothing is uploaded.
+   - Android: Actions → *Patch (Android)* → *Run workflow* → branch `master`,
+     the Play release, *dry-run* ticked.
+   - iOS, on the Mac, from the same commit:
 
-Android patches must be signed with the release key, which lives in the
-`Production` environment, so they need a workflow of their own (not set up
-yet). A bad patch can be rolled back in the Shorebird console.
+     ```bash
+     bash .github/scripts/patch_ios.sh 1.1.0+4
+     ```
+
+   If Shorebird reports **native or asset changes**, stop: that work needs a
+   store release. Don't force it with an `--allow-…-diffs` flag. For iOS,
+   first check that `pod --version` matches the `COCOAPODS:` line in
+   `ios/Podfile.lock`.
+3. **Publish both to the `staging` track.** No user gets them yet. Run the
+   workflow again with *dry-run* unticked, and on the Mac:
+
+   ```bash
+   bash .github/scripts/patch_ios.sh 1.1.0+4 --publish
+   ```
+
+   Both should report the same patch number. If one fails, fix and retry that
+   one before publishing anything else.
+4. **Test on real devices.** On a Mac with the device connected:
+
+   ```bash
+   shorebird preview --track=staging
+   ```
+
+   Pick the app and release. Open it, wait for the download, close it fully and
+   open it again: the second launch runs the patch.
+5. **Promote both**: Actions → *Patch (promote or roll back)* → `promote`, the
+   patch number, and both release versions.
+
+**A bad patch:** run the same workflow with `rollback`. Installs drop the patch
+at their next check. Then fix, and publish a new patch.
+
+The Android workflow runs in the `Production` environment: it needs the release
+key and `SHOREBIRD_TOKEN`, and only runs from `master`.
 
 ## Release notes
 
@@ -334,11 +377,12 @@ artifact names and step names — a masked job output is silently dropped.
 
 | Environment | Holds | Used by |
 |---|---|---|
-| `Production` | the production key for `org.mulearn.app` | stable, release |
+| `Production` | the production key for `org.mulearn.app` | stable, release, patch |
 | `Development` | a separate test key, never used for production | dev (staging), nightly, manual dev |
 
 The `Production` environment also needs the secret `SHOREBIRD_TOKEN`: a
-Shorebird service account key, used only by release builds.
+Shorebird API key (a service account's, ideally), used by release builds and
+the two patch workflows.
 
 Repository secret `ADD_TO_PROJECT_TOKEN` is used only by `triage.yml`.
 `GITHUB_TOKEN` is built in. No secret is needed for API hosts: the envied

@@ -1,0 +1,64 @@
+# Sends a tested Shorebird patch to users, or takes one back. Started by hand
+# (Actions → Patch (promote or roll back) → Run workflow), from master.
+#
+#   promote   moves the patch from `staging` to `stable`: every install of
+#             that release gets it
+#   rollback  stops serving the patch; installs drop it at their next check
+#
+# Give both releases to act on Android and iOS together.
+# Full steps: docs/CI-CD.md "Over-the-air updates (Shorebird)".
+name: Patch (promote or roll back)
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: promote sends the patch to all users; rollback takes it back
+        type: choice
+        options:
+          - promote
+          - rollback
+        required: true
+      patch-number:
+        description: The patch number (the same on both stores)
+        type: string
+        required: true
+      android-release:
+        description: Play release, e.g. 1.1.1+5. Empty = leave Android alone.
+        type: string
+        default: ''
+      ios-release:
+        description: App Store release, e.g. 1.1.0+4. Empty = leave iOS alone.
+        type: string
+        default: ''
+
+concurrency:
+  group: shorebird-patch
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  control:
+    name: ${{ inputs.action }} patch ${{ inputs.patch-number }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: Production
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Shorebird
+        uses: shorebirdtech/setup-shorebird@8b1059ddb56a926f0146edf4133cc647775c162f # v1.4.1
+
+      - name: Run
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          ACTION: ${{ inputs.action }}
+          PATCH_NUMBER: ${{ inputs.patch-number }}
+          ANDROID_RELEASE: ${{ inputs.android-release }}
+          IOS_RELEASE: ${{ inputs.ios-release }}
+        run: bash .github/scripts/patch_control.sh
