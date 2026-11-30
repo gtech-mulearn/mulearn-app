@@ -48,11 +48,9 @@ class ProfileSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mu = context.mu;
     final c = mu.colors;
-    // Tasks done = the completed tasks the Karma section's "Tasks completed"
-    // card shows (`profile/badges/`, loaded with it anyway), so the two
-    // agree. It used to sum the levels tree (~1 MB in production) just for
-    // this number, on every profile opened.
-    final tasksDone = ref
+    // `profile/badges/` lists badges (a few starter tasks have one), not
+    // every finished task, so it is named for what it counts.
+    final badgeCount = ref
         .watch(badgesProvider(profile.muid))
         .value
         ?.completedTasks
@@ -68,9 +66,12 @@ class ProfileSheet extends ConsumerWidget {
     // Your own groups come from the server's own list; `user-profile` can
     // leave some out (see [myInterestGroups]). Others' come from theirs.
     final mine = isOwn ? ref.watch(myInterestGroupsProvider).value : null;
-    final groupNames =
-        mine?.map((g) => g.name).toList() ??
-        [for (final ig in profile.interestGroups) ig.name];
+    final myGroups = [
+      if (mine != null)
+        for (final g in mine) (id: g.id as String?, name: g.name)
+      else
+        for (final ig in profile.interestGroups) (id: ig.id, name: ig.name),
+    ];
     final groupLimit = isOwn
         ? ref.watch(myLearnerGroupLimitProvider).value ?? 3
         : 3;
@@ -105,11 +106,8 @@ class ProfileSheet extends ConsumerWidget {
               const SizedBox(width: MuSpacing.space2),
               Expanded(
                 child: _Stat(
-                  value: tasksDone == null ? '—' : '$tasksDone',
-                  label: 'Tasks done',
-                  onTap: isOwn
-                      ? () => context.openTab(RoutePaths.journey)
-                      : null,
+                  value: badgeCount == null ? '—' : '$badgeCount',
+                  label: 'Badges',
                 ),
               ),
               const SizedBox(width: MuSpacing.space2),
@@ -133,7 +131,7 @@ class ProfileSheet extends ConsumerWidget {
             onAction: () => context.push(RoutePaths.interestGroups),
           ),
           const SizedBox(height: MuSpacing.space3),
-          if (groupNames.isEmpty)
+          if (myGroups.isEmpty)
             Text(
               isOwn
                   ? 'Join up to $groupLimit Interest Groups to get their tasks.'
@@ -145,10 +143,17 @@ class ProfileSheet extends ConsumerWidget {
               spacing: MuSpacing.space2,
               runSpacing: MuSpacing.space2,
               children: [
-                for (final name in groupNames)
+                for (final group in myGroups)
                   MuIgChip(
-                    name: name,
-                    category: IgCategory.parse(categories[name.toLowerCase()]),
+                    name: group.name,
+                    category: IgCategory.parse(
+                      categories[group.name.toLowerCase()],
+                    ),
+                    onTap: group.id == null
+                        ? null
+                        : () => context.push(
+                            RoutePaths.interestGroupDetailPath(group.id!),
+                          ),
                   ),
               ],
             ),

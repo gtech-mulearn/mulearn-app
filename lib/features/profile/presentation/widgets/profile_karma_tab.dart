@@ -62,7 +62,7 @@ class ProfileKarmaTab extends ConsumerWidget {
             ),
           if (badges.isNotEmpty)
             _Card(
-              title: 'Tasks completed',
+              title: 'Badges',
               trailing: '${badges.length}',
               child: _Badges(names: badges),
             ),

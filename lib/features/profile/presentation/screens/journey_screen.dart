@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
+import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/utils/level_label.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/features/profile/domain/entities/user_level.dart';
 import 'package:mulearn_app/features/profile/domain/level_status.dart';
 import 'package:mulearn_app/features/profile/presentation/providers/profile_controller.dart';
@@ -39,10 +42,19 @@ class JourneyScreen extends ConsumerWidget {
     } else if (levels == null || profile == null) {
       body = const Center(child: CircularProgressIndicator());
     } else {
-      body = _JourneyBody(
-        levels: levels,
-        userLevel: profile.level,
-        karma: profile.karma,
+      // Levels 5 and up only list your own groups' tasks.
+      final groups = ref.watch(myInterestGroupsProvider).value;
+      body = MuRefresh(
+        onRefresh: () => Future.wait([
+          ref.refresh(userLevelsProvider.future),
+          ref.refresh(myProfilePayloadProvider.future),
+        ]),
+        child: _JourneyBody(
+          levels: levels,
+          userLevel: profile.level,
+          karma: profile.karma,
+          hasGroups: groups?.isNotEmpty,
+        ),
       );
     }
 
@@ -58,6 +70,7 @@ class _JourneyBody extends StatelessWidget {
     required List<UserLevel> levels,
     required this.userLevel,
     required this.karma,
+    required this.hasGroups,
   }) : levels = [...levels]
          ..sort((a, b) => levelNumber(a.name).compareTo(levelNumber(b.name)));
 
@@ -68,6 +81,9 @@ class _JourneyBody extends StatelessWidget {
 
   /// Total karma.
   final int karma;
+
+  /// Whether the user is in any interest group; null while unknown.
+  final bool? hasGroups;
 
   @override
   Widget build(BuildContext context) {
@@ -172,9 +188,20 @@ class _JourneyBody extends StatelessWidget {
     );
   }
 
-  static String _meta(UserLevel level) {
+  /// What a level with no tasks says. From Level 5 the server lists only
+  /// the tasks of your own interest groups (`UserLevelSerializer`).
+  String _noTasks(UserLevel level) {
+    if (levelNumber(level.name) < 5 || hasGroups == null) {
+      return 'No tasks in this level yet';
+    }
+    return hasGroups!
+        ? 'No tasks for your groups yet'
+        : 'Join an interest group to see tasks';
+  }
+
+  String _meta(UserLevel level) {
     final total = level.tasks.length;
-    if (total == 0) return 'No tasks in this level yet';
+    if (total == 0) return _noTasks(level);
     final done = level.tasks.where((t) => t.completed).length;
     final tasks = total == 1 ? '1 task' : '$total tasks';
     return done == 0
@@ -205,7 +232,7 @@ class _JourneyBody extends StatelessWidget {
               const SizedBox(height: MuSpacing.space3),
               if (level.tasks.isEmpty)
                 Text(
-                  'No tasks in this level yet',
+                  _noTasks(level),
                   style: mu.text.body.copyWith(color: c.ink2),
                 )
               else

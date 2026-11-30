@@ -53,7 +53,13 @@ void main() {
     );
     addTearDown(container.dispose);
     final router = GoRouter(
-      routes: [GoRoute(path: '/', builder: (_, _) => const ProfileScreen())],
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const ProfileScreen()),
+        GoRoute(
+          path: '/interest-groups/:id',
+          builder: (_, s) => Text('group ${s.pathParameters['id']}'),
+        ),
+      ],
     );
     addTearDown(router.dispose);
     tester.view.physicalSize = const Size(1080, 6000);
@@ -78,6 +84,24 @@ void main() {
     expect(find.text('Web Development'), findsOneWidget);
     expect(find.text('AI'), findsOneWidget);
     expect(find.textContaining('Interest Groups to get'), findsNothing);
+  });
+
+  testWidgets('a group chip opens its group', (tester) async {
+    await pump(tester, level: 'lvl1', joined: ['AI']);
+
+    await tester.tap(find.text('AI'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(find.text('group AI'), findsOneWidget);
+  });
+
+  testWidgets('badges are called badges, not tasks done', (tester) async {
+    await pump(tester, level: 'lvl1', joined: []);
+
+    expect(find.text('Tasks done'), findsNothing);
+    expect(find.text('Badges'), findsOneWidget);
   });
 
   testWidgets('with none, the invitation names your limit', (tester) async {
