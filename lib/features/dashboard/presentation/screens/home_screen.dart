@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
 import 'package:mulearn_app/core/leaderboard/leaderboard_providers.dart';
 import 'package:mulearn_app/core/notifications/unread_notifications.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
@@ -266,7 +267,11 @@ class _UpNext extends ConsumerWidget {
         ref.watch(discordAuthUriProvider) != null;
     final canBrowseJobs = caps?.canBrowseJobs ?? false;
     final summary = ref.watch(myProgressSummaryControllerProvider).value;
-    final needsGroups = summary != null && summary.interestGroupCount == 0;
+    // The server's own list: the profile summary can miss groups.
+    final needsGroups =
+        summary != null &&
+        (ref.watch(myInterestGroupsProvider).value?.isEmpty ?? false);
+    final groupLimit = ref.watch(myLearnerGroupLimitProvider).value ?? 3;
     // A Mentor without an approved application: where they stand, and the
     // way to their applications (like Connect Discord, until it's done).
     final mentorStanding = (caps?.isMentor ?? false)
@@ -384,7 +389,7 @@ class _UpNext extends ConsumerWidget {
           title: 'Join interest groups',
           category: IgCategory.manager,
           size: MuTileSize.short,
-          meta: 'Pick up to three to see their tasks',
+          meta: 'Pick up to $groupLimit to see their tasks',
           onTap: () => context.push(RoutePaths.interestGroups),
         ),
     ];

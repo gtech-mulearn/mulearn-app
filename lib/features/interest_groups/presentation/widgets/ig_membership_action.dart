@@ -1,12 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/interest_groups/ig_limit.dart';
+import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/providers/interest_groups_controller.dart';
-
-/// What a learner at the cap is told, before any request.
-const igCapMessage =
-    "You're in $maxLearnerGroups of $maxLearnerGroups groups. Leave one to join another.";
 
 /// Joins or leaves [name] (id [id]) from anywhere it is offered: says so at
 /// the cap instead of calling the backend, confirms a leave (you lose its
@@ -19,9 +17,15 @@ Future<void> toggleIgMembership(
   required bool join,
 }) async {
   if (join) {
-    final mine = ref.read(myInterestGroupIdsProvider).value ?? const <String>[];
-    if (mine.length >= maxLearnerGroups) {
-      MuToast.show(context, message: igCapMessage, type: MuToastType.error);
+    // Unknown groups or level: let the server decide, and show its reason.
+    final mine = ref.read(myInterestGroupIdsProvider).value;
+    final limit = ref.read(myLearnerGroupLimitProvider).value;
+    if (mine != null && limit != null && mine.length >= limit) {
+      MuToast.show(
+        context,
+        message: igCapMessage(joined: mine.length, limit: limit),
+        type: MuToastType.error,
+      );
       return;
     }
   } else {

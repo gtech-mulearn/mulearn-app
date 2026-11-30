@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/interest_groups/ig_limit.dart';
+import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
@@ -522,7 +524,8 @@ class _JoinBar extends ConsumerWidget {
         ref.watch(myInterestGroupIdsProvider).value ?? const <String>[];
     final busy = ref.watch(interestGroupMembershipControllerProvider).isLoading;
     final joined = myIds.contains(id);
-    final atCap = !joined && myIds.length >= maxLearnerGroups;
+    final limit = ref.watch(myLearnerGroupLimitProvider).value;
+    final atCap = !joined && limit != null && myIds.length >= limit;
 
     void toggle() => unawaited(
       toggleIgMembership(context, ref, id: id, name: name, join: !joined),
@@ -542,7 +545,7 @@ class _JoinBar extends ConsumerWidget {
       child = Padding(
         padding: const EdgeInsets.symmetric(vertical: MuSpacing.space2),
         child: Text(
-          igCapMessage,
+          igCapMessage(joined: myIds.length, limit: limit),
           textAlign: TextAlign.center,
           style: mu.text.body.copyWith(color: c.ink2),
         ),

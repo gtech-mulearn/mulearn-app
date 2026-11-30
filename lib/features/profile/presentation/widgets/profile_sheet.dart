@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/router/tab_navigation.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
@@ -63,6 +64,15 @@ class ProfileSheet extends ConsumerWidget {
       if (groups != null)
         for (final ig in groups) ig.name.toLowerCase(): ig.category,
     };
+    // Your own groups come from the server's own list; `user-profile` can
+    // leave some out (see [myInterestGroups]). Others' come from theirs.
+    final mine = isOwn ? ref.watch(myInterestGroupsProvider).value : null;
+    final groupNames =
+        mine?.map((g) => g.name).toList() ??
+        [for (final ig in profile.interestGroups) ig.name];
+    final groupLimit = isOwn
+        ? ref.watch(myLearnerGroupLimitProvider).value ?? 3
+        : 3;
     final socials = isOwn
         ? ref.watch(socialsControllerProvider)
         : ref.watch(publicSocialsProvider(profile.muid));
@@ -118,10 +128,10 @@ class ProfileSheet extends ConsumerWidget {
             onAction: () => context.push(RoutePaths.interestGroups),
           ),
           const SizedBox(height: MuSpacing.space3),
-          if (profile.interestGroups.isEmpty)
+          if (groupNames.isEmpty)
             Text(
               isOwn
-                  ? 'Join up to three Interest Groups to get their tasks.'
+                  ? 'Join up to $groupLimit Interest Groups to get their tasks.'
                   : 'No Interest Groups yet.',
               style: mu.text.body.copyWith(color: c.onNight2),
             )
@@ -130,12 +140,10 @@ class ProfileSheet extends ConsumerWidget {
               spacing: MuSpacing.space2,
               runSpacing: MuSpacing.space2,
               children: [
-                for (final ig in profile.interestGroups)
+                for (final name in groupNames)
                   MuIgChip(
-                    name: ig.name,
-                    category: IgCategory.parse(
-                      categories[ig.name.toLowerCase()],
-                    ),
+                    name: name,
+                    category: IgCategory.parse(categories[name.toLowerCase()]),
                   ),
               ],
             ),

@@ -1,3 +1,4 @@
+import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/features/interest_groups/data/datasources/interest_groups_remote_datasource.dart';
@@ -31,14 +32,9 @@ Future<InterestGroupSummary> interestGroupDetail(Ref ref, String id) =>
 
 @Riverpod(retry: noRetry)
 Future<List<String>> myInterestGroupIds(Ref ref) async {
-  final repository = ref.watch(interestGroupsRepositoryProvider);
-  return repository.groupIdsFromPayload(
-    await ref.watch(myProfilePayloadProvider.future),
-  );
+  final groups = await ref.watch(myInterestGroupsProvider.future);
+  return [for (final group in groups) group.id];
 }
-
-/// The most interest groups a learner can be in (dash_ig_view.py:1275).
-const int maxLearnerGroups = 3;
 
 /// The first circles in a group, and how many it has, for its page.
 @Riverpod(retry: noRetry)
