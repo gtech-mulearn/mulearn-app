@@ -9,8 +9,7 @@
 # (promote or roll back)" workflow). CI doesn't do this, because a patch needs
 # the Xcode its release was built with (ios/shorebird_releases.txt).
 #
-# Needs: the foundation's Apple account in Xcode, and SHOREBIRD_TOKEN or
-# `shorebird login`.
+# Needs SHOREBIRD_TOKEN or `shorebird login`. No Apple signing is needed.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 cd "$(dirname "$0")/../.."
@@ -47,7 +46,8 @@ args=(
   -t lib/main_prod.dart
   --build-name="${version%+*}"
   --build-number="${version#*+}"
-  --export-options-plist=ios/ExportOptions.plist
+  # A patch carries only compiled Dart, so no signed .ipa is needed.
+  --no-codesign
   --track=staging
 )
 [ "$mode" = "--publish" ] || args+=(--dry-run)
