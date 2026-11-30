@@ -42,6 +42,8 @@ NotificationTarget? _fromRedirectUrl(String? url, Uri base) {
 
 final _circle = RegExp(r'^/dashboard/learning-circle/?([^/]*)/?$');
 final _event = RegExp(r'^/dashboard/events/?([^/]*)/?$');
+// The backend sends both forms (`dash_ig_view.py` notifications).
+final _interestGroup = RegExp(r'^(?:/dashboard)?/interest-groups/([^/]+)/?$');
 
 /// The notification type announcing each Weekly Twitches show, to its route
 /// segment (`TwitchShow` in the weekly_twitches feature).
@@ -69,6 +71,10 @@ NotificationTarget _fromPath(String pathAndQuery, Uri base) {
     return AppRoute(
       id.isEmpty ? RoutePaths.events : RoutePaths.eventDetailPath(id),
     );
+  }
+  final group = _interestGroup.firstMatch(path);
+  if (group != null) {
+    return AppRoute(RoutePaths.interestGroupDetailPath(group.group(1)!));
   }
   if (path == '/dashboard/profile' || path == '/dashboard/profile/') {
     return const AppRoute(RoutePaths.profile);

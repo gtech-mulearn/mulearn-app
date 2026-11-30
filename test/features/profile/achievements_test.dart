@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/config/feature_flags.dart';
 import 'package:mulearn_app/core/data/location_remote_datasource.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart'
+    show MuSpacing;
 import 'package:mulearn_app/core/design_system/input/mu_button.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
@@ -238,6 +240,133 @@ void main() {
       expect(
         adapter.requests.where((RequestOptions r) => r.uri.path == _eligible),
         isEmpty,
+      );
+    });
+
+    /// The profile page's layout: the tab inside the page's own scroll, with
+    /// the floating nav over the bottom of the screen.
+    Future<void> pumpInPage(WidgetTester tester, {bool own = true}) async {
+      final tokens = TokenStorage(FakeSecureStorage());
+      await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
+      final container = ProviderContainer(
+        retry: (_, _) => null,
+        overrides: [
+          dioProvider.overrideWithValue(fakeDio(adapter)),
+          tokenStorageProvider.overrideWithValue(tokens),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: AchievementsTab(
+                  muid: _muid,
+                  userName: 'QA',
+                  isOwnProfile: own,
+                  scrollable: false,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+    }
+
+    /// Space left under [last] at the end of the page's scroll.
+    double roomUnder(WidgetTester tester, Finder last) =>
+        tester.getRect(find.byType(AchievementsTab)).bottom -
+        tester.getRect(last).bottom;
+
+    const nothing = FakeResponse(200, {
+      'hasError': false,
+      'statusCode': 200,
+      'message': {'general': <String>[]},
+      'response': <Object>[],
+    });
+
+    testWidgets('with nothing earned, what is still to unlock is listed', (
+      tester,
+    ) async {
+      await pumpInPage(tester);
+
+      expect(find.text('No achievements yet.'), findsOneWidget);
+      expect(find.text('STILL TO UNLOCK'), findsOneWidget);
+      expect(find.text('QA Rising Badge'), findsOneWidget);
+      expect(find.text('0 / 500'), findsOneWidget);
+      expect(
+        roomUnder(tester, find.text('0 / 500')),
+        greaterThanOrEqualTo(MuSpacing.navClearance),
+      );
+    });
+
+    testWidgets('with nothing to claim, what is still to unlock is listed', (
+      tester,
+    ) async {
+      adapter.routes['GET $_eligible'] = (_) => nothing;
+      await pumpInPage(tester);
+      await tester.tap(find.text('Eligible'));
+      await settle(tester);
+
+      expect(
+        find.text('Nothing to claim yet. Keep earning karma.'),
+        findsOneWidget,
+      );
+      expect(find.text('STILL TO UNLOCK'), findsOneWidget);
+    });
+
+    testWidgets('every empty message stays clear of the floating nav', (
+      tester,
+    ) async {
+      adapter.routes['GET $_eligible'] = (_) => nothing;
+      adapter.routes['GET $_progress'] = (_) => nothing;
+      await pumpInPage(tester);
+
+      for (final (tab, message) in [
+        ('Earned', 'No achievements yet.'),
+        ('Eligible', 'Nothing to claim yet. Keep earning karma.'),
+        ('In Progress', 'Nothing in progress right now.'),
+      ]) {
+        await tester.tap(find.text(tab));
+        await settle(tester);
+        expect(
+          roomUnder(tester, find.text(message)),
+          greaterThanOrEqualTo(MuSpacing.navClearance),
+          reason: tab,
+        );
+        expect(find.text('STILL TO UNLOCK'), findsNothing, reason: tab);
+      }
+    });
+
+    testWidgets('a failed load keeps Retry clear of the floating nav', (
+      tester,
+    ) async {
+      adapter.routes['GET $_earned'] = (_) => const FakeResponse(500, null);
+      await pumpInPage(tester);
+
+      expect(
+        roomUnder(tester, find.byType(MuButton).last),
+        greaterThanOrEqualTo(MuSpacing.navClearance),
+      );
+    });
+
+    testWidgets("someone else's empty profile shows no locked list", (
+      tester,
+    ) async {
+      await pumpInPage(tester, own: false);
+
+      expect(find.text('No achievements yet.'), findsOneWidget);
+      expect(find.text('STILL TO UNLOCK'), findsNothing);
+      expect(
+        adapter.requests.where((RequestOptions r) => r.uri.path == _progress),
+        isEmpty,
+      );
+      expect(
+        roomUnder(tester, find.text('No achievements yet.')),
+        greaterThanOrEqualTo(MuSpacing.navClearance),
       );
     });
 

@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -106,6 +107,29 @@ void main() {
       'GET /api/v1/dashboard/organisation/institutes/school/': (_) =>
           const FakeResponse(500, {'detail': 'boom'}),
     });
+  });
+
+  testWidgets('the clock stays readable on the dark header and below it', (
+    tester,
+  ) async {
+    tester.view.padding = const FakeViewPadding(top: 141); // 47 logical
+    addTearDown(tester.view.resetPadding);
+    await pump(tester, '/campuses/$_sjc');
+
+    expect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is AnnotatedRegion<SystemUiOverlayStyle> &&
+            w.value == SystemUiOverlayStyle.light,
+      ),
+      findsOneWidget,
+    );
+    // A band in the header's colour, so rows never slide under the clock.
+    final band = find.byKey(const Key('campus-status-band'));
+    final night = tester.element(band).mu.colors.night;
+    expect(tester.widget<ColoredBox>(band).color, night);
+    expect(tester.getTopLeft(band), Offset.zero);
+    expect(tester.getSize(band).height, 47);
   });
 
   testWidgets('a campus page shows who it is and opens its learners', (

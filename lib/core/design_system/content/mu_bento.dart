@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_tones.dart';
@@ -45,13 +46,17 @@ class MuTile extends StatelessWidget {
     this.footer,
     this.onTap,
     this.fill,
+    this.spansRow = false,
     super.key,
   });
+
+  /// Whether the tile has a whole row, as [MuBento] gives a lone one.
+  final bool spansRow;
 
   /// Overrides [category] for tiles not tied to an Interest Group.
   final MuTileFill? fill;
 
-  /// Two lines at most.
+  /// Shown whole.
   final String title;
 
   /// Fill colour by IG category.
@@ -74,7 +79,8 @@ class MuTile extends StatelessWidget {
 
   /// This tile with another footprint (a lone square spans its row at its
   /// content height instead of a square's).
-  MuTile resized(MuTileSize size) => MuTile(
+  MuTile resized(MuTileSize size, {bool spansRow = false}) => MuTile(
+    spansRow: spansRow,
     title: title,
     category: category,
     size: size,
@@ -125,29 +131,35 @@ class MuTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
               ],
+              // On a half-width tile the corner arrow has its own space above
+              // the title, which then has the tile's whole width. A
+              // full-width tile has room to put them side by side.
+              if (onTap != null && pill == null && !spansRow)
+                const SizedBox(height: 28),
               Padding(
-                // Keep the title clear of the corner arrow when there's no pill above it.
                 padding: EdgeInsetsDirectional.only(
-                  end: onTap != null && pill == null ? 36 : 0,
+                  end: onTap != null && pill == null && spansRow ? 40 : 0,
                 ),
-                child: Text(
-                  title,
-                  style: mu.text.title2.copyWith(
-                    fontSize: 20,
-                    height: 1.1,
-                    color: ink,
+                child: MuKeepWords(
+                  child: Text(
+                    title,
+                    style: mu.text.title2.copyWith(
+                      fontSize: 20,
+                      height: 1.1,
+                      color: ink,
+                    ),
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               if (meta != null) ...[
                 const SizedBox(height: 6),
-                Text(
-                  meta!,
-                  style: mu.text.label.copyWith(
-                    color: ink.withValues(alpha: 0.82),
-                    fontWeight: FontWeight.w500,
+                MuKeepWords(
+                  child: Text(
+                    meta!,
+                    style: mu.text.label.copyWith(
+                      color: ink.withValues(alpha: 0.82),
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
@@ -246,7 +258,10 @@ class MuBento extends StatelessWidget {
         i += 2;
       } else {
         bands.add(
-          t.size == MuTileSize.square ? t.resized(MuTileSize.short) : t,
+          t.resized(
+            t.size == MuTileSize.square ? MuTileSize.short : t.size,
+            spansRow: true,
+          ),
         );
         i++;
       }

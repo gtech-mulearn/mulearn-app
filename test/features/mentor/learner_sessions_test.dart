@@ -153,7 +153,7 @@ void main() {
     }
   }
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {DateTime? now}) async {
     final tokens = TokenStorage(FakeSecureStorage());
     await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
     final container = ProviderContainer(
@@ -161,7 +161,9 @@ void main() {
       overrides: [
         dioProvider.overrideWithValue(fakeDio(adapter)),
         tokenStorageProvider.overrideWithValue(tokens),
-        clockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 15, 6)),
+        clockProvider.overrideWithValue(
+          () => now ?? DateTime.utc(2026, 11, 15, 6),
+        ),
         myProfilePayloadProvider.overrideWith(
           (ref) async =>
               loadFixtureResponse('dev/user_profile')! as Map<String, dynamic>,
@@ -192,6 +194,48 @@ void main() {
     );
     await settle(tester);
   }
+
+  // The server lists every session still marked "scheduled", ended or not.
+  group('sessions that are over', () {
+    const first = 'Office hours: debugging your first Flutter app';
+    const second = 'Portfolio review: web projects';
+
+    List<AvailableSession> listed() =>
+        LearnerSessionsRepositoryImpl.parseAvailable(
+          loadFixtureResponse('dev/learner_sessions_available')!
+              as Map<String, dynamic>,
+        );
+
+    testWidgets('are not offered', (tester) async {
+      await pump(
+        tester,
+        now: listed().first.session.endsAt.add(const Duration(minutes: 1)),
+      );
+
+      expect(find.text(first), findsNothing);
+      expect(find.text(second), findsOneWidget);
+    });
+
+    testWidgets('leave the empty line when none are left', (tester) async {
+      await pump(
+        tester,
+        now: listed().last.session.endsAt.add(const Duration(days: 1)),
+      );
+
+      expect(find.textContaining('No sessions open right now'), findsOneWidget);
+      expect(find.widgetWithText(MuButton, 'Join'), findsNothing);
+    });
+
+    testWidgets('one still running can be joined', (tester) async {
+      await pump(
+        tester,
+        now: listed().first.session.startsAt.add(const Duration(minutes: 5)),
+      );
+
+      expect(find.text(first), findsOneWidget);
+      expect(find.text(second), findsOneWidget);
+    });
+  });
 
   testWidgets('join an open session; it shows as joined', (tester) async {
     await pump(tester);

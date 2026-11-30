@@ -69,7 +69,9 @@ class EnablerCampusScreen extends ConsumerWidget {
                       children: [
                         Semantics(
                           header: true,
-                          child: Text(c.collegeName, style: mu.text.title1),
+                          child: MuKeepWords(
+                            child: Text(c.collegeName, style: mu.text.title1),
+                          ),
                         ),
                         const SizedBox(height: 2),
                         Text(

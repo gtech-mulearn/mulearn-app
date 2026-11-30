@@ -65,17 +65,19 @@ class MuTopBar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  greeting!,
-                  style: mu.text.bodyStrong,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    greeting!,
+                    style: mu.text.bodyStrong,
+                    maxLines: 1,
+                  ),
                 ),
-                Text(
-                  subtitle!,
-                  style: mu.text.caption,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(subtitle!, style: mu.text.caption, maxLines: 1),
                 ),
               ],
             ),

@@ -5,9 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/router/tab_navigation.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
+import 'package:mulearn_app/core/utils/rank_group.dart';
 import 'package:mulearn_app/core/widgets/role_pending_banner.dart';
 import 'package:mulearn_app/core/widgets/workspace_links.dart';
 import 'package:mulearn_app/features/profile/domain/entities/socials.dart';
@@ -46,11 +48,9 @@ class ProfileSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mu = context.mu;
     final c = mu.colors;
-    // Tasks done = the completed tasks the Karma section's "Tasks completed"
-    // card shows (`profile/badges/`, loaded with it anyway), so the two
-    // agree. It used to sum the levels tree (~1 MB in production) just for
-    // this number, on every profile opened.
-    final tasksDone = ref
+    // `profile/badges/` lists badges (a few starter tasks have one), not
+    // every finished task, so it is named for what it counts.
+    final badgeCount = ref
         .watch(badgesProvider(profile.muid))
         .value
         ?.completedTasks
@@ -63,6 +63,18 @@ class ProfileSheet extends ConsumerWidget {
       if (groups != null)
         for (final ig in groups) ig.name.toLowerCase(): ig.category,
     };
+    // Your own groups come from the server's own list; `user-profile` can
+    // leave some out (see [myInterestGroups]). Others' come from theirs.
+    final mine = isOwn ? ref.watch(myInterestGroupsProvider).value : null;
+    final myGroups = [
+      if (mine != null)
+        for (final g in mine) (id: g.id as String?, name: g.name)
+      else
+        for (final ig in profile.interestGroups) (id: ig.id, name: ig.name),
+    ];
+    final groupLimit = isOwn
+        ? ref.watch(myIgAllowanceProvider).value?.limit ?? 3
+        : 3;
     final socials = isOwn
         ? ref.watch(socialsControllerProvider)
         : ref.watch(publicSocialsProvider(profile.muid));
@@ -94,19 +106,20 @@ class ProfileSheet extends ConsumerWidget {
               const SizedBox(width: MuSpacing.space2),
               Expanded(
                 child: _Stat(
-                  value: tasksDone == null ? '—' : '$tasksDone',
-                  label: 'Tasks done',
-                  onTap: isOwn
-                      ? () => context.openTab(RoutePaths.journey)
-                      : null,
+                  value: badgeCount == null ? '—' : '$badgeCount',
+                  label: 'Badges',
                 ),
               ),
               const SizedBox(width: MuSpacing.space2),
               Expanded(
                 child: _Stat(
                   value: profile.rank == null ? '—' : '#${profile.rank}',
-                  label: 'Rank',
-                  onTap: () => context.openTab(RoutePaths.leaderboard),
+                  label: rankLabel(profile.roles),
+                  // The Students board only holds your rank when it isn't
+                  // counted within a role group.
+                  onTap: isOwn && rankRoleGroup(profile.roles) == null
+                      ? () => context.openTab(RoutePaths.leaderboard)
+                      : null,
                 ),
               ),
             ],
@@ -118,10 +131,10 @@ class ProfileSheet extends ConsumerWidget {
             onAction: () => context.push(RoutePaths.interestGroups),
           ),
           const SizedBox(height: MuSpacing.space3),
-          if (profile.interestGroups.isEmpty)
+          if (myGroups.isEmpty)
             Text(
               isOwn
-                  ? 'Join up to three Interest Groups to get their tasks.'
+                  ? 'Join up to $groupLimit Interest Groups to get their tasks.'
                   : 'No Interest Groups yet.',
               style: mu.text.body.copyWith(color: c.onNight2),
             )
@@ -130,12 +143,17 @@ class ProfileSheet extends ConsumerWidget {
               spacing: MuSpacing.space2,
               runSpacing: MuSpacing.space2,
               children: [
-                for (final ig in profile.interestGroups)
+                for (final group in myGroups)
                   MuIgChip(
-                    name: ig.name,
+                    name: group.name,
                     category: IgCategory.parse(
-                      categories[ig.name.toLowerCase()],
+                      categories[group.name.toLowerCase()],
                     ),
+                    onTap: group.id == null
+                        ? null
+                        : () => context.push(
+                            RoutePaths.interestGroupDetailPath(group.id!),
+                          ),
                   ),
               ],
             ),
@@ -288,12 +306,7 @@ class _Stat extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: mu.text.caption,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          Text(label, style: mu.text.caption, textAlign: TextAlign.center),
         ],
       ),
     );

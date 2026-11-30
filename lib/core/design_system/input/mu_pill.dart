@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
@@ -73,8 +74,8 @@ class MuPill extends StatelessWidget {
       height: 1,
     );
     return Container(
-      height: 24,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      constraints: const BoxConstraints(minHeight: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(MuRadii.round),
@@ -87,12 +88,7 @@ class MuPill extends StatelessWidget {
             const SizedBox(width: MuSpacing.space1),
           ],
           Flexible(
-            child: Text(
-              label,
-              style: style,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            child: MuKeepWords(child: Text(label, style: style)),
           ),
         ],
       ),

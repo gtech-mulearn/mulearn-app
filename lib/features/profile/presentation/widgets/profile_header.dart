@@ -33,8 +33,12 @@ class ProfileHeader extends ConsumerWidget {
     this.isOwn = true,
     this.onEdit,
     this.onShare,
+    this.nameKey,
     super.key,
   });
+
+  /// Marks the poster name, so the view knows when it nears the status bar.
+  final Key? nameKey;
 
   final UserProfile profile;
   final bool isOwn;
@@ -448,6 +452,7 @@ class ProfileHeader extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Semantics(
+                        key: nameKey,
                         header: true,
                         child: PosterName(
                           name,
@@ -514,8 +519,8 @@ class ProfileHeader extends ConsumerWidget {
 
 /// The member's name, upper-cased and as big as it can be: the largest of
 /// 48 / 40 / 34 / 28 / 24 at which every word fits on a line and the whole
-/// name fits in two. A name too long even at 24 gets a third line, then an
-/// ellipsis. Never breaks a word.
+/// name fits in two. A name too long even at 24 takes the lines it needs.
+/// Never breaks a word or drops one.
 class PosterName extends StatelessWidget {
   const PosterName(this.name, {required this.style, super.key});
 
@@ -559,11 +564,8 @@ class PosterName extends StatelessWidget {
           return Text(text, maxLines: 2, style: style.copyWith(fontSize: size));
         }
       }
-      return Text(
-        text,
-        maxLines: 3,
-        overflow: TextOverflow.ellipsis,
-        style: style.copyWith(fontSize: _sizes.last),
+      return MuKeepWords(
+        child: Text(text, style: style.copyWith(fontSize: _sizes.last)),
       );
     },
   );

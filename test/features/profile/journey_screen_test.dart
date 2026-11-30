@@ -10,12 +10,42 @@ import '../../support/fake_secure_storage.dart';
 import '../../support/fixtures.dart';
 
 void main() {
-  Future<void> pumpJourney(WidgetTester tester) async {
+  late FakeHttpAdapter adapter;
+
+  /// The recorded levels, with level [empty] left with no tasks.
+  Map<String, dynamic> levels({int? empty}) {
+    final body = loadFixture('dev/get_user_levels');
+    if (empty == null) return body;
+    return {
+      ...body,
+      'response': [
+        for (final l in body['response'] as List<dynamic>)
+          if ((l as Map<String, dynamic>)['name'] == 'lvl$empty')
+            {...l, 'tasks': <dynamic>[]}
+          else
+            l,
+      ],
+    };
+  }
+
+  Future<void> pumpJourney(
+    WidgetTester tester, {
+    int? emptyLevel,
+    List<String> groups = const ['ig1'],
+  }) async {
     final tokens = TokenStorage(FakeSecureStorage());
     await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
-    final adapter = FakeHttpAdapter({
+    adapter = FakeHttpAdapter({
       'GET /api/v1/dashboard/profile/get-user-levels/': (_) =>
-          FakeResponse(200, loadFixture('dev/get_user_levels')),
+          FakeResponse(200, levels(empty: emptyLevel)),
+      'GET /api/v1/dashboard/profile/ig-edit/': (_) => FakeResponse(200, {
+        'hasError': false,
+        'statusCode': 200,
+        'message': {'general': <String>[]},
+        'response': [
+          for (final id in groups) {'id': id, 'name': id},
+        ],
+      }),
       'GET /api/v1/dashboard/profile/user-profile/': (_) =>
           FakeResponse(200, loadFixture('dev/user_profile')),
     });
@@ -67,5 +97,41 @@ void main() {
 
     expect(find.textContaining('lvl'), findsNothing);
     expect(find.text('No tasks in this level yet'), findsWidgets);
+  });
+
+  testWidgets('pulling down reloads the levels', (tester) async {
+    await pumpJourney(tester);
+    int loads() => adapter.requests
+        .where((r) => r.uri.path.endsWith('/get-user-levels/'))
+        .length;
+    final before = loads();
+    // A phone-sized screen, so a normal pull is far enough.
+    tester.view.physicalSize = const Size(1170, 2400);
+    await tester.pumpAndSettle();
+
+    await tester.fling(
+      find.byType(Scrollable).first,
+      const Offset(0, 600),
+      1000,
+    );
+    await tester.pumpAndSettle();
+
+    expect(loads(), greaterThan(before));
+  });
+
+  testWidgets('an empty level 6 asks you to join a group', (tester) async {
+    await pumpJourney(tester, emptyLevel: 6, groups: const []);
+
+    // The recorded learner's levels 5 to 7 have no tasks.
+    expect(find.text('Join an interest group to see tasks'), findsWidgets);
+  });
+
+  testWidgets('with groups, it says they have no tasks there yet', (
+    tester,
+  ) async {
+    await pumpJourney(tester, emptyLevel: 6);
+
+    expect(find.text('No tasks for your groups yet'), findsWidgets);
+    expect(find.text('Join an interest group to see tasks'), findsNothing);
   });
 }
