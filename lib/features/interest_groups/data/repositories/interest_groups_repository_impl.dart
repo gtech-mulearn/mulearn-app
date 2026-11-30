@@ -44,13 +44,6 @@ class InterestGroupsRepositoryImpl implements InterestGroupsRepository {
   });
 
   @override
-  List<String> groupIdsFromPayload(Map<String, dynamic> payload) =>
-      (payload['interest_groups'] as List<dynamic>? ?? const [])
-          .cast<Map<String, dynamic>>()
-          .map((g) => g['id'] as String)
-          .toList();
-
-  @override
   Future<void> join(String id) => _guard(() => _remote.join(id));
 
   @override

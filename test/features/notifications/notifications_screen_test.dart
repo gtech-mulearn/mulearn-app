@@ -74,6 +74,35 @@ void main() {
     return router;
   }
 
+  testWidgets('an empty filter can still load older notifications', (
+    tester,
+  ) async {
+    // A full first page, so the list doesn't reach its end by itself.
+    final firstPage = [for (var i = 0; i < 20; i++) item('n$i', read: true)];
+    adapter.routes['GET $feedPath'] = (o) {
+      final page = int.tryParse('${o.queryParameters['page']}') ?? 1;
+      return page == 1
+          ? feedPage(firstPage, page: 1, count: 21)
+          : feedPage(
+              [
+                {...item('karma-old'), 'category': 'KARMA', 'type': 'KARMA'},
+              ],
+              page: 2,
+              count: 21,
+            );
+    };
+    await pumpInbox(tester);
+    await tester.tap(find.text('Karma'));
+    await settleRequests(tester);
+
+    expect(find.text('No karma news yet.'), findsNothing);
+    expect(find.text('No karma news in these notifications.'), findsOneWidget);
+    await tester.tap(find.text('Load older'));
+    await settleRequests(tester);
+
+    expect(find.textContaining('Title karma-old'), findsOneWidget);
+  });
+
   testWidgets('groups items under Today and Earlier and marks unread ones', (
     tester,
   ) async {

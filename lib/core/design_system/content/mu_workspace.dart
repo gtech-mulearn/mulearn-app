@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
 import 'package:mulearn_app/core/design_system/input/mu_button.dart';
 import 'package:mulearn_app/core/design_system/mulearn/mu_leaderboard.dart'
     show muGrouped;
@@ -153,14 +154,13 @@ class MuStatTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              label.toUpperCase(),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: mu.text.eyebrow,
+            MuKeepWords(
+              child: Text(label.toUpperCase(), style: mu.text.eyebrow),
             ),
             const SizedBox(height: MuSpacing.space2),
-            Text(value, style: mu.text.numeral.copyWith(fontSize: 28)),
+            MuKeepWords(
+              child: Text(value, style: mu.text.numeral.copyWith(fontSize: 28)),
+            ),
             if (change != null) ...[
               const SizedBox(height: 2),
               Text(
@@ -213,14 +213,16 @@ class MuBar extends StatelessWidget {
       borderRadius: BorderRadius.circular(MuRadii.round),
       child: SizedBox(
         height: 6,
-        child: Stack(
-          children: [
-            Positioned.fill(child: ColoredBox(color: c.surfaceSunk)),
-            FractionallySizedBox(
-              widthFactor: value.clamp(0, 1).toDouble(),
-              child: ColoredBox(color: color ?? c.cobalt),
-            ),
-          ],
+        width: double.infinity,
+        child: ColoredBox(
+          color: c.surfaceSunk,
+          // Both factors: a box with no child needs its height given too.
+          child: FractionallySizedBox(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: value.clamp(0, 1).toDouble(),
+            heightFactor: 1,
+            child: ColoredBox(color: color ?? c.cobalt),
+          ),
         ),
       ),
     );
@@ -304,6 +306,8 @@ class MuBarList extends StatelessWidget {
 
   final List<MuBarItem> items;
 
+  static bool _beside(String? note) => note != null && note.length <= 5;
+
   @override
   Widget build(BuildContext context) {
     final mu = context.mu;
@@ -338,25 +342,32 @@ class MuBarList extends StatelessWidget {
                           const SizedBox(width: MuSpacing.space2),
                         ],
                         Expanded(
-                          child: Text(items[i].label, style: mu.text.body),
+                          child: MuKeepWords(
+                            child: Text(items[i].label, style: mu.text.body),
+                          ),
                         ),
+                        const SizedBox(width: MuSpacing.space2),
                         Text(
                           muGrouped(items[i].value),
                           style: mu.text.bodyStrong,
                         ),
-                        if (items[i].note != null) ...[
+                        // A short note (a percentage) sits beside the number.
+                        if (_beside(items[i].note)) ...[
                           const SizedBox(width: MuSpacing.space2),
-                          SizedBox(
-                            width: 44,
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(minWidth: 44),
                             child: Text(
                               items[i].note!,
                               style: mu.text.caption,
                               textAlign: TextAlign.end,
+                              softWrap: false,
                             ),
                           ),
                         ],
                       ],
                     ),
+                    if (items[i].note != null && !_beside(items[i].note))
+                      Text(items[i].note!, style: mu.text.caption),
                     const SizedBox(height: MuSpacing.space2),
                     MuBar(value: peak <= 0 ? 0 : items[i].value / peak),
                   ],

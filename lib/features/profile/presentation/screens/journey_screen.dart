@@ -1,13 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
+import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/utils/level_label.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/core/widgets/mu_refresh.dart';
+import 'package:mulearn_app/features/profile/domain/entities/level_task.dart';
 import 'package:mulearn_app/features/profile/domain/entities/user_level.dart';
 import 'package:mulearn_app/features/profile/domain/level_status.dart';
 import 'package:mulearn_app/features/profile/presentation/providers/profile_controller.dart';
 import 'package:mulearn_app/features/profile/presentation/providers/user_levels_controller.dart';
+
+/// The page for the task with a hashtag, or null when there is none.
+typedef TaskRouteFor = String? Function(WidgetRef ref, String hashtag);
 
 /// The seven levels as a route (artifact: LevelPath, Screen patterns →
 /// Learning journey). The karma card on top shows the current level and how
@@ -15,7 +25,11 @@ import 'package:mulearn_app/features/profile/presentation/providers/user_levels_
 /// levels, and each opens its tasks. Status comes from the user's real level
 /// and task completion (`levelStatuses`), never a hardcoded "level 6 of 7".
 class JourneyScreen extends ConsumerWidget {
-  const JourneyScreen({super.key});
+  const JourneyScreen({this.taskRouteFor, super.key});
+
+  /// Where a level's task opens, by its hashtag; supplied by the app, which
+  /// knows the task catalogue. Without it, tasks are only listed.
+  final TaskRouteFor? taskRouteFor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,10 +53,20 @@ class JourneyScreen extends ConsumerWidget {
     } else if (levels == null || profile == null) {
       body = const Center(child: CircularProgressIndicator());
     } else {
-      body = _JourneyBody(
-        levels: levels,
-        userLevel: profile.level,
-        karma: profile.karma,
+      // Levels 5 and up only list your own groups' tasks.
+      final groups = ref.watch(myInterestGroupsProvider).value;
+      body = MuRefresh(
+        onRefresh: () => Future.wait([
+          ref.refresh(userLevelsProvider.future),
+          ref.refresh(myProfilePayloadProvider.future),
+        ]),
+        child: _JourneyBody(
+          levels: levels,
+          userLevel: profile.level,
+          karma: profile.karma,
+          hasGroups: groups?.isNotEmpty,
+          taskRouteFor: taskRouteFor,
+        ),
       );
     }
 
@@ -58,6 +82,8 @@ class _JourneyBody extends StatelessWidget {
     required List<UserLevel> levels,
     required this.userLevel,
     required this.karma,
+    required this.hasGroups,
+    required this.taskRouteFor,
   }) : levels = [...levels]
          ..sort((a, b) => levelNumber(a.name).compareTo(levelNumber(b.name)));
 
@@ -68,6 +94,11 @@ class _JourneyBody extends StatelessWidget {
 
   /// Total karma.
   final int karma;
+
+  final TaskRouteFor? taskRouteFor;
+
+  /// Whether the user is in any interest group; null while unknown.
+  final bool? hasGroups;
 
   @override
   Widget build(BuildContext context) {
@@ -172,9 +203,20 @@ class _JourneyBody extends StatelessWidget {
     );
   }
 
-  static String _meta(UserLevel level) {
+  /// What a level with no tasks says. From Level 5 the server lists only
+  /// the tasks of your own interest groups (`UserLevelSerializer`).
+  String _noTasks(UserLevel level) {
+    if (levelNumber(level.name) < 5 || hasGroups == null) {
+      return 'No tasks in this level yet';
+    }
+    return hasGroups!
+        ? 'No tasks for your groups yet'
+        : 'Join an interest group to see tasks';
+  }
+
+  String _meta(UserLevel level) {
     final total = level.tasks.length;
-    if (total == 0) return 'No tasks in this level yet';
+    if (total == 0) return _noTasks(level);
     final done = level.tasks.where((t) => t.completed).length;
     final tasks = total == 1 ? '1 task' : '$total tasks';
     return done == 0
@@ -182,19 +224,15 @@ class _JourneyBody extends StatelessWidget {
         : '$tasks · $done done';
   }
 
-  void _openLevel(BuildContext context, UserLevel level) {
+  void _openLevel(BuildContext pageContext, UserLevel level) {
     showMuSheet<void>(
-      context,
-      builder: (context) {
-        final mu = context.mu;
+      pageContext,
+      builder: (sheetContext) {
+        final mu = sheetContext.mu;
         final c = mu.colors;
         return Padding(
-          padding: const EdgeInsets.fromLTRB(
-            MuSpacing.space5,
-            0,
-            MuSpacing.space5,
-            MuSpacing.space6,
-          ),
+          // No bottom padding here: it would cut rows off above a blank strip.
+          padding: const EdgeInsets.symmetric(horizontal: MuSpacing.space5),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,62 +242,99 @@ class _JourneyBody extends StatelessWidget {
               Text(levelLabel(level.name), style: mu.text.title2),
               const SizedBox(height: MuSpacing.space3),
               if (level.tasks.isEmpty)
-                Text(
-                  'No tasks in this level yet',
-                  style: mu.text.body.copyWith(color: c.ink2),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: MuSpacing.space6),
+                  child: Text(
+                    _noTasks(level),
+                    style: mu.text.body.copyWith(color: c.ink2),
+                  ),
                 )
               else
                 Flexible(
                   child: ListView.separated(
                     shrinkWrap: true,
+                    padding: EdgeInsets.zero,
                     itemCount: level.tasks.length,
                     separatorBuilder: (_, _) =>
                         Divider(color: c.line, height: 1),
-                    itemBuilder: (_, i) {
-                      final t = level.tasks[i];
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: MuSpacing.space3,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              t.completed
-                                  ? LucideIcons.checkCircle2
-                                  : LucideIcons.circle,
-                              size: MuSizes.iconMd,
-                              color: t.completed ? c.success : c.ink3,
-                            ),
-                            const SizedBox(width: MuSpacing.space3),
-                            Expanded(
-                              child: Text(
-                                t.taskName,
-                                style: mu.text.body.copyWith(
-                                  color: t.completed ? c.ink3 : c.ink,
-                                  decoration: t.completed
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: MuSpacing.space2),
-                            Text(
-                              '+${muGrouped(t.karma.toInt())}',
-                              style: mu.text.code.copyWith(
-                                color: c.voltText,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                    itemBuilder: (_, i) => _TaskLine(
+                      task: level.tasks[i],
+                      taskRouteFor: taskRouteFor,
+                      onOpen: (route) {
+                        Navigator.of(sheetContext).pop();
+                        unawaited(pageContext.push(route));
+                      },
+                    ),
                   ),
                 ),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+/// A task in a level's sheet. It opens the task's page when there is one.
+class _TaskLine extends ConsumerWidget {
+  const _TaskLine({
+    required this.task,
+    required this.taskRouteFor,
+    required this.onOpen,
+  });
+
+  final LevelTask task;
+  final TaskRouteFor? taskRouteFor;
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mu = context.mu;
+    final c = mu.colors;
+    final t = task;
+    final route = taskRouteFor?.call(ref, t.hashtag ?? '');
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: MuSpacing.space3),
+      child: Row(
+        children: [
+          Icon(
+            t.completed ? LucideIcons.checkCircle2 : LucideIcons.circle,
+            size: MuSizes.iconMd,
+            color: t.completed ? c.success : c.ink3,
+          ),
+          const SizedBox(width: MuSpacing.space3),
+          Expanded(
+            child: Text(
+              t.taskName,
+              style: mu.text.body.copyWith(
+                color: t.completed ? c.ink3 : c.ink,
+                decoration: t.completed ? TextDecoration.lineThrough : null,
+              ),
+            ),
+          ),
+          const SizedBox(width: MuSpacing.space2),
+          Text(
+            '+${muGrouped(t.karma.toInt())}',
+            style: mu.text.code.copyWith(
+              color: c.voltText,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (route != null) ...[
+            const SizedBox(width: MuSpacing.space2),
+            Icon(LucideIcons.chevronRight, size: MuSizes.iconSm, color: c.ink3),
+          ],
+        ],
+      ),
+    );
+    if (route == null) return row;
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () => onOpen(route),
+        child: row,
+      ),
     );
   }
 }

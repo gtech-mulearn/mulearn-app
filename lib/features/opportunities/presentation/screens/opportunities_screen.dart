@@ -179,7 +179,7 @@ class _OpportunitiesScreenState extends ConsumerState<OpportunitiesScreen> {
                         if (_tab == _Tab.browse) ...[
                           MuSearchField(
                             controller: _search,
-                            hint: 'Search roles, companies, places',
+                            hint: 'Search jobs',
                             onChanged: _onSearch,
                           ),
                           const SizedBox(height: MuSpacing.space4),

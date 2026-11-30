@@ -1,0 +1,122 @@
+# Over-the-air patch for the Android app (Shorebird). Started by hand
+# (Actions → Patch (Android) → Run workflow), from master only.
+#
+#   validate  analyze + test the commit being patched
+#   patch     build it against the released version, signed with the release
+#             key; with dry-run off, publish it to the `staging` track
+#
+# No user gets a patch from this workflow: patch-control.yml promotes it.
+# iOS is patched from a Mac (.github/scripts/patch_ios.sh), because a patch
+# needs the Xcode its release was built with.
+# Full steps: docs/CI-CD.md "Over-the-air updates (Shorebird)".
+name: Patch (Android)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release-version:
+        description: The Play release to patch, exactly as released (e.g. 1.1.1+5)
+        type: string
+        required: true
+      dry-run:
+        description: Only check that the patch can be built. Uploads nothing.
+        type: boolean
+        default: true
+
+# One patch at a time: patch numbers are given out in upload order.
+concurrency:
+  group: shorebird-patch
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    # Not "Android": only PR runs may produce the required check names.
+    name: Patch check
+    uses: ./.github/workflows/android-build.yml
+    with:
+      channel: ci
+      build: false
+
+  patch:
+    name: Patch
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # Holds the release key and SHOREBIRD_TOKEN; only admits master and v* tags.
+    environment: Production
+    env:
+      RELEASE_VERSION: ${{ inputs.release-version }}
+      DRY_RUN: ${{ inputs.dry-run }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the request
+        run: bash .github/scripts/check_patch_request.sh "$RELEASE_VERSION" "$GITHUB_REF"
+
+      - name: Set up Java
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      # Installed before signing is configured, so the installer never runs
+      # with the keystore on disk. The patch itself is built with the
+      # release's Flutter version, which Shorebird looks up.
+      - name: Set up Shorebird
+        uses: shorebirdtech/setup-shorebird@8b1059ddb56a926f0146edf4133cc647775c162f # v1.4.1
+
+      - name: Configure signing
+        env:
+          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: bash .github/scripts/setup_signing.sh required
+
+      # Never add --allow-native-diffs or --allow-asset-diffs: a patch can't
+      # carry native code or assets. Shorebird stops here if there are any.
+      - name: Build the patch
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          if [ -z "$SHOREBIRD_TOKEN" ]; then
+            echo "::error::SHOREBIRD_TOKEN is missing from the Production environment (docs/CI-CD.md, 'Secrets')."
+            exit 1
+          fi
+          args=(
+            --release-version="$RELEASE_VERSION"
+            --flavor prod -t lib/main_prod.dart
+            --build-name="${RELEASE_VERSION%+*}"
+            --build-number="${RELEASE_VERSION#*+}"
+            --track=staging
+          )
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          shorebird patch android "${args[@]}"
+          git diff --exit-code -- pubspec.lock
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f android/key.properties "${RUNNER_TEMP}/mulearn-signing.jks"
+
+      - name: Summary
+        run: |
+          {
+            echo "### Android patch for \`${RELEASE_VERSION}\`"
+            echo
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "Dry run passed: this commit can be patched. Nothing was uploaded."
+            else
+              echo "Published to the **staging** track. Users don't have it yet."
+              echo
+              echo "Test it, then run **Patch (promote or roll back)** with the patch number from the build log."
+            fi
+            echo
+            echo "Commit: \`${GITHUB_SHA}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/interest_groups/ig_limit.dart';
+import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
@@ -229,12 +231,14 @@ class _Hero extends StatelessWidget {
               ],
             ),
             const SizedBox(height: MuSpacing.space8),
-            Text(
-              group.name,
-              style: mu.text.display.copyWith(
-                fontSize: 38,
-                height: 1,
-                color: ink,
+            MuKeepWords(
+              child: Text(
+                group.name,
+                style: mu.text.display.copyWith(
+                  fontSize: 38,
+                  height: 1,
+                  color: ink,
+                ),
               ),
             ),
             const SizedBox(height: MuSpacing.space6),
@@ -505,8 +509,8 @@ class _People extends StatelessWidget {
   }
 }
 
-/// Join (ink with the knob), or Joined · Leave once in; at the cap, the
-/// reason in place of the button.
+/// Join (ink with the knob), or Joined · Leave once in. At the limit the
+/// reason sits above Join, which stays: tapping it asks the server again.
 class _JoinBar extends ConsumerWidget {
   const _JoinBar({required this.id, required this.name});
 
@@ -522,7 +526,9 @@ class _JoinBar extends ConsumerWidget {
         ref.watch(myInterestGroupIdsProvider).value ?? const <String>[];
     final busy = ref.watch(interestGroupMembershipControllerProvider).isLoading;
     final joined = myIds.contains(id);
-    final atCap = !joined && myIds.length >= maxLearnerGroups;
+    final allowance = ref.watch(myIgAllowanceProvider).value;
+    final atCap =
+        !joined && allowance != null && myIds.length >= allowance.limit;
 
     void toggle() => unawaited(
       toggleIgMembership(context, ref, id: id, name: name, join: !joined),
@@ -538,17 +544,8 @@ class _JoinBar extends ConsumerWidget {
         loading: busy,
         onPressed: busy ? null : toggle,
       );
-    } else if (atCap) {
-      child = Padding(
-        padding: const EdgeInsets.symmetric(vertical: MuSpacing.space2),
-        child: Text(
-          igCapMessage,
-          textAlign: TextAlign.center,
-          style: mu.text.body.copyWith(color: c.ink2),
-        ),
-      );
     } else {
-      child = MuButton(
+      final join = MuButton(
         label: 'Join $name',
         variant: MuButtonVariant.ink,
         knob: true,
@@ -556,6 +553,21 @@ class _JoinBar extends ConsumerWidget {
         loading: busy,
         onPressed: busy ? null : toggle,
       );
+      child = atCap
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  igCapMessage(joined: myIds.length, allowance: allowance),
+                  textAlign: TextAlign.center,
+                  style: mu.text.body.copyWith(color: c.ink2),
+                ),
+                const SizedBox(height: MuSpacing.space3),
+                join,
+              ],
+            )
+          : join;
     }
 
     return DecoratedBox(

@@ -5,7 +5,7 @@ import 'package:mulearn_app/features/interest_groups/domain/entities/interest_gr
 /// current user's own membership (rules.md §2 — presentation depends on
 /// this abstraction, never the Dio datasource directly).
 abstract interface class InterestGroupsRepository {
-  /// Joins [id] (`POST ig/<id>/join/`); the backend caps learners at 3.
+  /// Joins [id] (`POST ig/<id>/join/`); the backend caps how many a learner has.
   Future<void> join(String id);
 
   /// Leaves [id] (`DELETE ig/<id>/leave/`).
@@ -18,8 +18,4 @@ abstract interface class InterestGroupsRepository {
   Future<List<InterestGroupSummary>> getCatalog();
 
   Future<InterestGroupSummary> getDetail(String id);
-
-  /// The joined group ids in the shared `user-profile` payload
-  /// (`interest_groups`, already filtered to joined groups).
-  List<String> groupIdsFromPayload(Map<String, dynamic> payload);
 }
