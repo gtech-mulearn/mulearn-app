@@ -14,8 +14,15 @@ IgAllowance igAllowance(Map<String, dynamic> profile) {
 
 /// What a user at the cap is told when they try to join another group.
 String igCapMessage({required int joined, required IgAllowance allowance}) {
+  final limit = allowance.limit;
+  // Over the limit happens when it was lowered or set by an admin.
+  final over = joined > limit;
+  final have = over
+      ? "You're in $joined groups and your limit is $limit."
+      : "You're in $joined of $limit groups.";
+  final leave = over ? 'leave ${joined - limit + 1}' : 'leave one';
   final next = allowance.moreAtLevel5
-      ? 'Reach Level 5 to join up to 6, or leave one to join another.'
-      : 'Leave one to join another.';
-  return "You're in $joined of ${allowance.limit} groups. $next";
+      ? 'Reach Level 5 to join up to 6, or $leave to join another.'
+      : '${leave[0].toUpperCase()}${leave.substring(1)} to join another.';
+  return '$have $next';
 }

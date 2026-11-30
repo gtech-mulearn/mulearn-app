@@ -1,4 +1,6 @@
+import 'package:mulearn_app/core/interest_groups/ig_limit.dart';
 import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
+import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/features/interest_groups/data/datasources/interest_groups_remote_datasource.dart';
@@ -50,6 +52,9 @@ Future<IgPreview<IgEventRef>> eventsInGroup(Ref ref, String igId) =>
 /// full-list rewrite, so a group joined elsewhere can't be dropped — then
 /// refreshes the shared profile so every card (and Profile) shows it.
 ///
+/// A join the user has no room for fails with the reason ([igCapMessage])
+/// without being sent.
+///
 /// Stays loading until the refreshed profile has landed and the member ids
 /// are rebuilt from it. Settling earlier left a window (as long as the slow
 /// `user-profile` request) where the old ids still said "not a member" and
@@ -65,23 +70,54 @@ class InterestGroupMembershipController
     final link = ref.keepAlive(); // finish the refresh even if the page closes
     state = const AsyncLoading();
     try {
-      final result = await AsyncValue.guard(
-        () => join ? repo.join(groupId) : repo.leave(groupId),
-      );
-      if (!result.hasError) {
+      final result = await AsyncValue.guard(() async {
+        if (!join) return repo.leave(groupId);
+        await _stopAtLimit();
+        return repo.join(groupId);
+      });
+      // The server answered with a no: the groups the app shows may be old.
+      final refused = switch (result.error) {
+        ApiException(:final statusCode?, isNetworkError: false) =>
+          statusCode < 500,
+        _ => false,
+      };
+      if (!result.hasError || refused) {
         ref
           ..invalidate(myProfilePayloadProvider)
           ..invalidate(interestGroupDetailProvider(groupId)); // member count
         try {
           await ref.read(myInterestGroupIdsProvider.future);
         } on Object catch (_) {
-          // The change is saved; a failed refresh shows on the screens that
-          // read the profile, with their own Retry.
+          // A saved change stays saved; a failed refresh shows on the screens
+          // that read the profile, with their own Retry.
         }
       }
       if (ref.mounted) state = result;
     } finally {
       link.close();
+    }
+  }
+
+  /// Throws the reason when the user is at their limit. The profile is fetched
+  /// once and kept, so with the app still open the user can reach Level 5 or
+  /// leave a group on the web, or the server's limit can change: before saying
+  /// no, it asks again. When the app doesn't know, the server decides.
+  Future<void> _stopAtLimit() async {
+    final mine = ref.read(myInterestGroupIdsProvider).value;
+    final allowance = ref.read(myIgAllowanceProvider).value;
+    if (mine == null || allowance == null || mine.length < allowance.limit) {
+      return;
+    }
+    final shown = (joined: mine.length, allowance: allowance);
+    final latest = await fetchIgStanding(ref.read(dioProvider));
+    if (latest != null && latest != shown) {
+      ref.invalidate(myProfilePayloadProvider);
+    }
+    final now = latest ?? shown;
+    if (now.joined >= now.allowance.limit) {
+      throw ApiException(
+        message: igCapMessage(joined: now.joined, allowance: now.allowance),
+      );
     }
   }
 }

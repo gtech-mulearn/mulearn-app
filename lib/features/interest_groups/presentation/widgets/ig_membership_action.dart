@@ -1,14 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/core/interest_groups/ig_limit.dart';
-import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/providers/interest_groups_controller.dart';
 
-/// Joins or leaves [name] (id [id]) from anywhere it is offered: says so at
-/// the cap instead of calling the backend, confirms a leave (you lose its
-/// tasks and events), then reports the outcome as a toast.
+/// Joins or leaves [name] (id [id]) from anywhere it is offered: confirms a
+/// leave (you lose its tasks and events), then reports the outcome as a toast,
+/// including why a join isn't possible.
 Future<void> toggleIgMembership(
   BuildContext context,
   WidgetRef ref, {
@@ -16,19 +14,7 @@ Future<void> toggleIgMembership(
   required String name,
   required bool join,
 }) async {
-  if (join) {
-    // Unknown groups or limit: let the server decide, and show its reason.
-    final mine = ref.read(myInterestGroupIdsProvider).value;
-    final allowance = ref.read(myIgAllowanceProvider).value;
-    if (mine != null && allowance != null && mine.length >= allowance.limit) {
-      MuToast.show(
-        context,
-        message: igCapMessage(joined: mine.length, allowance: allowance),
-        type: MuToastType.error,
-      );
-      return;
-    }
-  } else {
+  if (!join) {
     final confirmed = await showMuConfirm(
       context,
       title: 'Leave $name?',

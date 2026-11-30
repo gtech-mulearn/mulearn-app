@@ -509,8 +509,8 @@ class _People extends StatelessWidget {
   }
 }
 
-/// Join (ink with the knob), or Joined · Leave once in; at the cap, the
-/// reason in place of the button.
+/// Join (ink with the knob), or Joined · Leave once in. At the limit the
+/// reason sits above Join, which stays: tapping it asks the server again.
 class _JoinBar extends ConsumerWidget {
   const _JoinBar({required this.id, required this.name});
 
@@ -544,17 +544,8 @@ class _JoinBar extends ConsumerWidget {
         loading: busy,
         onPressed: busy ? null : toggle,
       );
-    } else if (atCap) {
-      child = Padding(
-        padding: const EdgeInsets.symmetric(vertical: MuSpacing.space2),
-        child: Text(
-          igCapMessage(joined: myIds.length, allowance: allowance),
-          textAlign: TextAlign.center,
-          style: mu.text.body.copyWith(color: c.ink2),
-        ),
-      );
     } else {
-      child = MuButton(
+      final join = MuButton(
         label: 'Join $name',
         variant: MuButtonVariant.ink,
         knob: true,
@@ -562,6 +553,21 @@ class _JoinBar extends ConsumerWidget {
         loading: busy,
         onPressed: busy ? null : toggle,
       );
+      child = atCap
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  igCapMessage(joined: myIds.length, allowance: allowance),
+                  textAlign: TextAlign.center,
+                  style: mu.text.body.copyWith(color: c.ink2),
+                ),
+                const SizedBox(height: MuSpacing.space3),
+                join,
+              ],
+            )
+          : join;
     }
 
     return DecoratedBox(

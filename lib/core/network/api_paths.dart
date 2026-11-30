@@ -139,8 +139,9 @@ abstract final class ApiPaths {
   static const String changePassword =
       '/api/v1/dashboard/profile/change-password/';
 
-  /// `POST` — join an interest group (learners: the server caps how many; "Cannot join more
-  /// than 3 interest groups"). InterestGroupMembershipAPI.
+  /// `POST` — join an interest group. The server caps how many a learner may
+  /// join (`max_interest_groups`): "Cannot join more than N interest groups".
+  /// InterestGroupMembershipAPI.
   static String igJoin(String id) => '/api/v1/dashboard/ig/$id/join/';
 
   /// `DELETE` — leave an interest group.

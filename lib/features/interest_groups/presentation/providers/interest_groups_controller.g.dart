@@ -452,6 +452,9 @@ final class EventsInGroupFamily extends $Family
 /// full-list rewrite, so a group joined elsewhere can't be dropped — then
 /// refreshes the shared profile so every card (and Profile) shows it.
 ///
+/// A join the user has no room for fails with the reason ([igCapMessage])
+/// without being sent.
+///
 /// Stays loading until the refreshed profile has landed and the member ids
 /// are rebuilt from it. Settling earlier left a window (as long as the slow
 /// `user-profile` request) where the old ids still said "not a member" and
@@ -465,6 +468,9 @@ final interestGroupMembershipControllerProvider =
 /// full-list rewrite, so a group joined elsewhere can't be dropped — then
 /// refreshes the shared profile so every card (and Profile) shows it.
 ///
+/// A join the user has no room for fails with the reason ([igCapMessage])
+/// without being sent.
+///
 /// Stays loading until the refreshed profile has landed and the member ids
 /// are rebuilt from it. Settling earlier left a window (as long as the slow
 /// `user-profile` request) where the old ids still said "not a member" and
@@ -474,6 +480,9 @@ final class InterestGroupMembershipControllerProvider
   /// Joins or leaves one group through its own endpoints (FEAT-08) — no
   /// full-list rewrite, so a group joined elsewhere can't be dropped — then
   /// refreshes the shared profile so every card (and Profile) shows it.
+  ///
+  /// A join the user has no room for fails with the reason ([igCapMessage])
+  /// without being sent.
   ///
   /// Stays loading until the refreshed profile has landed and the member ids
   /// are rebuilt from it. Settling earlier left a window (as long as the slow
@@ -501,11 +510,14 @@ final class InterestGroupMembershipControllerProvider
 }
 
 String _$interestGroupMembershipControllerHash() =>
-    r'd02c1b5b01bbc595822f204a8254c712bbb3ef30';
+    r'7c42db1b48488e86ee6c38abf1377121760ad42d';
 
 /// Joins or leaves one group through its own endpoints (FEAT-08) — no
 /// full-list rewrite, so a group joined elsewhere can't be dropped — then
 /// refreshes the shared profile so every card (and Profile) shows it.
+///
+/// A join the user has no room for fails with the reason ([igCapMessage])
+/// without being sent.
 ///
 /// Stays loading until the refreshed profile has landed and the member ids
 /// are rebuilt from it. Settling earlier left a window (as long as the slow

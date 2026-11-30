@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:mulearn_app/core/interest_groups/ig_limit.dart';
 import 'package:mulearn_app/core/network/api_envelope.dart';
 import 'package:mulearn_app/core/network/api_paths.dart';
@@ -35,6 +36,28 @@ Future<List<MyInterestGroup>> myInterestGroups(Ref ref) async {
       stackTrace: st,
     );
     return _groups(profile['interest_groups'] as List<dynamic>? ?? const []);
+  }
+}
+
+/// How many groups the user is in, and how many they may be in.
+typedef IgStanding = ({int joined, IgAllowance allowance});
+
+/// How things stand on the server right now, or null when it can't be asked.
+/// It leaves the shared profile alone, so failing here doesn't turn other
+/// screens into error states.
+Future<IgStanding?> fetchIgStanding(Dio dio) async {
+  try {
+    final [profile, groups] = await Future.wait([
+      dio.get<dynamic>(ApiPaths.userProfile),
+      dio.get<dynamic>(ApiPaths.editInterestGroups),
+    ]);
+    return (
+      joined: _groups(ApiEnvelope.unwrapList(groups)).length,
+      allowance: igAllowance(ApiEnvelope.unwrapObject(profile)),
+    );
+  } on Object catch (e, st) {
+    appLogger.w('Could not check the group limit', error: e, stackTrace: st);
+    return null;
   }
 }
 
