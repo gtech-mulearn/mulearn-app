@@ -52,32 +52,39 @@ void main() {
       .where((RequestOptions r) => r.uri.path == _profile)
       .length;
 
-  test('join and leave use the dedicated endpoints, never ig-edit', () async {
-    final c = await container();
-    final membership = c.read(
-      interestGroupMembershipControllerProvider.notifier,
-    );
+  test(
+    'join and leave use the dedicated endpoints, never an ig-edit write',
+    () async {
+      final c = await container();
+      final membership = c.read(
+        interestGroupMembershipControllerProvider.notifier,
+      );
 
-    await membership.toggle('g1', join: true);
-    await membership.toggle('g1', join: false);
+      await membership.toggle('g1', join: true);
+      await membership.toggle('g1', join: false);
 
-    final calls = [
-      for (final r in adapter.requests) '${r.method} ${r.uri.path}',
-    ];
-    expect(
-      calls,
-      containsAllInOrder([
-        'POST /api/v1/dashboard/ig/g1/join/',
-        'DELETE /api/v1/dashboard/ig/g1/leave/',
-      ]),
-    );
-    expect(calls.where((c) => c.contains('ig-edit')), isEmpty);
-    expect(
-      profileFetches(),
-      greaterThan(1),
-      reason: 'the shared profile refreshes after a change',
-    );
-  });
+      final calls = [
+        for (final r in adapter.requests) '${r.method} ${r.uri.path}',
+      ];
+      expect(
+        calls,
+        containsAllInOrder([
+          'POST /api/v1/dashboard/ig/g1/join/',
+          'DELETE /api/v1/dashboard/ig/g1/leave/',
+        ]),
+      );
+      // Reading ig-edit is fine; rewriting the whole list is not.
+      expect(
+        calls.where((c) => c.contains('ig-edit') && !c.startsWith('GET ')),
+        isEmpty,
+      );
+      expect(
+        profileFetches(),
+        greaterThan(1),
+        reason: 'the shared profile refreshes after a change',
+      );
+    },
+  );
 
   test(
     'joining stays busy until the refreshed profile lists the group',
@@ -101,6 +108,14 @@ void main() {
           ];
           return FakeResponse(200, {...body, 'response': response});
         },
+        'GET /api/v1/dashboard/profile/ig-edit/': (_) => FakeResponse(200, {
+          'hasError': false,
+          'statusCode': 200,
+          'message': {'general': <String>[]},
+          'response': [
+            if (joined) {'id': 'g1', 'name': 'Web Development'},
+          ],
+        }),
         'POST /api/v1/dashboard/ig/g1/join/': (_) {
           joined = true;
           return FakeResponse(200, loadFixture('dev/ig_join_ok'));

@@ -107,8 +107,6 @@ class MeetingLinkActions extends ConsumerWidget {
               Expanded(
                 child: Text(
                   displayLink(link),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: mu.text.codeSm.copyWith(color: c.ink2),
                 ),
               ),

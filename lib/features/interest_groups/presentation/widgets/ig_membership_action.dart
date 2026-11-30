@@ -4,13 +4,9 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/providers/interest_groups_controller.dart';
 
-/// What a learner at the cap is told, before any request.
-const igCapMessage =
-    "You're in $maxLearnerGroups of $maxLearnerGroups groups. Leave one to join another.";
-
-/// Joins or leaves [name] (id [id]) from anywhere it is offered: says so at
-/// the cap instead of calling the backend, confirms a leave (you lose its
-/// tasks and events), then reports the outcome as a toast.
+/// Joins or leaves [name] (id [id]) from anywhere it is offered: confirms a
+/// leave (you lose its tasks and events), then reports the outcome as a toast,
+/// including why a join isn't possible.
 Future<void> toggleIgMembership(
   BuildContext context,
   WidgetRef ref, {
@@ -18,13 +14,7 @@ Future<void> toggleIgMembership(
   required String name,
   required bool join,
 }) async {
-  if (join) {
-    final mine = ref.read(myInterestGroupIdsProvider).value ?? const <String>[];
-    if (mine.length >= maxLearnerGroups) {
-      MuToast.show(context, message: igCapMessage, type: MuToastType.error);
-      return;
-    }
-  } else {
+  if (!join) {
     final confirmed = await showMuConfirm(
       context,
       title: 'Leave $name?',

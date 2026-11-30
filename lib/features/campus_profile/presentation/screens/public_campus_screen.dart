@@ -61,26 +61,46 @@ class PublicCampusScreen extends ConsumerWidget {
             ],
           ),
         ),
-        data: (campus) => MuRefresh(
-          onRefresh: () => Future.wait([
-            ref.refresh(publicCampusProvider(campusId).future),
-            ref.refresh(publicCampusWeeklyKarmaProvider(campusId).future),
-          ]),
-          child: ListView(
-            physics: const BouncingScrollPhysics(
-              parent: AlwaysScrollableScrollPhysics(),
-            ),
-            padding: EdgeInsets.zero,
+        data: (campus) => AnnotatedRegion<SystemUiOverlayStyle>(
+          // Light status-bar icons over the night header.
+          value: SystemUiOverlayStyle.light,
+          child: Stack(
             children: [
-              _Hero(campus: campus),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  MuSpacing.space5,
-                  MuSpacing.space5,
-                  MuSpacing.space5,
-                  MuSpacing.space8,
+              MuRefresh(
+                onRefresh: () => Future.wait([
+                  ref.refresh(publicCampusProvider(campusId).future),
+                  ref.refresh(publicCampusWeeklyKarmaProvider(campusId).future),
+                ]),
+                child: ListView(
+                  physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
+                  ),
+                  padding: EdgeInsets.zero,
+                  children: [
+                    _Hero(campus: campus),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        MuSpacing.space5,
+                        MuSpacing.space5,
+                        MuSpacing.space5,
+                        MuSpacing.space8 + MediaQuery.paddingOf(context).bottom,
+                      ),
+                      child: _Body(campus: campus),
+                    ),
+                  ],
                 ),
-                child: _Body(campus: campus),
+              ),
+              // The header's colour behind the clock, so the page never
+              // scrolls under it. At rest it is part of the header.
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: MediaQuery.paddingOf(context).top,
+                child: ColoredBox(
+                  key: const Key('campus-status-band'),
+                  color: context.mu.colors.night,
+                ),
               ),
             ],
           ),
@@ -166,12 +186,14 @@ class _Hero extends StatelessWidget {
                     const SizedBox(height: MuSpacing.space1),
                     Semantics(
                       header: true,
-                      child: Text(
-                        campus.name,
-                        style: mu.text.title1.copyWith(
-                          color: c.onNight,
-                          fontSize: 24,
-                          height: 1.1,
+                      child: MuKeepWords(
+                        child: Text(
+                          campus.name,
+                          style: mu.text.title1.copyWith(
+                            color: c.onNight,
+                            fontSize: 24,
+                            height: 1.1,
+                          ),
                         ),
                       ),
                     ),
@@ -215,30 +237,28 @@ class _Body extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: MuStatTile(
-                label: 'Learners',
-                value: muGrouped(campus.members),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: MuStatTile(
+                  label: 'Learners',
+                  value: muGrouped(campus.members),
+                ),
               ),
-            ),
-            const SizedBox(width: MuSpacing.space2),
-            Expanded(
-              child: MuStatTile(
-                label: 'Active',
-                value: muGrouped(campus.activeMembers),
+              const SizedBox(width: MuSpacing.space2),
+              Expanded(
+                child: MuStatTile(
+                  label: 'Active',
+                  value: muGrouped(campus.activeMembers),
+                ),
               ),
-            ),
-            const SizedBox(width: MuSpacing.space2),
-            Expanded(
-              child: MuStatTile(
-                label: 'Karma',
-                value: muGrouped(campus.totalKarma),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
+        const SizedBox(height: MuSpacing.space2),
+        MuStatTile(label: 'Karma', value: muGrouped(campus.totalKarma)),
         const MuSectionEyebrow('This week'),
         _WeeklyKarma(campusId: campus.id),
         if (top.isNotEmpty) ...[

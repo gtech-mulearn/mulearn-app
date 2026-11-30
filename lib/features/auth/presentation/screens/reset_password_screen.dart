@@ -8,6 +8,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/features/auth/domain/reset_token.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/auth_controller.dart';
 import 'package:mulearn_app/features/auth/presentation/widgets/auth_page.dart';
 
@@ -47,7 +48,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     try {
       await ref
           .read(authControllerProvider.notifier)
-          .verifyResetToken(_tokenController.text.trim());
+          .verifyResetToken(resetTokenFrom(_tokenController.text));
       if (mounted) setState(() => _step = _ResetStep.newPassword);
     } on Object catch (_) {
       // Surfaced via the ref.listen toast below.
@@ -61,7 +62,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       await ref
           .read(authControllerProvider.notifier)
           .resetPassword(
-            token: _tokenController.text.trim(),
+            token: resetTokenFrom(_tokenController.text),
             password: _passwordController.text,
           );
       if (!mounted) return;
@@ -90,10 +91,12 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       _ResetStep.enterToken => AuthPage(
         eyebrow: 'Reset your password',
         light: 'Enter ',
-        bold: 'your reset code',
-        lead: 'Paste the code from the password-reset email we sent you.',
+        bold: 'your reset link',
+        lead:
+            'In the password-reset email, copy the link behind the button, or '
+            'the code, and paste it here.',
         bottom: MuButton(
-          label: 'Verify code',
+          label: 'Verify',
           block: true,
           loading: loading,
           loadingLabel: 'Verifying…',
@@ -103,14 +106,14 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
           Form(
             key: _tokenFormKey,
             child: MuTextField(
-              label: 'Reset code',
+              label: 'Reset link or code',
               controller: _tokenController,
               enabled: !loading,
               autofocus: true,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _verifyToken(),
               validator: (v) => (v?.trim().isEmpty ?? true)
-                  ? 'Paste the code from the email.'
+                  ? 'Paste the link or code from the email.'
                   : null,
             ),
           ),

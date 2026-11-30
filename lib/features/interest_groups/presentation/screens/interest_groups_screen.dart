@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
@@ -60,6 +61,8 @@ class _InterestGroupsScreenState extends ConsumerState<InterestGroupsScreen> {
     final catalogState = ref.watch(interestGroupsCatalogProvider);
     final myIds =
         ref.watch(myInterestGroupIdsProvider).value ?? const <String>[];
+    final allowance = ref.watch(myIgAllowanceProvider).value;
+    final limit = allowance?.limit ?? 3;
 
     return Scaffold(
       backgroundColor: c.chalk,
@@ -148,7 +151,9 @@ class _InterestGroupsScreenState extends ConsumerState<InterestGroupsScreen> {
                           ),
                           const SizedBox(height: MuSpacing.space2),
                           Text(
-                            'Join up to $maxLearnerGroups groups. Your tasks, mentors and events follow them.',
+                            allowance?.moreAtLevel5 ?? false
+                                ? 'Join up to $limit groups (6 from Level 5). Your tasks, mentors and events follow them.'
+                                : 'Join up to $limit groups. Your tasks, mentors and events follow them.',
                             style: mu.text.body.copyWith(color: c.ink2),
                           ),
                           const SizedBox(height: MuSpacing.space5),
@@ -207,7 +212,7 @@ class _InterestGroupsScreenState extends ConsumerState<InterestGroupsScreen> {
                     ),
                   if (yours.isNotEmpty)
                     _Section(
-                      title: 'YOURS · ${myIds.length} OF $maxLearnerGroups',
+                      title: 'YOURS · ${myIds.length} OF $limit',
                       groups: yours,
                       joined: true,
                       pending: _pending,

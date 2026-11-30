@@ -131,7 +131,7 @@ class _ProblemStatementsScreenState
                               Expanded(
                                 child: MuSearchField(
                                   controller: _search,
-                                  hint: 'Search title, company, category',
+                                  hint: 'Search',
                                   onChanged: _debouncer.onChanged,
                                   onSubmitted: _debouncer.submit,
                                 ),

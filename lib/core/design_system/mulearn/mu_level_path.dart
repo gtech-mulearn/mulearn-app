@@ -183,63 +183,71 @@ class _Stop extends StatelessWidget {
       ),
     };
 
-    final row = SizedBox(
-      height: 68,
-      child: Stack(
-        children: [
-          // Line: the half above the node is travelled once the previous
-          // stop is done; the half below once this one is.
-          if (!first)
-            Positioned(
-              left: 20.5,
-              width: 3,
-              top: 0,
-              height: 34,
-              child: ColoredBox(color: arrived ? travelled : ahead),
-            ),
-          if (!last)
-            Positioned(
-              left: 20.5,
-              width: 3,
-              top: 34,
-              bottom: 0,
-              child: ColoredBox(
-                color: stop.state == MuStopState.done ? travelled : ahead,
-              ),
-            ),
-          Row(
+    final row = Stack(
+      children: [
+        // Line: the half above the node is travelled once the previous
+        // stop is done; the half below once this one is. Halved, so it
+        // meets the node whatever the row's height.
+        Positioned(
+          left: 20.5,
+          width: 3,
+          top: 0,
+          bottom: 0,
+          child: Column(
             children: [
-              node,
-              const SizedBox(width: 14),
               Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      stop.title,
-                      style: mu.text.title3.copyWith(
-                        fontSize: 16,
-                        color: locked ? c.ink2 : c.ink,
+                child: first
+                    ? const SizedBox.shrink()
+                    : ColoredBox(
+                        color: arrived ? travelled : ahead,
+                        child: const SizedBox.expand(),
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (stop.meta != null)
-                      Text(
-                        stop.meta!,
-                        style: mu.text.caption,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                  ],
-                ),
               ),
-              trailing,
+              Expanded(
+                child: last
+                    ? const SizedBox.shrink()
+                    : ColoredBox(
+                        color: stop.state == MuStopState.done
+                            ? travelled
+                            : ahead,
+                        child: const SizedBox.expand(),
+                      ),
+              ),
             ],
           ),
-        ],
-      ),
+        ),
+        // At least 68 tall; more when the text needs it.
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 68),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: MuSpacing.space2),
+            child: Row(
+              children: [
+                node,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        stop.title,
+                        style: mu.text.title3.copyWith(
+                          fontSize: 16,
+                          color: locked ? c.ink2 : c.ink,
+                        ),
+                      ),
+                      if (stop.meta != null)
+                        Text(stop.meta!, style: mu.text.caption),
+                    ],
+                  ),
+                ),
+                trailing,
+              ],
+            ),
+          ),
+        ),
+      ],
     );
 
     final stateWord = switch (stop.state) {

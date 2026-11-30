@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,10 +35,11 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
   _Section _section = _Section.karma;
   final _heroKey = GlobalKey();
   final _topKey = GlobalKey();
+  final _nameKey = GlobalKey();
 
-  /// Once the hero has scrolled under the status bar, a `night` backdrop
-  /// fades in behind the status bar so the sheet never slides under the
-  /// clock.
+  /// Once the name (or, failing that, the whole hero) reaches the status bar,
+  /// a `night` backdrop fades in behind it, so neither the name nor the sheet
+  /// slides under the clock.
   bool _underStatusBar = false;
 
   /// Space above the section switch: section spacing at rest, growing to
@@ -49,10 +52,13 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
     // Hero + sheet; past it the pinned section bar paints its own band.
     final both = _topKey.currentContext?.size?.height ?? double.infinity;
     final y = n.metrics.pixels;
-    final under = y > hero - top && y < both - top;
+    final under = y > _nameStart(hero) - top && y < both - top;
     // Where the switch sits relative to the screen top, before it pins.
     final switchTop = both - y;
-    final pad = (top - switchTop.clamp(0.0, top)).clamp(MuSpacing.space4, top);
+    // The status bar can be shorter than the resting space (split screen,
+    // or no inset at all): the resting space is then the most it needs.
+    final double most = math.max(top, MuSpacing.space4);
+    final pad = (top - switchTop.clamp(0.0, top)).clamp(MuSpacing.space4, most);
     if (under != _underStatusBar || (pad - _barPad).abs() > 0.5) {
       setState(() {
         _underStatusBar = under;
@@ -60,6 +66,14 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
       });
     }
     return false;
+  }
+
+  /// How far down the hero the name starts; the hero's height if unknown.
+  double _nameStart(double hero) {
+    final name = _nameKey.currentContext?.findRenderObject();
+    final box = _heroKey.currentContext?.findRenderObject();
+    if (name is! RenderBox || box is! RenderBox || !name.attached) return hero;
+    return name.localToGlobal(Offset.zero, ancestor: box).dy;
   }
 
   @override
@@ -89,6 +103,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                     children: [
                       ProfileHeader(
                         key: _heroKey,
+                        nameKey: _nameKey,
                         profile: profile,
                         isOwn: isOwn,
                         onEdit: isOwn
@@ -131,6 +146,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _SectionBar(
+                    color: context.mu.colors.chalk,
                     top: _barPad,
                     selected: _section,
                     onChanged: (s) => setState(() => _section = s),
@@ -161,6 +177,7 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
             height: top,
             child: IgnorePointer(
               child: AnimatedOpacity(
+                key: const Key('profile-status-backdrop'),
                 opacity: _underStatusBar ? 1 : 0,
                 duration: const Duration(milliseconds: 180),
                 child: ColoredBox(color: ProfileSheet.colorOf(context)),
@@ -178,11 +195,15 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
 /// the status bar instead of letting the sheet show through.
 class _SectionBar extends SliverPersistentHeaderDelegate {
   _SectionBar({
+    required this.color,
     required this.top,
     required this.selected,
     required this.onChanged,
   });
 
+  /// Passed in: a pinned header is only redrawn when [shouldRebuild] says so,
+  /// so a theme read inside [build] would go stale.
+  final Color color;
   final double top;
   final _Section selected;
   final ValueChanged<_Section> onChanged;
@@ -202,7 +223,7 @@ class _SectionBar extends SliverPersistentHeaderDelegate {
     bool overlapsContent,
   ) {
     return ColoredBox(
-      color: context.mu.colors.chalk,
+      color: color,
       child: Padding(
         padding: EdgeInsets.fromLTRB(
           MuSpacing.space5,
@@ -222,5 +243,5 @@ class _SectionBar extends SliverPersistentHeaderDelegate {
 
   @override
   bool shouldRebuild(covariant _SectionBar old) =>
-      old.top != top || old.selected != selected;
+      old.color != color || old.top != top || old.selected != selected;
 }
