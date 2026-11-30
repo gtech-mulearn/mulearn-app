@@ -9,6 +9,7 @@ import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/router/tab_navigation.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
+import 'package:mulearn_app/core/utils/rank_group.dart';
 import 'package:mulearn_app/core/widgets/role_pending_banner.dart';
 import 'package:mulearn_app/core/widgets/workspace_links.dart';
 import 'package:mulearn_app/features/profile/domain/entities/socials.dart';
@@ -115,8 +116,12 @@ class ProfileSheet extends ConsumerWidget {
               Expanded(
                 child: _Stat(
                   value: profile.rank == null ? '—' : '#${profile.rank}',
-                  label: 'Rank',
-                  onTap: () => context.openTab(RoutePaths.leaderboard),
+                  label: rankLabel(profile.roles),
+                  // The Students board only holds your rank when it isn't
+                  // counted within a role group.
+                  onTap: isOwn && rankRoleGroup(profile.roles) == null
+                      ? () => context.openTab(RoutePaths.leaderboard)
+                      : null,
                 ),
               ),
             ],
@@ -296,12 +301,7 @@ class _Stat extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            label,
-            style: mu.text.caption,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          Text(label, style: mu.text.caption, textAlign: TextAlign.center),
         ],
       ),
     );

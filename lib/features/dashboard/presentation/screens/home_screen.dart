@@ -12,9 +12,11 @@ import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/router/tab_navigation.dart';
 import 'package:mulearn_app/core/session/discord_connect.dart';
 import 'package:mulearn_app/core/session/mentor_application.dart';
+import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/level_label.dart';
+import 'package:mulearn_app/core/utils/rank_group.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/role_pending_banner.dart';
 import 'package:mulearn_app/features/dashboard/domain/entities/featured_event.dart';
@@ -44,6 +46,11 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.mu.colors;
     final summaryState = ref.watch(myProgressSummaryControllerProvider);
+    // From the same payload as the rank: which group the rank is counted in.
+    final rankName = rankLabel([
+      ...?(ref.watch(myProfilePayloadProvider).value?['roles'] as List?)
+          ?.whereType<String>(),
+    ]);
     final summary = summaryState.value;
 
     return Scaffold(
@@ -89,7 +96,7 @@ class HomeScreen extends ConsumerWidget {
                         total: s.karma,
                         level: s.level == null ? null : levelLabel(s.level),
                         rank: s.rank != null && s.percentile != null
-                            ? 'Rank #${s.rank} · Top ${s.percentile!.round()}%'
+                            ? '$rankName #${s.rank} · Top ${s.percentile!.round()}%'
                             : null,
                         onTap: () => context.openTab(RoutePaths.journey),
                       ),
