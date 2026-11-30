@@ -229,7 +229,7 @@ final class EventsListControllerProvider
 }
 
 String _$eventsListControllerHash() =>
-    r'85567c6832cd62237309a3a3bec413e6fd69357d';
+    r'b3c6c00211679e4ab6defec7e2ffd1bda3859dcc';
 
 /// Accumulates event pages across "load more", one list per [EventFilter]
 /// (a new filter starts again at page 1). A failed page keeps the events
@@ -291,18 +291,18 @@ abstract class _$EventsListController
   }
 }
 
-/// Toggles interest for a single event, then invalidates the detail and
-/// list providers so both reflect the new `viewerInterestStatus`.
+/// Toggles interest for a single event, then refreshes what shows it: from a
+/// list, that list's row is updated in place; otherwise the lists reload.
 
 @ProviderFor(EventInterestController)
 final eventInterestControllerProvider = EventInterestControllerProvider._();
 
-/// Toggles interest for a single event, then invalidates the detail and
-/// list providers so both reflect the new `viewerInterestStatus`.
+/// Toggles interest for a single event, then refreshes what shows it: from a
+/// list, that list's row is updated in place; otherwise the lists reload.
 final class EventInterestControllerProvider
     extends $AsyncNotifierProvider<EventInterestController, void> {
-  /// Toggles interest for a single event, then invalidates the detail and
-  /// list providers so both reflect the new `viewerInterestStatus`.
+  /// Toggles interest for a single event, then refreshes what shows it: from a
+  /// list, that list's row is updated in place; otherwise the lists reload.
   EventInterestControllerProvider._()
     : super(
         from: null,
@@ -323,10 +323,10 @@ final class EventInterestControllerProvider
 }
 
 String _$eventInterestControllerHash() =>
-    r'7fda948c27f8b64fd6ba5dc2780ed7d9c4889413';
+    r'67bdad6bb8d0ad1bd43dd5761e9cbc57d4a4464a';
 
-/// Toggles interest for a single event, then invalidates the detail and
-/// list providers so both reflect the new `viewerInterestStatus`.
+/// Toggles interest for a single event, then refreshes what shows it: from a
+/// list, that list's row is updated in place; otherwise the lists reload.
 
 abstract class _$EventInterestController extends $AsyncNotifier<void> {
   FutureOr<void> build();
