@@ -13,11 +13,12 @@ import '../../support/fake_secure_storage.dart';
 /// (templates/mails/forgot_password.html), so what people can paste is that
 /// link. A bare code works too.
 void main() {
-  const token = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+  // Made up, and plainly so: only the fake server below ever sees it.
+  const code = 'example-reset-code';
 
   Future<List<String>> verify(WidgetTester tester, String pasted) async {
     final adapter = FakeHttpAdapter({
-      'POST /api/v1/dashboard/user/reset-password/verify-token/$token/': (_) =>
+      'POST /api/v1/dashboard/user/reset-password/verify-token/$code/': (_) =>
           const FakeResponse(200, {
             'hasError': false,
             'statusCode': 200,
@@ -58,18 +59,18 @@ void main() {
   }
 
   for (final (name, pasted) in [
-    ('the whole link', 'https://mulearn.org/reset-password?token=$token'),
+    ('the whole link', 'https://mulearn.org/reset-password?token=$code'),
     (
       'a link with more in it',
-      ' https://app.mulearn.org/reset-password?utm=x&token=$token \n',
+      ' https://app.mulearn.org/reset-password?utm=x&token=$code \n',
     ),
-    ('just the code', '  $token '),
+    ('just the code', '  $code '),
   ]) {
     testWidgets('pasting $name verifies the code', (tester) async {
       final paths = await verify(tester, pasted);
 
       expect(paths, [
-        '/api/v1/dashboard/user/reset-password/verify-token/$token/',
+        '/api/v1/dashboard/user/reset-password/verify-token/$code/',
       ]);
     });
   }
