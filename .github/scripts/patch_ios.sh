@@ -32,6 +32,12 @@ current=$(xcodebuild -version | awk 'NR == 1 { print $2 }')
 [ "$current" = "$wanted" ] ||
   die "${version} was released with Xcode ${wanted}; this Mac has ${current}. Select ${wanted} (xcode-select)."
 
+# Checked now: otherwise Shorebird reports "native changes" after the build.
+length=$(awk -v v="$version" '$1 == v { print $3 }' ios/shorebird_releases.txt)
+here=$(pwd -P)
+[ -z "$length" ] || [ "${#here}" -eq "$length" ] ||
+  die "${version} was built in a folder whose path is ${length} characters long; this one is ${#here}. Patch from the release's folder."
+
 # Users get exactly what is built here, so it must be what is on master.
 git fetch --quiet origin master
 dirty=$(git status --porcelain -- lib ios android assets third_party pubspec.yaml pubspec.lock shorebird.yaml)

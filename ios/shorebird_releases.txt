@@ -1,4 +1,8 @@
-# The Xcode each App Store release was built with: <release> <Xcode version>.
-# A patch must be built with the same Xcode. Add a line after every
-# `shorebird release ios` (.github/scripts/patch_ios.sh reads this).
-1.1.0+4 27.2
+# How each App Store release was built:
+#   <release> <Xcode version> <length of the repo folder's path>
+# A patch must be built with the same Xcode, from a folder whose path is just
+# as long: some libraries compile the path's length into the app, and Shorebird
+# then reports native changes. Add a line after every `shorebird release ios`
+# (.github/scripts/patch_ios.sh reads this). The length is `pwd -P` at the repo
+# root: p=$(pwd -P); echo ${#p}
+1.1.0+4 27.2 56

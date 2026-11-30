@@ -243,8 +243,9 @@ in `shorebird.yaml` (not secret).
   --flutter-version=3.47.9 -t lib/main_prod.dart
   --export-options-plist=ios/ExportOptions.plist` on a Mac signed in to the
   foundation's Apple account, upload that exact build to App Store Connect, and
-  add the release and your Xcode version to
-  [`ios/shorebird_releases.txt`](../ios/shorebird_releases.txt).
+  add a line for the release to
+  [`ios/shorebird_releases.txt`](../ios/shorebird_releases.txt): the Xcode
+  version and the length of your repo folder's path.
 - **Free plan:** 5,000 patch installs a month.
 
 ### Publishing a patch
@@ -273,9 +274,12 @@ the same version and build number.
      ```
 
    If Shorebird reports **native or asset changes**, stop: that work needs a
-   store release. Don't force it with an `--allow-…-diffs` flag. For iOS,
-   first check that `pod --version` matches the `COCOAPODS:` line in
-   `ios/Podfile.lock`.
+   store release. Don't force it with an `--allow-…-diffs` flag. On iOS it can
+   also be a **false alarm from the build setup**, so check first that:
+   - Xcode and the folder path length match the release's line in
+     `ios/shorebird_releases.txt` (the script checks both). A different path
+     shows up as one number changed inside a library such as `GTMAppAuth`;
+   - `pod --version` matches the `COCOAPODS:` line in `ios/Podfile.lock`.
 3. **Publish both to the `staging` track.** No user gets them yet. Run the
    workflow again with *dry-run* unticked, and on the Mac:
 
@@ -309,6 +313,27 @@ at their next check. Then fix, and publish a new patch.
 
 The Android workflow runs in the `Production` environment: it needs the release
 key and `SHOREBIRD_TOKEN`, and only runs from `master`.
+
+### Checklist for every patch
+
+- [ ] Dart only: no change under `android/`, `ios/` or the assets, and no new
+      plugin or `pubspec.lock` change.
+- [ ] Analyzer and tests pass on the exact commit being patched.
+- [ ] Both dry runs end "No issues detected".
+- [ ] Both stores published to `staging`, with the same patch number.
+- [ ] Tested with `shorebird preview --track=staging` (or noted why not).
+- [ ] Promoted on both stores together, by whoever owns the release.
+- [ ] Watch crash reports afterwards; `rollback` if something breaks.
+
+### Checklist for every store release
+
+- [ ] The same version and build number on both stores, from one `master`
+      commit.
+- [ ] Android: pushed the `v*` tag; `release.yml` made the Shorebird release.
+- [ ] iOS: built with `shorebird release ios`, uploaded that exact build, and
+      added its line to `ios/shorebird_releases.txt`.
+- [ ] A real iPhone registered with the Apple team before the iOS release, so
+      patches can be previewed on it.
 
 ## Release notes
 
