@@ -26,6 +26,11 @@ abstract class WorkspaceAccess with _$WorkspaceAccess {
     /// collaboration invites (backend `role_required([Admin, Campus Lead])`).
     required bool campusLead,
 
+    /// Zonal / District Campus Lead: their region's read-only dashboard,
+    /// open once the role is verified, a banner while it isn't.
+    @Default(WorkspaceState.hidden) WorkspaceState zonal,
+    @Default(WorkspaceState.hidden) WorkspaceState district,
+
     /// Campus Lead or Lead Enabler held **and** verified: start, edit and
     /// remove the campus's IG chapters (backend `role_required([Campus Lead,
     /// Lead Enabler])` on `ig-chapters/`).
@@ -48,13 +53,21 @@ const _campusRoles = [
 ];
 const _enablerRoles = [RoleTitles.leadEnabler, RoleTitles.enabler];
 
+/// Roles whose workspace waits for verification (campus and regional).
+const _verifiedRoles = [
+  ..._campusRoles,
+  RoleTitles.zonalCampusLead,
+  RoleTitles.districtCampusLead,
+];
+
 /// Mentor: open with an APPROVED application, pending while one is PENDING
 /// (the dashboard's banner rule). REJECTED and GRANT_REVOKED show nothing:
 /// "awaiting admin approval" would be untrue. The Mentor `role_verification`
 /// row is ignored; it stays false after approval on dev.
 ///
-/// Campus roles: open when a held role is verified in [roleVerified]
-/// (lower-case titles, as the dashboard compares them), pending otherwise.
+/// Campus and regional (Zonal / District Campus Lead) roles: open when a
+/// held role is verified in [roleVerified] (lower-case titles, as the
+/// dashboard compares them), pending otherwise.
 WorkspaceAccess deriveWorkspaceAccess({
   required List<String> roles,
   required List<MentorApplication> mentorApplications,
@@ -82,6 +95,8 @@ WorkspaceAccess deriveWorkspaceAccess({
     mentor: mentor(),
     campus: roleState(_campusRoles),
     enablerCampuses: roleState(_enablerRoles),
+    zonal: roleState(const [RoleTitles.zonalCampusLead]),
+    district: roleState(const [RoleTitles.districtCampusLead]),
     campusLead:
         roles.contains(RoleTitles.campusLead) &&
         verified(RoleTitles.campusLead),
@@ -131,7 +146,7 @@ Future<WorkspaceAccess?> workspaceAccess(Ref ref) async {
   final user = await ref.watch(currentUserProvider.future);
   if (user == null) return null;
   final applications = await ref.watch(mentorApplicationsProvider.future);
-  final needsVerification = _campusRoles.any(user.roles.contains);
+  final needsVerification = _verifiedRoles.any(user.roles.contains);
   final verified = needsVerification
       ? await ref.watch(roleVerificationProvider.future)
       : const <String, bool>{};

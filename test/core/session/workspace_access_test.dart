@@ -203,6 +203,31 @@ void main() {
       },
     );
 
+    test('a verified Zonal Campus Lead gets their zone, and nothing else', () {
+      final a = derive(
+        ['Student', 'Zonal Campus Lead'],
+        verified: {'zonal campus lead': true},
+      );
+      expect(a.zonal, WorkspaceState.open);
+      expect(a.district, WorkspaceState.hidden);
+      expect(a.campus, WorkspaceState.hidden, reason: 'not campus staff');
+    });
+
+    test('an unverified District Campus Lead is pending', () {
+      final a = derive(['District Campus Lead']);
+      expect(a.district, WorkspaceState.pending);
+      expect(a.zonal, WorkspaceState.hidden);
+    });
+
+    test('a lead holding both regional roles gets both, decided apiece', () {
+      final a = derive(
+        ['Zonal Campus Lead', 'District Campus Lead'],
+        verified: {'district campus lead': true},
+      );
+      expect(a.district, WorkspaceState.open);
+      expect(a.zonal, WorkspaceState.pending);
+    });
+
     test('an unverified Campus Lead gets no approvals', () {
       final a = derive(['Campus Lead'], verified: {'campus lead': false});
       expect(a.campus, WorkspaceState.pending);

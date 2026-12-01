@@ -24,6 +24,10 @@ class WorkspaceLinks extends ConsumerWidget {
         (LucideIcons.school, 'Campus workspace', RoutePaths.campus),
       if (access.enablerCampuses == WorkspaceState.open)
         (LucideIcons.building2, 'My campuses', RoutePaths.enablerCampuses),
+      if (access.zonal == WorkspaceState.open)
+        (LucideIcons.map, 'My zone', RoutePaths.zone),
+      if (access.district == WorkspaceState.open)
+        (LucideIcons.mapPin, 'My district', RoutePaths.district),
     ];
     if (links.isEmpty) return const SizedBox.shrink();
     final mu = context.mu;
