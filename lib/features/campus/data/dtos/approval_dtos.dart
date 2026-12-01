@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:mulearn_app/features/campus/domain/entities/approvals.dart';
+import 'package:mulearn_app/features/campus/domain/entities/campus_event.dart';
 
 part 'approval_dtos.freezed.dart';
 part 'approval_dtos.g.dart';
@@ -63,6 +64,39 @@ abstract class PendingCampusEventDto with _$PendingCampusEventDto {
     tags: tags,
     start: _time(startDatetime),
     end: _time(endDatetime),
+    venueCity: (venueCity ?? '').isEmpty ? null : venueCity,
+  );
+}
+
+/// One row of `campus/events/` (`CampusEventListSerializer`).
+@freezed
+abstract class CampusEventDto with _$CampusEventDto {
+  const factory CampusEventDto({
+    required String id,
+    @Default('') String title,
+    @Default('') String status,
+    String? startDatetime,
+    String? endDatetime,
+    String? venueType,
+    String? venueCity,
+    @Default(0) int interestCount,
+    @Default(<String>[]) List<String> tags,
+  }) = _CampusEventDto;
+
+  const CampusEventDto._();
+
+  factory CampusEventDto.fromJson(Map<String, dynamic> json) =>
+      _$CampusEventDtoFromJson(json);
+
+  CampusEvent toDomain() => CampusEvent(
+    id: id,
+    title: title,
+    status: status,
+    interestCount: interestCount,
+    tags: tags,
+    start: _time(startDatetime),
+    end: _time(endDatetime),
+    venueType: (venueType ?? '').isEmpty ? null : venueType,
     venueCity: (venueCity ?? '').isEmpty ? null : venueCity,
   );
 }

@@ -537,7 +537,9 @@ abstract final class CampusPaths {
       '$_base/students/${Uri.encodeComponent(muid)}/activity/';
   static const String circles = '$_base/learning-circles/';
 
-  /// `GET ?status=pending_campus_approval`.
+  /// `GET ?status&date_from&date_to&pageIndex&perPage`; drafts only when
+  /// `status=draft`. (Its `event_type` filters organiser_type, not the
+  /// event's type, so the app doesn't send it.)
   static const String events = '$_base/events/';
 
   /// Campus Lead (and Admin) only.

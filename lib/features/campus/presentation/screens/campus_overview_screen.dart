@@ -122,8 +122,18 @@ class CampusOverviewScreen extends ConsumerWidget {
                     time:
                         'Student links, campus events and collaboration invites',
                     trailing: const _Chevron(),
-                    divider: false,
                     onTap: () => context.push(RoutePaths.campusApprovals),
+                  ),
+                  MuFeedRow(
+                    leading: const MuFeedIcon(
+                      LucideIcons.ticket,
+                      tone: MuFeedTone.event,
+                    ),
+                    subject: 'Events',
+                    time: "The campus's and its IG chapters' events",
+                    trailing: const _Chevron(),
+                    divider: false,
+                    onTap: () => context.push(RoutePaths.campusEvents),
                   ),
                 ],
               ),
