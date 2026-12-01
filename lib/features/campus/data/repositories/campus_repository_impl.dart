@@ -7,6 +7,7 @@ import 'package:mulearn_app/features/campus/data/datasources/campus_remote_datas
 import 'package:mulearn_app/features/campus/data/dtos/approval_dtos.dart';
 import 'package:mulearn_app/features/campus/data/dtos/campus_dtos.dart';
 import 'package:mulearn_app/features/campus/domain/entities/approvals.dart';
+import 'package:mulearn_app/features/campus/domain/entities/campus_event.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_groups.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_summary.dart';
 import 'package:mulearn_app/features/campus/domain/entities/student_activity.dart';
@@ -136,6 +137,35 @@ class CampusRepositoryImpl implements CampusRepository {
   @override
   Future<String> verifyOrgLink(String id) =>
       _guard(() async => _message(await _remote.verifyOrgLink(id)));
+
+  @override
+  Future<CampusEventPage> getEvents({
+    required int pageIndex,
+    required CampusEventFilter filter,
+  }) => _guard(() async {
+    String day(DateTime d) =>
+        '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
+    final body = await _remote.fetchEvents({
+      ...PageIndexPaging.query(pageIndex),
+      // The backend has no default order, so pages could repeat or skip
+      // events; latest start first, as an organiser looks back and ahead.
+      'sortBy': '-start_datetime',
+      if (filter.status.query != null) 'status': filter.status.query!,
+      if (filter.day != null) ...{
+        'date_from': day(filter.day!),
+        'date_to': day(filter.day!),
+      },
+    });
+    final page = PageIndexPaging.parse(
+      body['pagination'] as Map<String, dynamic>?,
+    );
+    final items = _rows(
+      body['data'],
+      (j) => CampusEventDto.fromJson(j).toDomain(),
+      'CampusEventDto',
+    );
+    return (items: items, hasNext: page.hasNext, count: page.count);
+  });
 
   @override
   Future<List<PendingCampusEvent>> getPendingEvents() => _guard(

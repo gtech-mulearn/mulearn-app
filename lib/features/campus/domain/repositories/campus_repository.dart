@@ -1,4 +1,5 @@
 import 'package:mulearn_app/features/campus/domain/entities/approvals.dart';
+import 'package:mulearn_app/features/campus/domain/entities/campus_event.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_groups.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_student.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_summary.dart';
@@ -42,6 +43,12 @@ abstract interface class CampusRepository {
 
   /// Verifies a link; returns the backend's message.
   Future<String> verifyOrgLink(String id);
+
+  /// The campus's events for [filter], latest start first.
+  Future<CampusEventPage> getEvents({
+    required int pageIndex,
+    required CampusEventFilter filter,
+  });
 
   /// Campus events waiting for the campus's approval.
   Future<List<PendingCampusEvent>> getPendingEvents();
