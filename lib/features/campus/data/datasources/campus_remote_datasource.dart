@@ -22,12 +22,9 @@ class CampusRemoteDataSource {
         await _dio.get<dynamic>(CampusPaths.circles, queryParameters: query),
       );
 
-  Future<Map<String, dynamic>> fetchOrgLinks() async =>
+  Future<Map<String, dynamic>> fetchOrgLinks(Map<String, Object> query) async =>
       ApiEnvelope.unwrapObject(
-        await _dio.get<dynamic>(
-          CampusPaths.orgLinks,
-          queryParameters: {'pageIndex': 1, 'perPage': 50},
-        ),
+        await _dio.get<dynamic>(CampusPaths.orgLinks, queryParameters: query),
       );
 
   Future<Response<dynamic>> verifyOrgLink(String id) =>

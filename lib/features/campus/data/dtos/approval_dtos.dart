@@ -4,10 +4,10 @@ import 'package:mulearn_app/features/campus/domain/entities/approvals.dart';
 part 'approval_dtos.freezed.dart';
 part 'approval_dtos.g.dart';
 
-DateTime? _time(String? v) => v == null || v.isEmpty ? null : DateTime.tryParse(v)?.toUtc();
+DateTime? _time(String? v) =>
+    v == null || v.isEmpty ? null : DateTime.tryParse(v)?.toUtc();
 
 /// One row of `user/unverified-org-links/` (`UnverifiedOrgLinkUsersSerializer`).
-/// `email` and `mobile` are not read.
 @freezed
 abstract class OrgLinkRequestDto with _$OrgLinkRequestDto {
   const factory OrgLinkRequestDto({
@@ -18,21 +18,26 @@ abstract class OrgLinkRequestDto with _$OrgLinkRequestDto {
     String? graduationYear,
     @Default(false) bool isAlumni,
     String? linkCreatedAt,
+    String? email,
+    String? mobile,
   }) = _OrgLinkRequestDto;
 
   const OrgLinkRequestDto._();
 
-  factory OrgLinkRequestDto.fromJson(Map<String, dynamic> json) => _$OrgLinkRequestDtoFromJson(json);
+  factory OrgLinkRequestDto.fromJson(Map<String, dynamic> json) =>
+      _$OrgLinkRequestDtoFromJson(json);
 
   OrgLinkRequest toDomain() => OrgLinkRequest(
-        id: id,
-        fullName: fullName,
-        muid: muid,
-        orgTitle: orgTitle,
-        isAlumni: isAlumni,
-        graduationYear: (graduationYear ?? '').isEmpty ? null : graduationYear,
-        requestedAt: _time(linkCreatedAt),
-      );
+    id: id,
+    fullName: fullName,
+    muid: muid,
+    orgTitle: orgTitle,
+    isAlumni: isAlumni,
+    graduationYear: (graduationYear ?? '').isEmpty ? null : graduationYear,
+    requestedAt: _time(linkCreatedAt),
+    email: (email ?? '').trim().isEmpty ? null : email!.trim(),
+    mobile: (mobile ?? '').trim().isEmpty ? null : mobile!.trim(),
+  );
 }
 
 /// One row of `campus/events/?status=pending_campus_approval`.
@@ -49,16 +54,17 @@ abstract class PendingCampusEventDto with _$PendingCampusEventDto {
 
   const PendingCampusEventDto._();
 
-  factory PendingCampusEventDto.fromJson(Map<String, dynamic> json) => _$PendingCampusEventDtoFromJson(json);
+  factory PendingCampusEventDto.fromJson(Map<String, dynamic> json) =>
+      _$PendingCampusEventDtoFromJson(json);
 
   PendingCampusEvent toDomain() => PendingCampusEvent(
-        id: id,
-        title: title,
-        tags: tags,
-        start: _time(startDatetime),
-        end: _time(endDatetime),
-        venueCity: (venueCity ?? '').isEmpty ? null : venueCity,
-      );
+    id: id,
+    title: title,
+    tags: tags,
+    start: _time(startDatetime),
+    end: _time(endDatetime),
+    venueCity: (venueCity ?? '').isEmpty ? null : venueCity,
+  );
 }
 
 /// One item of `events/my-invites/` (`MyEventInviteSerializer`).
@@ -75,14 +81,15 @@ abstract class CollabInviteDto with _$CollabInviteDto {
 
   const CollabInviteDto._();
 
-  factory CollabInviteDto.fromJson(Map<String, dynamic> json) => _$CollabInviteDtoFromJson(json);
+  factory CollabInviteDto.fromJson(Map<String, dynamic> json) =>
+      _$CollabInviteDtoFromJson(json);
 
   CollabInvite toDomain() => CollabInvite(
-        id: id,
-        eventId: eventId,
-        eventTitle: eventTitle,
-        roleLabel: roleLabel,
-        entityName: '${entityDetail?['title'] ?? entityDetail?['name'] ?? ''}',
-        eventStart: _time(eventStartDatetime),
-      );
+    id: id,
+    eventId: eventId,
+    eventTitle: eventTitle,
+    roleLabel: roleLabel,
+    entityName: '${entityDetail?['title'] ?? entityDetail?['name'] ?? ''}',
+    eventStart: _time(eventStartDatetime),
+  );
 }

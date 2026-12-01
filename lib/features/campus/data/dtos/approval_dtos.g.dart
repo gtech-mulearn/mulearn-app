@@ -15,6 +15,8 @@ _OrgLinkRequestDto _$OrgLinkRequestDtoFromJson(Map<String, dynamic> json) =>
       graduationYear: json['graduation_year'] as String?,
       isAlumni: json['is_alumni'] as bool? ?? false,
       linkCreatedAt: json['link_created_at'] as String?,
+      email: json['email'] as String?,
+      mobile: json['mobile'] as String?,
     );
 
 Map<String, dynamic> _$OrgLinkRequestDtoToJson(_OrgLinkRequestDto instance) =>
@@ -26,6 +28,8 @@ Map<String, dynamic> _$OrgLinkRequestDtoToJson(_OrgLinkRequestDto instance) =>
       'graduation_year': instance.graduationYear,
       'is_alumni': instance.isAlumni,
       'link_created_at': instance.linkCreatedAt,
+      'email': instance.email,
+      'mobile': instance.mobile,
     };
 
 _PendingCampusEventDto _$PendingCampusEventDtoFromJson(
