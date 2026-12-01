@@ -11,6 +11,9 @@ typedef StudentPage = ({List<CampusStudent> items, bool hasNext, int count});
 abstract interface class CampusRepository {
   Future<CampusSummary> getSummary();
 
+  /// `campus-details/`: level, rank, lead names and karma windows.
+  Future<CampusDetails> getDetails();
+
   /// The last 7 days, oldest first.
   Future<List<KarmaDay>> getWeeklyKarma();
 

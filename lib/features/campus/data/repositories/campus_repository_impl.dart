@@ -22,6 +22,10 @@ class CampusRepositoryImpl implements CampusRepository {
       _guard(() async => parseCampusSummary(await _remote.fetchSummary()));
 
   @override
+  Future<CampusDetails> getDetails() =>
+      _guard(() async => parseCampusDetails(await _remote.fetchDetails()));
+
+  @override
   Future<List<KarmaDay>> getWeeklyKarma() =>
       _guard(() async => parseWeeklyKarma(await _remote.fetchWeeklyKarma()));
 

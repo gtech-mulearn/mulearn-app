@@ -12,6 +12,26 @@ String _str(Object? v) => v is String ? v : '';
 DateTime? _time(Object? v) =>
     v is String && v.isNotEmpty ? DateTime.tryParse(v)?.toUtc() : null;
 
+/// `campus/campus-details/` (`CampusDetailsSerializer`).
+CampusDetails parseCampusDetails(Map<String, dynamic> json) {
+  final lead = json['lead'] as Map<String, dynamic>? ?? const {};
+  String? text(Object? v) => v is String && v.trim().isNotEmpty
+      ? v.trim()
+      : v is num
+      ? '$v'
+      : null;
+  return CampusDetails(
+    totalMembers: _int(json['total_members']),
+    karmaLast7Days: _int(json['karma_last_7_days']),
+    karmaLast30Days: _int(json['karma_last_30_days']),
+    activeIgCount: _int(json['active_ig_count']),
+    level: text(json['campus_level']),
+    rank: (json['rank'] as num?)?.toInt(),
+    campusLead: text(lead['campus_lead']),
+    leadEnabler: text(lead['enabler']),
+  );
+}
+
 /// `campus/home-summary/` (`CampusDashboardSummaryAPIView`). Rows that
 /// don't parse are skipped rather than failing the whole overview.
 CampusSummary parseCampusSummary(Map<String, dynamic> json) {

@@ -528,6 +528,9 @@ abstract final class CampusPaths {
   /// `{college_name, "YYYY-MM-DD": karma, …}` for the last 7 days.
   static const String weeklyKarma = '$_base/weekly-karma/';
 
+  /// Level, rank, lead names, 7/30-day karma, members, IG chapters.
+  static const String details = '$_base/campus-details/';
+
   /// `GET ?search&sortBy&is_alumni&ig&pageIndex&perPage` — what the dashboard uses.
   static const String students = '$_base/student-details/';
   static String studentActivity(String muid) =>

@@ -1,0 +1,34 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/campus/campus-details/ (as a Campus Lead)",
+    "backend_ref": "mulearnbackend origin/dev api/dashboard/campus/campus_views.py CampusDetailsAPI; serializers.py CampusDetailsSerializer",
+    "note": "Shaped from the serializer's fields; lead is {campus_lead, enabler} where enabler is the Lead Enabler. social_links is not read by the app."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "org_id": "ad3a3793-d780-4ec1-b03e-fac92e0faa0d",
+      "college_name": "St. Josephs Colege of Engineering and Technology",
+      "campus_code": "SJC",
+      "campus_zone": "Central Zone",
+      "campus_level": 3,
+      "total_karma": 48210,
+      "total_members": 1342,
+      "active_members": 16,
+      "rank": 4,
+      "lead": {
+        "campus_lead": "Asha Thomas",
+        "enabler": null
+      },
+      "karma_last_7_days": 820,
+      "karma_last_30_days": 5120,
+      "active_ig_count": 6,
+      "social_links": []
+    }
+  }
+}
