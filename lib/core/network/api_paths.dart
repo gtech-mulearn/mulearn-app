@@ -543,6 +543,19 @@ abstract final class CampusPaths {
   static String studentType(String userId) =>
       '$_base/change-student-type/$userId/';
 
+  /// `GET` the campus's execom (current students' execom roles); `POST
+  /// {muid, role_title}` gives one (Campus Lead, Lead Enabler).
+  static const String execom = '$_base/execom/';
+
+  /// `DELETE`: takes the role link id.
+  static String execomMember(String id) => '$_base/execom/$id/';
+
+  /// `GET` the assignable role titles; `POST {role_title}` adds one.
+  static const String execomRoles = '$_base/execom/roles/';
+
+  /// `GET ?q`: up to 20 current students by name or muID.
+  static const String execomSearch = '$_base/execom/search/';
+
   /// `POST {muid}`: nominate a current student as Campus Mentor.
   static const String assignMentor = '$_base/assign-mentor/';
   static String studentActivity(String muid) =>

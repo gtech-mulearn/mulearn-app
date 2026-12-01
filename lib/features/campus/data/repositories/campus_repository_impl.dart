@@ -10,6 +10,7 @@ import 'package:mulearn_app/features/campus/domain/entities/approvals.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_event.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_groups.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_summary.dart';
+import 'package:mulearn_app/features/campus/domain/entities/execom.dart';
 import 'package:mulearn_app/features/campus/domain/entities/student_activity.dart';
 import 'package:mulearn_app/features/campus/domain/repositories/campus_repository.dart';
 
@@ -89,6 +90,46 @@ class CampusRepositoryImpl implements CampusRepository {
   @override
   Future<String> nominateMentor(String muid) =>
       _guard(() async => _message(await _remote.assignMentor(muid)));
+
+  @override
+  Future<List<ExecomMember>> getExecom() => _guard(
+    () async => _rows(
+      (await _remote.fetchExecom())['data'],
+      parseExecomMember,
+      'ExecomMember',
+    ),
+  );
+
+  @override
+  Future<List<String>> getExecomRoles() => _guard(() async {
+    final data = (await _remote.fetchExecomRoles())['data'];
+    return [
+      if (data is List)
+        for (final t in data)
+          if (t is String && t.trim().isNotEmpty) t.trim(),
+    ];
+  });
+
+  @override
+  Future<List<ExecomCandidate>> searchExecom(String query) => _guard(
+    () async => _rows(
+      (await _remote.searchExecom(query.trim()))['data'],
+      parseExecomCandidate,
+      'ExecomCandidate',
+    ),
+  );
+
+  @override
+  Future<String> createExecomRole(String title) =>
+      _guard(() async => _message(await _remote.createExecomRole(title)));
+
+  @override
+  Future<String> addExecom(String muid, String roleTitle) =>
+      _guard(() async => _message(await _remote.addExecom(muid, roleTitle)));
+
+  @override
+  Future<String> removeExecom(String id) =>
+      _guard(() async => _message(await _remote.removeExecom(id)));
 
   Map<String, Object> _listQuery(int pageIndex, String search) => {
     ...PageIndexPaging.query(pageIndex),

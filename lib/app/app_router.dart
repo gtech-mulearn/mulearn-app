@@ -22,6 +22,7 @@ import 'package:mulearn_app/features/calendar/presentation/screens/calendar_scre
 import 'package:mulearn_app/features/campus/domain/entities/campus_student.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_approvals_screen.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_events_screen.dart';
+import 'package:mulearn_app/features/campus/presentation/screens/campus_execom_screen.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_groups_screen.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_links_screen.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_overview_screen.dart';
@@ -302,6 +303,14 @@ GoRouter goRouter(Ref ref) {
           select: (a) => a.campus,
           role: 'Campus',
           builder: (_) => const CampusApprovalsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.campusExecom,
+        builder: (_, __) => WorkspaceGate(
+          select: (a) => a.campus,
+          role: 'Campus',
+          builder: (_) => const CampusExecomScreen(),
         ),
       ),
       GoRoute(
