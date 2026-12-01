@@ -82,6 +82,9 @@ abstract interface class CampusRepository {
   /// Verifies a link; returns the backend's message.
   Future<String> verifyOrgLink(String id);
 
+  /// The backend's event types, in its order.
+  Future<List<EventTypeOption>> getEventTypes();
+
   /// The campus's events for [filter], latest start first.
   Future<CampusEventPage> getEvents({
     required int pageIndex,

@@ -15,6 +15,7 @@ import '../../support/fake_http_adapter.dart';
 import '../../support/fake_secure_storage.dart';
 
 const _events = '/api/v1/dashboard/campus/events/';
+const _types = '/api/v1/dashboard/events/meta/event-type-scope/';
 
 /// #191 item 3: the campus's events, as the dashboard's Events tab lists
 /// them, filtered by status and day; each opens its event page.
@@ -48,6 +49,23 @@ void main() {
 
   setUp(() {
     adapter = FakeHttpAdapter({
+      'GET $_types': (_) => const FakeResponse(200, {
+        'hasError': false,
+        'statusCode': 200,
+        'message': {
+          'general': ['Event types and scopes retrieved.'],
+        },
+        'response': {
+          'event_type': [
+            {'value': 'hackathon', 'label': 'Hackathon'},
+            {'value': 'workshop', 'label': 'Workshop'},
+            {'value': 'others', 'label': 'Others'},
+          ],
+          'event_scope': [
+            {'value': 'maker', 'label': 'Maker'},
+          ],
+        },
+      }),
       'GET $_events': (o) {
         final status = o.uri.queryParameters['status'];
         return page([
@@ -106,7 +124,11 @@ void main() {
     final repo = CampusRepositoryImpl(CampusRemoteDataSource(fakeDio(adapter)));
     await repo.getEvents(
       pageIndex: 1,
-      filter: (status: CampusEventStatus.all, day: DateTime(2026, 11, 5)),
+      filter: (
+        status: CampusEventStatus.all,
+        day: DateTime(2026, 11, 5),
+        type: null,
+      ),
     );
     expect(queries().single, {
       'pageIndex': '1',
@@ -167,5 +189,47 @@ void main() {
     await pump(tester);
 
     expect(find.text('No events here'), findsOneWidget);
+  });
+
+  test(
+    'a type filter sends event_type, which campus/events/ matches',
+    () async {
+      final repo = CampusRepositoryImpl(
+        CampusRemoteDataSource(fakeDio(adapter)),
+      );
+      await repo.getEvents(
+        pageIndex: 1,
+        filter: (status: CampusEventStatus.all, day: null, type: 'workshop'),
+      );
+      expect(queries().single['event_type'], 'workshop');
+    },
+  );
+
+  test("event types come from the backend's own list", () async {
+    final repo = CampusRepositoryImpl(CampusRemoteDataSource(fakeDio(adapter)));
+    expect(await repo.getEventTypes(), [
+      (value: 'hackathon', label: 'Hackathon'),
+      (value: 'workshop', label: 'Workshop'),
+      (value: 'others', label: 'Others'),
+    ]);
+  });
+
+  testWidgets('picking a type filters by it, and "Any type" clears it', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    await tester.tap(find.widgetWithText(MuFilterChip, 'Any type'));
+    await settle(tester);
+    await tester.tap(find.textContaining('Workshop', findRichText: true));
+    await settle(tester);
+    expect(queries().last['event_type'], 'workshop');
+    expect(find.widgetWithText(MuFilterChip, 'Workshop'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(MuFilterChip, 'Workshop'));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(MuButton, 'Any type'));
+    await settle(tester);
+    expect(queries().last.containsKey('event_type'), isFalse);
   });
 }

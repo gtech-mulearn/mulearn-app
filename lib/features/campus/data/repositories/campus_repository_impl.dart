@@ -215,6 +215,17 @@ class CampusRepositoryImpl implements CampusRepository {
       _guard(() async => _message(await _remote.verifyOrgLink(id)));
 
   @override
+  Future<List<EventTypeOption>> getEventTypes() => _guard(() async {
+    final types = (await _remote.fetchEventTypes())['event_type'];
+    return [
+      if (types is List)
+        for (final t in types)
+          if (t is Map && t['value'] is String && t['label'] is String)
+            (value: t['value'] as String, label: t['label'] as String),
+    ];
+  });
+
+  @override
   Future<CampusEventPage> getEvents({
     required int pageIndex,
     required CampusEventFilter filter,
@@ -227,6 +238,7 @@ class CampusRepositoryImpl implements CampusRepository {
       // events; latest start first, as an organiser looks back and ahead.
       'sortBy': '-start_datetime',
       if (filter.status.query != null) 'status': filter.status.query!,
+      if (filter.type != null) 'event_type': filter.type!,
       if (filter.day != null) ...{
         'date_from': day(filter.day!),
         'date_to': day(filter.day!),

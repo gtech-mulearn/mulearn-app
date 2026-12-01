@@ -562,10 +562,13 @@ abstract final class CampusPaths {
       '$_base/students/${Uri.encodeComponent(muid)}/activity/';
   static const String circles = '$_base/learning-circles/';
 
-  /// `GET ?status&date_from&date_to&pageIndex&perPage`; drafts only when
-  /// `status=draft`. (Its `event_type` filters organiser_type, not the
-  /// event's type, so the app doesn't send it.)
+  /// `GET ?status&event_type&date_from&date_to&pageIndex&perPage`; drafts
+  /// only when `status=draft`.
   static const String events = '$_base/events/';
+
+  /// `{event_type: [{value, label}], event_scope: […]}`: every event type.
+  static const String eventTypes =
+      '/api/v1/dashboard/events/meta/event-type-scope/';
 
   /// Campus Lead (and Admin) only.
   static const String orgLinks = '/api/v1/dashboard/user/unverified-org-links/';

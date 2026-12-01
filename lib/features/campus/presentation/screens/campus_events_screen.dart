@@ -14,8 +14,9 @@ import 'package:mulearn_app/features/campus/domain/entities/campus_event.dart';
 import 'package:mulearn_app/features/campus/presentation/providers/campus_events_controller.dart';
 
 /// The campus's events (the dashboard's Events tab): the campus's own and
-/// its IG chapters', filtered by status and by the day they start; each
-/// opens its event page. Approving pending ones stays in Approvals.
+/// its IG chapters', filtered by the day they start, their type and their
+/// status; each opens its event page. Approving pending ones stays in
+/// Approvals.
 class CampusEventsScreen extends ConsumerStatefulWidget {
   const CampusEventsScreen({super.key});
 
@@ -24,7 +25,60 @@ class CampusEventsScreen extends ConsumerStatefulWidget {
 }
 
 class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
-  CampusEventFilter _filter = (status: CampusEventStatus.all, day: null);
+  CampusEventFilter _filter = (
+    status: CampusEventStatus.all,
+    day: null,
+    type: null,
+  );
+
+  void _set({
+    CampusEventStatus? status,
+    DateTime? day,
+    bool clearDay = false,
+    String? type,
+    bool clearType = false,
+  }) => setState(
+    () => _filter = (
+      status: status ?? _filter.status,
+      day: clearDay ? null : day ?? _filter.day,
+      type: clearType ? null : type ?? _filter.type,
+    ),
+  );
+
+  Future<void> _pickType(List<EventTypeOption> types) async {
+    final picked = await showMuSheet<String>(
+      context,
+      builder: (sheet) => MuFormSheet(
+        title: 'Event type',
+        action: MuButton(
+          label: 'Any type',
+          variant: MuButtonVariant.outline,
+          block: true,
+          onPressed: () => Navigator.pop(sheet, ''),
+        ),
+        children: [
+          MuFeedGroup(
+            children: [
+              for (var i = 0; i < types.length; i++)
+                MuFeedRow(
+                  leading: Icon(
+                    _filter.type == types[i].value
+                        ? LucideIcons.checkCircle2
+                        : LucideIcons.circle,
+                    size: MuSizes.iconSm + 2,
+                  ),
+                  subject: types[i].label,
+                  divider: i < types.length - 1,
+                  onTap: () => Navigator.pop(sheet, types[i].value),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (picked == null || !mounted) return;
+    picked.isEmpty ? _set(clearType: true) : _set(type: picked);
+  }
 
   Future<void> _pickDay() async {
     final now = ref.read(clockProvider)().toLocal();
@@ -34,9 +88,7 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
       firstDate: DateTime(now.year - 3),
       lastDate: DateTime(now.year + 2),
     );
-    if (picked != null && mounted) {
-      setState(() => _filter = (status: _filter.status, day: picked));
-    }
+    if (picked != null && mounted) _set(day: picked);
   }
 
   @override
@@ -45,6 +97,11 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
     final provider = campusEventsControllerProvider(_filter);
     final state = ref.watch(provider);
     final day = _filter.day;
+    final types = ref.watch(campusEventTypesProvider).value ?? const [];
+    final typeLabel = types
+        .where((t) => t.value == _filter.type)
+        .firstOrNull
+        ?.label;
     return MuWorkspacePage(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -83,9 +140,16 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
                   MuIconButton(
                     icon: LucideIcons.x,
                     tooltip: 'Clear day',
-                    onPressed: () => setState(
-                      () => _filter = (status: _filter.status, day: null),
-                    ),
+                    onPressed: () => _set(clearDay: true),
+                  ),
+                ],
+                if (types.isNotEmpty) ...[
+                  const SizedBox(width: MuSpacing.space2),
+                  MuFilterChip(
+                    label: typeLabel ?? 'Any type',
+                    icon: LucideIcons.tag,
+                    selected: _filter.type != null,
+                    onTap: () => _pickType(types),
                   ),
                 ],
                 for (final s in CampusEventStatus.values) ...[
@@ -93,8 +157,7 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
                   MuFilterChip(
                     label: s.label,
                     selected: _filter.status == s,
-                    onTap: () =>
-                        setState(() => _filter = (status: s, day: _filter.day)),
+                    onTap: () => _set(status: s),
                   ),
                 ],
               ],
@@ -125,10 +188,11 @@ class _CampusEventsScreenState extends ConsumerState<CampusEventsScreen> {
                           title: 'No events here',
                           description:
                               _filter.status == CampusEventStatus.all &&
-                                  day == null
+                                  day == null &&
+                                  _filter.type == null
                               ? "Your campus's events and its IG chapters' "
                                     'appear here.'
-                              : 'Try another status or day.',
+                              : 'Try another day, type or status.',
                         ),
                       ],
                     ),

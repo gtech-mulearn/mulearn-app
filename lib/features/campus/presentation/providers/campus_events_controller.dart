@@ -7,6 +7,11 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'campus_events_controller.g.dart';
 
+/// The backend's event types, for the Type filter.
+@Riverpod(retry: noRetry)
+Future<List<EventTypeOption>> campusEventTypes(Ref ref) =>
+    ref.watch(campusRepositoryProvider).getEventTypes();
+
 /// The campus's events for one [CampusEventFilter], page by page, with the
 /// total the backend reports.
 typedef CampusEventsView = ({PagedState<CampusEvent> paged, int count});
