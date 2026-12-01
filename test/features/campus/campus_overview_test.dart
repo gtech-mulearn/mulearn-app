@@ -25,6 +25,8 @@ void main() {
     adapter = FakeHttpAdapter({
       'GET $_base/home-summary/': (_) =>
           FakeResponse(200, loadFixture('dev/campus_home_summary')),
+      'GET $_base/campus-details/': (_) =>
+          FakeResponse(200, loadFixture('serializer/campus_details')),
       'GET $_base/weekly-karma/': (_) =>
           FakeResponse(200, loadFixture('dev/campus_weekly_karma')),
       'GET $_base/student-details/': (_) =>
@@ -81,6 +83,19 @@ void main() {
   }
 
   group('parsing the recorded campus', () {
+    test('campus details: level, rank, the team and karma windows', () {
+      final d = parseCampusDetails(
+        loadFixtureResponse('serializer/campus_details')!
+            as Map<String, dynamic>,
+      );
+      expect(d.level, '3');
+      expect(d.rank, 4);
+      expect(d.campusLead, 'Asha Thomas');
+      expect(d.leadEnabler, isNull, reason: 'no Lead Enabler yet');
+      expect((d.karmaLast7Days, d.karmaLast30Days), (820, 5120));
+      expect((d.totalMembers, d.activeIgCount), (1342, 6));
+    });
+
     test('the summary: campus, stats, funnel, circle health, activity', () {
       final s = parseCampusSummary(
         loadFixtureResponse('dev/campus_home_summary')! as Map<String, dynamic>,
@@ -156,11 +171,15 @@ void main() {
         find.text('St. Josephs Colege of Engineering and Technology'),
         findsOneWidget,
       );
-      expect(find.text('SJC · Central Zone'), findsOneWidget);
+      expect(find.text('SJC · Central Zone · Level 3'), findsOneWidget);
       expect(find.text('ACTIVE MEMBERS'), findsOneWidget);
       expect(find.text('16'), findsWidgets);
       expect(find.text('+16 in 30 days'), findsOneWidget);
-      expect(find.text('—'), findsOneWidget, reason: 'a null rank');
+      expect(
+        find.text('#4'),
+        findsOneWidget,
+        reason: 'home-summary has no rank; campus-details fills it',
+      );
       expect(find.text('Level 2+'), findsOneWidget);
       await tester.scrollUntilVisible(find.textContaining('slow'), 400);
       expect(find.textContaining('slow'), findsWidgets);
@@ -205,5 +224,30 @@ void main() {
     await tester.tap(find.text('qastudentone@mulearn'));
     await tester.pumpAndSettle();
     expect(find.text('student qastudentone@mulearn'), findsOneWidget);
+  });
+
+  testWidgets('the overview shows what the dashboard card shows', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    expect(find.text('SJC · Central Zone · Level 3'), findsOneWidget);
+    expect(find.text('1,342'), findsOneWidget);
+    expect(find.text('5,120'), findsOneWidget);
+    expect(find.text('Asha Thomas'), findsOneWidget);
+    expect(find.text('Not assigned'), findsOneWidget);
+  });
+
+  testWidgets('if campus details fail, the rest of the overview still shows', (
+    tester,
+  ) async {
+    adapter.routes['GET $_base/campus-details/'] = (_) =>
+        const FakeResponse(500, {'detail': 'boom'});
+    await pump(tester);
+
+    expect(find.textContaining('St. Josephs'), findsOneWidget);
+    expect(find.text('CAMPUS RANK'), findsOneWidget);
+    expect(find.text('—'), findsOneWidget, reason: 'no rank to show');
+    expect(find.text('CAMPUS TEAM'), findsNothing);
   });
 }

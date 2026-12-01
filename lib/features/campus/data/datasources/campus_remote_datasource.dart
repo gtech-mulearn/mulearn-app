@@ -12,6 +12,9 @@ class CampusRemoteDataSource {
     await _dio.get<dynamic>(CampusPaths.homeSummary),
   );
 
+  Future<Map<String, dynamic>> fetchDetails() async =>
+      ApiEnvelope.unwrapObject(await _dio.get<dynamic>(CampusPaths.details));
+
   Future<Map<String, dynamic>> fetchWeeklyKarma() async =>
       ApiEnvelope.unwrapObject(
         await _dio.get<dynamic>(CampusPaths.weeklyKarma),
