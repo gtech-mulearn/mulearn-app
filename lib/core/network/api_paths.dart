@@ -528,14 +528,47 @@ abstract final class CampusPaths {
   /// `{college_name, "YYYY-MM-DD": karma, …}` for the last 7 days.
   static const String weeklyKarma = '$_base/weekly-karma/';
 
+  /// Level, rank, lead names, 7/30-day karma, members, IG chapters.
+  static const String details = '$_base/campus-details/';
+
   /// `GET ?search&sortBy&is_alumni&ig&pageIndex&perPage` — what the dashboard uses.
   static const String students = '$_base/student-details/';
+
+  /// The campus's students, ranked (`?search&sortBy&is_alumni&pageIndex
+  /// &perPage`; search matches name and muID). What the dashboard's Students
+  /// tab reads; unlike `student-details/` it carries `user_id`.
+  static String leaderboard(String orgId) => '$_base/$orgId/leaderboard/';
+
+  /// `PATCH {is_alumni}`; the id is the student's user id.
+  static String studentType(String userId) =>
+      '$_base/change-student-type/$userId/';
+
+  /// `GET` the campus's execom (current students' execom roles); `POST
+  /// {muid, role_title}` gives one (Campus Lead, Lead Enabler).
+  static const String execom = '$_base/execom/';
+
+  /// `DELETE`: takes the role link id.
+  static String execomMember(String id) => '$_base/execom/$id/';
+
+  /// `GET` the assignable role titles; `POST {role_title}` adds one.
+  static const String execomRoles = '$_base/execom/roles/';
+
+  /// `GET ?q`: up to 20 current students by name or muID.
+  static const String execomSearch = '$_base/execom/search/';
+
+  /// `POST {muid}`: nominate a current student as Campus Mentor.
+  static const String assignMentor = '$_base/assign-mentor/';
   static String studentActivity(String muid) =>
       '$_base/students/${Uri.encodeComponent(muid)}/activity/';
   static const String circles = '$_base/learning-circles/';
 
-  /// `GET ?status=pending_campus_approval`.
+  /// `GET ?status&event_type&date_from&date_to&pageIndex&perPage`; drafts
+  /// only when `status=draft`.
   static const String events = '$_base/events/';
+
+  /// `{event_type: [{value, label}], event_scope: […]}`: every event type.
+  static const String eventTypes =
+      '/api/v1/dashboard/events/meta/event-type-scope/';
 
   /// Campus Lead (and Admin) only.
   static const String orgLinks = '/api/v1/dashboard/user/unverified-org-links/';

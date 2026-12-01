@@ -48,6 +48,45 @@ final class CampusSummaryProvider
 
 String _$campusSummaryHash() => r'fc50a5be63f5c2a1ee25ced94d97b80d9bc0f898';
 
+@ProviderFor(campusDetails)
+final campusDetailsProvider = CampusDetailsProvider._();
+
+final class CampusDetailsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<CampusDetails>,
+          CampusDetails,
+          FutureOr<CampusDetails>
+        >
+    with $FutureModifier<CampusDetails>, $FutureProvider<CampusDetails> {
+  CampusDetailsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: noRetry,
+        name: r'campusDetailsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$campusDetailsHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<CampusDetails> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<CampusDetails> create(Ref ref) {
+    return campusDetails(ref);
+  }
+}
+
+String _$campusDetailsHash() => r'0ad4443a98eb81e3df01ef083d9d349a494780cf';
+
 @ProviderFor(campusWeeklyKarma)
 final campusWeeklyKarmaProvider = CampusWeeklyKarmaProvider._();
 

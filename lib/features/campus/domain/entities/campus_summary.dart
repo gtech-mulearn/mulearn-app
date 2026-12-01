@@ -68,5 +68,22 @@ abstract class CampusActivity with _$CampusActivity {
   }) = _CampusActivity;
 }
 
+/// `GET campus/campus-details/`: what the dashboard's Campus Dashboard card
+/// shows beyond home-summary. Null where the backend has nothing (no rank
+/// yet, no Lead Enabler).
+@freezed
+abstract class CampusDetails with _$CampusDetails {
+  const factory CampusDetails({
+    required int totalMembers,
+    required int karmaLast7Days,
+    required int karmaLast30Days,
+    required int activeIgCount,
+    String? level,
+    int? rank,
+    String? campusLead,
+    String? leadEnabler,
+  }) = _CampusDetails;
+}
+
 /// One day of `campus/weekly-karma/`.
 typedef KarmaDay = ({DateTime day, int karma});

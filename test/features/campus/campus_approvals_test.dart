@@ -7,12 +7,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
+import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
+import 'package:mulearn_app/core/utils/external_links.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/campus/data/dtos/approval_dtos.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_approvals_screen.dart';
+import 'package:mulearn_app/features/campus/presentation/screens/campus_links_screen.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fake_secure_storage.dart';
@@ -28,6 +31,7 @@ const _inviteId = 'c8496edd-ee2a-4f1c-9f11-8c0cc4cedc94';
 /// campus role) and collaboration invites (Campus Lead).
 void main() {
   late FakeHttpAdapter adapter;
+  late List<Uri> opened;
 
   Map<String, dynamic> ok([String message = '']) => {
     'hasError': false,
@@ -39,6 +43,7 @@ void main() {
   };
 
   setUp(() {
+    opened = [];
     adapter = FakeHttpAdapter({
       'GET $_links': (_) =>
           FakeResponse(200, loadFixture('serializer/campus_org_links_one')),
@@ -72,6 +77,10 @@ void main() {
         dioProvider.overrideWithValue(fakeDio(adapter)),
         tokenStorageProvider.overrideWithValue(tokens),
         clockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 13, 9)),
+        openExternalProvider.overrideWithValue((uri) async {
+          opened.add(uri);
+          return true;
+        }),
         workspaceAccessProvider.overrideWith(
           (ref) async => WorkspaceAccess(
             mentor: WorkspaceState.hidden,
@@ -89,6 +98,10 @@ void main() {
       initialLocation: '/a',
       routes: [
         GoRoute(path: '/a', builder: (_, __) => const CampusApprovalsScreen()),
+        GoRoute(
+          path: RoutePaths.campusLinks,
+          builder: (_, __) => const CampusLinksScreen(),
+        ),
       ],
     );
     addTearDown(router.dispose);
@@ -106,7 +119,8 @@ void main() {
   Future<void> drainToast(WidgetTester tester) =>
       tester.pump(const Duration(seconds: 4));
 
-  test('a college link request carries no contact details', () {
+  test('a college link request carries the contact details the lead '
+      'sees on the dashboard', () {
     final row =
         ((loadFixtureResponse('serializer/campus_org_links_one')!
                     as Map)['data']
@@ -117,8 +131,18 @@ void main() {
     ).toDomain();
     expect(link.fullName, 'QA Pending Link');
     expect(link.graduationYear, '2028');
-    expect(link.toString(), isNot(contains('9999999999')));
-    expect(link.toString(), isNot(contains('example.com')));
+    expect(link.email, 'user@example.com');
+    expect(link.mobile, '9999999999');
+  });
+
+  test('blank contact details are treated as missing', () {
+    final link = OrgLinkRequestDto.fromJson(const {
+      'id': 'l',
+      'email': '  ',
+      'mobile': '',
+    }).toDomain();
+    expect(link.email, isNull);
+    expect(link.mobile, isNull);
   });
 
   test('the recorded collaboration invite parses', () {
@@ -269,5 +293,81 @@ void main() {
 
     expect(find.byType(MuStateDisplay), findsOneWidget);
     expect(find.text('Nothing to review'), findsOneWidget);
+  });
+
+  testWidgets('college links ask for the oldest few and show the real total', (
+    tester,
+  ) async {
+    adapter.routes['GET $_links'] = (o) {
+      final q = o.uri.queryParameters;
+      final perPage = int.parse(q['perPage']!);
+      final from = (int.parse(q['pageIndex']!) - 1) * perPage;
+      final to = (from + perPage).clamp(0, 57);
+      return FakeResponse(200, {
+        'hasError': false,
+        'statusCode': 200,
+        'message': {'general': <String>[]},
+        'response': {
+          'data': [
+            for (var i = from + 1; i <= to; i++)
+              {
+                'id': 'link-$i',
+                'full_name': 'Waiting $i',
+                'muid': 'waiting$i@mulearn',
+                'org_title': 'Campus',
+              },
+          ],
+          'pagination': {
+            'count': 57,
+            'totalPages': (57 / perPage).ceil(),
+            'isNext': to < 57,
+          },
+        },
+      });
+    };
+    await pump(tester);
+
+    final q = adapter.requests
+        .firstWhere((r) => r.uri.path == _links)
+        .uri
+        .queryParameters;
+    expect(q['perPage'], '3');
+    expect(q['sortBy'], 'created_at');
+    expect(find.textContaining('COLLEGE LINKS (57)'), findsOneWidget);
+    expect(find.text('57'), findsOneWidget); // the stat tile
+    expect(find.text('See all 57'), findsOneWidget);
+
+    await tester.tap(find.text('See all 57'));
+    await settle(tester);
+    expect(find.text('College links'), findsOneWidget);
+    await drainToast(tester);
+  });
+
+  testWidgets('no "See all" when every link is already shown', (tester) async {
+    await pump(tester);
+    expect(find.textContaining('See all'), findsNothing);
+  });
+
+  testWidgets('tapping a link previews who is asking, with contact links', (
+    tester,
+  ) async {
+    adapter.routes['PATCH ${_links}link-1/'] = (_) => FakeResponse(200, ok());
+    await pump(tester);
+
+    await tester.tap(find.text('QA Pending Link'));
+    await settle(tester);
+    expect(find.text('user@example.com'), findsOneWidget);
+    expect(find.text('9999999999'), findsOneWidget);
+    expect(find.text('2028'), findsOneWidget);
+
+    await tester.tap(find.text('9999999999'));
+    await settle(tester);
+    expect(opened.single.toString(), 'tel:9999999999');
+
+    // The preview's button is the confirmation: no second dialog.
+    await tester.tap(find.widgetWithText(MuButton, 'Verify this member'));
+    await settle(tester);
+    expect(bodyOf('PATCH', '${_links}link-1/'), {'verified': true});
+    await drainToast(tester);
   });
 }
