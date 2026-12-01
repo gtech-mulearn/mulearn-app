@@ -3,7 +3,9 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'approvals.freezed.dart';
 
 /// A learner asking to be verified at the campus (an unverified college
-/// link). Deliberately no email or mobile: the app needs no contact data.
+/// link). [email] and [mobile] are shown to the Campus Lead in the request's
+/// preview, as the dashboard's verification table does, so they can check
+/// who is asking before verifying.
 @freezed
 abstract class OrgLinkRequest with _$OrgLinkRequest {
   const factory OrgLinkRequest({
@@ -14,8 +16,13 @@ abstract class OrgLinkRequest with _$OrgLinkRequest {
     required bool isAlumni,
     DateTime? requestedAt,
     String? graduationYear,
+    String? email,
+    String? mobile,
   }) = _OrgLinkRequest;
 }
+
+/// One page of unverified college links, with the total the backend reports.
+typedef OrgLinkPage = ({List<OrgLinkRequest> items, bool hasNext, int count});
 
 /// A campus event waiting for the campus's approval.
 @freezed

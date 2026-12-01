@@ -2,20 +2,23 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
-import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/campus/domain/entities/approvals.dart';
 import 'package:mulearn_app/features/campus/presentation/providers/approvals_providers.dart';
+import 'package:mulearn_app/features/campus/presentation/widgets/org_link_widgets.dart';
 
 /// What needs the campus's decision (K4): college links and collaboration
 /// invites for the Campus Lead, campus events for every campus role. A
 /// count for each up top, then each request as a row with its actions.
+/// College links show the oldest few, with "See all" opening the full list.
 class CampusApprovalsScreen extends ConsumerWidget {
   const CampusApprovalsScreen({super.key});
 
@@ -23,9 +26,12 @@ class CampusApprovalsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mu = context.mu;
     final lead = ref.watch(workspaceAccessProvider).value?.campusLead ?? false;
-    final links = lead
+    const noLinks = (items: <OrgLinkRequest>[], hasNext: false, count: 0);
+    final linkPage = lead
         ? ref.watch(orgLinkRequestsProvider)
-        : const AsyncData(<OrgLinkRequest>[]);
+        : const AsyncData<OrgLinkPage>(noLinks);
+    final links = linkPage.whenData((p) => p.items);
+    final linkCount = linkPage.value?.count;
     final events = ref.watch(pendingCampusEventsProvider);
     final invites = lead
         ? ref.watch(collabInvitesProvider)
@@ -64,7 +70,7 @@ class CampusApprovalsScreen extends ConsumerWidget {
                     Expanded(
                       child: MuStatTile(
                         label: 'Links',
-                        value: '${links.value?.length ?? '–'}',
+                        value: '${linkCount ?? '–'}',
                       ),
                     ),
                     const SizedBox(width: MuSpacing.space2),
@@ -102,7 +108,15 @@ class CampusApprovalsScreen extends ConsumerWidget {
               _Section<OrgLinkRequest>(
                 title: 'College links',
                 state: links,
-                row: (l, {required last}) => _LinkRow(link: l, last: last),
+                total: linkCount,
+                seeAll: () => context.push(RoutePaths.campusLinks),
+                row: (l, {required last}) => OrgLinkRow(
+                  link: l,
+                  last: last,
+                  verify: (l) => ref
+                      .read(approvalActionsProvider.notifier)
+                      .verifyLink(l.id),
+                ),
               ),
             _Section<PendingCampusEvent>(
               title: 'Campus events',
@@ -123,13 +137,22 @@ class CampusApprovalsScreen extends ConsumerWidget {
 }
 
 /// A titled group of rows; hidden when empty, an inline message when it
-/// failed.
+/// failed. When [total] is more than the rows shown, a last row opens
+/// [seeAll].
 class _Section<T> extends StatelessWidget {
-  const _Section({required this.title, required this.state, required this.row});
+  const _Section({
+    required this.title,
+    required this.state,
+    required this.row,
+    this.total,
+    this.seeAll,
+  });
 
   final String title;
   final AsyncValue<List<T>> state;
   final Widget Function(T item, {required bool last}) row;
+  final int? total;
+  final VoidCallback? seeAll;
 
   @override
   Widget build(BuildContext context) {
@@ -145,14 +168,26 @@ class _Section<T> extends StatelessWidget {
     }
     final items = state.value ?? const [];
     if (items.isEmpty) return const SizedBox.shrink();
+    final count = total ?? items.length;
+    final more = seeAll != null && count > items.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        MuSectionEyebrow('$title (${items.length})'),
+        MuSectionEyebrow('$title ($count)'),
         MuFeedGroup(
           children: [
             for (var i = 0; i < items.length; i++)
-              row(items[i], last: i == items.length - 1),
+              row(items[i], last: !more && i == items.length - 1),
+            if (more)
+              MuFeedRow(
+                leading: const MuFeedIcon(
+                  LucideIcons.list,
+                  tone: MuFeedTone.pending,
+                ),
+                subject: 'See all $count',
+                divider: false,
+                onTap: seeAll,
+              ),
           ],
         ),
       ],
@@ -255,55 +290,6 @@ class _ReasonSheetState extends State<_ReasonSheet> {
           onChanged: (_) {
             if (_error != null) setState(() => _error = null);
           },
-        ),
-      ],
-    );
-  }
-}
-
-class _LinkRow extends ConsumerWidget {
-  const _LinkRow({required this.link, required this.last});
-
-  final OrgLinkRequest link;
-  final bool last;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = link;
-    final now = ref.watch(clockProvider)().toLocal();
-    final name = l.fullName.isEmpty ? l.muid : l.fullName;
-    Future<void> verify() async {
-      final ok = await showMuConfirm(
-        context,
-        title: 'Verify member?',
-        body: 'Verify $name as a member of ${l.orgTitle}?',
-        confirmLabel: 'Verify',
-      );
-      if (ok && context.mounted) {
-        await _act(
-          context,
-          () => ref.read(approvalActionsProvider.notifier).verifyLink(l.id),
-          'Verified',
-        );
-      }
-    }
-
-    return MuFeedRow(
-      leading: MuAvatar(name: name, size: MuSizes.avatarMd),
-      subject: name,
-      time: [
-        l.muid,
-        if (l.graduationYear != null) 'Class of ${l.graduationYear}',
-        if (l.isAlumni) 'Alumni',
-        if (l.requestedAt != null)
-          'Asked ${formatAgo(l.requestedAt!.toLocal(), now)}',
-      ].join(' · '),
-      divider: !last,
-      actions: [
-        MuButton(
-          label: 'Verify',
-          size: MuButtonSize.small,
-          onPressed: () => unawaited(verify()),
         ),
       ],
     );

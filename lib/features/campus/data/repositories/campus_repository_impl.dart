@@ -107,13 +107,27 @@ class CampusRepositoryImpl implements CampusRepository {
       ApiEnvelope.unwrapMessage(response) ?? '';
 
   @override
-  Future<List<OrgLinkRequest>> getOrgLinks() => _guard(
-    () async => _rows(
-      (await _remote.fetchOrgLinks())['data'],
+  Future<OrgLinkPage> getOrgLinks({
+    required int pageIndex,
+    String search = '',
+    int perPage = 20,
+  }) => _guard(() async {
+    final body = await _remote.fetchOrgLinks({
+      ...PageIndexPaging.query(pageIndex, perPage: perPage),
+      // Oldest first: whoever has waited longest is verified first.
+      'sortBy': 'created_at',
+      if (search.trim().isNotEmpty) 'search': search.trim(),
+    });
+    final page = PageIndexPaging.parse(
+      body['pagination'] as Map<String, dynamic>?,
+    );
+    final items = _rows(
+      body['data'],
       (j) => OrgLinkRequestDto.fromJson(j).toDomain(),
       'OrgLinkRequestDto',
-    ),
-  );
+    );
+    return (items: items, hasNext: page.hasNext, count: page.count);
+  });
 
   @override
   Future<String> verifyOrgLink(String id) =>

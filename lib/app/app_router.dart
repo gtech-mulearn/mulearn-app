@@ -7,6 +7,7 @@ import 'package:mulearn_app/app/widgets/not_found_screen.dart';
 import 'package:mulearn_app/core/auth/app_auth_controller.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
+import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/widgets/workspace_gate.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/welcome_providers.dart';
 import 'package:mulearn_app/features/auth/presentation/screens/arrival_screen.dart';
@@ -21,6 +22,7 @@ import 'package:mulearn_app/features/calendar/presentation/screens/calendar_scre
 import 'package:mulearn_app/features/campus/domain/entities/campus_student.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_approvals_screen.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_groups_screen.dart';
+import 'package:mulearn_app/features/campus/presentation/screens/campus_links_screen.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_overview_screen.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_student_screen.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_students_screen.dart';
@@ -299,6 +301,16 @@ GoRouter goRouter(Ref ref) {
           select: (a) => a.campus,
           role: 'Campus',
           builder: (_) => const CampusApprovalsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.campusLinks,
+        builder: (_, __) => WorkspaceGate(
+          // Verifying college links is the Campus Lead's alone (backend
+          // UnverifiedOrgLinkUsersAPI: Admin and Campus Lead).
+          select: (a) => a.campusLead ? a.campus : WorkspaceState.hidden,
+          role: 'Campus Lead',
+          builder: (_) => const CampusLinksScreen(),
         ),
       ),
       GoRoute(

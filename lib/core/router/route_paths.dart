@@ -46,6 +46,9 @@ abstract final class RoutePaths {
   static const String campusStudents = '/campus/students';
   static const String campusGroups = '/campus/groups';
   static const String campusApprovals = '/campus/approvals';
+
+  /// Every unverified college link (Campus Lead), from Approvals' "See all".
+  static const String campusLinks = '/campus/approvals/links';
   static const String enablerCampuses = '/enabler/campuses';
   static const String enablerCampus = '/enabler/campuses/:id';
   static String enablerCampusPath(String id) => '/enabler/campuses/$id';

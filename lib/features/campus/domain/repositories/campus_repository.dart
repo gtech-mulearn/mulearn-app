@@ -29,8 +29,13 @@ abstract interface class CampusRepository {
     String search = '',
   });
 
-  /// Unverified college links at the campus (Campus Lead only).
-  Future<List<OrgLinkRequest>> getOrgLinks();
+  /// Unverified college links at the campus (Campus Lead only), oldest
+  /// request first. [search] matches name, MUID, email, mobile and college.
+  Future<OrgLinkPage> getOrgLinks({
+    required int pageIndex,
+    String search = '',
+    int perPage = 20,
+  });
 
   /// Verifies a link; returns the backend's message.
   Future<String> verifyOrgLink(String id);

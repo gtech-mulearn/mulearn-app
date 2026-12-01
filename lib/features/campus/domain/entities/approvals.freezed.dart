@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$OrgLinkRequest {
 
- String get id; String get fullName; String get muid; String get orgTitle; bool get isAlumni; DateTime? get requestedAt; String? get graduationYear;
+ String get id; String get fullName; String get muid; String get orgTitle; bool get isAlumni; DateTime? get requestedAt; String? get graduationYear; String? get email; String? get mobile;
 /// Create a copy of OrgLinkRequest
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $OrgLinkRequestCopyWith<OrgLinkRequest> get copyWith => _$OrgLinkRequestCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as OrgLinkRequest;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is OrgLinkRequest&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.muid, _this.muid) || other.muid == _this.muid)&&(identical(other.orgTitle, _this.orgTitle) || other.orgTitle == _this.orgTitle)&&(identical(other.isAlumni, _this.isAlumni) || other.isAlumni == _this.isAlumni)&&(identical(other.requestedAt, _this.requestedAt) || other.requestedAt == _this.requestedAt)&&(identical(other.graduationYear, _this.graduationYear) || other.graduationYear == _this.graduationYear));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OrgLinkRequest&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.muid, _this.muid) || other.muid == _this.muid)&&(identical(other.orgTitle, _this.orgTitle) || other.orgTitle == _this.orgTitle)&&(identical(other.isAlumni, _this.isAlumni) || other.isAlumni == _this.isAlumni)&&(identical(other.requestedAt, _this.requestedAt) || other.requestedAt == _this.requestedAt)&&(identical(other.graduationYear, _this.graduationYear) || other.graduationYear == _this.graduationYear)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.mobile, _this.mobile) || other.mobile == _this.mobile));
 }
 
 
 @override
 int get hashCode {
   final _this = this as OrgLinkRequest;
-  return Object.hash(runtimeType,_this.id,_this.fullName,_this.muid,_this.orgTitle,_this.isAlumni,_this.requestedAt,_this.graduationYear);
+  return Object.hash(runtimeType,_this.id,_this.fullName,_this.muid,_this.orgTitle,_this.isAlumni,_this.requestedAt,_this.graduationYear,_this.email,_this.mobile);
 }
 
 @override
 String toString() {
   final _this = this as OrgLinkRequest;
-  return 'OrgLinkRequest(id: ${_this.id}, fullName: ${_this.fullName}, muid: ${_this.muid}, orgTitle: ${_this.orgTitle}, isAlumni: ${_this.isAlumni}, requestedAt: ${_this.requestedAt}, graduationYear: ${_this.graduationYear})';
+  return 'OrgLinkRequest(id: ${_this.id}, fullName: ${_this.fullName}, muid: ${_this.muid}, orgTitle: ${_this.orgTitle}, isAlumni: ${_this.isAlumni}, requestedAt: ${_this.requestedAt}, graduationYear: ${_this.graduationYear}, email: ${_this.email}, mobile: ${_this.mobile})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $OrgLinkRequestCopyWith<$Res>  {
   factory $OrgLinkRequestCopyWith(OrgLinkRequest value, $Res Function(OrgLinkRequest) _then) = _$OrgLinkRequestCopyWithImpl;
 @useResult
 $Res call({
- String id, String fullName, String muid, String orgTitle, bool isAlumni, DateTime? requestedAt, String? graduationYear
+ String id, String fullName, String muid, String orgTitle, bool isAlumni, DateTime? requestedAt, String? graduationYear, String? email, String? mobile
 });
 
 
@@ -68,7 +68,7 @@ class _$OrgLinkRequestCopyWithImpl<$Res>
 
 /// Create a copy of OrgLinkRequest
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fullName = null,Object? muid = null,Object? orgTitle = null,Object? isAlumni = null,Object? requestedAt = freezed,Object? graduationYear = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fullName = null,Object? muid = null,Object? orgTitle = null,Object? isAlumni = null,Object? requestedAt = freezed,Object? graduationYear = freezed,Object? email = freezed,Object? mobile = freezed,}) {
   return _then(OrgLinkRequest(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
@@ -77,6 +77,8 @@ as String,orgTitle: null == orgTitle ? _self.orgTitle : orgTitle // ignore: cast
 as String,isAlumni: null == isAlumni ? _self.isAlumni : isAlumni // ignore: cast_nullable_to_non_nullable
 as bool,requestedAt: freezed == requestedAt ? _self.requestedAt : requestedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,graduationYear: freezed == graduationYear ? _self.graduationYear : graduationYear // ignore: cast_nullable_to_non_nullable
+as String?,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
+as String?,mobile: freezed == mobile ? _self.mobile : mobile // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -162,10 +164,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String fullName,  String muid,  String orgTitle,  bool isAlumni,  DateTime? requestedAt,  String? graduationYear)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String fullName,  String muid,  String orgTitle,  bool isAlumni,  DateTime? requestedAt,  String? graduationYear,  String? email,  String? mobile)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _OrgLinkRequest() when $default != null:
-return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.isAlumni,_that.requestedAt,_that.graduationYear);case _:
+return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.isAlumni,_that.requestedAt,_that.graduationYear,_that.email,_that.mobile);case _:
   return orElse();
 
 }
@@ -183,10 +185,10 @@ return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.isAlumni
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String fullName,  String muid,  String orgTitle,  bool isAlumni,  DateTime? requestedAt,  String? graduationYear)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String fullName,  String muid,  String orgTitle,  bool isAlumni,  DateTime? requestedAt,  String? graduationYear,  String? email,  String? mobile)  $default,) {final _that = this;
 switch (_that) {
 case _OrgLinkRequest():
-return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.isAlumni,_that.requestedAt,_that.graduationYear);case _:
+return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.isAlumni,_that.requestedAt,_that.graduationYear,_that.email,_that.mobile);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +205,10 @@ return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.isAlumni
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String fullName,  String muid,  String orgTitle,  bool isAlumni,  DateTime? requestedAt,  String? graduationYear)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String fullName,  String muid,  String orgTitle,  bool isAlumni,  DateTime? requestedAt,  String? graduationYear,  String? email,  String? mobile)?  $default,) {final _that = this;
 switch (_that) {
 case _OrgLinkRequest() when $default != null:
-return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.isAlumni,_that.requestedAt,_that.graduationYear);case _:
+return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.isAlumni,_that.requestedAt,_that.graduationYear,_that.email,_that.mobile);case _:
   return null;
 
 }
@@ -218,7 +220,7 @@ return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.isAlumni
 
 
 class _OrgLinkRequest implements OrgLinkRequest {
-  const _OrgLinkRequest({required this.id, required this.fullName, required this.muid, required this.orgTitle, required this.isAlumni, this.requestedAt, this.graduationYear});
+  const _OrgLinkRequest({required this.id, required this.fullName, required this.muid, required this.orgTitle, required this.isAlumni, this.requestedAt, this.graduationYear, this.email, this.mobile});
   
 
 @override final  String id;
@@ -228,6 +230,8 @@ class _OrgLinkRequest implements OrgLinkRequest {
 @override final  bool isAlumni;
 @override final  DateTime? requestedAt;
 @override final  String? graduationYear;
+@override final  String? email;
+@override final  String? mobile;
 
 /// Create a copy of OrgLinkRequest
 /// with the given fields replaced by the non-null parameter values.
@@ -239,18 +243,18 @@ _$OrgLinkRequestCopyWith<_OrgLinkRequest> get copyWith => __$OrgLinkRequestCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OrgLinkRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.muid, muid) || other.muid == muid)&&(identical(other.orgTitle, orgTitle) || other.orgTitle == orgTitle)&&(identical(other.isAlumni, isAlumni) || other.isAlumni == isAlumni)&&(identical(other.requestedAt, requestedAt) || other.requestedAt == requestedAt)&&(identical(other.graduationYear, graduationYear) || other.graduationYear == graduationYear));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OrgLinkRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.muid, muid) || other.muid == muid)&&(identical(other.orgTitle, orgTitle) || other.orgTitle == orgTitle)&&(identical(other.isAlumni, isAlumni) || other.isAlumni == isAlumni)&&(identical(other.requestedAt, requestedAt) || other.requestedAt == requestedAt)&&(identical(other.graduationYear, graduationYear) || other.graduationYear == graduationYear)&&(identical(other.email, email) || other.email == email)&&(identical(other.mobile, mobile) || other.mobile == mobile));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,fullName,muid,orgTitle,isAlumni,requestedAt,graduationYear);
+    return Object.hash(runtimeType,id,fullName,muid,orgTitle,isAlumni,requestedAt,graduationYear,email,mobile);
 }
 
 @override
 String toString() {
-    return 'OrgLinkRequest(id: $id, fullName: $fullName, muid: $muid, orgTitle: $orgTitle, isAlumni: $isAlumni, requestedAt: $requestedAt, graduationYear: $graduationYear)';
+    return 'OrgLinkRequest(id: $id, fullName: $fullName, muid: $muid, orgTitle: $orgTitle, isAlumni: $isAlumni, requestedAt: $requestedAt, graduationYear: $graduationYear, email: $email, mobile: $mobile)';
 }
 
 
@@ -261,7 +265,7 @@ abstract mixin class _$OrgLinkRequestCopyWith<$Res> implements $OrgLinkRequestCo
   factory _$OrgLinkRequestCopyWith(_OrgLinkRequest value, $Res Function(_OrgLinkRequest) _then) = __$OrgLinkRequestCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String fullName, String muid, String orgTitle, bool isAlumni, DateTime? requestedAt, String? graduationYear
+ String id, String fullName, String muid, String orgTitle, bool isAlumni, DateTime? requestedAt, String? graduationYear, String? email, String? mobile
 });
 
 
@@ -278,7 +282,7 @@ class __$OrgLinkRequestCopyWithImpl<$Res>
 
 /// Create a copy of OrgLinkRequest
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fullName = null,Object? muid = null,Object? orgTitle = null,Object? isAlumni = null,Object? requestedAt = freezed,Object? graduationYear = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fullName = null,Object? muid = null,Object? orgTitle = null,Object? isAlumni = null,Object? requestedAt = freezed,Object? graduationYear = freezed,Object? email = freezed,Object? mobile = freezed,}) {
   return _then(_OrgLinkRequest(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
@@ -287,6 +291,8 @@ as String,orgTitle: null == orgTitle ? _self.orgTitle : orgTitle // ignore: cast
 as String,isAlumni: null == isAlumni ? _self.isAlumni : isAlumni // ignore: cast_nullable_to_non_nullable
 as bool,requestedAt: freezed == requestedAt ? _self.requestedAt : requestedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,graduationYear: freezed == graduationYear ? _self.graduationYear : graduationYear // ignore: cast_nullable_to_non_nullable
+as String?,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
+as String?,mobile: freezed == mobile ? _self.mobile : mobile // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
