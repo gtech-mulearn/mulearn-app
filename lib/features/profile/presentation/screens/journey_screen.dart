@@ -12,6 +12,7 @@ import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/features/profile/domain/entities/level_task.dart';
 import 'package:mulearn_app/features/profile/domain/entities/user_level.dart';
+import 'package:mulearn_app/features/profile/domain/level_progress.dart';
 import 'package:mulearn_app/features/profile/domain/level_status.dart';
 import 'package:mulearn_app/features/profile/presentation/providers/profile_controller.dart';
 import 'package:mulearn_app/features/profile/presentation/providers/user_levels_controller.dart';
@@ -113,21 +114,10 @@ class _JourneyBody extends StatelessWidget {
     if (currentIndex == -1) currentIndex = levels.length - 1;
 
     final current = levels[currentIndex];
-    final remaining = current.tasks
-        .where((t) => !t.completed)
-        .fold<num>(0, (sum, t) => sum + t.karma);
-    final total = current.tasks.length;
-    final done = current.tasks.where((t) => t.completed).length;
+    final progress = levelProgress(current);
     final next = currentIndex + 1 < levels.length
         ? levels[currentIndex + 1]
         : null;
-
-    String? toNext;
-    if (total > 0 && remaining > 0) {
-      toNext = next == null
-          ? '${muGrouped(remaining.toInt())} karma left'
-          : '${muGrouped(remaining.toInt())} to ${levelLabel(next.name)}';
-    }
 
     return ListView(
       physics: const BouncingScrollPhysics(
@@ -166,8 +156,10 @@ class _JourneyBody extends StatelessWidget {
         MuKarmaMeter(
           total: karma,
           level: levelLabel(current.name),
-          toNext: toNext,
-          progress: total == 0 ? null : done / total,
+          toNext: progress == null || next == null
+              ? null
+              : _toNext(progress, next),
+          progress: progress?.fraction,
         ),
         const SizedBox(height: MuSpacing.space5),
         Container(
@@ -201,6 +193,14 @@ class _JourneyBody extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// "400 to Level 4". At Level 4 it also says that one group has to get
+  /// there on its own, naming the closest one.
+  String _toNext(LevelProgress progress, UserLevel next) {
+    final text = '${muGrouped(progress.remaining)} to ${levelLabel(next.name)}';
+    if (levelNumber(next.name) < 5) return text;
+    return '$text in ${progress.group ?? 'one interest group'}';
   }
 
   /// What a level with no tasks says. From Level 5 the server lists only
