@@ -48,8 +48,16 @@ enum CampusEventStatus {
 }
 
 /// What the campus events list is filtered by. [day] keeps events starting
-/// on that day (the dashboard sets date_from and date_to to it).
-typedef CampusEventFilter = ({CampusEventStatus status, DateTime? day});
+/// on that day (the dashboard sets date_from and date_to to it); [type] is
+/// one of the backend's event types (`hackathon`, `workshop`, …).
+typedef CampusEventFilter = ({
+  CampusEventStatus status,
+  DateTime? day,
+  String? type,
+});
+
+/// One of the backend's event types (`events/meta/event-type-scope/`).
+typedef EventTypeOption = ({String value, String label});
 
 /// One page of campus events, with the total the backend reports.
 typedef CampusEventPage = ({List<CampusEvent> items, bool hasNext, int count});

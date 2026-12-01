@@ -8,6 +8,51 @@ part of 'campus_events_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// The backend's event types, for the Type filter.
+
+@ProviderFor(campusEventTypes)
+final campusEventTypesProvider = CampusEventTypesProvider._();
+
+/// The backend's event types, for the Type filter.
+
+final class CampusEventTypesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<EventTypeOption>>,
+          List<EventTypeOption>,
+          FutureOr<List<EventTypeOption>>
+        >
+    with
+        $FutureModifier<List<EventTypeOption>>,
+        $FutureProvider<List<EventTypeOption>> {
+  /// The backend's event types, for the Type filter.
+  CampusEventTypesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: noRetry,
+        name: r'campusEventTypesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$campusEventTypesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<EventTypeOption>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<EventTypeOption>> create(Ref ref) {
+    return campusEventTypes(ref);
+  }
+}
+
+String _$campusEventTypesHash() => r'd83971c4a487c3b0a4cca778b031496e92d977c7';
 
 @ProviderFor(CampusEventsController)
 final campusEventsControllerProvider = CampusEventsControllerFamily._();

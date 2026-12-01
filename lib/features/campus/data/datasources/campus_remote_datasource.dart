@@ -92,6 +92,9 @@ class CampusRemoteDataSource {
         ),
       );
 
+  Future<Map<String, dynamic>> fetchEventTypes() async =>
+      ApiEnvelope.unwrapObject(await _dio.get<dynamic>(CampusPaths.eventTypes));
+
   Future<Map<String, dynamic>> fetchEvents(Map<String, Object> query) async =>
       ApiEnvelope.unwrapObject(
         await _dio.get<dynamic>(CampusPaths.events, queryParameters: query),
