@@ -44,6 +44,34 @@ class CampusRemoteDataSource {
   Future<Response<dynamic>> assignMentor(String muid) =>
       _dio.post<dynamic>(CampusPaths.assignMentor, data: {'muid': muid});
 
+  Future<Map<String, dynamic>> fetchExecom() async =>
+      ApiEnvelope.unwrapObject(await _dio.get<dynamic>(CampusPaths.execom));
+
+  Future<Map<String, dynamic>> fetchExecomRoles() async =>
+      ApiEnvelope.unwrapObject(
+        await _dio.get<dynamic>(CampusPaths.execomRoles),
+      );
+
+  Future<Map<String, dynamic>> searchExecom(String q) async =>
+      ApiEnvelope.unwrapObject(
+        await _dio.get<dynamic>(
+          CampusPaths.execomSearch,
+          queryParameters: {'q': q},
+        ),
+      );
+
+  Future<Response<dynamic>> createExecomRole(String title) =>
+      _dio.post<dynamic>(CampusPaths.execomRoles, data: {'role_title': title});
+
+  Future<Response<dynamic>> addExecom(String muid, String roleTitle) =>
+      _dio.post<dynamic>(
+        CampusPaths.execom,
+        data: {'muid': muid, 'role_title': roleTitle},
+      );
+
+  Future<Response<dynamic>> removeExecom(String id) =>
+      _dio.delete<dynamic>(CampusPaths.execomMember(id));
+
   Future<Map<String, dynamic>> fetchOrgLinks(Map<String, Object> query) async =>
       ApiEnvelope.unwrapObject(
         await _dio.get<dynamic>(CampusPaths.orgLinks, queryParameters: query),

@@ -2,6 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_groups.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_student.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_summary.dart';
+import 'package:mulearn_app/features/campus/domain/entities/execom.dart';
 import 'package:mulearn_app/features/campus/domain/entities/student_activity.dart';
 
 part 'campus_dtos.freezed.dart';
@@ -11,6 +12,27 @@ int _int(Object? v) => (v as num?)?.toInt() ?? 0;
 String _str(Object? v) => v is String ? v : '';
 DateTime? _time(Object? v) =>
     v is String && v.isNotEmpty ? DateTime.tryParse(v)?.toUtc() : null;
+
+/// One row of `campus/execom/` (`ExecomMemberSerializer`).
+ExecomMember parseExecomMember(Map<String, dynamic> json) {
+  final ig = _str(json['ig_name']).trim();
+  return ExecomMember(
+    id: '${json['id'] ?? ''}',
+    userId: '${json['user_id'] ?? ''}',
+    fullName: _str(json['full_name']),
+    muid: _str(json['muid']),
+    roleTitle: _str(json['role_title']),
+    igName: ig.isEmpty ? null : ig,
+  );
+}
+
+/// One row of `campus/execom/search/`.
+ExecomCandidate parseExecomCandidate(Map<String, dynamic> json) =>
+    ExecomCandidate(
+      id: '${json['id'] ?? ''}',
+      fullName: _str(json['full_name']),
+      muid: _str(json['muid']),
+    );
 
 /// `campus/campus-details/` (`CampusDetailsSerializer`).
 CampusDetails parseCampusDetails(Map<String, dynamic> json) {

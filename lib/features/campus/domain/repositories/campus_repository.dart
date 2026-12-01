@@ -3,6 +3,7 @@ import 'package:mulearn_app/features/campus/domain/entities/campus_event.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_groups.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_student.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_summary.dart';
+import 'package:mulearn_app/features/campus/domain/entities/execom.dart';
 import 'package:mulearn_app/features/campus/domain/entities/student_activity.dart';
 
 /// A page of campus students.
@@ -44,6 +45,25 @@ abstract interface class CampusRepository {
 
   /// Nominates a current student as Campus Mentor; an admin approves it.
   Future<String> nominateMentor(String muid);
+
+  /// The campus's execom: every execom role its current students hold.
+  Future<List<ExecomMember>> getExecom();
+
+  /// The role titles an execom member can be given, A to Z.
+  Future<List<String>> getExecomRoles();
+
+  /// Up to 20 current students matching [query] by name or muID.
+  Future<List<ExecomCandidate>> searchExecom(String query);
+
+  /// Adds a role to the shared role directory; returns the backend's
+  /// message ("Role created successfully" or "Role already exists").
+  Future<String> createExecomRole(String title);
+
+  /// Gives [muid] the execom role [roleTitle]; returns the backend's message.
+  Future<String> addExecom(String muid, String roleTitle);
+
+  /// Takes an execom role away; [id] is the role link.
+  Future<String> removeExecom(String id);
 
   /// The campus's circles, most members first.
   Future<({List<CampusCircle> items, bool hasNext})> getCircles({
