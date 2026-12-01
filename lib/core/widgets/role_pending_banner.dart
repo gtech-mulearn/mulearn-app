@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
+import 'package:mulearn_app/core/session/role_titles.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/theme/mu_radius.dart';
 import 'package:mulearn_app/core/theme/mu_space.dart';
@@ -84,6 +85,9 @@ class PendingRoleBanners extends ConsumerWidget {
     final roles = [
       if (access.mentor == WorkspaceState.pending) 'Mentor',
       ...access.pendingCampusRoles,
+      if (access.zonal == WorkspaceState.pending) RoleTitles.zonalCampusLead,
+      if (access.district == WorkspaceState.pending)
+        RoleTitles.districtCampusLead,
     ];
     if (roles.isEmpty) return const SizedBox.shrink();
     return Column(
