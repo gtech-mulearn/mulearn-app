@@ -15,16 +15,21 @@ import 'package:mulearn_app/features/campus/domain/entities/campus_student.dart'
 import 'package:mulearn_app/features/campus/domain/entities/campus_summary.dart';
 import 'package:mulearn_app/features/campus/presentation/providers/campus_overview_providers.dart';
 
-/// The campus at a glance (K1): the campus seal and name, headline
-/// numbers, what's waiting for review, the member funnel, circles that
-/// need attention, this week's karma, recent activity and the top
+/// The campus at a glance (K1): the campus seal, name and level, headline
+/// numbers with the global rank, karma over 7 and 30 days, the Campus Lead
+/// and Lead Enabler, what's waiting for review, the member funnel, circles
+/// that need attention, this week's karma, recent activity and the top
 /// students. Loads on open and on pull-to-refresh.
+///
+/// `campus-details/` (the dashboard's Campus Dashboard card) fills in what
+/// home-summary lacks; if it fails, the rest of the overview still shows.
 class CampusOverviewScreen extends ConsumerWidget {
   const CampusOverviewScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(campusSummaryProvider);
+    final details = ref.watch(campusDetailsProvider).value;
     return MuWorkspacePage(
       body: summary.when(
         skipError: true,
@@ -38,6 +43,7 @@ class CampusOverviewScreen extends ConsumerWidget {
         data: (s) => MuRefresh(
           onRefresh: () => Future.wait([
             ref.refresh(campusSummaryProvider.future),
+            ref.refresh(campusDetailsProvider.future),
             ref.refresh(campusWeeklyKarmaProvider.future),
             ref.refresh(campusTopStudentsProvider.future),
           ]),
@@ -50,14 +56,14 @@ class CampusOverviewScreen extends ConsumerWidget {
             // top students don't refetch each time they come back into view.
             scrollCacheExtent: const ScrollCacheExtent.pixels(4000),
             children: [
-              _Header(summary: s),
+              _Header(summary: s, level: details?.level),
               const SizedBox(height: MuSpacing.space5),
               MuStatGrid(
                 tiles: [
                   for (final st in s.stats)
                     MuStatTile(
                       label: st.label,
-                      value: st.value == null ? '—' : '${st.value}',
+                      value: _statValue(st, details),
                       change: (st.delta ?? 0) != 0 && st.deltaType != 'neutral'
                           ? '${st.deltaType == 'decrease' ? '−' : '+'}${st.delta!.abs()} in ${_period(st.period)}'
                           : null,
@@ -65,6 +71,45 @@ class CampusOverviewScreen extends ConsumerWidget {
                     ),
                 ],
               ),
+              if (details != null) ...[
+                const SizedBox(height: MuSpacing.space2),
+                MuStatGrid(
+                  tiles: [
+                    MuStatTile(
+                      label: 'Members',
+                      value: muGrouped(details.totalMembers),
+                    ),
+                    MuStatTile(
+                      label: 'IG chapters',
+                      value: '${details.activeIgCount}',
+                    ),
+                    MuStatTile(
+                      label: 'Karma, 7 days',
+                      value: muGrouped(details.karmaLast7Days),
+                    ),
+                    MuStatTile(
+                      label: 'Karma, 30 days',
+                      value: muGrouped(details.karmaLast30Days),
+                    ),
+                  ],
+                ),
+                const MuSectionEyebrow('Campus team'),
+                MuFeedGroup(
+                  children: [
+                    MuFeedRow(
+                      leading: const MuFeedIcon(LucideIcons.crown),
+                      subject: details.campusLead ?? 'Not assigned',
+                      time: 'Campus Lead',
+                    ),
+                    MuFeedRow(
+                      leading: const MuFeedIcon(LucideIcons.userCheck),
+                      subject: details.leadEnabler ?? 'Not assigned',
+                      time: 'Lead Enabler',
+                      divider: false,
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: MuSpacing.space4),
               MuFeedGroup(
                 children: [
@@ -77,8 +122,25 @@ class CampusOverviewScreen extends ConsumerWidget {
                     time:
                         'Student links, campus events and collaboration invites',
                     trailing: const _Chevron(),
-                    divider: false,
                     onTap: () => context.push(RoutePaths.campusApprovals),
+                  ),
+                  MuFeedRow(
+                    leading: const MuFeedIcon(
+                      LucideIcons.ticket,
+                      tone: MuFeedTone.event,
+                    ),
+                    subject: 'Events',
+                    time: "The campus's and its IG chapters' events",
+                    trailing: const _Chevron(),
+                    onTap: () => context.push(RoutePaths.campusEvents),
+                  ),
+                  MuFeedRow(
+                    leading: const MuFeedIcon(LucideIcons.users),
+                    subject: 'Execom',
+                    time: 'Who runs the campus chapter',
+                    trailing: const _Chevron(),
+                    divider: false,
+                    onTap: () => context.push(RoutePaths.campusExecom),
                   ),
                 ],
               ),
@@ -130,10 +192,22 @@ class CampusOverviewScreen extends ConsumerWidget {
   }
 }
 
+/// A headline number. home-summary never fills its rank card, so the rank
+/// comes from `campus-details/` when it has one.
+String _statValue(StatCard st, CampusDetails? details) {
+  if (st.key == 'rank' && st.value == null && details?.rank != null) {
+    return '#${details!.rank}';
+  }
+  return st.value == null ? '—' : '${st.value}';
+}
+
 class _Header extends StatelessWidget {
-  const _Header({required this.summary});
+  const _Header({required this.summary, this.level});
 
   final CampusSummary summary;
+
+  /// The campus level from `campus-details/`, once it has loaded.
+  final String? level;
 
   @override
   Widget build(BuildContext context) {
@@ -157,6 +231,7 @@ class _Header extends StatelessWidget {
                 [
                   summary.campusCode,
                   summary.zone,
+                  if (level != null) 'Level $level',
                 ].where((x) => x.isNotEmpty).join(' · '),
                 style: mu.text.caption,
               ),

@@ -60,6 +60,7 @@ _CampusStudentDto _$CampusStudentDtoFromJson(Map<String, dynamic> json) =>
       isAlumni: json['is_alumni'] as bool? ?? false,
       igCount: (json['ig_count'] as num?)?.toInt() ?? 0,
       lcCount: (json['lc_count'] as num?)?.toInt() ?? 0,
+      userId: json['user_id'] as String?,
     );
 
 Map<String, dynamic> _$CampusStudentDtoToJson(_CampusStudentDto instance) =>
@@ -76,4 +77,5 @@ Map<String, dynamic> _$CampusStudentDtoToJson(_CampusStudentDto instance) =>
       'is_alumni': instance.isAlumni,
       'ig_count': instance.igCount,
       'lc_count': instance.lcCount,
+      'user_id': instance.userId,
     };

@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$OrgLinkRequestDto {
 
- String get id; String get fullName; String get muid; String get orgTitle; String? get graduationYear; bool get isAlumni; String? get linkCreatedAt;
+ String get id; String get fullName; String get muid; String get orgTitle; String? get graduationYear; bool get isAlumni; String? get linkCreatedAt; String? get email; String? get mobile;
 /// Create a copy of OrgLinkRequestDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $OrgLinkRequestDtoCopyWith<OrgLinkRequestDto> get copyWith => _$OrgLinkRequestDt
 @override
 bool operator ==(Object other) {
   final _this = this as OrgLinkRequestDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is OrgLinkRequestDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.muid, _this.muid) || other.muid == _this.muid)&&(identical(other.orgTitle, _this.orgTitle) || other.orgTitle == _this.orgTitle)&&(identical(other.graduationYear, _this.graduationYear) || other.graduationYear == _this.graduationYear)&&(identical(other.isAlumni, _this.isAlumni) || other.isAlumni == _this.isAlumni)&&(identical(other.linkCreatedAt, _this.linkCreatedAt) || other.linkCreatedAt == _this.linkCreatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is OrgLinkRequestDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.muid, _this.muid) || other.muid == _this.muid)&&(identical(other.orgTitle, _this.orgTitle) || other.orgTitle == _this.orgTitle)&&(identical(other.graduationYear, _this.graduationYear) || other.graduationYear == _this.graduationYear)&&(identical(other.isAlumni, _this.isAlumni) || other.isAlumni == _this.isAlumni)&&(identical(other.linkCreatedAt, _this.linkCreatedAt) || other.linkCreatedAt == _this.linkCreatedAt)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.mobile, _this.mobile) || other.mobile == _this.mobile));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as OrgLinkRequestDto;
-  return Object.hash(runtimeType,_this.id,_this.fullName,_this.muid,_this.orgTitle,_this.graduationYear,_this.isAlumni,_this.linkCreatedAt);
+  return Object.hash(runtimeType,_this.id,_this.fullName,_this.muid,_this.orgTitle,_this.graduationYear,_this.isAlumni,_this.linkCreatedAt,_this.email,_this.mobile);
 }
 
 @override
 String toString() {
   final _this = this as OrgLinkRequestDto;
-  return 'OrgLinkRequestDto(id: ${_this.id}, fullName: ${_this.fullName}, muid: ${_this.muid}, orgTitle: ${_this.orgTitle}, graduationYear: ${_this.graduationYear}, isAlumni: ${_this.isAlumni}, linkCreatedAt: ${_this.linkCreatedAt})';
+  return 'OrgLinkRequestDto(id: ${_this.id}, fullName: ${_this.fullName}, muid: ${_this.muid}, orgTitle: ${_this.orgTitle}, graduationYear: ${_this.graduationYear}, isAlumni: ${_this.isAlumni}, linkCreatedAt: ${_this.linkCreatedAt}, email: ${_this.email}, mobile: ${_this.mobile})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $OrgLinkRequestDtoCopyWith<$Res>  {
   factory $OrgLinkRequestDtoCopyWith(OrgLinkRequestDto value, $Res Function(OrgLinkRequestDto) _then) = _$OrgLinkRequestDtoCopyWithImpl;
 @useResult
 $Res call({
- String id, String fullName, String muid, String orgTitle, String? graduationYear, bool isAlumni, String? linkCreatedAt
+ String id, String fullName, String muid, String orgTitle, String? graduationYear, bool isAlumni, String? linkCreatedAt, String? email, String? mobile
 });
 
 
@@ -71,7 +71,7 @@ class _$OrgLinkRequestDtoCopyWithImpl<$Res>
 
 /// Create a copy of OrgLinkRequestDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fullName = null,Object? muid = null,Object? orgTitle = null,Object? graduationYear = freezed,Object? isAlumni = null,Object? linkCreatedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? fullName = null,Object? muid = null,Object? orgTitle = null,Object? graduationYear = freezed,Object? isAlumni = null,Object? linkCreatedAt = freezed,Object? email = freezed,Object? mobile = freezed,}) {
   return _then(OrgLinkRequestDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
@@ -80,6 +80,8 @@ as String,orgTitle: null == orgTitle ? _self.orgTitle : orgTitle // ignore: cast
 as String,graduationYear: freezed == graduationYear ? _self.graduationYear : graduationYear // ignore: cast_nullable_to_non_nullable
 as String?,isAlumni: null == isAlumni ? _self.isAlumni : isAlumni // ignore: cast_nullable_to_non_nullable
 as bool,linkCreatedAt: freezed == linkCreatedAt ? _self.linkCreatedAt : linkCreatedAt // ignore: cast_nullable_to_non_nullable
+as String?,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
+as String?,mobile: freezed == mobile ? _self.mobile : mobile // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -165,10 +167,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String fullName,  String muid,  String orgTitle,  String? graduationYear,  bool isAlumni,  String? linkCreatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String fullName,  String muid,  String orgTitle,  String? graduationYear,  bool isAlumni,  String? linkCreatedAt,  String? email,  String? mobile)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _OrgLinkRequestDto() when $default != null:
-return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.graduationYear,_that.isAlumni,_that.linkCreatedAt);case _:
+return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.graduationYear,_that.isAlumni,_that.linkCreatedAt,_that.email,_that.mobile);case _:
   return orElse();
 
 }
@@ -186,10 +188,10 @@ return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.graduati
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String fullName,  String muid,  String orgTitle,  String? graduationYear,  bool isAlumni,  String? linkCreatedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String fullName,  String muid,  String orgTitle,  String? graduationYear,  bool isAlumni,  String? linkCreatedAt,  String? email,  String? mobile)  $default,) {final _that = this;
 switch (_that) {
 case _OrgLinkRequestDto():
-return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.graduationYear,_that.isAlumni,_that.linkCreatedAt);case _:
+return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.graduationYear,_that.isAlumni,_that.linkCreatedAt,_that.email,_that.mobile);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -206,10 +208,10 @@ return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.graduati
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String fullName,  String muid,  String orgTitle,  String? graduationYear,  bool isAlumni,  String? linkCreatedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String fullName,  String muid,  String orgTitle,  String? graduationYear,  bool isAlumni,  String? linkCreatedAt,  String? email,  String? mobile)?  $default,) {final _that = this;
 switch (_that) {
 case _OrgLinkRequestDto() when $default != null:
-return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.graduationYear,_that.isAlumni,_that.linkCreatedAt);case _:
+return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.graduationYear,_that.isAlumni,_that.linkCreatedAt,_that.email,_that.mobile);case _:
   return null;
 
 }
@@ -221,7 +223,7 @@ return $default(_that.id,_that.fullName,_that.muid,_that.orgTitle,_that.graduati
 @JsonSerializable()
 
 class _OrgLinkRequestDto extends OrgLinkRequestDto {
-  const _OrgLinkRequestDto({required this.id, this.fullName = '', this.muid = '', this.orgTitle = '', this.graduationYear, this.isAlumni = false, this.linkCreatedAt}): super._();
+  const _OrgLinkRequestDto({required this.id, this.fullName = '', this.muid = '', this.orgTitle = '', this.graduationYear, this.isAlumni = false, this.linkCreatedAt, this.email, this.mobile}): super._();
   factory _OrgLinkRequestDto.fromJson(Map<String, dynamic> json) => _$OrgLinkRequestDtoFromJson(json);
 
 @override final  String id;
@@ -231,6 +233,8 @@ class _OrgLinkRequestDto extends OrgLinkRequestDto {
 @override final  String? graduationYear;
 @override@JsonKey() final  bool isAlumni;
 @override final  String? linkCreatedAt;
+@override final  String? email;
+@override final  String? mobile;
 
 /// Create a copy of OrgLinkRequestDto
 /// with the given fields replaced by the non-null parameter values.
@@ -245,18 +249,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OrgLinkRequestDto&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.muid, muid) || other.muid == muid)&&(identical(other.orgTitle, orgTitle) || other.orgTitle == orgTitle)&&(identical(other.graduationYear, graduationYear) || other.graduationYear == graduationYear)&&(identical(other.isAlumni, isAlumni) || other.isAlumni == isAlumni)&&(identical(other.linkCreatedAt, linkCreatedAt) || other.linkCreatedAt == linkCreatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _OrgLinkRequestDto&&(identical(other.id, id) || other.id == id)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.muid, muid) || other.muid == muid)&&(identical(other.orgTitle, orgTitle) || other.orgTitle == orgTitle)&&(identical(other.graduationYear, graduationYear) || other.graduationYear == graduationYear)&&(identical(other.isAlumni, isAlumni) || other.isAlumni == isAlumni)&&(identical(other.linkCreatedAt, linkCreatedAt) || other.linkCreatedAt == linkCreatedAt)&&(identical(other.email, email) || other.email == email)&&(identical(other.mobile, mobile) || other.mobile == mobile));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,fullName,muid,orgTitle,graduationYear,isAlumni,linkCreatedAt);
+    return Object.hash(runtimeType,id,fullName,muid,orgTitle,graduationYear,isAlumni,linkCreatedAt,email,mobile);
 }
 
 @override
 String toString() {
-    return 'OrgLinkRequestDto(id: $id, fullName: $fullName, muid: $muid, orgTitle: $orgTitle, graduationYear: $graduationYear, isAlumni: $isAlumni, linkCreatedAt: $linkCreatedAt)';
+    return 'OrgLinkRequestDto(id: $id, fullName: $fullName, muid: $muid, orgTitle: $orgTitle, graduationYear: $graduationYear, isAlumni: $isAlumni, linkCreatedAt: $linkCreatedAt, email: $email, mobile: $mobile)';
 }
 
 
@@ -267,7 +271,7 @@ abstract mixin class _$OrgLinkRequestDtoCopyWith<$Res> implements $OrgLinkReques
   factory _$OrgLinkRequestDtoCopyWith(_OrgLinkRequestDto value, $Res Function(_OrgLinkRequestDto) _then) = __$OrgLinkRequestDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String fullName, String muid, String orgTitle, String? graduationYear, bool isAlumni, String? linkCreatedAt
+ String id, String fullName, String muid, String orgTitle, String? graduationYear, bool isAlumni, String? linkCreatedAt, String? email, String? mobile
 });
 
 
@@ -284,7 +288,7 @@ class __$OrgLinkRequestDtoCopyWithImpl<$Res>
 
 /// Create a copy of OrgLinkRequestDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fullName = null,Object? muid = null,Object? orgTitle = null,Object? graduationYear = freezed,Object? isAlumni = null,Object? linkCreatedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? fullName = null,Object? muid = null,Object? orgTitle = null,Object? graduationYear = freezed,Object? isAlumni = null,Object? linkCreatedAt = freezed,Object? email = freezed,Object? mobile = freezed,}) {
   return _then(_OrgLinkRequestDto(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
@@ -293,6 +297,8 @@ as String,orgTitle: null == orgTitle ? _self.orgTitle : orgTitle // ignore: cast
 as String,graduationYear: freezed == graduationYear ? _self.graduationYear : graduationYear // ignore: cast_nullable_to_non_nullable
 as String?,isAlumni: null == isAlumni ? _self.isAlumni : isAlumni // ignore: cast_nullable_to_non_nullable
 as bool,linkCreatedAt: freezed == linkCreatedAt ? _self.linkCreatedAt : linkCreatedAt // ignore: cast_nullable_to_non_nullable
+as String?,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
+as String?,mobile: freezed == mobile ? _self.mobile : mobile // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -584,6 +590,306 @@ as String,startDatetime: freezed == startDatetime ? _self.startDatetime : startD
 as String?,endDatetime: freezed == endDatetime ? _self.endDatetime : endDatetime // ignore: cast_nullable_to_non_nullable
 as String?,venueCity: freezed == venueCity ? _self.venueCity : venueCity // ignore: cast_nullable_to_non_nullable
 as String?,tags: null == tags ? _self._tags : tags // ignore: cast_nullable_to_non_nullable
+as List<String>,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$CampusEventDto {
+
+ String get id; String get title; String get status; String? get startDatetime; String? get endDatetime; String? get venueType; String? get venueCity; int get interestCount; List<String> get tags;
+/// Create a copy of CampusEventDto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CampusEventDtoCopyWith<CampusEventDto> get copyWith => _$CampusEventDtoCopyWithImpl<CampusEventDto>(this as CampusEventDto, _$identity);
+
+  /// Serializes this CampusEventDto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as CampusEventDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CampusEventDto&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.startDatetime, _this.startDatetime) || other.startDatetime == _this.startDatetime)&&(identical(other.endDatetime, _this.endDatetime) || other.endDatetime == _this.endDatetime)&&(identical(other.venueType, _this.venueType) || other.venueType == _this.venueType)&&(identical(other.venueCity, _this.venueCity) || other.venueCity == _this.venueCity)&&(identical(other.interestCount, _this.interestCount) || other.interestCount == _this.interestCount)&&const DeepCollectionEquality().equals(other.tags, _this.tags));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as CampusEventDto;
+  return Object.hash(runtimeType,_this.id,_this.title,_this.status,_this.startDatetime,_this.endDatetime,_this.venueType,_this.venueCity,_this.interestCount,const DeepCollectionEquality().hash(_this.tags));
+}
+
+@override
+String toString() {
+  final _this = this as CampusEventDto;
+  return 'CampusEventDto(id: ${_this.id}, title: ${_this.title}, status: ${_this.status}, startDatetime: ${_this.startDatetime}, endDatetime: ${_this.endDatetime}, venueType: ${_this.venueType}, venueCity: ${_this.venueCity}, interestCount: ${_this.interestCount}, tags: ${_this.tags})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CampusEventDtoCopyWith<$Res>  {
+  factory $CampusEventDtoCopyWith(CampusEventDto value, $Res Function(CampusEventDto) _then) = _$CampusEventDtoCopyWithImpl;
+@useResult
+$Res call({
+ String id, String title, String status, String? startDatetime, String? endDatetime, String? venueType, String? venueCity, int interestCount, List<String> tags
+});
+
+
+
+
+}
+/// @nodoc
+class _$CampusEventDtoCopyWithImpl<$Res>
+    implements $CampusEventDtoCopyWith<$Res> {
+  _$CampusEventDtoCopyWithImpl(this._self, this._then);
+
+  final CampusEventDto _self;
+  final $Res Function(CampusEventDto) _then;
+
+/// Create a copy of CampusEventDto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? status = null,Object? startDatetime = freezed,Object? endDatetime = freezed,Object? venueType = freezed,Object? venueCity = freezed,Object? interestCount = null,Object? tags = null,}) {
+  return _then(CampusEventDto(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,startDatetime: freezed == startDatetime ? _self.startDatetime : startDatetime // ignore: cast_nullable_to_non_nullable
+as String?,endDatetime: freezed == endDatetime ? _self.endDatetime : endDatetime // ignore: cast_nullable_to_non_nullable
+as String?,venueType: freezed == venueType ? _self.venueType : venueType // ignore: cast_nullable_to_non_nullable
+as String?,venueCity: freezed == venueCity ? _self.venueCity : venueCity // ignore: cast_nullable_to_non_nullable
+as String?,interestCount: null == interestCount ? _self.interestCount : interestCount // ignore: cast_nullable_to_non_nullable
+as int,tags: null == tags ? _self.tags : tags // ignore: cast_nullable_to_non_nullable
+as List<String>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [CampusEventDto].
+extension CampusEventDtoPatterns on CampusEventDto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _CampusEventDto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _CampusEventDto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _CampusEventDto value)  $default,){
+final _that = this;
+switch (_that) {
+case _CampusEventDto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _CampusEventDto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _CampusEventDto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String title,  String status,  String? startDatetime,  String? endDatetime,  String? venueType,  String? venueCity,  int interestCount,  List<String> tags)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _CampusEventDto() when $default != null:
+return $default(_that.id,_that.title,_that.status,_that.startDatetime,_that.endDatetime,_that.venueType,_that.venueCity,_that.interestCount,_that.tags);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String title,  String status,  String? startDatetime,  String? endDatetime,  String? venueType,  String? venueCity,  int interestCount,  List<String> tags)  $default,) {final _that = this;
+switch (_that) {
+case _CampusEventDto():
+return $default(_that.id,_that.title,_that.status,_that.startDatetime,_that.endDatetime,_that.venueType,_that.venueCity,_that.interestCount,_that.tags);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String title,  String status,  String? startDatetime,  String? endDatetime,  String? venueType,  String? venueCity,  int interestCount,  List<String> tags)?  $default,) {final _that = this;
+switch (_that) {
+case _CampusEventDto() when $default != null:
+return $default(_that.id,_that.title,_that.status,_that.startDatetime,_that.endDatetime,_that.venueType,_that.venueCity,_that.interestCount,_that.tags);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _CampusEventDto extends CampusEventDto {
+  const _CampusEventDto({required this.id, this.title = '', this.status = '', this.startDatetime, this.endDatetime, this.venueType, this.venueCity, this.interestCount = 0,  List<String> tags = const <String>[]}): _tags = tags,super._();
+  factory _CampusEventDto.fromJson(Map<String, dynamic> json) => _$CampusEventDtoFromJson(json);
+
+@override final  String id;
+@override@JsonKey() final  String title;
+@override@JsonKey() final  String status;
+@override final  String? startDatetime;
+@override final  String? endDatetime;
+@override final  String? venueType;
+@override final  String? venueCity;
+@override@JsonKey() final  int interestCount;
+ final  List<String> _tags;
+@override@JsonKey() List<String> get tags {
+  if (_tags is EqualUnmodifiableListView) return _tags;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_tags);
+}
+
+
+/// Create a copy of CampusEventDto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$CampusEventDtoCopyWith<_CampusEventDto> get copyWith => __$CampusEventDtoCopyWithImpl<_CampusEventDto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$CampusEventDtoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CampusEventDto&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.status, status) || other.status == status)&&(identical(other.startDatetime, startDatetime) || other.startDatetime == startDatetime)&&(identical(other.endDatetime, endDatetime) || other.endDatetime == endDatetime)&&(identical(other.venueType, venueType) || other.venueType == venueType)&&(identical(other.venueCity, venueCity) || other.venueCity == venueCity)&&(identical(other.interestCount, interestCount) || other.interestCount == interestCount)&&const DeepCollectionEquality().equals(other.tags, _tags));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,title,status,startDatetime,endDatetime,venueType,venueCity,interestCount,const DeepCollectionEquality().hash(_tags));
+}
+
+@override
+String toString() {
+    return 'CampusEventDto(id: $id, title: $title, status: $status, startDatetime: $startDatetime, endDatetime: $endDatetime, venueType: $venueType, venueCity: $venueCity, interestCount: $interestCount, tags: $tags)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$CampusEventDtoCopyWith<$Res> implements $CampusEventDtoCopyWith<$Res> {
+  factory _$CampusEventDtoCopyWith(_CampusEventDto value, $Res Function(_CampusEventDto) _then) = __$CampusEventDtoCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, String title, String status, String? startDatetime, String? endDatetime, String? venueType, String? venueCity, int interestCount, List<String> tags
+});
+
+
+
+
+}
+/// @nodoc
+class __$CampusEventDtoCopyWithImpl<$Res>
+    implements _$CampusEventDtoCopyWith<$Res> {
+  __$CampusEventDtoCopyWithImpl(this._self, this._then);
+
+  final _CampusEventDto _self;
+  final $Res Function(_CampusEventDto) _then;
+
+/// Create a copy of CampusEventDto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? status = null,Object? startDatetime = freezed,Object? endDatetime = freezed,Object? venueType = freezed,Object? venueCity = freezed,Object? interestCount = null,Object? tags = null,}) {
+  return _then(_CampusEventDto(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
+as String,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String,startDatetime: freezed == startDatetime ? _self.startDatetime : startDatetime // ignore: cast_nullable_to_non_nullable
+as String?,endDatetime: freezed == endDatetime ? _self.endDatetime : endDatetime // ignore: cast_nullable_to_non_nullable
+as String?,venueType: freezed == venueType ? _self.venueType : venueType // ignore: cast_nullable_to_non_nullable
+as String?,venueCity: freezed == venueCity ? _self.venueCity : venueCity // ignore: cast_nullable_to_non_nullable
+as String?,interestCount: null == interestCount ? _self.interestCount : interestCount // ignore: cast_nullable_to_non_nullable
+as int,tags: null == tags ? _self._tags : tags // ignore: cast_nullable_to_non_nullable
 as List<String>,
   ));
 }

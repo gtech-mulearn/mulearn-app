@@ -1437,4 +1437,289 @@ as String?,
 
 }
 
+/// @nodoc
+mixin _$CampusDetails {
+
+ int get totalMembers; int get karmaLast7Days; int get karmaLast30Days; int get activeIgCount; String? get level; int? get rank; String? get campusLead; String? get leadEnabler;
+/// Create a copy of CampusDetails
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CampusDetailsCopyWith<CampusDetails> get copyWith => _$CampusDetailsCopyWithImpl<CampusDetails>(this as CampusDetails, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as CampusDetails;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CampusDetails&&(identical(other.totalMembers, _this.totalMembers) || other.totalMembers == _this.totalMembers)&&(identical(other.karmaLast7Days, _this.karmaLast7Days) || other.karmaLast7Days == _this.karmaLast7Days)&&(identical(other.karmaLast30Days, _this.karmaLast30Days) || other.karmaLast30Days == _this.karmaLast30Days)&&(identical(other.activeIgCount, _this.activeIgCount) || other.activeIgCount == _this.activeIgCount)&&(identical(other.level, _this.level) || other.level == _this.level)&&(identical(other.rank, _this.rank) || other.rank == _this.rank)&&(identical(other.campusLead, _this.campusLead) || other.campusLead == _this.campusLead)&&(identical(other.leadEnabler, _this.leadEnabler) || other.leadEnabler == _this.leadEnabler));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as CampusDetails;
+  return Object.hash(runtimeType,_this.totalMembers,_this.karmaLast7Days,_this.karmaLast30Days,_this.activeIgCount,_this.level,_this.rank,_this.campusLead,_this.leadEnabler);
+}
+
+@override
+String toString() {
+  final _this = this as CampusDetails;
+  return 'CampusDetails(totalMembers: ${_this.totalMembers}, karmaLast7Days: ${_this.karmaLast7Days}, karmaLast30Days: ${_this.karmaLast30Days}, activeIgCount: ${_this.activeIgCount}, level: ${_this.level}, rank: ${_this.rank}, campusLead: ${_this.campusLead}, leadEnabler: ${_this.leadEnabler})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CampusDetailsCopyWith<$Res>  {
+  factory $CampusDetailsCopyWith(CampusDetails value, $Res Function(CampusDetails) _then) = _$CampusDetailsCopyWithImpl;
+@useResult
+$Res call({
+ int totalMembers, int karmaLast7Days, int karmaLast30Days, int activeIgCount, String? level, int? rank, String? campusLead, String? leadEnabler
+});
+
+
+
+
+}
+/// @nodoc
+class _$CampusDetailsCopyWithImpl<$Res>
+    implements $CampusDetailsCopyWith<$Res> {
+  _$CampusDetailsCopyWithImpl(this._self, this._then);
+
+  final CampusDetails _self;
+  final $Res Function(CampusDetails) _then;
+
+/// Create a copy of CampusDetails
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? totalMembers = null,Object? karmaLast7Days = null,Object? karmaLast30Days = null,Object? activeIgCount = null,Object? level = freezed,Object? rank = freezed,Object? campusLead = freezed,Object? leadEnabler = freezed,}) {
+  return _then(CampusDetails(
+totalMembers: null == totalMembers ? _self.totalMembers : totalMembers // ignore: cast_nullable_to_non_nullable
+as int,karmaLast7Days: null == karmaLast7Days ? _self.karmaLast7Days : karmaLast7Days // ignore: cast_nullable_to_non_nullable
+as int,karmaLast30Days: null == karmaLast30Days ? _self.karmaLast30Days : karmaLast30Days // ignore: cast_nullable_to_non_nullable
+as int,activeIgCount: null == activeIgCount ? _self.activeIgCount : activeIgCount // ignore: cast_nullable_to_non_nullable
+as int,level: freezed == level ? _self.level : level // ignore: cast_nullable_to_non_nullable
+as String?,rank: freezed == rank ? _self.rank : rank // ignore: cast_nullable_to_non_nullable
+as int?,campusLead: freezed == campusLead ? _self.campusLead : campusLead // ignore: cast_nullable_to_non_nullable
+as String?,leadEnabler: freezed == leadEnabler ? _self.leadEnabler : leadEnabler // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [CampusDetails].
+extension CampusDetailsPatterns on CampusDetails {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _CampusDetails value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _CampusDetails() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _CampusDetails value)  $default,){
+final _that = this;
+switch (_that) {
+case _CampusDetails():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _CampusDetails value)?  $default,){
+final _that = this;
+switch (_that) {
+case _CampusDetails() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int totalMembers,  int karmaLast7Days,  int karmaLast30Days,  int activeIgCount,  String? level,  int? rank,  String? campusLead,  String? leadEnabler)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _CampusDetails() when $default != null:
+return $default(_that.totalMembers,_that.karmaLast7Days,_that.karmaLast30Days,_that.activeIgCount,_that.level,_that.rank,_that.campusLead,_that.leadEnabler);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int totalMembers,  int karmaLast7Days,  int karmaLast30Days,  int activeIgCount,  String? level,  int? rank,  String? campusLead,  String? leadEnabler)  $default,) {final _that = this;
+switch (_that) {
+case _CampusDetails():
+return $default(_that.totalMembers,_that.karmaLast7Days,_that.karmaLast30Days,_that.activeIgCount,_that.level,_that.rank,_that.campusLead,_that.leadEnabler);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int totalMembers,  int karmaLast7Days,  int karmaLast30Days,  int activeIgCount,  String? level,  int? rank,  String? campusLead,  String? leadEnabler)?  $default,) {final _that = this;
+switch (_that) {
+case _CampusDetails() when $default != null:
+return $default(_that.totalMembers,_that.karmaLast7Days,_that.karmaLast30Days,_that.activeIgCount,_that.level,_that.rank,_that.campusLead,_that.leadEnabler);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _CampusDetails implements CampusDetails {
+  const _CampusDetails({required this.totalMembers, required this.karmaLast7Days, required this.karmaLast30Days, required this.activeIgCount, this.level, this.rank, this.campusLead, this.leadEnabler});
+  
+
+@override final  int totalMembers;
+@override final  int karmaLast7Days;
+@override final  int karmaLast30Days;
+@override final  int activeIgCount;
+@override final  String? level;
+@override final  int? rank;
+@override final  String? campusLead;
+@override final  String? leadEnabler;
+
+/// Create a copy of CampusDetails
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$CampusDetailsCopyWith<_CampusDetails> get copyWith => __$CampusDetailsCopyWithImpl<_CampusDetails>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CampusDetails&&(identical(other.totalMembers, totalMembers) || other.totalMembers == totalMembers)&&(identical(other.karmaLast7Days, karmaLast7Days) || other.karmaLast7Days == karmaLast7Days)&&(identical(other.karmaLast30Days, karmaLast30Days) || other.karmaLast30Days == karmaLast30Days)&&(identical(other.activeIgCount, activeIgCount) || other.activeIgCount == activeIgCount)&&(identical(other.level, level) || other.level == level)&&(identical(other.rank, rank) || other.rank == rank)&&(identical(other.campusLead, campusLead) || other.campusLead == campusLead)&&(identical(other.leadEnabler, leadEnabler) || other.leadEnabler == leadEnabler));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,totalMembers,karmaLast7Days,karmaLast30Days,activeIgCount,level,rank,campusLead,leadEnabler);
+}
+
+@override
+String toString() {
+    return 'CampusDetails(totalMembers: $totalMembers, karmaLast7Days: $karmaLast7Days, karmaLast30Days: $karmaLast30Days, activeIgCount: $activeIgCount, level: $level, rank: $rank, campusLead: $campusLead, leadEnabler: $leadEnabler)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$CampusDetailsCopyWith<$Res> implements $CampusDetailsCopyWith<$Res> {
+  factory _$CampusDetailsCopyWith(_CampusDetails value, $Res Function(_CampusDetails) _then) = __$CampusDetailsCopyWithImpl;
+@override @useResult
+$Res call({
+ int totalMembers, int karmaLast7Days, int karmaLast30Days, int activeIgCount, String? level, int? rank, String? campusLead, String? leadEnabler
+});
+
+
+
+
+}
+/// @nodoc
+class __$CampusDetailsCopyWithImpl<$Res>
+    implements _$CampusDetailsCopyWith<$Res> {
+  __$CampusDetailsCopyWithImpl(this._self, this._then);
+
+  final _CampusDetails _self;
+  final $Res Function(_CampusDetails) _then;
+
+/// Create a copy of CampusDetails
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? totalMembers = null,Object? karmaLast7Days = null,Object? karmaLast30Days = null,Object? activeIgCount = null,Object? level = freezed,Object? rank = freezed,Object? campusLead = freezed,Object? leadEnabler = freezed,}) {
+  return _then(_CampusDetails(
+totalMembers: null == totalMembers ? _self.totalMembers : totalMembers // ignore: cast_nullable_to_non_nullable
+as int,karmaLast7Days: null == karmaLast7Days ? _self.karmaLast7Days : karmaLast7Days // ignore: cast_nullable_to_non_nullable
+as int,karmaLast30Days: null == karmaLast30Days ? _self.karmaLast30Days : karmaLast30Days // ignore: cast_nullable_to_non_nullable
+as int,activeIgCount: null == activeIgCount ? _self.activeIgCount : activeIgCount // ignore: cast_nullable_to_non_nullable
+as int,level: freezed == level ? _self.level : level // ignore: cast_nullable_to_non_nullable
+as String?,rank: freezed == rank ? _self.rank : rank // ignore: cast_nullable_to_non_nullable
+as int?,campusLead: freezed == campusLead ? _self.campusLead : campusLead // ignore: cast_nullable_to_non_nullable
+as String?,leadEnabler: freezed == leadEnabler ? _self.leadEnabler : leadEnabler // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+
+}
+
 // dart format on

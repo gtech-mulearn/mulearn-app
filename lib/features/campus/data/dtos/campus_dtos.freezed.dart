@@ -586,7 +586,7 @@ as String,
 /// @nodoc
 mixin _$CampusStudentDto {
 
- String get fullName; String get muid; int get karma; int? get rank; String get level; String? get joinDate; String? get lastKarmaGained; String? get graduationYear; String? get department; bool get isAlumni; int get igCount; int get lcCount;
+ String get fullName; String get muid; int get karma; int? get rank; String get level; String? get joinDate; String? get lastKarmaGained; String? get graduationYear; String? get department; bool get isAlumni; int get igCount; int get lcCount; String? get userId;
 /// Create a copy of CampusStudentDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -600,20 +600,20 @@ $CampusStudentDtoCopyWith<CampusStudentDto> get copyWith => _$CampusStudentDtoCo
 @override
 bool operator ==(Object other) {
   final _this = this as CampusStudentDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CampusStudentDto&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.muid, _this.muid) || other.muid == _this.muid)&&(identical(other.karma, _this.karma) || other.karma == _this.karma)&&(identical(other.rank, _this.rank) || other.rank == _this.rank)&&(identical(other.level, _this.level) || other.level == _this.level)&&(identical(other.joinDate, _this.joinDate) || other.joinDate == _this.joinDate)&&(identical(other.lastKarmaGained, _this.lastKarmaGained) || other.lastKarmaGained == _this.lastKarmaGained)&&(identical(other.graduationYear, _this.graduationYear) || other.graduationYear == _this.graduationYear)&&(identical(other.department, _this.department) || other.department == _this.department)&&(identical(other.isAlumni, _this.isAlumni) || other.isAlumni == _this.isAlumni)&&(identical(other.igCount, _this.igCount) || other.igCount == _this.igCount)&&(identical(other.lcCount, _this.lcCount) || other.lcCount == _this.lcCount));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CampusStudentDto&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.muid, _this.muid) || other.muid == _this.muid)&&(identical(other.karma, _this.karma) || other.karma == _this.karma)&&(identical(other.rank, _this.rank) || other.rank == _this.rank)&&(identical(other.level, _this.level) || other.level == _this.level)&&(identical(other.joinDate, _this.joinDate) || other.joinDate == _this.joinDate)&&(identical(other.lastKarmaGained, _this.lastKarmaGained) || other.lastKarmaGained == _this.lastKarmaGained)&&(identical(other.graduationYear, _this.graduationYear) || other.graduationYear == _this.graduationYear)&&(identical(other.department, _this.department) || other.department == _this.department)&&(identical(other.isAlumni, _this.isAlumni) || other.isAlumni == _this.isAlumni)&&(identical(other.igCount, _this.igCount) || other.igCount == _this.igCount)&&(identical(other.lcCount, _this.lcCount) || other.lcCount == _this.lcCount)&&(identical(other.userId, _this.userId) || other.userId == _this.userId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as CampusStudentDto;
-  return Object.hash(runtimeType,_this.fullName,_this.muid,_this.karma,_this.rank,_this.level,_this.joinDate,_this.lastKarmaGained,_this.graduationYear,_this.department,_this.isAlumni,_this.igCount,_this.lcCount);
+  return Object.hash(runtimeType,_this.fullName,_this.muid,_this.karma,_this.rank,_this.level,_this.joinDate,_this.lastKarmaGained,_this.graduationYear,_this.department,_this.isAlumni,_this.igCount,_this.lcCount,_this.userId);
 }
 
 @override
 String toString() {
   final _this = this as CampusStudentDto;
-  return 'CampusStudentDto(fullName: ${_this.fullName}, muid: ${_this.muid}, karma: ${_this.karma}, rank: ${_this.rank}, level: ${_this.level}, joinDate: ${_this.joinDate}, lastKarmaGained: ${_this.lastKarmaGained}, graduationYear: ${_this.graduationYear}, department: ${_this.department}, isAlumni: ${_this.isAlumni}, igCount: ${_this.igCount}, lcCount: ${_this.lcCount})';
+  return 'CampusStudentDto(fullName: ${_this.fullName}, muid: ${_this.muid}, karma: ${_this.karma}, rank: ${_this.rank}, level: ${_this.level}, joinDate: ${_this.joinDate}, lastKarmaGained: ${_this.lastKarmaGained}, graduationYear: ${_this.graduationYear}, department: ${_this.department}, isAlumni: ${_this.isAlumni}, igCount: ${_this.igCount}, lcCount: ${_this.lcCount}, userId: ${_this.userId})';
 }
 
 
@@ -624,7 +624,7 @@ abstract mixin class $CampusStudentDtoCopyWith<$Res>  {
   factory $CampusStudentDtoCopyWith(CampusStudentDto value, $Res Function(CampusStudentDto) _then) = _$CampusStudentDtoCopyWithImpl;
 @useResult
 $Res call({
- String fullName, String muid, int karma, int? rank, String level, String? joinDate, String? lastKarmaGained, String? graduationYear, String? department, bool isAlumni, int igCount, int lcCount
+ String fullName, String muid, int karma, int? rank, String level, String? joinDate, String? lastKarmaGained, String? graduationYear, String? department, bool isAlumni, int igCount, int lcCount, String? userId
 });
 
 
@@ -641,7 +641,7 @@ class _$CampusStudentDtoCopyWithImpl<$Res>
 
 /// Create a copy of CampusStudentDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? fullName = null,Object? muid = null,Object? karma = null,Object? rank = freezed,Object? level = null,Object? joinDate = freezed,Object? lastKarmaGained = freezed,Object? graduationYear = freezed,Object? department = freezed,Object? isAlumni = null,Object? igCount = null,Object? lcCount = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? fullName = null,Object? muid = null,Object? karma = null,Object? rank = freezed,Object? level = null,Object? joinDate = freezed,Object? lastKarmaGained = freezed,Object? graduationYear = freezed,Object? department = freezed,Object? isAlumni = null,Object? igCount = null,Object? lcCount = null,Object? userId = freezed,}) {
   return _then(CampusStudentDto(
 fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String,muid: null == muid ? _self.muid : muid // ignore: cast_nullable_to_non_nullable
@@ -655,7 +655,8 @@ as String?,department: freezed == department ? _self.department : department // 
 as String?,isAlumni: null == isAlumni ? _self.isAlumni : isAlumni // ignore: cast_nullable_to_non_nullable
 as bool,igCount: null == igCount ? _self.igCount : igCount // ignore: cast_nullable_to_non_nullable
 as int,lcCount: null == lcCount ? _self.lcCount : lcCount // ignore: cast_nullable_to_non_nullable
-as int,
+as int,userId: freezed == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -740,10 +741,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String fullName,  String muid,  int karma,  int? rank,  String level,  String? joinDate,  String? lastKarmaGained,  String? graduationYear,  String? department,  bool isAlumni,  int igCount,  int lcCount)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String fullName,  String muid,  int karma,  int? rank,  String level,  String? joinDate,  String? lastKarmaGained,  String? graduationYear,  String? department,  bool isAlumni,  int igCount,  int lcCount,  String? userId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CampusStudentDto() when $default != null:
-return $default(_that.fullName,_that.muid,_that.karma,_that.rank,_that.level,_that.joinDate,_that.lastKarmaGained,_that.graduationYear,_that.department,_that.isAlumni,_that.igCount,_that.lcCount);case _:
+return $default(_that.fullName,_that.muid,_that.karma,_that.rank,_that.level,_that.joinDate,_that.lastKarmaGained,_that.graduationYear,_that.department,_that.isAlumni,_that.igCount,_that.lcCount,_that.userId);case _:
   return orElse();
 
 }
@@ -761,10 +762,10 @@ return $default(_that.fullName,_that.muid,_that.karma,_that.rank,_that.level,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String fullName,  String muid,  int karma,  int? rank,  String level,  String? joinDate,  String? lastKarmaGained,  String? graduationYear,  String? department,  bool isAlumni,  int igCount,  int lcCount)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String fullName,  String muid,  int karma,  int? rank,  String level,  String? joinDate,  String? lastKarmaGained,  String? graduationYear,  String? department,  bool isAlumni,  int igCount,  int lcCount,  String? userId)  $default,) {final _that = this;
 switch (_that) {
 case _CampusStudentDto():
-return $default(_that.fullName,_that.muid,_that.karma,_that.rank,_that.level,_that.joinDate,_that.lastKarmaGained,_that.graduationYear,_that.department,_that.isAlumni,_that.igCount,_that.lcCount);case _:
+return $default(_that.fullName,_that.muid,_that.karma,_that.rank,_that.level,_that.joinDate,_that.lastKarmaGained,_that.graduationYear,_that.department,_that.isAlumni,_that.igCount,_that.lcCount,_that.userId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -781,10 +782,10 @@ return $default(_that.fullName,_that.muid,_that.karma,_that.rank,_that.level,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String fullName,  String muid,  int karma,  int? rank,  String level,  String? joinDate,  String? lastKarmaGained,  String? graduationYear,  String? department,  bool isAlumni,  int igCount,  int lcCount)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String fullName,  String muid,  int karma,  int? rank,  String level,  String? joinDate,  String? lastKarmaGained,  String? graduationYear,  String? department,  bool isAlumni,  int igCount,  int lcCount,  String? userId)?  $default,) {final _that = this;
 switch (_that) {
 case _CampusStudentDto() when $default != null:
-return $default(_that.fullName,_that.muid,_that.karma,_that.rank,_that.level,_that.joinDate,_that.lastKarmaGained,_that.graduationYear,_that.department,_that.isAlumni,_that.igCount,_that.lcCount);case _:
+return $default(_that.fullName,_that.muid,_that.karma,_that.rank,_that.level,_that.joinDate,_that.lastKarmaGained,_that.graduationYear,_that.department,_that.isAlumni,_that.igCount,_that.lcCount,_that.userId);case _:
   return null;
 
 }
@@ -796,7 +797,7 @@ return $default(_that.fullName,_that.muid,_that.karma,_that.rank,_that.level,_th
 @JsonSerializable()
 
 class _CampusStudentDto extends CampusStudentDto {
-  const _CampusStudentDto({this.fullName = '', this.muid = '', this.karma = 0, this.rank, this.level = '', this.joinDate, this.lastKarmaGained, this.graduationYear, this.department, this.isAlumni = false, this.igCount = 0, this.lcCount = 0}): super._();
+  const _CampusStudentDto({this.fullName = '', this.muid = '', this.karma = 0, this.rank, this.level = '', this.joinDate, this.lastKarmaGained, this.graduationYear, this.department, this.isAlumni = false, this.igCount = 0, this.lcCount = 0, this.userId}): super._();
   factory _CampusStudentDto.fromJson(Map<String, dynamic> json) => _$CampusStudentDtoFromJson(json);
 
 @override@JsonKey() final  String fullName;
@@ -811,6 +812,7 @@ class _CampusStudentDto extends CampusStudentDto {
 @override@JsonKey() final  bool isAlumni;
 @override@JsonKey() final  int igCount;
 @override@JsonKey() final  int lcCount;
+@override final  String? userId;
 
 /// Create a copy of CampusStudentDto
 /// with the given fields replaced by the non-null parameter values.
@@ -825,18 +827,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CampusStudentDto&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.muid, muid) || other.muid == muid)&&(identical(other.karma, karma) || other.karma == karma)&&(identical(other.rank, rank) || other.rank == rank)&&(identical(other.level, level) || other.level == level)&&(identical(other.joinDate, joinDate) || other.joinDate == joinDate)&&(identical(other.lastKarmaGained, lastKarmaGained) || other.lastKarmaGained == lastKarmaGained)&&(identical(other.graduationYear, graduationYear) || other.graduationYear == graduationYear)&&(identical(other.department, department) || other.department == department)&&(identical(other.isAlumni, isAlumni) || other.isAlumni == isAlumni)&&(identical(other.igCount, igCount) || other.igCount == igCount)&&(identical(other.lcCount, lcCount) || other.lcCount == lcCount));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CampusStudentDto&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.muid, muid) || other.muid == muid)&&(identical(other.karma, karma) || other.karma == karma)&&(identical(other.rank, rank) || other.rank == rank)&&(identical(other.level, level) || other.level == level)&&(identical(other.joinDate, joinDate) || other.joinDate == joinDate)&&(identical(other.lastKarmaGained, lastKarmaGained) || other.lastKarmaGained == lastKarmaGained)&&(identical(other.graduationYear, graduationYear) || other.graduationYear == graduationYear)&&(identical(other.department, department) || other.department == department)&&(identical(other.isAlumni, isAlumni) || other.isAlumni == isAlumni)&&(identical(other.igCount, igCount) || other.igCount == igCount)&&(identical(other.lcCount, lcCount) || other.lcCount == lcCount)&&(identical(other.userId, userId) || other.userId == userId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,fullName,muid,karma,rank,level,joinDate,lastKarmaGained,graduationYear,department,isAlumni,igCount,lcCount);
+    return Object.hash(runtimeType,fullName,muid,karma,rank,level,joinDate,lastKarmaGained,graduationYear,department,isAlumni,igCount,lcCount,userId);
 }
 
 @override
 String toString() {
-    return 'CampusStudentDto(fullName: $fullName, muid: $muid, karma: $karma, rank: $rank, level: $level, joinDate: $joinDate, lastKarmaGained: $lastKarmaGained, graduationYear: $graduationYear, department: $department, isAlumni: $isAlumni, igCount: $igCount, lcCount: $lcCount)';
+    return 'CampusStudentDto(fullName: $fullName, muid: $muid, karma: $karma, rank: $rank, level: $level, joinDate: $joinDate, lastKarmaGained: $lastKarmaGained, graduationYear: $graduationYear, department: $department, isAlumni: $isAlumni, igCount: $igCount, lcCount: $lcCount, userId: $userId)';
 }
 
 
@@ -847,7 +849,7 @@ abstract mixin class _$CampusStudentDtoCopyWith<$Res> implements $CampusStudentD
   factory _$CampusStudentDtoCopyWith(_CampusStudentDto value, $Res Function(_CampusStudentDto) _then) = __$CampusStudentDtoCopyWithImpl;
 @override @useResult
 $Res call({
- String fullName, String muid, int karma, int? rank, String level, String? joinDate, String? lastKarmaGained, String? graduationYear, String? department, bool isAlumni, int igCount, int lcCount
+ String fullName, String muid, int karma, int? rank, String level, String? joinDate, String? lastKarmaGained, String? graduationYear, String? department, bool isAlumni, int igCount, int lcCount, String? userId
 });
 
 
@@ -864,7 +866,7 @@ class __$CampusStudentDtoCopyWithImpl<$Res>
 
 /// Create a copy of CampusStudentDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? fullName = null,Object? muid = null,Object? karma = null,Object? rank = freezed,Object? level = null,Object? joinDate = freezed,Object? lastKarmaGained = freezed,Object? graduationYear = freezed,Object? department = freezed,Object? isAlumni = null,Object? igCount = null,Object? lcCount = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? fullName = null,Object? muid = null,Object? karma = null,Object? rank = freezed,Object? level = null,Object? joinDate = freezed,Object? lastKarmaGained = freezed,Object? graduationYear = freezed,Object? department = freezed,Object? isAlumni = null,Object? igCount = null,Object? lcCount = null,Object? userId = freezed,}) {
   return _then(_CampusStudentDto(
 fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String,muid: null == muid ? _self.muid : muid // ignore: cast_nullable_to_non_nullable
@@ -878,7 +880,8 @@ as String?,department: freezed == department ? _self.department : department // 
 as String?,isAlumni: null == isAlumni ? _self.isAlumni : isAlumni // ignore: cast_nullable_to_non_nullable
 as bool,igCount: null == igCount ? _self.igCount : igCount // ignore: cast_nullable_to_non_nullable
 as int,lcCount: null == lcCount ? _self.lcCount : lcCount // ignore: cast_nullable_to_non_nullable
-as int,
+as int,userId: freezed == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

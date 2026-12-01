@@ -68,7 +68,7 @@ class _CampusStudentsScreenState extends ConsumerState<CampusStudentsScreen> {
                 const SizedBox(height: MuSpacing.space4),
                 MuSearchField(
                   controller: _search,
-                  hint: 'Search by name',
+                  hint: 'Search by name or muID',
                   onChanged: _onSearch,
                 ),
               ],
@@ -204,7 +204,6 @@ class _StudentRow extends StatelessWidget {
           [
             if (s.level.isNotEmpty) levelLabel(s.level),
             plural(s.igCount, 'group'),
-            plural(s.lcCount, 'circle'),
           ].join(' · '),
           style: context.mu.text.caption,
         ),
