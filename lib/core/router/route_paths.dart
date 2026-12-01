@@ -47,6 +47,16 @@ abstract final class RoutePaths {
   static const String campusGroups = '/campus/groups';
   static const String campusApprovals = '/campus/approvals';
 
+  /// A Zonal Campus Lead's zone, and its students and colleges.
+  static const String zone = '/zone';
+  static const String zoneStudents = '/zone/students';
+  static const String zoneColleges = '/zone/colleges';
+
+  /// A District Campus Lead's district, and its students and colleges.
+  static const String district = '/district';
+  static const String districtStudents = '/district/students';
+  static const String districtColleges = '/district/colleges';
+
   /// The campus's execom (every campus role; editing is Lead / Lead Enabler).
   static const String campusExecom = '/campus/execom';
 

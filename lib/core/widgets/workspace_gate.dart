@@ -15,7 +15,12 @@ import 'package:mulearn_app/core/widgets/role_pending_banner.dart';
 /// workspace is open, so a pending or foreign role never builds the
 /// workspace and never makes its requests (deep links included).
 class WorkspaceGate extends ConsumerWidget {
-  const WorkspaceGate({required this.select, required this.role, required this.builder, super.key});
+  const WorkspaceGate({
+    required this.select,
+    required this.role,
+    required this.builder,
+    super.key,
+  });
 
   final WorkspaceState Function(WorkspaceAccess access) select;
 
@@ -25,7 +30,9 @@ class WorkspaceGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ref.watch(workspaceAccessProvider).when(
+    return ref
+        .watch(workspaceAccessProvider)
+        .when(
           loading: () => const Scaffold(
             backgroundColor: MuColors.canvas,
             body: Center(child: CircularProgressIndicator()),
@@ -42,34 +49,45 @@ class WorkspaceGate extends ConsumerWidget {
             ),
           ),
           data: (access) {
-            final state = access == null ? WorkspaceState.hidden : select(access);
+            final state = access == null
+                ? WorkspaceState.hidden
+                : select(access);
             return switch (state) {
               WorkspaceState.open => builder(context),
               WorkspaceState.pending => _Shell(
-                  child: Padding(
-                    padding: const EdgeInsets.all(MuSpace.screenH),
-                    // A campus gate names the role actually held (Campus
-                    // Lead, Lead Enabler or Enabler).
-                    child: RolePendingBanner(
-                      role: role == 'Mentor' || access == null
-                          ? role
-                          : (pendingRoleFor(access, enablerWorkspace: role == 'Enabler') ?? role),
-                    ),
+                child: Padding(
+                  padding: const EdgeInsets.all(MuSpace.screenH),
+                  // A campus gate names the role actually held (Campus
+                  // Lead, Lead Enabler or Enabler).
+                  child: RolePendingBanner(
+                    role:
+                        (role != 'Campus' && role != 'Enabler') ||
+                            access == null
+                        ? role
+                        : (pendingRoleFor(
+                                access,
+                                enablerWorkspace: role == 'Enabler',
+                              ) ??
+                              role),
                   ),
                 ),
+              ),
               WorkspaceState.hidden => _Shell(
-                  child: SingleChildScrollView(
-                    child: MuStateDisplay(
-                      variant: MuStateVariant.notFound,
-                      title: 'Not available',
-                      description: "This workspace isn't available for your account.",
-                      action: TextButton(
-                        onPressed: () => context.canPop() ? context.pop() : context.go(RoutePaths.home),
-                        child: const Text('Back'),
-                      ),
+                child: SingleChildScrollView(
+                  child: MuStateDisplay(
+                    variant: MuStateVariant.notFound,
+                    title: 'Not available',
+                    description:
+                        "This workspace isn't available for your account.",
+                    action: TextButton(
+                      onPressed: () => context.canPop()
+                          ? context.pop()
+                          : context.go(RoutePaths.home),
+                      child: const Text('Back'),
                     ),
                   ),
                 ),
+              ),
             };
           },
         );
@@ -86,7 +104,9 @@ class _Shell extends StatelessWidget {
     return Scaffold(
       backgroundColor: MuColors.canvas,
       appBar: AppBar(backgroundColor: MuColors.canvas, elevation: 0),
-      body: SafeArea(child: Align(alignment: Alignment.topCenter, child: child)),
+      body: SafeArea(
+        child: Align(alignment: Alignment.topCenter, child: child),
+      ),
     );
   }
 }

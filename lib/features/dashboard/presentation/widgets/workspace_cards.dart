@@ -19,15 +19,38 @@ class WorkspaceCards extends ConsumerWidget {
     if (access == null) return const SizedBox.shrink();
     final mentor = access.mentor == WorkspaceState.open;
     final campus = access.campus == WorkspaceState.open;
-    if (!mentor && !campus) return const SizedBox.shrink();
+    final zone = access.zonal == WorkspaceState.open;
+    final district = access.district == WorkspaceState.open;
+    final cards = [
+      if (mentor) const _MentorCard(),
+      if (campus) const _CampusCard(),
+      if (zone)
+        WorkspaceCard(
+          icon: LucideIcons.map,
+          tone: IgCategory.manager,
+          title: 'Zone',
+          subtitle: 'Your zone: students, colleges and rank',
+          onTap: () => context.push(RoutePaths.zone),
+        ),
+      if (district)
+        WorkspaceCard(
+          icon: LucideIcons.mapPin,
+          tone: IgCategory.manager,
+          title: 'District',
+          subtitle: 'Your district: students, colleges and rank',
+          onTap: () => context.push(RoutePaths.district),
+        ),
+    ];
+    if (cards.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: MuSpacing.space10),
         const MuSectionTitle('Your workspaces'),
-        if (mentor) const _MentorCard(),
-        if (mentor && campus) const SizedBox(height: MuSpacing.space3),
-        if (campus) const _CampusCard(),
+        for (var i = 0; i < cards.length; i++) ...[
+          if (i > 0) const SizedBox(height: MuSpacing.space3),
+          cards[i],
+        ],
       ],
     );
   }
