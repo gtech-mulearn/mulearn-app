@@ -27,6 +27,24 @@ abstract interface class CampusRepository {
     int perPage = 20,
   });
 
+  /// The campus's students from its leaderboard (what the dashboard's
+  /// Students tab reads); [search] matches name and muID.
+  Future<StudentPage> getLeaderboard({
+    required String orgId,
+    required int pageIndex,
+    String search = '',
+    String sortBy = '-karma',
+    bool? alumni,
+    int perPage = 20,
+  });
+
+  /// Marks a student as alumni or as a current student (Campus Lead, Lead
+  /// Enabler); returns the backend's message.
+  Future<String> setAlumni(String userId, {required bool alumni});
+
+  /// Nominates a current student as Campus Mentor; an admin approves it.
+  Future<String> nominateMentor(String muid);
+
   /// The campus's circles, most members first.
   Future<({List<CampusCircle> items, bool hasNext})> getCircles({
     required int pageIndex,

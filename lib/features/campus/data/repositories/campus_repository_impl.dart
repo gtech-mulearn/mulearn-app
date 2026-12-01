@@ -55,6 +55,41 @@ class CampusRepositoryImpl implements CampusRepository {
     return (items: items, hasNext: page.hasNext, count: page.count);
   });
 
+  @override
+  Future<StudentPage> getLeaderboard({
+    required String orgId,
+    required int pageIndex,
+    String search = '',
+    String sortBy = '-karma',
+    bool? alumni,
+    int perPage = 20,
+  }) => _guard(() async {
+    final body = await _remote.fetchLeaderboard(orgId, {
+      ...PageIndexPaging.query(pageIndex, perPage: perPage),
+      'sortBy': sortBy,
+      if (search.trim().isNotEmpty) 'search': search.trim(),
+      if (alumni != null) 'is_alumni': alumni ? 'true' : 'false',
+    });
+    final page = PageIndexPaging.parse(
+      body['pagination'] as Map<String, dynamic>?,
+    );
+    final items = parseEachOrReport(
+      body['data'] as List<dynamic>? ?? const [],
+      (json) => CampusStudentDto.fromJson(json).toDomain(),
+      what: 'CampusStudentDto',
+    );
+    return (items: items, hasNext: page.hasNext, count: page.count);
+  });
+
+  @override
+  Future<String> setAlumni(String userId, {required bool alumni}) => _guard(
+    () async => _message(await _remote.setAlumni(userId, alumni: alumni)),
+  );
+
+  @override
+  Future<String> nominateMentor(String muid) =>
+      _guard(() async => _message(await _remote.assignMentor(muid)));
+
   Map<String, Object> _listQuery(int pageIndex, String search) => {
     ...PageIndexPaging.query(pageIndex),
     'sortBy': '-member_count',

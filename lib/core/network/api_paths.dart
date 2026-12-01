@@ -533,6 +533,18 @@ abstract final class CampusPaths {
 
   /// `GET ?search&sortBy&is_alumni&ig&pageIndex&perPage` — what the dashboard uses.
   static const String students = '$_base/student-details/';
+
+  /// The campus's students, ranked (`?search&sortBy&is_alumni&pageIndex
+  /// &perPage`; search matches name and muID). What the dashboard's Students
+  /// tab reads; unlike `student-details/` it carries `user_id`.
+  static String leaderboard(String orgId) => '$_base/$orgId/leaderboard/';
+
+  /// `PATCH {is_alumni}`; the id is the student's user id.
+  static String studentType(String userId) =>
+      '$_base/change-student-type/$userId/';
+
+  /// `POST {muid}`: nominate a current student as Campus Mentor.
+  static const String assignMentor = '$_base/assign-mentor/';
   static String studentActivity(String muid) =>
       '$_base/students/${Uri.encodeComponent(muid)}/activity/';
   static const String circles = '$_base/learning-circles/';
