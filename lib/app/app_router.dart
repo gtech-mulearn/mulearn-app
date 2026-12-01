@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/app/app_redirect.dart';
 import 'package:mulearn_app/app/journey_task_route.dart';
@@ -6,6 +7,7 @@ import 'package:mulearn_app/app/widgets/main_shell.dart';
 import 'package:mulearn_app/app/widgets/not_found_screen.dart';
 import 'package:mulearn_app/core/auth/app_auth_controller.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/core/session/role_titles.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/widgets/workspace_gate.dart';
@@ -66,6 +68,9 @@ import 'package:mulearn_app/features/profile/presentation/screens/settings_scree
 import 'package:mulearn_app/features/projects/presentation/screens/project_detail_screen.dart';
 import 'package:mulearn_app/features/projects/presentation/screens/project_form_screen.dart';
 import 'package:mulearn_app/features/projects/presentation/screens/projects_screen.dart';
+import 'package:mulearn_app/features/region/domain/region.dart';
+import 'package:mulearn_app/features/region/presentation/screens/region_lists_screens.dart';
+import 'package:mulearn_app/features/region/presentation/screens/region_screen.dart';
 import 'package:mulearn_app/features/search/presentation/screens/search_screen.dart';
 import 'package:mulearn_app/features/splash/presentation/screens/splash_screen.dart';
 import 'package:mulearn_app/features/tasks/presentation/screens/task_detail_screen.dart';
@@ -305,6 +310,22 @@ GoRouter goRouter(Ref ref) {
           builder: (_) => const CampusApprovalsScreen(),
         ),
       ),
+      for (final kind in RegionKind.values) ...[
+        GoRoute(
+          path: kind.path,
+          builder: (_, __) => _regionGate(kind, RegionScreen(kind: kind)),
+        ),
+        GoRoute(
+          path: '${kind.path}/students',
+          builder: (_, __) =>
+              _regionGate(kind, RegionStudentsScreen(kind: kind)),
+        ),
+        GoRoute(
+          path: '${kind.path}/colleges',
+          builder: (_, __) =>
+              _regionGate(kind, RegionCollegesScreen(kind: kind)),
+        ),
+      ],
       GoRoute(
         path: RoutePaths.campusExecom,
         builder: (_, __) => WorkspaceGate(
@@ -523,3 +544,12 @@ class _AuthRefreshListenable extends ChangeNotifier {
       });
   }
 }
+
+/// A Zonal or District Campus Lead route, open once that role is verified.
+Widget _regionGate(RegionKind kind, Widget screen) => WorkspaceGate(
+  select: (a) => kind == RegionKind.zone ? a.zonal : a.district,
+  role: kind == RegionKind.zone
+      ? RoleTitles.zonalCampusLead
+      : RoleTitles.districtCampusLead,
+  builder: (_) => screen,
+);
