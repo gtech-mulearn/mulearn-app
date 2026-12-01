@@ -8,20 +8,22 @@ part of 'approvals_providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// The first few college links and the campus's total, for Approvals.
 
 @ProviderFor(orgLinkRequests)
 final orgLinkRequestsProvider = OrgLinkRequestsProvider._();
 
+/// The first few college links and the campus's total, for Approvals.
+
 final class OrgLinkRequestsProvider
     extends
         $FunctionalProvider<
-          AsyncValue<List<OrgLinkRequest>>,
-          List<OrgLinkRequest>,
-          FutureOr<List<OrgLinkRequest>>
+          AsyncValue<OrgLinkPage>,
+          OrgLinkPage,
+          FutureOr<OrgLinkPage>
         >
-    with
-        $FutureModifier<List<OrgLinkRequest>>,
-        $FutureProvider<List<OrgLinkRequest>> {
+    with $FutureModifier<OrgLinkPage>, $FutureProvider<OrgLinkPage> {
+  /// The first few college links and the campus's total, for Approvals.
   OrgLinkRequestsProvider._()
     : super(
         from: null,
@@ -38,17 +40,107 @@ final class OrgLinkRequestsProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<OrgLinkRequest>> $createElement(
+  $FutureProviderElement<OrgLinkPage> $createElement(
     $ProviderPointer pointer,
   ) => $FutureProviderElement(pointer);
 
   @override
-  FutureOr<List<OrgLinkRequest>> create(Ref ref) {
+  FutureOr<OrgLinkPage> create(Ref ref) {
     return orgLinkRequests(ref);
   }
 }
 
-String _$orgLinkRequestsHash() => r'486b76b18c073525cc4cdcb039ce3bb1fcaf33d0';
+String _$orgLinkRequestsHash() => r'6a629f7b75140997f0e2dac5c9800159d8e0ec5a';
+
+@ProviderFor(OrgLinksController)
+final orgLinksControllerProvider = OrgLinksControllerFamily._();
+
+final class OrgLinksControllerProvider
+    extends $AsyncNotifierProvider<OrgLinksController, OrgLinksView> {
+  OrgLinksControllerProvider._({
+    required OrgLinksControllerFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: noRetry,
+         name: r'orgLinksControllerProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$orgLinksControllerHash();
+
+  @override
+  String toString() {
+    return r'orgLinksControllerProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  OrgLinksController create() => OrgLinksController();
+
+  @override
+  bool operator ==(Object other) {
+    return other is OrgLinksControllerProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$orgLinksControllerHash() =>
+    r'4704e4d63ccf21e2b2e57edfcd7fbc9c5d9e0ce0';
+
+final class OrgLinksControllerFamily extends $Family
+    with
+        $ClassFamilyOverride<
+          OrgLinksController,
+          AsyncValue<OrgLinksView>,
+          OrgLinksView,
+          FutureOr<OrgLinksView>,
+          String
+        > {
+  OrgLinksControllerFamily._()
+    : super(
+        retry: noRetry,
+        name: r'orgLinksControllerProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  OrgLinksControllerProvider call(String search) =>
+      OrgLinksControllerProvider._(argument: search, from: this);
+
+  @override
+  String toString() => r'orgLinksControllerProvider';
+}
+
+abstract class _$OrgLinksController extends $AsyncNotifier<OrgLinksView> {
+  late final _$args = ref.$arg as String;
+  String get search => _$args;
+
+  FutureOr<OrgLinksView> build(String search);
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<OrgLinksView>, OrgLinksView>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<OrgLinksView>, OrgLinksView>,
+              AsyncValue<OrgLinksView>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, () => build(_$args));
+  }
+}
 
 @ProviderFor(pendingCampusEvents)
 final pendingCampusEventsProvider = PendingCampusEventsProvider._();
@@ -172,7 +264,7 @@ final class ApprovalActionsProvider
   }
 }
 
-String _$approvalActionsHash() => r'577f4059a033a0e14e4366c2f328892ec3c524cd';
+String _$approvalActionsHash() => r'd7a954c698bb689788bfdc79bbc512c8802b8cb0';
 
 /// Every decision reloads its list afterwards — after a refusal too, since
 /// the usual cause is someone else having handled it already.

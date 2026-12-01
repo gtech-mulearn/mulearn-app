@@ -2,6 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_groups.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_student.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_summary.dart';
+import 'package:mulearn_app/features/campus/domain/entities/execom.dart';
 import 'package:mulearn_app/features/campus/domain/entities/student_activity.dart';
 
 part 'campus_dtos.freezed.dart';
@@ -11,6 +12,47 @@ int _int(Object? v) => (v as num?)?.toInt() ?? 0;
 String _str(Object? v) => v is String ? v : '';
 DateTime? _time(Object? v) =>
     v is String && v.isNotEmpty ? DateTime.tryParse(v)?.toUtc() : null;
+
+/// One row of `campus/execom/` (`ExecomMemberSerializer`).
+ExecomMember parseExecomMember(Map<String, dynamic> json) {
+  final ig = _str(json['ig_name']).trim();
+  return ExecomMember(
+    id: '${json['id'] ?? ''}',
+    userId: '${json['user_id'] ?? ''}',
+    fullName: _str(json['full_name']),
+    muid: _str(json['muid']),
+    roleTitle: _str(json['role_title']),
+    igName: ig.isEmpty ? null : ig,
+  );
+}
+
+/// One row of `campus/execom/search/`.
+ExecomCandidate parseExecomCandidate(Map<String, dynamic> json) =>
+    ExecomCandidate(
+      id: '${json['id'] ?? ''}',
+      fullName: _str(json['full_name']),
+      muid: _str(json['muid']),
+    );
+
+/// `campus/campus-details/` (`CampusDetailsSerializer`).
+CampusDetails parseCampusDetails(Map<String, dynamic> json) {
+  final lead = json['lead'] as Map<String, dynamic>? ?? const {};
+  String? text(Object? v) => v is String && v.trim().isNotEmpty
+      ? v.trim()
+      : v is num
+      ? '$v'
+      : null;
+  return CampusDetails(
+    totalMembers: _int(json['total_members']),
+    karmaLast7Days: _int(json['karma_last_7_days']),
+    karmaLast30Days: _int(json['karma_last_30_days']),
+    activeIgCount: _int(json['active_ig_count']),
+    level: text(json['campus_level']),
+    rank: (json['rank'] as num?)?.toInt(),
+    campusLead: text(lead['campus_lead']),
+    leadEnabler: text(lead['enabler']),
+  );
+}
 
 /// `campus/home-summary/` (`CampusDashboardSummaryAPIView`). Rows that
 /// don't parse are skipped rather than failing the whole overview.
@@ -164,6 +206,7 @@ abstract class CampusStudentDto with _$CampusStudentDto {
     @Default(false) bool isAlumni,
     @Default(0) int igCount,
     @Default(0) int lcCount,
+    String? userId,
   }) = _CampusStudentDto;
 
   const CampusStudentDto._();
@@ -184,5 +227,6 @@ abstract class CampusStudentDto with _$CampusStudentDto {
     lastKarmaAt: _time(lastKarmaGained),
     graduationYear: (graduationYear ?? '').isEmpty ? null : graduationYear,
     department: (department ?? '').isEmpty ? null : department,
+    userId: (userId ?? '').isEmpty ? null : userId,
   );
 }
