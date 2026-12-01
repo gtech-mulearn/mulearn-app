@@ -52,7 +52,7 @@ final class CampusStudentsControllerProvider
 }
 
 String _$campusStudentsControllerHash() =>
-    r'be8377c1329617cd8054b00414685cec1ac88e22';
+    r'0d7bd879a6212eb6d1c755ee52c4fbf548cd7e23';
 
 final class CampusStudentsControllerFamily extends $Family
     with
@@ -97,6 +97,164 @@ abstract class _$CampusStudentsController extends $AsyncNotifier<StudentsView> {
               Object?
             >;
     return element.handleCreate(ref, () => build(_$args));
+  }
+}
+
+/// One student by muID, fresh from the campus leaderboard (its search
+/// matches muIDs): fills a student page opened from a link, and reloads
+/// after a change. Null when no student at the campus has that muID.
+
+@ProviderFor(campusStudentLookup)
+final campusStudentLookupProvider = CampusStudentLookupFamily._();
+
+/// One student by muID, fresh from the campus leaderboard (its search
+/// matches muIDs): fills a student page opened from a link, and reloads
+/// after a change. Null when no student at the campus has that muID.
+
+final class CampusStudentLookupProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<CampusStudent?>,
+          CampusStudent?,
+          FutureOr<CampusStudent?>
+        >
+    with $FutureModifier<CampusStudent?>, $FutureProvider<CampusStudent?> {
+  /// One student by muID, fresh from the campus leaderboard (its search
+  /// matches muIDs): fills a student page opened from a link, and reloads
+  /// after a change. Null when no student at the campus has that muID.
+  CampusStudentLookupProvider._({
+    required CampusStudentLookupFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: noRetry,
+         name: r'campusStudentLookupProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$campusStudentLookupHash();
+
+  @override
+  String toString() {
+    return r'campusStudentLookupProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<CampusStudent?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<CampusStudent?> create(Ref ref) {
+    final argument = this.argument as String;
+    return campusStudentLookup(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is CampusStudentLookupProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$campusStudentLookupHash() =>
+    r'287923b3f59052f5641e5eace961ce8f1e25b92a';
+
+/// One student by muID, fresh from the campus leaderboard (its search
+/// matches muIDs): fills a student page opened from a link, and reloads
+/// after a change. Null when no student at the campus has that muID.
+
+final class CampusStudentLookupFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<CampusStudent?>, String> {
+  CampusStudentLookupFamily._()
+    : super(
+        retry: noRetry,
+        name: r'campusStudentLookupProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// One student by muID, fresh from the campus leaderboard (its search
+  /// matches muIDs): fills a student page opened from a link, and reloads
+  /// after a change. Null when no student at the campus has that muID.
+
+  CampusStudentLookupProvider call(String muid) =>
+      CampusStudentLookupProvider._(argument: muid, from: this);
+
+  @override
+  String toString() => r'campusStudentLookupProvider';
+}
+
+/// The Campus Lead's and Lead Enabler's changes to a student. Each reloads
+/// the student and the lists they appear in, after a refusal too.
+
+@ProviderFor(CampusStudentActions)
+final campusStudentActionsProvider = CampusStudentActionsProvider._();
+
+/// The Campus Lead's and Lead Enabler's changes to a student. Each reloads
+/// the student and the lists they appear in, after a refusal too.
+final class CampusStudentActionsProvider
+    extends $NotifierProvider<CampusStudentActions, void> {
+  /// The Campus Lead's and Lead Enabler's changes to a student. Each reloads
+  /// the student and the lists they appear in, after a refusal too.
+  CampusStudentActionsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'campusStudentActionsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$campusStudentActionsHash();
+
+  @$internal
+  @override
+  CampusStudentActions create() => CampusStudentActions();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void>(value),
+    );
+  }
+}
+
+String _$campusStudentActionsHash() =>
+    r'b39856733f92a2ecc33a040e0eb9baff2d912006';
+
+/// The Campus Lead's and Lead Enabler's changes to a student. Each reloads
+/// the student and the lists they appear in, after a refusal too.
+
+abstract class _$CampusStudentActions extends $Notifier<void> {
+  void build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<void, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<void, void>,
+              void,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
   }
 }
 

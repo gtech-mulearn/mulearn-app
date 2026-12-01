@@ -25,6 +25,25 @@ class CampusRemoteDataSource {
         await _dio.get<dynamic>(CampusPaths.circles, queryParameters: query),
       );
 
+  Future<Map<String, dynamic>> fetchLeaderboard(
+    String orgId,
+    Map<String, Object> query,
+  ) async => ApiEnvelope.unwrapObject(
+    await _dio.get<dynamic>(
+      CampusPaths.leaderboard(orgId),
+      queryParameters: query,
+    ),
+  );
+
+  Future<Response<dynamic>> setAlumni(String userId, {required bool alumni}) =>
+      _dio.patch<dynamic>(
+        CampusPaths.studentType(userId),
+        data: {'is_alumni': alumni},
+      );
+
+  Future<Response<dynamic>> assignMentor(String muid) =>
+      _dio.post<dynamic>(CampusPaths.assignMentor, data: {'muid': muid});
+
   Future<Map<String, dynamic>> fetchOrgLinks(Map<String, Object> query) async =>
       ApiEnvelope.unwrapObject(
         await _dio.get<dynamic>(CampusPaths.orgLinks, queryParameters: query),

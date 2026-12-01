@@ -184,6 +184,7 @@ abstract class CampusStudentDto with _$CampusStudentDto {
     @Default(false) bool isAlumni,
     @Default(0) int igCount,
     @Default(0) int lcCount,
+    String? userId,
   }) = _CampusStudentDto;
 
   const CampusStudentDto._();
@@ -204,5 +205,6 @@ abstract class CampusStudentDto with _$CampusStudentDto {
     lastKarmaAt: _time(lastKarmaGained),
     graduationYear: (graduationYear ?? '').isEmpty ? null : graduationYear,
     department: (department ?? '').isEmpty ? null : department,
+    userId: (userId ?? '').isEmpty ? null : userId,
   );
 }
