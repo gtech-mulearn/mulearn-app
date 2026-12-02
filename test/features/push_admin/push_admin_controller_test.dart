@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:mulearn_app/core/models/reference_option.dart';
 import 'package:mulearn_app/features/push_admin/domain/entities/push_admin.dart';
 import 'package:mulearn_app/features/push_admin/domain/repositories/push_admin_repository.dart';
 import 'package:mulearn_app/features/push_admin/presentation/providers/push_admin_providers.dart';
@@ -117,6 +118,30 @@ void main() {
 
       expect(ok, isFalse);
       expect(container.read(pushAdminActionsProvider).hasError, isTrue);
+    });
+
+    test('pushAudienceOptions returns options per audience type', () async {
+      when(
+        () => repo.listAudienceOptions(PushAudienceType.roles, search: 'stu'),
+      ).thenAnswer(
+        (_) async => [const ReferenceOption(id: 'Student', title: 'Student')],
+      );
+
+      expect(
+        await container.read(
+          pushAudienceOptionsProvider(PushAudienceType.all).future,
+        ),
+        isEmpty,
+      );
+      expect(
+        await container.read(
+          pushAudienceOptionsProvider(
+            PushAudienceType.roles,
+            search: 'stu',
+          ).future,
+        ),
+        [const ReferenceOption(id: 'Student', title: 'Student')],
+      );
     });
   });
 

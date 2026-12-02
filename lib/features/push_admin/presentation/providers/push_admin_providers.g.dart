@@ -211,6 +211,93 @@ final class PushAdminStatsFamily extends $Family
   String toString() => r'pushAdminStatsProvider';
 }
 
+@ProviderFor(pushAudienceOptions)
+final pushAudienceOptionsProvider = PushAudienceOptionsFamily._();
+
+final class PushAudienceOptionsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<ReferenceOption>>,
+          List<ReferenceOption>,
+          FutureOr<List<ReferenceOption>>
+        >
+    with
+        $FutureModifier<List<ReferenceOption>>,
+        $FutureProvider<List<ReferenceOption>> {
+  PushAudienceOptionsProvider._({
+    required PushAudienceOptionsFamily super.from,
+    required (PushAudienceType, {String search}) super.argument,
+  }) : super(
+         retry: noRetry,
+         name: r'pushAudienceOptionsProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$pushAudienceOptionsHash();
+
+  @override
+  String toString() {
+    return r'pushAudienceOptionsProvider'
+        ''
+        '$argument';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<List<ReferenceOption>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<ReferenceOption>> create(Ref ref) {
+    final argument = this.argument as (PushAudienceType, {String search});
+    return pushAudienceOptions(ref, argument.$1, search: argument.search);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is PushAudienceOptionsProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$pushAudienceOptionsHash() =>
+    r'6cff9fe5bff4dcc5155723200e98ec203c8aac67';
+
+final class PushAudienceOptionsFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<List<ReferenceOption>>,
+          (PushAudienceType, {String search})
+        > {
+  PushAudienceOptionsFamily._()
+    : super(
+        retry: noRetry,
+        name: r'pushAudienceOptionsProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  PushAudienceOptionsProvider call(
+    PushAudienceType type, {
+    String search = '',
+  }) => PushAudienceOptionsProvider._(
+    argument: (type, search: search),
+    from: this,
+  );
+
+  @override
+  String toString() => r'pushAudienceOptionsProvider';
+}
+
 /// Admin push mutations: compose, test send, send/cancel campaign, settings.
 
 @ProviderFor(PushAdminActions)

@@ -690,4 +690,7 @@ abstract final class PushPaths {
 
   /// `GET ?days=14` delivery stats and variant breakdown.
   static const String adminStats = '$_base/admin/stats/';
+
+  /// `GET ?type=roles|igs|colleges|muids&search=` searchable audience options.
+  static const String adminAudienceOptions = '$_base/admin/audience-options/';
 }

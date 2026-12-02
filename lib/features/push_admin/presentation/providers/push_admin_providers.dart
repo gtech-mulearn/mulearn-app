@@ -1,5 +1,7 @@
+import 'package:mulearn_app/core/models/reference_option.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
+import 'package:mulearn_app/core/utils/recent_results.dart';
 import 'package:mulearn_app/features/push_admin/data/datasources/push_admin_remote_datasource.dart';
 import 'package:mulearn_app/features/push_admin/data/repositories/push_admin_repository_impl.dart';
 import 'package:mulearn_app/features/push_admin/domain/entities/push_admin.dart';
@@ -23,6 +25,21 @@ Future<PushAdminConfig> pushAdminConfig(Ref ref) =>
 @Riverpod(retry: noRetry)
 Future<PushStats> pushAdminStats(Ref ref, int days) =>
     ref.watch(pushAdminRepositoryProvider).getStats(days: days);
+
+@Riverpod(retry: noRetry)
+Future<List<ReferenceOption>> pushAudienceOptions(
+  Ref ref,
+  PushAudienceType type, {
+  String search = '',
+}) async {
+  if (type == PushAudienceType.all) return const [];
+  if (search.trim().isNotEmpty) {
+    ref.keepRecent();
+  }
+  return ref
+      .watch(pushAdminRepositoryProvider)
+      .listAudienceOptions(type, search: search.trim());
+}
 
 /// Admin push mutations: compose, test send, send/cancel campaign, settings.
 @riverpod

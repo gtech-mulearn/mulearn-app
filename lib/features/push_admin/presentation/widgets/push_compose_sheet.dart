@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/models/reference_option.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
@@ -33,14 +34,20 @@ const _audienceOptions = [
   MuOption('muids', 'Specific people (muids)'),
 ];
 
+String _audienceLabel(PushAudienceType type) => switch (type) {
+  PushAudienceType.all => '',
+  PushAudienceType.roles => 'Roles',
+  PushAudienceType.igs => 'Interest groups',
+  PushAudienceType.colleges => 'Colleges',
+  PushAudienceType.muids => 'People',
+};
+
 String _audienceHint(PushAudienceType type) => switch (type) {
   PushAudienceType.all => '',
-  PushAudienceType.roles =>
-    'Comma-separated role titles, e.g. Student, Mentor, Campus Lead',
-  PushAudienceType.igs => 'Comma-separated interest group IDs',
-  PushAudienceType.colleges => 'Comma-separated college (organization) IDs',
-  PushAudienceType.muids =>
-    'Comma-separated muids (up to 5,000), e.g. for a pilot group',
+  PushAudienceType.roles => 'Search and select roles',
+  PushAudienceType.igs => 'Search and select interest groups',
+  PushAudienceType.colleges => 'Search and select colleges',
+  PushAudienceType.muids => 'Search and select users by name or muid',
 };
 
 /// Opens the composer bottom sheet for test pushes, drafts, and scheduled
@@ -60,10 +67,10 @@ class _PushComposeSheetState extends ConsumerState<_PushComposeSheet> {
   final _title = TextEditingController();
   final _body = TextEditingController();
   final _customRouteCtrl = TextEditingController();
-  final _idsCtrl = TextEditingController();
 
   String _selectedLink = _noneRoute;
   PushAudienceType _audience = PushAudienceType.all;
+  List<MuOption> _selectedAudience = const [];
   bool _respectQuiet = true;
   DateTime? _scheduledAt;
   String? _error;
@@ -73,7 +80,6 @@ class _PushComposeSheetState extends ConsumerState<_PushComposeSheet> {
     _title.dispose();
     _body.dispose();
     _customRouteCtrl.dispose();
-    _idsCtrl.dispose();
     super.dispose();
   }
 
@@ -82,11 +88,6 @@ class _PushComposeSheetState extends ConsumerState<_PushComposeSheet> {
     _customRoute => _customRouteCtrl.text.trim(),
     final v => v,
   };
-
-  List<String> _parseIds() => {
-    for (final s in _idsCtrl.text.split(RegExp('[,\n]')))
-      if (s.trim().isNotEmpty) s.trim(),
-  }.toList();
 
   Future<void> _pickSchedule() async {
     final now = DateTime.now();
@@ -157,9 +158,9 @@ class _PushComposeSheetState extends ConsumerState<_PushComposeSheet> {
       setState(() => _error = 'An app path starts with /, e.g. /events.');
       return;
     }
-    final ids = _parseIds();
+    final ids = [for (final o in _selectedAudience) o.id];
     if (_audience != PushAudienceType.all && ids.isEmpty) {
-      setState(() => _error = 'Add at least one value for this audience.');
+      setState(() => _error = 'Select at least one option for this audience.');
       return;
     }
     if (_scheduledAt != null && _scheduledAt!.isBefore(DateTime.now())) {
@@ -285,20 +286,25 @@ class _PushComposeSheetState extends ConsumerState<_PushComposeSheet> {
             options: _audienceOptions,
             value: _audience.name,
             onChanged: (v) => setState(() {
-              _audience = PushAudienceType.values.firstWhere(
+              final next = PushAudienceType.values.firstWhere(
                 (t) => t.name == v,
                 orElse: () => PushAudienceType.all,
               );
+              if (next != _audience) {
+                _audience = next;
+                _selectedAudience = const [];
+              }
               _error = null;
             }),
           ),
           if (_audience != PushAudienceType.all)
-            MuTextField(
-              label: 'Audience values',
-              controller: _idsCtrl,
-              minLines: 2,
-              maxLines: 3,
-              help: _audienceHint(_audience),
+            _AudienceMultiSelect(
+              audience: _audience,
+              selected: _selectedAudience,
+              onChanged: (next) => setState(() {
+                _selectedAudience = next;
+                _error = null;
+              }),
             ),
           Row(
             children: [
@@ -345,6 +351,48 @@ class _PushComposeSheetState extends ConsumerState<_PushComposeSheet> {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _AudienceMultiSelect extends ConsumerWidget {
+  const _AudienceMultiSelect({
+    required this.audience,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final PushAudienceType audience;
+  final List<MuOption> selected;
+  final ValueChanged<List<MuOption>> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final asyncOptions = ref.watch(pushAudienceOptionsProvider(audience));
+    final initialOptions = [
+      for (final o in asyncOptions.value ?? const <ReferenceOption>[])
+        MuOption(o.id, o.title),
+    ];
+    final usesRemoteSearch =
+        audience == PushAudienceType.colleges ||
+        audience == PushAudienceType.muids;
+
+    return MuMultiSelectField(
+      label: _audienceLabel(audience),
+      hint: _audienceHint(audience),
+      selected: selected,
+      options: initialOptions,
+      loading: asyncOptions.isLoading && !asyncOptions.hasValue,
+      error: asyncOptions.hasError ? "Couldn't load options." : null,
+      search: usesRemoteSearch
+          ? (q) async => [
+              for (final o in await ref.read(
+                pushAudienceOptionsProvider(audience, search: q).future,
+              ))
+                MuOption(o.id, o.title),
+            ]
+          : null,
+      onChanged: onChanged,
     );
   }
 }

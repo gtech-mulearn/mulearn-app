@@ -1,6 +1,7 @@
+import 'package:mulearn_app/core/models/reference_option.dart';
 import 'package:mulearn_app/features/push_admin/domain/entities/push_admin.dart';
 
-/// Contract for `/api/v1/push/admin/*` operations.
+/// Contract for `/api/v1/push/admin/*` operations and audience pickers.
 abstract interface class PushAdminRepository {
   Future<List<PushCampaign>> listCampaigns();
 
@@ -17,4 +18,9 @@ abstract interface class PushAdminRepository {
   Future<PushAdminConfig> updateConfig(Map<String, Object?> patch);
 
   Future<PushStats> getStats({int days = 14});
+
+  Future<List<ReferenceOption>> listAudienceOptions(
+    PushAudienceType type, {
+    String search = '',
+  });
 }

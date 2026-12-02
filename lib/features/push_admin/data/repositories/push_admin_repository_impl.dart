@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:mulearn_app/core/models/reference_option.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/tolerant_parse.dart';
 import 'package:mulearn_app/features/push_admin/data/datasources/push_admin_remote_datasource.dart';
@@ -74,6 +75,20 @@ class PushAdminRepositoryImpl implements PushAdminRepository {
   @override
   Future<PushStats> getStats({int days = 14}) =>
       _guard(() async => parsePushStats(await _remote.fetchStats(days: days)));
+
+  @override
+  Future<List<ReferenceOption>> listAudienceOptions(
+    PushAudienceType type, {
+    String search = '',
+  }) => _guard(() async {
+    if (type == PushAudienceType.all) return const [];
+    final raw = await _remote.fetchAudienceOptions(type.name, search: search);
+    return [
+      for (final row in raw.whereType<Map<String, dynamic>>())
+        if (row['id'] != null && row['label'] != null)
+          ReferenceOption(id: '${row['id']}', title: '${row['label']}'),
+    ];
+  });
 
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {

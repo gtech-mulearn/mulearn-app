@@ -55,4 +55,20 @@ class PushAdminRemoteDataSource {
     );
     return ApiEnvelope.unwrapObject(response);
   }
+
+  Future<List<dynamic>> fetchAudienceOptions(
+    String type, {
+    String search = '',
+  }) async {
+    final trimmed = search.trim();
+    final response = await _dio.get<dynamic>(
+      PushPaths.adminAudienceOptions,
+      queryParameters: {
+        'type': type,
+        if (trimmed.isNotEmpty) 'search': trimmed,
+      },
+    );
+    final body = ApiEnvelope.unwrapObject(response);
+    return body['options'] as List<dynamic>? ?? const [];
+  }
 }

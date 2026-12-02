@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/feedback/mu_sheet.dart';
+import 'package:mulearn_app/core/design_system/input/mu_button.dart';
 import 'package:mulearn_app/core/design_system/input/mu_field_chrome.dart';
 import 'package:mulearn_app/core/design_system/input/mu_search_field.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
@@ -389,6 +390,394 @@ class _SelectSheetState extends State<_SelectSheet> {
                   icon: LucideIcons.plus,
                 );
               },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Searchable multi-select field backed by the same sheet language as
+/// [MuSelectField]. Supports fixed [options] filtered locally or server [search]
+/// for long directories (colleges, users).
+class MuMultiSelectField extends StatelessWidget {
+  const MuMultiSelectField({
+    required this.label,
+    required this.selected,
+    required this.onChanged,
+    this.options = const [],
+    this.search,
+    this.hint = 'Search and select',
+    this.searchHint,
+    this.help,
+    this.error,
+    this.loading = false,
+    this.enabled = true,
+    super.key,
+  });
+
+  final String label;
+  final List<MuOption> selected;
+  final ValueChanged<List<MuOption>> onChanged;
+  final List<MuOption> options;
+  final Future<List<MuOption>> Function(String query)? search;
+  final String hint;
+  final String? searchHint;
+  final String? help;
+  final String? error;
+  final bool loading;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final mu = context.mu;
+    final c = mu.colors;
+    final canOpen = enabled && !loading;
+
+    Future<void> open() async {
+      final result = await showMuSheet<List<MuOption>>(
+        context,
+        builder: (_) => _MultiSelectSheet(
+          title: label,
+          options: options,
+          initialSelected: selected,
+          searchHint: searchHint ?? 'Search ${label.toLowerCase()}',
+          search: search,
+        ),
+      );
+      if (result != null) {
+        onChanged(result);
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          label: '$label, ${selected.length} selected',
+          excludeSemantics: true,
+          onTap: canOpen ? open : null,
+          child: MuFieldChrome(
+            label: label,
+            help: help,
+            error: error,
+            enabled: enabled,
+            onTap: canOpen ? open : null,
+            trailing: SizedBox.square(
+              dimension: MuSizes.touchMin,
+              child: Center(
+                child: loading
+                    ? SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: c.ink3,
+                        ),
+                      )
+                    : Icon(LucideIcons.chevronDown, size: 20, color: c.ink3),
+              ),
+            ),
+            child: Text(
+              selected.isEmpty ? hint : '${selected.length} selected',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: mu.text.body.copyWith(
+                fontSize: 16,
+                color: selected.isEmpty ? c.ink3 : c.ink,
+              ),
+            ),
+          ),
+        ),
+        if (selected.isNotEmpty) ...[
+          const SizedBox(height: MuSpacing.space2),
+          Wrap(
+            spacing: MuSpacing.space2,
+            runSpacing: MuSpacing.space2,
+            children: [
+              for (final o in selected)
+                Container(
+                  padding: const EdgeInsets.only(left: MuSpacing.space3),
+                  decoration: BoxDecoration(
+                    color: c.cobaltTint,
+                    borderRadius: BorderRadius.circular(MuRadii.round),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          o.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: mu.text.label.copyWith(color: c.cobaltText),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Remove ${o.label}',
+                        icon: Icon(
+                          LucideIcons.x,
+                          size: MuSizes.iconSm,
+                          color: c.cobaltText,
+                        ),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: MuSizes.touchMin,
+                          height: MuSizes.touchMin,
+                        ),
+                        onPressed: enabled
+                            ? () => onChanged(
+                                selected.where((s) => s.id != o.id).toList(),
+                              )
+                            : null,
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _MultiSelectSheet extends StatefulWidget {
+  const _MultiSelectSheet({
+    required this.title,
+    required this.options,
+    required this.initialSelected,
+    required this.searchHint,
+    this.search,
+  });
+
+  final String title;
+  final List<MuOption> options;
+  final List<MuOption> initialSelected;
+  final String searchHint;
+  final Future<List<MuOption>> Function(String query)? search;
+
+  @override
+  State<_MultiSelectSheet> createState() => _MultiSelectSheetState();
+}
+
+class _MultiSelectSheetState extends State<_MultiSelectSheet> {
+  late List<MuOption> _picked;
+  String _query = '';
+  Timer? _debounce;
+  String _searched = '';
+  List<MuOption> _found = const [];
+  bool _searching = false;
+  Object? _searchError;
+
+  @override
+  void initState() {
+    super.initState();
+    _picked = List.of(widget.initialSelected);
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _toggle(MuOption option) {
+    final exists = _picked.any((o) => o.id == option.id);
+    setState(() {
+      _picked = exists
+          ? _picked.where((o) => o.id != option.id).toList()
+          : [..._picked, option];
+    });
+  }
+
+  void _onQuery(String v) {
+    setState(() => _query = v);
+    final search = widget.search;
+    if (search == null) return;
+    _debounce?.cancel();
+    final q = v.trim();
+    if (q.length < 2) {
+      setState(() {
+        _searched = '';
+        _found = const [];
+        _searching = false;
+        _searchError = null;
+      });
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 350), () async {
+      if (q == _searched) return;
+      setState(() {
+        _searching = true;
+        _searchError = null;
+      });
+      try {
+        final found = await search(q);
+        if (!mounted || _query.trim() != q) return;
+        setState(() {
+          _searched = q;
+          _found = found;
+          _searching = false;
+        });
+      } on Object catch (e) {
+        if (!mounted || _query.trim() != q) return;
+        setState(() {
+          _searching = false;
+          _searchError = e;
+        });
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mu = context.mu;
+    final c = mu.colors;
+    final remote = widget.search != null;
+    final trimmed = _query.trim();
+    final q = trimmed.toLowerCase();
+    final useInitialRemote =
+        remote && trimmed.isEmpty && widget.options.isNotEmpty;
+    final shown = remote
+        ? (useInitialRemote ? widget.options : _found)
+        : q.isEmpty
+        ? widget.options
+        : widget.options
+              .where(
+                (o) =>
+                    o.label.toLowerCase().contains(q) ||
+                    o.id.toLowerCase().contains(q),
+              )
+              .toList();
+
+    final note = !remote
+        ? (shown.isEmpty
+              ? (q.isEmpty
+                    ? 'Nothing listed yet.'
+                    : 'Nothing matches "$trimmed".')
+              : null)
+        : useInitialRemote
+        ? null
+        : trimmed.length < 2
+        ? 'Type at least 2 letters to search.'
+        : _searchError != null
+        ? "Couldn't search. Check your connection and try again."
+        : _searching && _found.isEmpty
+        ? 'Searching…'
+        : shown.isEmpty && _searched.isNotEmpty
+        ? 'Nothing matches "$trimmed".'
+        : null;
+
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.78,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              MuSpacing.space5,
+              0,
+              MuSpacing.space5,
+              MuSpacing.space3,
+            ),
+            child: Row(
+              children: [
+                Expanded(child: Text(widget.title, style: mu.text.title2)),
+                if (_picked.isNotEmpty)
+                  Text(
+                    '${_picked.length} selected',
+                    style: mu.text.label.copyWith(color: c.cobaltText),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              MuSpacing.space5,
+              0,
+              MuSpacing.space5,
+              MuSpacing.space2,
+            ),
+            child: MuSearchField(
+              hint: widget.searchHint,
+              autofocus: remote,
+              onChanged: _onQuery,
+            ),
+          ),
+          Expanded(
+            child: note != null
+                ? Padding(
+                    padding: const EdgeInsets.all(MuSpacing.space5),
+                    child: Text(
+                      note,
+                      style: mu.text.body.copyWith(color: c.ink3),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: EdgeInsets.only(
+                      bottom:
+                          MuSpacing.space3 +
+                          MediaQuery.viewInsetsOf(context).bottom,
+                    ),
+                    itemCount: shown.length,
+                    itemBuilder: (_, i) {
+                      final o = shown[i];
+                      final on = _picked.any((s) => s.id == o.id);
+                      return Semantics(
+                        button: true,
+                        selected: on,
+                        label: o.label,
+                        excludeSemantics: true,
+                        onTap: () => _toggle(o),
+                        child: InkWell(
+                          onTap: () => _toggle(o),
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 52),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: MuSpacing.space5,
+                              vertical: MuSpacing.space2,
+                            ),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    o.label,
+                                    style: mu.text.body.copyWith(
+                                      fontSize: 16,
+                                      fontWeight: on ? FontWeight.w700 : null,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  on
+                                      ? LucideIcons.checkSquare
+                                      : LucideIcons.square,
+                                  size: 20,
+                                  color: on ? c.cobalt : c.ink3,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              MuSpacing.space5,
+              MuSpacing.space2,
+              MuSpacing.space5,
+              MuSpacing.space4 + MediaQuery.paddingOf(context).bottom,
+            ),
+            child: MuButton(
+              label: _picked.isEmpty
+                  ? 'Done'
+                  : 'Done (${_picked.length} selected)',
+              block: true,
+              onPressed: () => Navigator.of(context).pop(_picked),
             ),
           ),
         ],
