@@ -6,6 +6,7 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/features/calendar/domain/calendar_days.dart';
 import 'package:mulearn_app/features/calendar/domain/entities/calendar_entry.dart';
 import 'package:mulearn_app/features/calendar/domain/entities/calendar_entry_kind.dart';
 import 'package:mulearn_app/features/calendar/presentation/providers/calendar_controller.dart';
@@ -57,7 +58,10 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     for (final entry in entries) {
       final start = DateTime.tryParse(entry.start)?.toLocal();
       if (start == null) continue;
-      (byDay[_day(start)] ??= []).add(entry);
+      final end = DateTime.tryParse(entry.end)?.toLocal();
+      for (final day in calendarDays(start, end, from: _week, to: weekEnd)) {
+        (byDay[day] ??= []).add(entry);
+      }
     }
     final today = _day(DateTime.now());
     final dayEntries = byDay[_selected] ?? const <CalendarEntry>[];

@@ -48,6 +48,8 @@ jobs:
       signing: required
       environment: Production
       appbundle: true
+      # Store builds go through Shorebird so Dart fixes can be patched later.
+      shorebird: true
       upload: true
       retention-days: 30
 
@@ -95,7 +97,7 @@ jobs:
             echo "|---|---|"
             echo "| Version | \`${VERSION}\` |"
             echo "| Build number (versionCode) | \`${BUILD_NUMBER}\` |"
-            echo "| Application ID | \`org.mulearn.muapp\` |"
+            echo "| Application ID | \`org.mulearn.app\` |"
             echo "| Commit | ${SHA} |"
             echo "| Built (UTC) | ${BUILT_AT} |"
             echo "| Workflow run | ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} |"

@@ -1,11 +1,15 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/app/app_redirect.dart';
+import 'package:mulearn_app/app/journey_task_route.dart';
 import 'package:mulearn_app/app/widgets/main_shell.dart';
 import 'package:mulearn_app/app/widgets/not_found_screen.dart';
 import 'package:mulearn_app/core/auth/app_auth_controller.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/core/session/role_titles.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
+import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/widgets/workspace_gate.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/welcome_providers.dart';
 import 'package:mulearn_app/features/auth/presentation/screens/arrival_screen.dart';
@@ -19,7 +23,10 @@ import 'package:mulearn_app/features/auth/presentation/screens/sign_in_screen.da
 import 'package:mulearn_app/features/calendar/presentation/screens/calendar_screen.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_student.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_approvals_screen.dart';
+import 'package:mulearn_app/features/campus/presentation/screens/campus_events_screen.dart';
+import 'package:mulearn_app/features/campus/presentation/screens/campus_execom_screen.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_groups_screen.dart';
+import 'package:mulearn_app/features/campus/presentation/screens/campus_links_screen.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_overview_screen.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_student_screen.dart';
 import 'package:mulearn_app/features/campus/presentation/screens/campus_students_screen.dart';
@@ -49,8 +56,10 @@ import 'package:mulearn_app/features/mentor/presentation/screens/session_form_sc
 import 'package:mulearn_app/features/mentor/presentation/screens/student_requests_screen.dart';
 import 'package:mulearn_app/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:mulearn_app/features/opportunities/presentation/screens/opportunities_screen.dart';
+import 'package:mulearn_app/features/platform/presentation/screens/platform_workspace_screen.dart';
 import 'package:mulearn_app/features/problem_statements/presentation/screens/problem_statement_detail_screen.dart';
 import 'package:mulearn_app/features/problem_statements/presentation/screens/problem_statements_screen.dart';
+import 'package:mulearn_app/features/profile/presentation/screens/blocked_users_screen.dart';
 import 'package:mulearn_app/features/profile/presentation/screens/change_password_screen.dart';
 import 'package:mulearn_app/features/profile/presentation/screens/connect_discord_screen.dart';
 import 'package:mulearn_app/features/profile/presentation/screens/journey_screen.dart';
@@ -60,6 +69,10 @@ import 'package:mulearn_app/features/profile/presentation/screens/settings_scree
 import 'package:mulearn_app/features/projects/presentation/screens/project_detail_screen.dart';
 import 'package:mulearn_app/features/projects/presentation/screens/project_form_screen.dart';
 import 'package:mulearn_app/features/projects/presentation/screens/projects_screen.dart';
+import 'package:mulearn_app/features/push_admin/presentation/screens/push_admin_screen.dart';
+import 'package:mulearn_app/features/region/domain/region.dart';
+import 'package:mulearn_app/features/region/presentation/screens/region_lists_screens.dart';
+import 'package:mulearn_app/features/region/presentation/screens/region_screen.dart';
 import 'package:mulearn_app/features/search/presentation/screens/search_screen.dart';
 import 'package:mulearn_app/features/splash/presentation/screens/splash_screen.dart';
 import 'package:mulearn_app/features/tasks/presentation/screens/task_detail_screen.dart';
@@ -263,6 +276,10 @@ GoRouter goRouter(Ref ref) {
         builder: (_, __) => const ChangePasswordScreen(),
       ),
       GoRoute(
+        path: RoutePaths.settingsBlocked,
+        builder: (_, __) => const BlockedUsersScreen(),
+      ),
+      GoRoute(
         path: RoutePaths.mentor,
         builder: (_, __) => WorkspaceGate(
           select: (a) => a.mentor,
@@ -276,6 +293,22 @@ GoRouter goRouter(Ref ref) {
           select: (a) => a.campus,
           role: 'Campus',
           builder: (_) => const CampusOverviewScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.platform,
+        builder: (_, __) => WorkspaceGate(
+          select: (a) => a.platform,
+          role: 'Platform',
+          builder: (_) => const PlatformWorkspaceScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.platformNotifications,
+        builder: (_, __) => WorkspaceGate(
+          select: (a) => a.pushAdmin,
+          role: 'Notifications',
+          builder: (_) => const PushAdminScreen(),
         ),
       ),
       GoRoute(
@@ -378,6 +411,48 @@ GoRouter goRouter(Ref ref) {
           select: (a) => a.campus,
           role: 'Campus',
           builder: (_) => const CampusApprovalsScreen(),
+        ),
+      ),
+      for (final kind in RegionKind.values) ...[
+        GoRoute(
+          path: kind.path,
+          builder: (_, __) => _regionGate(kind, RegionScreen(kind: kind)),
+        ),
+        GoRoute(
+          path: '${kind.path}/students',
+          builder: (_, __) =>
+              _regionGate(kind, RegionStudentsScreen(kind: kind)),
+        ),
+        GoRoute(
+          path: '${kind.path}/colleges',
+          builder: (_, __) =>
+              _regionGate(kind, RegionCollegesScreen(kind: kind)),
+        ),
+      ],
+      GoRoute(
+        path: RoutePaths.campusExecom,
+        builder: (_, __) => WorkspaceGate(
+          select: (a) => a.campus,
+          role: 'Campus',
+          builder: (_) => const CampusExecomScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.campusEvents,
+        builder: (_, __) => WorkspaceGate(
+          select: (a) => a.campus,
+          role: 'Campus',
+          builder: (_) => const CampusEventsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.campusLinks,
+        builder: (_, __) => WorkspaceGate(
+          // Verifying college links is the Campus Lead's alone (backend
+          // UnverifiedOrgLinkUsersAPI: Admin and Campus Lead).
+          select: (a) => a.campusLead ? a.campus : WorkspaceState.hidden,
+          role: 'Campus Lead',
+          builder: (_) => const CampusLinksScreen(),
         ),
       ),
       GoRoute(
@@ -529,7 +604,8 @@ GoRouter goRouter(Ref ref) {
             routes: [
               GoRoute(
                 path: RoutePaths.journey,
-                builder: (_, __) => const JourneyScreen(),
+                builder: (_, __) =>
+                    const JourneyScreen(taskRouteFor: journeyTaskRoute),
               ),
             ],
           ),
@@ -571,3 +647,12 @@ class _AuthRefreshListenable extends ChangeNotifier {
       });
   }
 }
+
+/// A Zonal or District Campus Lead route, open once that role is verified.
+Widget _regionGate(RegionKind kind, Widget screen) => WorkspaceGate(
+  select: (a) => kind == RegionKind.zone ? a.zonal : a.district,
+  role: kind == RegionKind.zone
+      ? RoleTitles.zonalCampusLead
+      : RoleTitles.districtCampusLead,
+  builder: (_) => screen,
+);

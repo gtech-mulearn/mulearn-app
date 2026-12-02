@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
 import 'package:mulearn_app/core/leaderboard/leaderboard_providers.dart';
 import 'package:mulearn_app/core/notifications/push/push_controller.dart';
 import 'package:mulearn_app/core/notifications/unread_notifications.dart';
@@ -12,9 +13,11 @@ import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/router/tab_navigation.dart';
 import 'package:mulearn_app/core/session/discord_connect.dart';
 import 'package:mulearn_app/core/session/mentor_application.dart';
+import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/level_label.dart';
+import 'package:mulearn_app/core/utils/rank_group.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/role_pending_banner.dart';
 import 'package:mulearn_app/features/dashboard/domain/entities/featured_event.dart';
@@ -44,6 +47,11 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.mu.colors;
     final summaryState = ref.watch(myProgressSummaryControllerProvider);
+    // From the same payload as the rank: which group the rank is counted in.
+    final rankName = rankLabel([
+      ...?(ref.watch(myProfilePayloadProvider).value?['roles'] as List?)
+          ?.whereType<String>(),
+    ]);
     final summary = summaryState.value;
 
     return Scaffold(
@@ -89,7 +97,7 @@ class HomeScreen extends ConsumerWidget {
                         total: s.karma,
                         level: s.level == null ? null : levelLabel(s.level),
                         rank: s.rank != null && s.percentile != null
-                            ? 'Rank #${s.rank} · Top ${s.percentile!.round()}%'
+                            ? '$rankName #${s.rank} · Top ${s.percentile!.round()}%'
                             : null,
                         onTap: () => context.openTab(RoutePaths.journey),
                       ),
@@ -267,7 +275,11 @@ class _UpNext extends ConsumerWidget {
         ref.watch(discordAuthUriProvider) != null;
     final canBrowseJobs = caps?.canBrowseJobs ?? false;
     final summary = ref.watch(myProgressSummaryControllerProvider).value;
-    final needsGroups = summary != null && summary.interestGroupCount == 0;
+    // The server's own list: the profile summary can miss groups.
+    final needsGroups =
+        summary != null &&
+        (ref.watch(myInterestGroupsProvider).value?.isEmpty ?? false);
+    final groupLimit = ref.watch(myIgAllowanceProvider).value?.limit ?? 3;
     // A Mentor without an approved application: where they stand, and the
     // way to their applications (like Connect Discord, until it's done).
     final mentorStanding = (caps?.isMentor ?? false)
@@ -302,12 +314,12 @@ class _UpNext extends ConsumerWidget {
           title: meeting.title,
           size: MuTileSize.tall,
           fill: MuTileFill.cobalt,
-          pill: MuPill(
-            'Circle · ${formatDay(meeting.startsAt.toLocal())}',
-            tone: MuPillTone.paper,
-          ),
+          // Short: the pill shares its line with the corner arrow.
+          pill: const MuPill('Circle', tone: MuPillTone.paper),
           meta:
-              '${meeting.circleName}\n${formatTime(meeting.startsAt.toLocal())}',
+              '${meeting.circleName}\n'
+              '${formatDay(meeting.startsAt.toLocal())}\n'
+              '${formatTime(meeting.startsAt.toLocal())}',
           onTap: () => context.push(RoutePaths.meetingDetailPath(meeting.id)),
         ),
       MuTile(
@@ -394,7 +406,7 @@ class _UpNext extends ConsumerWidget {
           title: 'Join interest groups',
           category: IgCategory.manager,
           size: MuTileSize.short,
-          meta: 'Pick up to three to see their tasks',
+          meta: 'Pick up to $groupLimit to see their tasks',
           onTap: () => context.push(RoutePaths.interestGroups),
         ),
     ];

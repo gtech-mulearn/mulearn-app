@@ -43,6 +43,7 @@ const _allowedSignedInExtra = {
   RoutePaths.notifications,
   RoutePaths.settings,
   RoutePaths.settingsPassword,
+  RoutePaths.settingsBlocked,
   RoutePaths.connectDiscord,
 };
 
@@ -52,6 +53,7 @@ bool _isWorkspace(String path) => const [
   '/mentor',
   '/campus',
   '/enabler',
+  '/platform',
   '/team',
 ].any((root) => path == root || path.startsWith('$root/'));
 

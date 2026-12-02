@@ -67,6 +67,7 @@ void main() {
       routes: [
         GoRoute(path: '/s', builder: (_, __) => screen),
         GoRoute(path: '/mentor', builder: (_, __) => const Text('mentor hub')),
+        GoRoute(path: '/platform', builder: (_, __) => const Text('platform')),
         GoRoute(path: '/team', builder: (_, __) => const Text('team home')),
         GoRoute(
           path: '/campus',
@@ -200,8 +201,43 @@ void main() {
     },
   );
 
-  group('team workspace', () {
-    testWidgets('Home shows a verified Fellow the Team card and opens /team', (
+  group('platform workspace', () {
+    Map<String, dynamic> grantedFellowUserInfo() {
+      final raw = Map<String, dynamic>.from(
+        loadFixture('serializer/user_info_fellow') as Map,
+      );
+      final resp = Map<String, dynamic>.from(raw['response'] as Map);
+      resp['dynamic_type'] = ['Push Notifications'];
+      raw['response'] = resp;
+      return raw;
+    }
+
+    testWidgets(
+      'Home shows Platform workspace for granted user and opens /platform',
+      (tester) async {
+        adapter = FakeHttpAdapter({
+          ...adapterFor(
+            userInfo: 'serializer/user_info_fellow',
+            profile: 'serializer/user_profile_fellow',
+          ).routes,
+          'GET /api/v1/dashboard/user/info/': (_) =>
+              FakeResponse(200, grantedFellowUserInfo()),
+        });
+        await pump(tester, const HomeScreen());
+
+        expect(find.text('Platform workspace'), findsOneWidget);
+        expect(find.text('Notifications and platform tools'), findsOneWidget);
+        expect(find.text('Mentor workspace'), findsNothing);
+
+        await tester.tap(find.text('Platform workspace'));
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(find.text('platform'), findsOneWidget);
+      },
+    );
+
+    testWidgets('an ungranted Fellow sees no Platform workspace', (
       tester,
     ) async {
       adapter = adapterFor(
@@ -209,40 +245,32 @@ void main() {
         profile: 'serializer/user_profile_fellow',
       );
       await pump(tester, const HomeScreen());
-
-      expect(find.text('Team workspace'), findsOneWidget);
-      expect(find.text('Announcements, pushes and the log'), findsOneWidget);
-      expect(find.text('Mentor workspace'), findsNothing);
-
-      await tester.tap(find.text('Team workspace'));
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      expect(find.text('team home'), findsOneWidget);
+      expect(find.text('Platform workspace'), findsNothing);
     });
 
-    testWidgets('a Student without team roles has no Team card', (
-      tester,
-    ) async {
+    testWidgets('a Student sees no Platform workspace', (tester) async {
       adapter = adapterFor(
         userInfo: 'dev/user_info',
         profile: 'dev/user_profile',
       );
       await pump(tester, const HomeScreen());
-
-      expect(find.text('Team workspace'), findsNothing);
+      expect(find.text('Platform workspace'), findsNothing);
     });
 
-    testWidgets('Profile lists the Team workspace for a Fellow', (
+    testWidgets('Profile lists Platform workspace for a granted user', (
       tester,
     ) async {
-      adapter = adapterFor(
-        userInfo: 'serializer/user_info_fellow',
-        profile: 'serializer/user_profile_fellow',
-      );
+      adapter = FakeHttpAdapter({
+        ...adapterFor(
+          userInfo: 'serializer/user_info_fellow',
+          profile: 'serializer/user_profile_fellow',
+        ).routes,
+        'GET /api/v1/dashboard/user/info/': (_) =>
+            FakeResponse(200, grantedFellowUserInfo()),
+      });
       await pump(tester, const Scaffold(body: WorkspaceLinks()));
 
-      expect(find.text('Team workspace'), findsOneWidget);
+      expect(find.text('Platform workspace'), findsOneWidget);
     });
   });
 

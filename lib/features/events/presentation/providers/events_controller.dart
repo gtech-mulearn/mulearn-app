@@ -43,6 +43,27 @@ class EventsListController extends _$EventsListController {
     return PagedState(items: page.events, hasMore: page.hasNext);
   }
 
+  /// Marks one listed event as (not) interested in place, so the list keeps
+  /// its pages and scroll position.
+  void setInterest(String eventId, {required bool interested}) {
+    final current = state.value;
+    if (current == null) return;
+    state = AsyncData(
+      current.copyWith(
+        items: [
+          for (final e in current.items)
+            if (e.id == eventId && e.isInterested != interested)
+              e.copyWith(
+                viewerInterestStatus: interested ? 'interested' : 'none',
+                interestCount: e.interestCount + (interested ? 1 : -1),
+              )
+            else
+              e,
+        ],
+      ),
+    );
+  }
+
   /// Loads the next page, or retries it after a failure. Calls made while a
   /// page is in flight (a scroll listener firing every frame) share that one
   /// request.
@@ -78,23 +99,36 @@ class EventsListController extends _$EventsListController {
   }
 }
 
-/// Toggles interest for a single event, then invalidates the detail and
-/// list providers so both reflect the new `viewerInterestStatus`.
+/// Toggles interest for a single event, then refreshes what shows it: from a
+/// list, that list's row is updated in place; otherwise the lists reload.
 @riverpod
 class EventInterestController extends _$EventInterestController {
   @override
   Future<void> build() async {}
 
-  Future<void> toggle(String eventId, {required bool interested}) async {
+  /// Returns the error if the server refused, so the caller can show it.
+  Future<Object?> toggle(
+    String eventId, {
+    required bool interested,
+    EventFilter? list,
+  }) async {
+    final link = ref.keepAlive(); // finish even if the screen closes
     state = const AsyncLoading();
     final result = await AsyncValue.guard(() async {
       await ref
           .read(eventsRepositoryProvider)
           .setInterested(eventId, interested: interested);
-      ref
-        ..invalidate(eventDetailProvider(eventId))
-        ..invalidate(eventsListControllerProvider);
+      ref.invalidate(eventDetailProvider(eventId));
+      if (list == null) {
+        ref.invalidate(eventsListControllerProvider);
+      } else {
+        ref
+            .read(eventsListControllerProvider(list).notifier)
+            .setInterest(eventId, interested: interested);
+      }
     });
     if (ref.mounted) state = result;
+    link.close();
+    return result.error;
   }
 }

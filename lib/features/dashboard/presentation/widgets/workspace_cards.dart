@@ -19,19 +19,47 @@ class WorkspaceCards extends ConsumerWidget {
     if (access == null) return const SizedBox.shrink();
     final mentor = access.mentor == WorkspaceState.open;
     final campus = access.campus == WorkspaceState.open;
-    final team = access.team == WorkspaceState.open;
-    if (!mentor && !campus && !team) return const SizedBox.shrink();
+    final zone = access.zonal == WorkspaceState.open;
+    final district = access.district == WorkspaceState.open;
+    final platform = access.platform == WorkspaceState.open;
+    final cards = [
+      if (mentor) const _MentorCard(),
+      if (campus) const _CampusCard(),
+      if (platform)
+        WorkspaceCard(
+          icon: LucideIcons.shield,
+          tone: IgCategory.manager,
+          title: 'Platform workspace',
+          subtitle: 'Notifications and platform tools',
+          onTap: () => context.push(RoutePaths.platform),
+        ),
+      if (zone)
+        WorkspaceCard(
+          icon: LucideIcons.map,
+          tone: IgCategory.manager,
+          title: 'Zone',
+          subtitle: 'Your zone: students, colleges and rank',
+          onTap: () => context.push(RoutePaths.zone),
+        ),
+      if (district)
+        WorkspaceCard(
+          icon: LucideIcons.mapPin,
+          tone: IgCategory.manager,
+          title: 'District',
+          subtitle: 'Your district: students, colleges and rank',
+          onTap: () => context.push(RoutePaths.district),
+        ),
+    ];
+    if (cards.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: MuSpacing.space10),
         const MuSectionTitle('Your workspaces'),
-        if (mentor) const _MentorCard(),
-        if (mentor && campus) const SizedBox(height: MuSpacing.space3),
-        if (campus) const _CampusCard(),
-        if ((mentor || campus) && team)
-          const SizedBox(height: MuSpacing.space3),
-        if (team) const _TeamCard(),
+        for (var i = 0; i < cards.length; i++) ...[
+          if (i > 0) const SizedBox(height: MuSpacing.space3),
+          cards[i],
+        ],
       ],
     );
   }
@@ -78,19 +106,6 @@ class _CampusCard extends ConsumerWidget {
       onTap: () => context.push(RoutePaths.campus),
     );
   }
-}
-
-class _TeamCard extends StatelessWidget {
-  const _TeamCard();
-
-  @override
-  Widget build(BuildContext context) => WorkspaceCard(
-    icon: LucideIcons.megaphone,
-    tone: IgCategory.manager,
-    title: 'Team workspace',
-    subtitle: 'Announcements, pushes and the log',
-    onTap: () => context.push(RoutePaths.team),
-  );
 }
 
 /// One workspace door: a printed-colour icon well, the workspace and a

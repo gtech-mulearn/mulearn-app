@@ -22,10 +22,14 @@ class WorkspaceLinks extends ConsumerWidget {
         (LucideIcons.graduationCap, 'Mentor workspace', RoutePaths.mentor),
       if (access.campus == WorkspaceState.open)
         (LucideIcons.school, 'Campus workspace', RoutePaths.campus),
-      if (access.team == WorkspaceState.open)
-        (LucideIcons.megaphone, 'Team workspace', RoutePaths.team),
+      if (access.platform == WorkspaceState.open)
+        (LucideIcons.shield, 'Platform workspace', RoutePaths.platform),
       if (access.enablerCampuses == WorkspaceState.open)
         (LucideIcons.building2, 'My campuses', RoutePaths.enablerCampuses),
+      if (access.zonal == WorkspaceState.open)
+        (LucideIcons.map, 'My zone', RoutePaths.zone),
+      if (access.district == WorkspaceState.open)
+        (LucideIcons.mapPin, 'My district', RoutePaths.district),
     ];
     if (links.isEmpty) return const SizedBox.shrink();
     final mu = context.mu;

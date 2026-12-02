@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_tones.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -14,6 +15,7 @@ class MuCampusSeal extends StatelessWidget {
     this.tone,
     this.size = 56,
     this.icon = LucideIcons.school,
+    this.inverse = false,
     super.key,
   });
 
@@ -27,12 +29,25 @@ class MuCampusSeal extends StatelessWidget {
   final IgCategory? tone;
   final double size;
 
+  /// For a seal on a `cobalt` or `night` ground (the podium cards): a
+  /// darkened fill with white type and a white dashed ring, so it reads
+  /// at 4.5:1 and doesn't vanish.
+  final bool inverse;
+
   @override
   Widget build(BuildContext context) {
     final mu = context.mu;
     final c = mu.colors;
-    final fill = tone == null ? c.night : MuTones.forIgCategory(c, tone!);
-    final ink = tone == null ? c.onNight : c.inkPrint;
+    final fill = inverse
+        ? c.night.withValues(alpha: 0.22)
+        : tone == null
+        ? c.night
+        : MuTones.forIgCategory(c, tone!);
+    final ink = inverse
+        ? c.onCobalt
+        : tone == null
+        ? c.onNight
+        : c.inkPrint;
     final text = (code ?? '').trim();
     return ExcludeSemantics(
       child: SizedBox.square(
@@ -40,7 +55,7 @@ class MuCampusSeal extends StatelessWidget {
         child: CustomPaint(
           painter: _SealPainter(
             fill: fill,
-            ring: ink.withValues(alpha: 0.35),
+            ring: ink.withValues(alpha: inverse ? 0.5 : 0.35),
             radius: size * 16 / 56,
           ),
           child: Center(
@@ -123,20 +138,10 @@ class MuCampusCrest extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  name,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: mu.text.title3,
-                ),
+                MuKeepWords(child: Text(name, style: mu.text.title3)),
                 if (caption != null && caption!.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text(
-                    caption!,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: mu.text.caption,
-                  ),
+                  Text(caption!, style: mu.text.caption),
                 ],
               ],
             ),

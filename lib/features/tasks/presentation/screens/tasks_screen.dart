@@ -162,7 +162,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                 const SizedBox(height: MuSpacing.space5),
                 MuSearchField(
                   controller: _search,
-                  hint: 'Search title, hashtag, IG, level…',
+                  hint: 'Search tasks',
                   onChanged: (q) => setState(() => _query = q),
                 ),
                 const SizedBox(height: MuSpacing.space3),

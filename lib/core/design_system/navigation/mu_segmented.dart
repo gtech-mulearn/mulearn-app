@@ -91,13 +91,18 @@ class MuSegmented<T> extends StatelessWidget {
                         onChanged(v);
                       },
                       child: Center(
-                        child: Text(
-                          label(v),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: mu.text.label.copyWith(
-                            fontSize: 14,
-                            color: v == selected ? c.ink : c.ink2,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              label(v),
+                              maxLines: 1,
+                              style: mu.text.label.copyWith(
+                                fontSize: 14,
+                                color: v == selected ? c.ink : c.ink2,
+                              ),
+                            ),
                           ),
                         ),
                       ),

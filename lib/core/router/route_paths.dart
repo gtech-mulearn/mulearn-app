@@ -34,6 +34,7 @@ abstract final class RoutePaths {
   static const String notifications = '/notifications';
   static const String settings = '/settings';
   static const String settingsPassword = '/settings/password';
+  static const String settingsBlocked = '/settings/blocked';
 
   /// Discord's OAuth redirect, opened as an App Link (same path as the
   /// dashboard's page). Query: `code`.
@@ -45,12 +46,34 @@ abstract final class RoutePaths {
   static const String campusStudents = '/campus/students';
   static const String campusGroups = '/campus/groups';
   static const String campusApprovals = '/campus/approvals';
+
+  /// A Zonal Campus Lead's zone, and its students and colleges.
+  static const String zone = '/zone';
+  static const String zoneStudents = '/zone/students';
+  static const String zoneColleges = '/zone/colleges';
+
+  /// A District Campus Lead's district, and its students and colleges.
+  static const String district = '/district';
+  static const String districtStudents = '/district/students';
+  static const String districtColleges = '/district/colleges';
+
+  /// The campus's execom (every campus role; editing is Lead / Lead Enabler).
+  static const String campusExecom = '/campus/execom';
+
+  /// The campus's events (every campus role).
+  static const String campusEvents = '/campus/events';
+
+  /// Every unverified college link (Campus Lead), from Approvals' "See all".
+  static const String campusLinks = '/campus/approvals/links';
   static const String enablerCampuses = '/enabler/campuses';
   static const String enablerCampus = '/enabler/campuses/:id';
   static String enablerCampusPath(String id) => '/enabler/campuses/$id';
   static const String campusStudent = '/campus/students/:muid';
   static String campusStudentPath(String muid) =>
       '/campus/students/${Uri.encodeComponent(muid)}';
+  // Platform workspace: user-based capability services (Admin + granted users).
+  static const String platform = '/platform';
+  static const String platformNotifications = '/platform/notifications';
   // Team workspace: announcements, push campaigns and the activity log.
   static const String team = '/team';
   static const String teamAnnouncements = '/team/announcements';

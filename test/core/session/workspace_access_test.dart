@@ -203,29 +203,29 @@ void main() {
       },
     );
 
-    test('a verified Fellow opens the team workspace', () {
-      expect(
-        derive(['Student', 'Fellow'], verified: {'fellow': true}).team,
-        WorkspaceState.open,
-      );
-    });
-
-    test('an unverified Associate gets no team workspace and no banner', () {
-      final a = derive(['Associate'], verified: {'associate': false});
-      expect(a.team, WorkspaceState.hidden);
-      expect(a.pendingCampusRoles, isEmpty);
-    });
-
-    test('team is decided apart from mentor and campus', () {
+    test('a verified Zonal Campus Lead gets their zone, and nothing else', () {
       final a = derive(
-        ['Mentor', 'Enabler', 'Admins'],
-        apps: ['APPROVED'],
-        verified: {'enabler': false, 'admins': true},
+        ['Student', 'Zonal Campus Lead'],
+        verified: {'zonal campus lead': true},
       );
-      expect(
-        (a.mentor, a.campus, a.team),
-        (WorkspaceState.open, WorkspaceState.pending, WorkspaceState.open),
+      expect(a.zonal, WorkspaceState.open);
+      expect(a.district, WorkspaceState.hidden);
+      expect(a.campus, WorkspaceState.hidden, reason: 'not campus staff');
+    });
+
+    test('an unverified District Campus Lead is pending', () {
+      final a = derive(['District Campus Lead']);
+      expect(a.district, WorkspaceState.pending);
+      expect(a.zonal, WorkspaceState.hidden);
+    });
+
+    test('a lead holding both regional roles gets both, decided apiece', () {
+      final a = derive(
+        ['Zonal Campus Lead', 'District Campus Lead'],
+        verified: {'district campus lead': true},
       );
+      expect(a.district, WorkspaceState.open);
+      expect(a.zonal, WorkspaceState.pending);
     });
 
     test('an unverified Campus Lead gets no approvals', () {
@@ -234,6 +234,49 @@ void main() {
       expect(a.campusLead, isFalse);
       expect(a.pendingCampusRoles, ['Campus Lead']);
     });
+
+    test(
+      'platform & pushAdmin stay hidden for learners and ungranted Associates',
+      () {
+        final student = derive(['Student'], verified: {'student': true});
+        expect(student.platform, WorkspaceState.hidden);
+        expect(student.pushAdmin, WorkspaceState.hidden);
+        expect(student.pushConfigEdit, isFalse);
+
+        final assoc = derive(['Associate'], verified: {'associate': true});
+        expect(assoc.platform, WorkspaceState.hidden);
+        expect(assoc.pushAdmin, WorkspaceState.hidden);
+        expect(assoc.pushConfigEdit, isFalse);
+      },
+    );
+
+    test(
+      'verified Admin opens platform & pushAdmin with config edit rights',
+      () {
+        final admin = derive(['Admins'], verified: {'admins': true});
+        expect(admin.platform, WorkspaceState.open);
+        expect(admin.pushAdmin, WorkspaceState.open);
+        expect(admin.pushConfigEdit, isTrue);
+        expect(admin.hasCapability('Push Notifications'), isTrue);
+      },
+    );
+
+    test(
+      'user granted Push Notifications opens platform & pushAdmin without config edit',
+      () {
+        final delegated = deriveWorkspaceAccess(
+          roles: const ['Associate'],
+          mentorApplications: const [],
+          roleVerified: const {'associate': true},
+          dynamicTypes: const ['Push Notifications'],
+        );
+        expect(delegated.platform, WorkspaceState.open);
+        expect(delegated.pushAdmin, WorkspaceState.open);
+        expect(delegated.pushConfigEdit, isFalse);
+        expect(delegated.hasCapability('Push Notifications'), isTrue);
+        expect(delegated.hasCapability('Other Service'), isFalse);
+      },
+    );
   });
 
   test('role_verification parses case-insensitively and ignores bad rows', () {
@@ -252,16 +295,14 @@ void main() {
   group('workspaceAccessProvider on the recorded role accounts', () {
     Future<WorkspaceAccess?> accessFor(
       String who, {
-      String folder = 'dev',
       bool expectProfileCall = true,
     }) async {
       final adapter = FakeHttpAdapter({
-        _userInfo: (_) =>
-            FakeResponse(200, loadFixture('$folder/user_info_$who')),
+        _userInfo: (_) => FakeResponse(200, loadFixture('dev/user_info_$who')),
         _mentorStatus: (_) =>
             FakeResponse(200, loadFixture('dev/mentor_status')),
         _profile: (_) =>
-            FakeResponse(200, loadFixture('$folder/user_profile_$who')),
+            FakeResponse(200, loadFixture('dev/user_profile_$who')),
       });
       final tokens = TokenStorage(FakeSecureStorage());
       await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
@@ -295,13 +336,6 @@ void main() {
       expect(a.campus, WorkspaceState.open);
       expect(a.enablerCampuses, WorkspaceState.open);
       expect(a.campusLead, isFalse);
-    });
-
-    test('fellow: team workspace open, no campus or mentor', () async {
-      final a = (await accessFor('fellow', folder: 'serializer'))!;
-      expect(a.team, WorkspaceState.open);
-      expect(a.campus, WorkspaceState.hidden);
-      expect(a.mentor, WorkspaceState.hidden);
     });
 
     test('campus lead: campus open with approvals', () async {

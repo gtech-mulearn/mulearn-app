@@ -90,6 +90,20 @@ const _listPadding = EdgeInsets.fromLTRB(
   MuSpacing.navClearance,
 );
 
+/// Keeps a short state (message, spinner, Retry) above the floating nav, as
+/// the lists' own padding does.
+class _AboveNav extends StatelessWidget {
+  const _AboveNav({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: MuSpacing.navClearance),
+    child: child,
+  );
+}
+
 class _Empty extends StatelessWidget {
   const _Empty(this.message);
 
@@ -108,6 +122,58 @@ class _Empty extends StatelessWidget {
   );
 }
 
+/// An empty Earned or Eligible list on your own profile: the message, then
+/// what you can still unlock, with how far along you are.
+class _EmptyWithLocked extends ConsumerWidget {
+  const _EmptyWithLocked({
+    required this.message,
+    required this.muid,
+    required this.shrink,
+  });
+
+  final String message;
+  final String muid;
+  final bool shrink;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final progress = ref.watch(achievementProgressProvider).value ?? const [];
+    final earned = ref.watch(userAchievementsProvider(muid)).value ?? const [];
+    final eligible = ref.watch(eligibleAchievementsProvider).value ?? const [];
+    final locked = inProgressAchievements(
+      progress,
+      earnedIds: {for (final e in earned) e.achievement.id},
+      eligibleIds: {for (final e in eligible) e.achievementId},
+    );
+    // Nothing to show below (or not loaded yet): the message alone.
+    if (locked.isEmpty) return _AboveNav(child: _Empty(message));
+    final descriptions =
+        ref.watch(achievementDescriptionsProvider).value ?? const {};
+    return ListView(
+      shrinkWrap: shrink,
+      physics: shrink ? const NeverScrollableScrollPhysics() : null,
+      padding: _listPadding,
+      children: [
+        _Empty(message),
+        Semantics(
+          header: true,
+          child: Text('STILL TO UNLOCK', style: context.mu.text.eyebrow),
+        ),
+        const SizedBox(height: MuSpacing.space3),
+        for (final item in locked)
+          Padding(
+            padding: const EdgeInsets.only(bottom: MuSpacing.space3),
+            child: _ProgressCard(
+              item: item,
+              description: descriptions[item.achievementId],
+              showProgress: true,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _EarnedList extends ConsumerWidget {
   const _EarnedList({required this.widget});
 
@@ -118,15 +184,25 @@ class _EarnedList extends ConsumerWidget {
     return ref
         .watch(userAchievementsProvider(widget.muid))
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => ErrorRetryView(
-            error: error,
-            onRetry: () =>
-                ref.invalidate(userAchievementsProvider(widget.muid)),
+          loading: () => const _AboveNav(
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (error, _) => _AboveNav(
+            child: ErrorRetryView(
+              error: error,
+              onRetry: () =>
+                  ref.invalidate(userAchievementsProvider(widget.muid)),
+            ),
           ),
           data: (achievements) {
             if (achievements.isEmpty) {
-              return const _Empty('No achievements yet.');
+              return widget.isOwnProfile
+                  ? _EmptyWithLocked(
+                      message: 'No achievements yet.',
+                      muid: widget.muid,
+                      shrink: !widget.scrollable,
+                    )
+                  : const _AboveNav(child: _Empty('No achievements yet.'));
             }
             return ListView.builder(
               shrinkWrap: !widget.scrollable,
@@ -192,14 +268,22 @@ class _EligibleList extends ConsumerWidget {
     return ref
         .watch(eligibleAchievementsProvider)
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => ErrorRetryView(
-            error: error,
-            onRetry: () => ref.invalidate(eligibleAchievementsProvider),
+          loading: () => const _AboveNav(
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (error, _) => _AboveNav(
+            child: ErrorRetryView(
+              error: error,
+              onRetry: () => ref.invalidate(eligibleAchievementsProvider),
+            ),
           ),
           data: (items) {
             if (items.isEmpty) {
-              return const _Empty('Nothing to claim yet. Keep earning karma.');
+              return _EmptyWithLocked(
+                message: 'Nothing to claim yet. Keep earning karma.',
+                muid: muid,
+                shrink: shrink,
+              );
             }
             return ListView(
               shrinkWrap: shrink,
@@ -242,10 +326,14 @@ class _InProgressList extends ConsumerWidget {
     return ref
         .watch(achievementProgressProvider)
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (error, _) => ErrorRetryView(
-            error: error,
-            onRetry: () => ref.invalidate(achievementProgressProvider),
+          loading: () => const _AboveNav(
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (error, _) => _AboveNav(
+            child: ErrorRetryView(
+              error: error,
+              onRetry: () => ref.invalidate(achievementProgressProvider),
+            ),
           ),
           data: (progress) {
             final items = inProgressAchievements(
@@ -254,7 +342,9 @@ class _InProgressList extends ConsumerWidget {
               eligibleIds: {for (final e in eligible) e.achievementId},
             );
             if (items.isEmpty) {
-              return const _Empty('Nothing in progress right now.');
+              return const _AboveNav(
+                child: _Empty('Nothing in progress right now.'),
+              );
             }
             return ListView(
               shrinkWrap: shrink,
@@ -310,12 +400,7 @@ class _ProgressCard extends StatelessWidget {
                   children: [
                     Text(item.name, style: context.mu.text.bodyStrong),
                     if (description != null)
-                      Text(
-                        description!,
-                        style: context.mu.text.caption,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      Text(description!, style: context.mu.text.caption),
                   ],
                 ),
               ),
@@ -446,8 +531,6 @@ class _AchievementCard extends StatelessWidget {
                   Text(
                     achievement.achievement.description!,
                     style: context.mu.text.caption,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
               ],
             ),

@@ -34,6 +34,12 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Required by FCM background/terminated taps when the backend sends
+                 click_action="FLUTTER_NOTIFICATION_CLICK". -->
+            <intent-filter>
+                <action android:name="FLUTTER_NOTIFICATION_CLICK"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+            </intent-filter>
             <!-- Discord OAuth returns to the dashboard's connect page; as a
                  verified App Link it opens here instead (needs the host's
                  /.well-known/assetlinks.json; see docs/backend-and-ops-todo.md). -->

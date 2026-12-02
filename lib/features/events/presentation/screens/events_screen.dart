@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
@@ -18,8 +19,6 @@ import 'package:mulearn_app/features/events/domain/entities/event_filter.dart';
 import 'package:mulearn_app/features/events/presentation/providers/events_controller.dart';
 
 /// Which events the list shows: from today on, or every event.
-enum _When { upcoming, all }
-
 const _monthNames = [
   'Jan',
   'Feb',
@@ -58,8 +57,7 @@ String _whenLine(Event e) {
 }
 
 /// Events (artifact: Screen patterns → Events): a title with the calendar,
-/// search and filters as on the dashboard, Upcoming / All segments, and
-/// each event as a ticket whose stub holds the one action, interest.
+/// search and filters as on the dashboard, and each event as a ticket whose stub holds the one action, interest.
 class EventsScreen extends ConsumerStatefulWidget {
   const EventsScreen({this.igId, super.key});
 
@@ -77,15 +75,6 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
     if (mounted) setState(() => _filter = _filter.copyWith(search: q));
   });
   late EventFilter _filter = EventFilter(igId: widget.igId);
-  _When _when = _When.upcoming;
-
-  /// What is asked of the server: Upcoming starts today unless the sheet
-  /// set its own start date.
-  EventFilter get _query {
-    if (_when == _When.all || _filter.from != null) return _filter;
-    final now = DateTime.now();
-    return _filter.copyWith(from: DateTime(now.year, now.month, now.day));
-  }
 
   @override
   void initState() {
@@ -94,13 +83,13 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   }
 
   void _onScroll() {
-    final paged = ref.read(eventsListControllerProvider(_query)).value;
+    final paged = ref.read(eventsListControllerProvider(_filter)).value;
     // After a failed page, only the explicit "Try again" retries.
     if (paged == null || paged.loadMoreError != null) return;
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 200) {
       unawaited(
-        ref.read(eventsListControllerProvider(_query).notifier).loadMore(),
+        ref.read(eventsListControllerProvider(_filter).notifier).loadMore(),
       );
     }
   }
@@ -134,7 +123,9 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   Widget build(BuildContext context) {
     final mu = context.mu;
     final c = mu.colors;
-    final query = _query;
+    // The server lists events that haven't ended, running ones included, so
+    // no start date is added (it would hide those already on).
+    final query = _filter;
     final eventsState = ref.watch(eventsListControllerProvider(query));
     final filtersOn = _filter.activeCount;
 
@@ -218,20 +209,6 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                MuSpacing.space5,
-                MuSpacing.space3,
-                MuSpacing.space5,
-                0,
-              ),
-              child: MuSegmented<_When>(
-                values: _When.values,
-                selected: _when,
-                label: (w) => w == _When.upcoming ? 'Upcoming' : 'All events',
-                onChanged: (w) => setState(() => _when = w),
-              ),
-            ),
             Expanded(
               child: eventsState.when(
                 skipError: true,
@@ -293,7 +270,11 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
                           );
                         }
                         return Center(
-                          child: _EventTicket(event: events[index]),
+                          child: _EventTicket(
+                            key: ValueKey(events[index].id),
+                            event: events[index],
+                            list: query,
+                          ),
                         );
                       },
                     ),
@@ -308,14 +289,42 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
   }
 }
 
-class _EventTicket extends ConsumerWidget {
-  const _EventTicket({required this.event});
+class _EventTicket extends ConsumerStatefulWidget {
+  const _EventTicket({required this.event, required this.list, super.key});
 
   final Event event;
 
+  /// The list this ticket is in, updated in place after a tap.
+  final EventFilter list;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final busy = ref.watch(eventInterestControllerProvider).isLoading;
+  ConsumerState<_EventTicket> createState() => _EventTicketState();
+}
+
+class _EventTicketState extends ConsumerState<_EventTicket> {
+  bool _busy = false;
+
+  Future<void> _toggle({required bool interested}) async {
+    setState(() => _busy = true);
+    final error = await ref
+        .read(eventInterestControllerProvider.notifier)
+        .toggle(widget.event.id, interested: interested, list: widget.list);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (error != null) {
+      MuToast.show(
+        context,
+        message: ApiException.messageFor(error),
+        type: MuToastType.error,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Kept alive while the list is on screen; each ticket tracks its own tap.
+    ref.watch(eventInterestControllerProvider);
+    final event = widget.event;
     final interested = event.isInterested;
     final kind = eventTypeLabels[event.eventType] ?? event.categoryName;
     return MuEventTicket(
@@ -343,10 +352,8 @@ class _EventTicket extends ConsumerWidget {
         icon: interested ? LucideIcons.check : LucideIcons.star,
         variant: interested ? MuButtonVariant.outline : MuButtonVariant.ink,
         block: true,
-        loading: busy,
-        onPressed: () => ref
-            .read(eventInterestControllerProvider.notifier)
-            .toggle(event.id, interested: !interested),
+        loading: _busy,
+        onPressed: _busy ? null : () => _toggle(interested: !interested),
       ),
     );
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -9,6 +10,8 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/moderation/blocked_user.dart';
+import 'package:mulearn_app/core/moderation/moderation_sheet.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/widgets/mu_image_cropper.dart';
@@ -18,7 +21,7 @@ import 'package:mulearn_app/features/profile/presentation/providers/profile_imag
 
 /// The profile hero (artifact: ProfilePoster → Hero): full-bleed cobalt (or
 /// the member's cover photo), the name huge and heavy, level and campus, the
-/// level and muid as pills, and the photo in a ringed circle at the
+/// level and muid as pills, and the photo filling a circle at the
 /// bottom-right. The night sheet below overlaps it.
 ///
 /// Own profile ([isOwn]): tap the photo to change it, cover/edit/share/
@@ -30,8 +33,12 @@ class ProfileHeader extends ConsumerWidget {
     this.isOwn = true,
     this.onEdit,
     this.onShare,
+    this.nameKey,
     super.key,
   });
+
+  /// Marks the poster name, so the view knows when it nears the status bar.
+  final Key? nameKey;
 
   final UserProfile profile;
   final bool isOwn;
@@ -189,11 +196,9 @@ class ProfileHeader extends ConsumerWidget {
       width: _photoSize,
       height: _photoSize,
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: c.volt,
-        shape: BoxShape.circle,
-        border: Border.all(color: c.onCobalt.withValues(alpha: 0.85), width: 3),
-      ),
+      // No border: Flutter insets the child by a border's width, which left
+      // a pale ring between the photo and the circle's edge.
+      decoration: BoxDecoration(color: c.volt, shape: BoxShape.circle),
       child: (profile.profilePicUrl ?? '').isEmpty
           ? _Initials(name: name)
           : CachedNetworkImage(
@@ -344,13 +349,33 @@ class ProfileHeader extends ConsumerWidget {
               children: [
                 Row(
                   children: [
-                    if (!isOwn)
+                    // Your own profile pushed from elsewhere needs a way back
+                    // too; the You tab can't pop, so it shows none.
+                    if (!isOwn || (ModalRoute.of(context)?.canPop ?? false))
                       glass(
                         LucideIcons.arrowLeft,
                         'Back',
                         () => Navigator.of(context).maybePop(),
                       ),
                     const Spacer(),
+                    if (!isOwn)
+                      glass(
+                        LucideIcons.flag,
+                        'Report or block',
+                        () => unawaited(
+                          showModerationSheet(
+                            context,
+                            kind: ModerationKind.profile,
+                            contentId: profile.muid,
+                            contentTitle: name,
+                            author: BlockedUser(
+                              id: profile.id,
+                              muid: profile.muid,
+                              name: name,
+                            ),
+                          ),
+                        ),
+                      ),
                     if (isOwn) ...[
                       if (coverPending)
                         Padding(
@@ -425,6 +450,7 @@ class ProfileHeader extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Semantics(
+                        key: nameKey,
                         header: true,
                         child: PosterName(
                           name,
@@ -491,8 +517,8 @@ class ProfileHeader extends ConsumerWidget {
 
 /// The member's name, upper-cased and as big as it can be: the largest of
 /// 48 / 40 / 34 / 28 / 24 at which every word fits on a line and the whole
-/// name fits in two. A name too long even at 24 gets a third line, then an
-/// ellipsis. Never breaks a word.
+/// name fits in two. A name too long even at 24 takes the lines it needs.
+/// Never breaks a word or drops one.
 class PosterName extends StatelessWidget {
   const PosterName(this.name, {required this.style, super.key});
 
@@ -536,11 +562,8 @@ class PosterName extends StatelessWidget {
           return Text(text, maxLines: 2, style: style.copyWith(fontSize: size));
         }
       }
-      return Text(
-        text,
-        maxLines: 3,
-        overflow: TextOverflow.ellipsis,
-        style: style.copyWith(fontSize: _sizes.last),
+      return MuKeepWords(
+        child: Text(text, style: style.copyWith(fontSize: _sizes.last)),
       );
     },
   );

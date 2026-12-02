@@ -2,7 +2,8 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'student_filter.freezed.dart';
 
-/// The students list's order; [query] is `student-details`'s `sortBy`.
+/// The students list's order; [query] is the `sortBy` that `student-details`
+/// and the campus leaderboard both take.
 enum StudentSort {
   karma('Karma', '-karma'),
   level('Level', '-level'),

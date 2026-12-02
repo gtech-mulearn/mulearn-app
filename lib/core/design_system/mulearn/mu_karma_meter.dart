@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/mulearn/mu_leaderboard.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
@@ -51,19 +52,32 @@ class MuKarmaMeter extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(LucideIcons.zap, size: MuSizes.iconSm, color: c.volt),
-              const SizedBox(width: 6),
-              Text(
-                'TOTAL KARMA',
-                style: mu.text.eyebrow.copyWith(color: c.onNight2),
-              ),
-              const Spacer(),
-              if (rank != null)
-                Flexible(
-                  flex: 3,
-                  child: Container(
+          // The rank sits beside the label, or under it when both don't fit.
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: MuSpacing.space2,
+              runSpacing: MuSpacing.space2,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(LucideIcons.zap, size: MuSizes.iconSm, color: c.volt),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: MuKeepWords(
+                        child: Text(
+                          'TOTAL KARMA',
+                          style: mu.text.eyebrow.copyWith(color: c.onNight2),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (rank != null)
+                  Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 5,
@@ -72,18 +86,18 @@ class MuKarmaMeter extends StatelessWidget {
                       color: c.onNight.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(MuRadii.round),
                     ),
-                    child: Text(
-                      rank!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: mu.text.label.copyWith(
-                        color: c.onNight,
-                        fontSize: 12,
+                    child: MuKeepWords(
+                      child: Text(
+                        rank!,
+                        style: mu.text.label.copyWith(
+                          color: c.onNight,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: MuSpacing.space4),
           FittedBox(
@@ -102,9 +116,19 @@ class MuKarmaMeter extends StatelessWidget {
                   level!,
                   style: mu.text.bodyStrong.copyWith(color: c.onNight),
                 ),
-              const Spacer(),
-              if (toNext != null)
-                Text(toNext!, style: mu.text.label.copyWith(color: c.onNight2)),
+              if (toNext == null)
+                const Spacer()
+              else ...[
+                const SizedBox(width: MuSpacing.space3),
+                // It wraps beside the level when it names a long group.
+                Expanded(
+                  child: Text(
+                    toNext!,
+                    textAlign: TextAlign.end,
+                    style: mu.text.label.copyWith(color: c.onNight2),
+                  ),
+                ),
+              ],
               if (onTap != null && toNext == null)
                 Row(
                   mainAxisSize: MainAxisSize.min,
@@ -125,6 +149,8 @@ class MuKarmaMeter extends StatelessWidget {
               borderRadius: BorderRadius.circular(MuRadii.round),
               child: SizedBox(
                 height: 8,
+                // Full width: otherwise the track ends where the fill does.
+                width: double.infinity,
                 child: Stack(
                   children: [
                     Positioned.fill(
@@ -136,6 +162,8 @@ class MuKarmaMeter extends StatelessWidget {
                       // Grow from the start edge (the default centres the bar).
                       alignment: AlignmentDirectional.centerStart,
                       widthFactor: progress!.clamp(0, 1),
+                      // Without it the empty fill is zero pixels tall.
+                      heightFactor: 1,
                       child: ColoredBox(color: c.volt),
                     ),
                   ],
