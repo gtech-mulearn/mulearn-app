@@ -180,6 +180,53 @@ final class AchievementProgressProvider
 String _$achievementProgressHash() =>
     r'a929d98c7e02f937bc6a0239ffdd650c9ea3cf4b';
 
+/// Catalog metadata by id, to enrich eligible and in-progress items.
+
+@ProviderFor(achievementCatalog)
+final achievementCatalogProvider = AchievementCatalogProvider._();
+
+/// Catalog metadata by id, to enrich eligible and in-progress items.
+
+final class AchievementCatalogProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<Map<String, Achievement>>,
+          Map<String, Achievement>,
+          FutureOr<Map<String, Achievement>>
+        >
+    with
+        $FutureModifier<Map<String, Achievement>>,
+        $FutureProvider<Map<String, Achievement>> {
+  /// Catalog metadata by id, to enrich eligible and in-progress items.
+  AchievementCatalogProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: noRetry,
+        name: r'achievementCatalogProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$achievementCatalogHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<Map<String, Achievement>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<Map<String, Achievement>> create(Ref ref) {
+    return achievementCatalog(ref);
+  }
+}
+
+String _$achievementCatalogHash() =>
+    r'46ecc9969c9983ca977670bba20497302ab26fca';
+
 /// Catalog descriptions by id, to describe eligible and in-progress items.
 
 @ProviderFor(achievementDescriptions)

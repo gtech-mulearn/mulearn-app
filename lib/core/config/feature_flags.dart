@@ -3,9 +3,8 @@
 abstract final class FeatureFlags {
   const FeatureFlags._();
 
-  /// Issuing a verifiable credential needs the unauthenticated QSeverse proxy
-  /// with client-chosen content today (SEC-04); hidden until the backend
-  /// offers a server-side issue endpoint (spec §10). Viewing an issued one
-  /// still works.
-  static const bool vcIssuance = false;
+  /// Issuing a verifiable credential uses the QSeverse DID + VC endpoints
+  /// (`/api/v1/integrations/qseverse/issue-vc/` +
+  /// `/api/v1/dashboard/achievement/issue-vc/`), matching the web dashboard.
+  static const bool vcIssuance = true;
 }
