@@ -1,20 +1,25 @@
+import 'dart:async';
+
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/config/feature_flags.dart';
+import 'package:mulearn_app/core/config/flavor_config.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/features/profile/domain/achievement_sections.dart';
+import 'package:mulearn_app/features/profile/domain/entities/achievement.dart';
 import 'package:mulearn_app/features/profile/domain/entities/achievement_progress.dart';
 import 'package:mulearn_app/features/profile/domain/entities/user_achievement.dart';
 import 'package:mulearn_app/features/profile/presentation/providers/achievements_controller.dart';
 import 'package:mulearn_app/features/profile/presentation/widgets/issue_vc_sheet.dart';
 
-/// Achievements (FEAT-06), like the dashboard's tab: on your own profile
-/// "Earned", "Eligible" (claim) and "In Progress"; on someone else's, only
-/// what they earned. Issuing a verifiable credential stays hidden
-/// ([FeatureFlags.vcIssuance], SEC-04); an issued one can still be viewed.
+/// Achievements (FEAT-06), matching the web dashboard's tab: on your own
+/// profile "Earned", "Eligible" (claim) and "In Progress"; on someone else's,
+/// only what they earned. QSeverse-linked badges support View / Issue VC.
 class AchievementsTab extends StatefulWidget {
   const AchievementsTab({
     required this.muid,
@@ -49,6 +54,8 @@ class _AchievementsTabState extends State<AchievementsTab> {
       _Section.earned => _EarnedList(widget: widget),
       _Section.eligible => _EligibleList(
         muid: widget.muid,
+        userName: widget.userName,
+        userEmail: widget.userEmail,
         shrink: !widget.scrollable,
       ),
       _Section.inProgress => _InProgressList(
@@ -89,6 +96,30 @@ const _listPadding = EdgeInsets.fromLTRB(
   MuSpacing.space5,
   MuSpacing.navClearance,
 );
+
+String? _resolveMediaUrl(WidgetRef ref, String? rawPath) {
+  final raw = rawPath?.trim() ?? '';
+  if (raw.isEmpty) return null;
+  if (raw.startsWith('https://') || raw.startsWith('http://')) return raw;
+
+  var base = ref.watch(dioProvider).options.baseUrl.trim();
+  if (base.isEmpty && FlavorConfig.isInitialized) {
+    base = FlavorConfig.instance.apiBaseUrl;
+  }
+  base = base.replaceFirst(RegExp(r'/$'), '');
+  if (raw.startsWith('/media/')) return '$base$raw';
+  if (raw.startsWith('media/')) return '$base/$raw';
+  final path = raw.startsWith('/') ? raw : '/media/$raw';
+  return '$base$path';
+}
+
+String _metricLabel(String? reason) {
+  final raw = reason?.trim() ?? '';
+  if (raw.isEmpty) return '';
+  final lower = raw.toLowerCase();
+  if (lower == 'manually granted') return 'Ready to claim!';
+  return raw;
+}
 
 /// Keeps a short state (message, spinner, Retry) above the floating nav, as
 /// the lists' own padding does.
@@ -147,8 +178,7 @@ class _EmptyWithLocked extends ConsumerWidget {
     );
     // Nothing to show below (or not loaded yet): the message alone.
     if (locked.isEmpty) return _AboveNav(child: _Empty(message));
-    final descriptions =
-        ref.watch(achievementDescriptionsProvider).value ?? const {};
+    final catalog = ref.watch(achievementCatalogProvider).value ?? const {};
     return ListView(
       shrinkWrap: shrink,
       physics: shrink ? const NeverScrollableScrollPhysics() : null,
@@ -165,7 +195,11 @@ class _EmptyWithLocked extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: MuSpacing.space3),
             child: _ProgressCard(
               item: item,
-              description: descriptions[item.achievementId],
+              meta: catalog[item.achievementId],
+              iconUrl: _resolveMediaUrl(
+                ref,
+                catalog[item.achievementId]?.rawIconPath,
+              ),
               showProgress: true,
             ),
           ),
@@ -210,17 +244,33 @@ class _EarnedList extends ConsumerWidget {
                   ? null
                   : const NeverScrollableScrollPhysics(),
               padding: _listPadding,
-              itemCount: achievements.length,
-              itemBuilder: (context, index) => Padding(
-                padding: const EdgeInsets.only(bottom: MuSpacing.space3),
-                child: _AchievementCard(
-                  achievement: achievements[index],
-                  muid: widget.muid,
-                  userName: widget.userName,
-                  userEmail: widget.userEmail,
-                  isOwnProfile: widget.isOwnProfile,
-                ),
-              ),
+              itemCount: achievements.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: MuSpacing.space3),
+                    child: Text(
+                      '${achievements.length} EARNED',
+                      style: context.mu.text.eyebrow,
+                    ),
+                  );
+                }
+                final item = achievements[index - 1];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: MuSpacing.space3),
+                  child: _AchievementCard(
+                    achievement: item,
+                    iconUrl: _resolveMediaUrl(
+                      ref,
+                      item.achievement.rawIconPath,
+                    ),
+                    muid: widget.muid,
+                    userName: widget.userName,
+                    userEmail: widget.userEmail,
+                    isOwnProfile: widget.isOwnProfile,
+                  ),
+                );
+              },
             );
           },
         );
@@ -228,27 +278,57 @@ class _EarnedList extends ConsumerWidget {
 }
 
 class _EligibleList extends ConsumerWidget {
-  const _EligibleList({required this.muid, required this.shrink});
+  const _EligibleList({
+    required this.muid,
+    required this.userName,
+    required this.shrink,
+    this.userEmail,
+  });
 
   final bool shrink;
-
   final String muid;
+  final String userName;
+  final String? userEmail;
 
   Future<void> _claim(
     BuildContext context,
     WidgetRef ref,
     AchievementProgress item,
-  ) async {
+    Achievement? meta, {
+    VoidCallback? beforeVcPrompt,
+  }) async {
     try {
       final result = await ref
           .read(achievementClaimControllerProvider.notifier)
           .claim(item.achievementId, muid: muid);
-      if (context.mounted) {
-        MuToast.show(
-          context,
-          message: result.message,
-          type: MuToastType.success,
-        );
+      if (!context.mounted) return;
+      MuToast.show(context, message: result.message, type: MuToastType.success);
+      beforeVcPrompt?.call();
+
+      if (result.vcPending && FeatureFlags.vcIssuance) {
+        final earned = await ref.refresh(userAchievementsProvider(muid).future);
+        if (!context.mounted) return;
+        UserAchievement? matched;
+        for (final candidate in earned) {
+          if (candidate.achievement.id == item.achievementId) {
+            matched = candidate;
+            break;
+          }
+        }
+        final target =
+            matched ??
+            (meta != null && meta.hasVcTemplate
+                ? UserAchievement(
+                    id: item.achievementId,
+                    userId: '',
+                    achievement: meta,
+                    isIssued: true,
+                    vcUrl: '',
+                  )
+                : null);
+        if (target != null && target.achievement.hasVcTemplate) {
+          await _promptIssueVcAfterClaim(context, target);
+        }
       }
     } on Object catch (e) {
       if (context.mounted) {
@@ -261,10 +341,47 @@ class _EligibleList extends ConsumerWidget {
     }
   }
 
+  Future<void> _promptIssueVcAfterClaim(
+    BuildContext context,
+    UserAchievement achievement,
+  ) async {
+    final issueNow = await showMuSheet<bool>(
+      context,
+      builder: (sheetContext) => MuSheetBody(
+        eyebrow: 'Credential ready',
+        title: 'Issue Verifiable Credential?',
+        body:
+            '${achievement.achievement.achievementName} was claimed. '
+            'You can issue your QSeverse credential right now.',
+        actions: [
+          MuButton(
+            label: 'Issue VC',
+            block: true,
+            onPressed: () => Navigator.of(sheetContext).pop(true),
+          ),
+          MuButton(
+            label: 'Later',
+            variant: MuButtonVariant.outline,
+            block: true,
+            onPressed: () => Navigator.of(sheetContext).pop(false),
+          ),
+        ],
+      ),
+    );
+    if ((issueNow ?? false) && context.mounted) {
+      await IssueVcSheet.show(
+        context,
+        achievement: achievement,
+        muid: muid,
+        userName: userName,
+        userEmail: userEmail,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final descriptions =
-        ref.watch(achievementDescriptionsProvider).value ?? const {};
+    final catalog = ref.watch(achievementCatalogProvider).value ?? const {};
     return ref
         .watch(eligibleAchievementsProvider)
         .when(
@@ -290,19 +407,60 @@ class _EligibleList extends ConsumerWidget {
               physics: shrink ? const NeverScrollableScrollPhysics() : null,
               padding: _listPadding,
               children: [
-                for (final item in items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: MuSpacing.space3),
+                  child: Text(
+                    '${items.length} READY TO CLAIM',
+                    style: context.mu.text.eyebrow,
+                  ),
+                ),
+                for (final item in items) ...[
                   Padding(
                     padding: const EdgeInsets.only(bottom: MuSpacing.space3),
                     child: _ProgressCard(
                       item: item,
-                      description: descriptions[item.achievementId],
+                      meta: catalog[item.achievementId],
+                      iconUrl: _resolveMediaUrl(
+                        ref,
+                        catalog[item.achievementId]?.rawIconPath,
+                      ),
+                      onTap: () => _AchievementDetailSheet.show(
+                        context,
+                        name: item.name,
+                        description: catalog[item.achievementId]?.description,
+                        iconUrl: _resolveMediaUrl(
+                          ref,
+                          catalog[item.achievementId]?.rawIconPath,
+                        ),
+                        tags: catalog[item.achievementId]?.tags ?? const [],
+                        actionLabel: 'Claim achievement',
+                        onAction: (sheetContext) => _claim(
+                          context,
+                          ref,
+                          item,
+                          catalog[item.achievementId],
+                          beforeVcPrompt: () {
+                            if (sheetContext.mounted) {
+                              Navigator.of(sheetContext).pop();
+                            }
+                          },
+                        ),
+                      ),
                       action: MuButton(
                         label: 'Claim',
                         size: MuButtonSize.small,
-                        onPressed: () => _claim(context, ref, item),
+                        onPressed: () => unawaited(
+                          _claim(
+                            context,
+                            ref,
+                            item,
+                            catalog[item.achievementId],
+                          ),
+                        ),
                       ),
                     ),
                   ),
+                ],
               ],
             );
           },
@@ -314,13 +472,11 @@ class _InProgressList extends ConsumerWidget {
   const _InProgressList({required this.muid, required this.shrink});
 
   final bool shrink;
-
   final String muid;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final descriptions =
-        ref.watch(achievementDescriptionsProvider).value ?? const {};
+    final catalog = ref.watch(achievementCatalogProvider).value ?? const {};
     final earned = ref.watch(userAchievementsProvider(muid)).value ?? const [];
     final eligible = ref.watch(eligibleAchievementsProvider).value ?? const [];
     return ref
@@ -351,12 +507,23 @@ class _InProgressList extends ConsumerWidget {
               physics: shrink ? const NeverScrollableScrollPhysics() : null,
               padding: _listPadding,
               children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: MuSpacing.space3),
+                  child: Text(
+                    '${items.length} IN PROGRESS',
+                    style: context.mu.text.eyebrow,
+                  ),
+                ),
                 for (final item in items)
                   Padding(
                     padding: const EdgeInsets.only(bottom: MuSpacing.space3),
                     child: _ProgressCard(
                       item: item,
-                      description: descriptions[item.achievementId],
+                      meta: catalog[item.achievementId],
+                      iconUrl: _resolveMediaUrl(
+                        ref,
+                        catalog[item.achievementId]?.rawIconPath,
+                      ),
                       showProgress: true,
                     ),
                   ),
@@ -372,35 +539,42 @@ String _number(num n) => n == n.roundToDouble() ? '${n.toInt()}' : '$n';
 class _ProgressCard extends StatelessWidget {
   const _ProgressCard({
     required this.item,
-    this.description,
+    this.meta,
+    this.iconUrl,
     this.action,
+    this.onTap,
     this.showProgress = false,
   });
 
   final AchievementProgress item;
-  final String? description;
+  final Achievement? meta;
+  final String? iconUrl;
   final Widget? action;
+  final VoidCallback? onTap;
   final bool showProgress;
 
   @override
   Widget build(BuildContext context) {
     final current = item.current;
     final required = item.required;
+    final description = meta?.description;
+    final reasonLabel = _metricLabel(item.reason);
     return _Card(
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const _AchievementIcon(),
+              _AchievementIcon(iconUrl: iconUrl),
               const SizedBox(width: MuSpacing.space3),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(item.name, style: context.mu.text.bodyStrong),
-                    if (description != null)
-                      Text(description!, style: context.mu.text.caption),
+                    if (description != null && description.isNotEmpty)
+                      Text(description, style: context.mu.text.caption),
                   ],
                 ),
               ),
@@ -417,7 +591,7 @@ class _ProgressCard extends StatelessWidget {
             Text(
               current != null && required != null
                   ? '${_number(current)} / ${_number(required)}'
-                  : (item.reason ?? ''),
+                  : reasonLabel,
               style: context.mu.text.caption.copyWith(
                 color: context.mu.colors.ink2,
               ),
@@ -430,40 +604,79 @@ class _ProgressCard extends StatelessWidget {
 }
 
 class _AchievementIcon extends StatelessWidget {
-  const _AchievementIcon();
+  const _AchievementIcon({this.iconUrl, this.size = 44});
+
+  final String? iconUrl;
+  final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-    height: 44,
-    width: 44,
-    decoration: BoxDecoration(
-      color: context.mu.colors.volt,
-      shape: BoxShape.circle,
-    ),
-    alignment: Alignment.center,
-    child: Icon(
-      LucideIcons.award,
-      color: context.mu.colors.onVolt,
-      size: MuSizes.iconMd,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final fallback = Container(
+      height: size,
+      width: size,
+      decoration: BoxDecoration(
+        color: context.mu.colors.volt,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Icon(
+        LucideIcons.award,
+        color: context.mu.colors.onVolt,
+        size: size * 0.5,
+      ),
+    );
+    final url = iconUrl?.trim() ?? '';
+    if (url.isEmpty) return fallback;
+    return Container(
+      height: size,
+      width: size,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: context.mu.colors.surfaceSunk,
+        shape: BoxShape.circle,
+      ),
+      child: CachedNetworkImage(
+        imageUrl: url,
+        fit: BoxFit.cover,
+        placeholder: (_, _) => fallback,
+        errorWidget: (_, _, _) => fallback,
+      ),
+    );
+  }
 }
 
 /// A surface card for one achievement.
 class _Card extends StatelessWidget {
-  const _Card({required this.child});
+  const _Card({required this.child, this.onTap});
 
   final Widget child;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(MuSpacing.space4),
-    decoration: BoxDecoration(
+  Widget build(BuildContext context) {
+    if (onTap == null) {
+      return Container(
+        padding: const EdgeInsets.all(MuSpacing.space4),
+        decoration: BoxDecoration(
+          color: context.mu.colors.surface,
+          borderRadius: BorderRadius.circular(MuRadii.card),
+        ),
+        child: child,
+      );
+    }
+    return Material(
       color: context.mu.colors.surface,
       borderRadius: BorderRadius.circular(MuRadii.card),
-    ),
-    child: child,
-  );
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(MuSpacing.space4),
+          child: child,
+        ),
+      ),
+    );
+  }
 }
 
 /// Progress toward an achievement.
@@ -500,10 +713,12 @@ class _AchievementCard extends StatelessWidget {
     required this.muid,
     required this.userName,
     required this.isOwnProfile,
+    this.iconUrl,
     this.userEmail,
   });
 
   final UserAchievement achievement;
+  final String? iconUrl;
   final String muid;
   final String userName;
   final String? userEmail;
@@ -511,27 +726,46 @@ class _AchievementCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final vcUrl = achievement.vcUrl ?? '';
+    final data = achievement.achievement;
+    final vcUrl = achievement.vcUrl?.trim() ?? '';
+    final isQseverseLinked = data.hasVcTemplate;
     final canView = achievement.isIssued && vcUrl.isNotEmpty;
-    final canIssue = FeatureFlags.vcIssuance && isOwnProfile && !canView;
+    final canIssue =
+        FeatureFlags.vcIssuance && isOwnProfile && isQseverseLinked && !canView;
+
+    void openVc() => unawaited(
+      IssueVcSheet.show(
+        context,
+        achievement: achievement,
+        muid: muid,
+        userName: userName,
+        userEmail: userEmail,
+      ),
+    );
+
+    void openDetails() => unawaited(
+      _AchievementDetailSheet.show(
+        context,
+        name: data.achievementName,
+        description: data.description,
+        iconUrl: iconUrl,
+        tags: data.tags,
+      ),
+    );
+
     return _Card(
+      onTap: (canView || canIssue) ? openVc : openDetails,
       child: Row(
         children: [
-          const _AchievementIcon(),
+          _AchievementIcon(iconUrl: iconUrl),
           const SizedBox(width: MuSpacing.space3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  achievement.achievement.achievementName,
-                  style: context.mu.text.bodyStrong,
-                ),
-                if (achievement.achievement.description != null)
-                  Text(
-                    achievement.achievement.description!,
-                    style: context.mu.text.caption,
-                  ),
+                Text(data.achievementName, style: context.mu.text.bodyStrong),
+                if (data.description != null && data.description!.isNotEmpty)
+                  Text(data.description!, style: context.mu.text.caption),
               ],
             ),
           ),
@@ -541,13 +775,120 @@ class _AchievementCard extends StatelessWidget {
               label: canView ? 'View' : 'Issue',
               variant: MuButtonVariant.ghost,
               size: MuButtonSize.small,
-              onPressed: () => IssueVcSheet.show(
-                context,
-                achievement: achievement,
-                muid: muid,
-                userName: userName,
-                userEmail: userEmail,
-              ),
+              onPressed: openVc,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AchievementDetailSheet extends StatefulWidget {
+  const _AchievementDetailSheet({
+    required this.name,
+    this.description,
+    this.iconUrl,
+    this.tags = const [],
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String name;
+  final String? description;
+  final String? iconUrl;
+  final List<String> tags;
+  final String? actionLabel;
+  final Future<void> Function(BuildContext sheetContext)? onAction;
+
+  static Future<void> show(
+    BuildContext context, {
+    required String name,
+    String? description,
+    String? iconUrl,
+    List<String> tags = const [],
+    String? actionLabel,
+    Future<void> Function(BuildContext sheetContext)? onAction,
+  }) => showMuSheet<void>(
+    context,
+    builder: (_) => _AchievementDetailSheet(
+      name: name,
+      description: description,
+      iconUrl: iconUrl,
+      tags: tags,
+      actionLabel: actionLabel,
+      onAction: onAction,
+    ),
+  );
+
+  @override
+  State<_AchievementDetailSheet> createState() =>
+      _AchievementDetailSheetState();
+}
+
+class _AchievementDetailSheetState extends State<_AchievementDetailSheet> {
+  bool _busy = false;
+
+  Future<void> _handleAction() async {
+    final action = widget.onAction;
+    if (action == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await action(context);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mu = context.mu;
+    final c = mu.colors;
+    final desc = widget.description?.trim() ?? '';
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        MuSpacing.space5,
+        0,
+        MuSpacing.space5,
+        MuSpacing.space5,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(child: _AchievementIcon(iconUrl: widget.iconUrl, size: 72)),
+          const SizedBox(height: MuSpacing.space4),
+          Semantics(
+            header: true,
+            child: Text(
+              widget.name,
+              textAlign: TextAlign.center,
+              style: mu.text.title2,
+            ),
+          ),
+          const SizedBox(height: MuSpacing.space2),
+          Text(
+            desc.isNotEmpty
+                ? desc
+                : "This achievement doesn't have a description yet.",
+            textAlign: TextAlign.center,
+            style: mu.text.body.copyWith(color: c.ink2),
+          ),
+          if (widget.tags.isNotEmpty) ...[
+            const SizedBox(height: MuSpacing.space4),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: MuSpacing.space2,
+              runSpacing: MuSpacing.space2,
+              children: [for (final tag in widget.tags) MuPill(tag)],
+            ),
+          ],
+          if (widget.actionLabel != null && widget.onAction != null) ...[
+            const SizedBox(height: MuSpacing.space5),
+            MuButton(
+              label: widget.actionLabel!,
+              block: true,
+              loading: _busy,
+              onPressed: _handleAction,
             ),
           ],
         ],
