@@ -137,6 +137,7 @@ class MuSelectField extends StatelessWidget {
         final canOpen = enabled && !loading;
 
         Future<void> open() async {
+          FocusManager.instance.primaryFocus?.unfocus();
           final picked = await showMuSheet<MuOption>(
             context,
             builder: (_) => _SelectSheet(
@@ -453,6 +454,7 @@ class MuMultiSelectField extends StatelessWidget {
     final canOpen = enabled && !loading;
 
     Future<void> open() async {
+      FocusManager.instance.primaryFocus?.unfocus();
       final result = await showMuSheet<List<MuOption>>(
         context,
         builder: (_) => _MultiSelectSheet(
@@ -822,7 +824,7 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
             ),
             child: MuSearchField(
               hint: widget.searchHint,
-              autofocus: remote,
+              autofocus: widget.searchPaged == null && remote,
               onChanged: _onQuery,
             ),
           ),
@@ -837,11 +839,7 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
                   )
                 : ListView.builder(
                     controller: _scrollCtrl,
-                    padding: EdgeInsets.only(
-                      bottom:
-                          MuSpacing.space3 +
-                          MediaQuery.viewInsetsOf(context).bottom,
-                    ),
+                    padding: const EdgeInsets.only(bottom: MuSpacing.space3),
                     itemCount: shown.length + (_hasNext ? 1 : 0),
                     itemBuilder: (_, i) {
                       if (i >= shown.length) {
@@ -899,6 +897,7 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
                                     ),
                                   ),
                                 ),
+                                const SizedBox(width: MuSpacing.space3),
                                 Icon(
                                   on
                                       ? LucideIcons.checkSquare

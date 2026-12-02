@@ -21,13 +21,9 @@ Future<T?> showMuSheet<T>(
     useSafeArea: true,
     isDismissible: dismissible,
     enableDrag: dismissible,
-    backgroundColor: mu.colors.surface,
+    backgroundColor: Colors.transparent,
     barrierColor: mu.colors.scrim,
     elevation: 0,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(MuRadii.panel)),
-    ),
-    clipBehavior: Clip.antiAlias,
     sheetAnimationStyle: const AnimationStyle(
       duration: Duration(milliseconds: 380),
       reverseDuration: Duration(milliseconds: 260),
@@ -44,29 +40,49 @@ class _SheetFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.mu.colors;
+    final viewInsetsBottom = MediaQuery.viewInsetsOf(context).bottom;
+    final safeBottom = viewInsetsBottom > 0
+        ? 0.0
+        : MediaQuery.paddingOf(context).bottom;
+
     return Padding(
-      padding: EdgeInsets.only(
-        bottom:
-            MediaQuery.viewInsetsOf(context).bottom +
-            MediaQuery.paddingOf(context).bottom,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              margin: const EdgeInsets.only(top: 10, bottom: MuSpacing.space4),
-              width: 40,
-              height: 5,
-              decoration: BoxDecoration(
-                color: c.lineStrong.withValues(alpha: 0.6),
-                borderRadius: BorderRadius.circular(MuRadii.round),
-              ),
+      padding: EdgeInsets.only(bottom: viewInsetsBottom),
+      child: Material(
+        color: c.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(MuRadii.panel),
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: MediaQuery.removeViewInsets(
+          context: context,
+          removeBottom: true,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: safeBottom),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    margin: const EdgeInsets.only(
+                      top: 10,
+                      bottom: MuSpacing.space4,
+                    ),
+                    width: 40,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: c.lineStrong.withValues(alpha: 0.6),
+                      borderRadius: BorderRadius.circular(MuRadii.round),
+                    ),
+                  ),
+                ),
+                Flexible(child: child),
+              ],
             ),
           ),
-          Flexible(child: child),
-        ],
+        ),
       ),
     );
   }
@@ -191,6 +207,7 @@ class MuFormSheet extends StatelessWidget {
           ),
           Flexible(
             child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(
                 MuSpacing.space5,
                 0,
