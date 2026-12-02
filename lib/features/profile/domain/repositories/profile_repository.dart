@@ -1,5 +1,6 @@
 import 'package:mulearn_app/core/models/location_option.dart';
 import 'package:mulearn_app/core/models/reference_option.dart';
+import 'package:mulearn_app/features/profile/domain/entities/achievement.dart';
 import 'package:mulearn_app/features/profile/domain/entities/achievement_progress.dart';
 import 'package:mulearn_app/features/profile/domain/entities/badges_data.dart';
 import 'package:mulearn_app/features/profile/domain/entities/editable_profile.dart';
@@ -85,6 +86,10 @@ abstract interface class ProfileRepository {
   /// Progress towards every achievement.
   Future<List<AchievementProgress>> getAchievementProgress();
 
+  /// Catalog metadata (`description`, `icon`, `iconUrl`, `tags`, `templateId`)
+  /// keyed by achievement id.
+  Future<Map<String, Achievement>> getAchievementCatalog();
+
   /// Descriptions from the catalog, by achievement id.
   Future<Map<String, String>> getAchievementDescriptions();
 
@@ -150,10 +155,9 @@ abstract interface class ProfileRepository {
   /// `POST /api/v1/register/college/list/` + `.../schools/list/` `{"district"}`
   /// merged — colleges and schools share one dropdown in the reference UI.
   Future<
-      ({
-        List<ReferenceOption> organizations,
-        List<ReferenceOption> departments,
-      })> getOrganizationsAndDepartments(String districtId);
+    ({List<ReferenceOption> organizations, List<ReferenceOption> departments})
+  >
+  getOrganizationsAndDepartments(String districtId);
 
   /// `PATCH /api/v1/dashboard/college/change-college/` `{"org_id",
   /// "department_id"}`.

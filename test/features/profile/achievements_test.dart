@@ -10,10 +10,14 @@ import 'package:mulearn_app/core/design_system/input/mu_button.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
+import 'package:mulearn_app/core/utils/external_links.dart';
 import 'package:mulearn_app/features/profile/data/datasources/profile_remote_datasource.dart';
 import 'package:mulearn_app/features/profile/data/dtos/achievement_progress_dto.dart';
 import 'package:mulearn_app/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:mulearn_app/features/profile/domain/achievement_sections.dart';
+import 'package:mulearn_app/features/profile/domain/entities/vc_credential_info.dart';
+import 'package:mulearn_app/features/profile/domain/entities/vc_credential_type.dart';
+import 'package:mulearn_app/features/profile/domain/entities/vc_subject_info.dart';
 import 'package:mulearn_app/features/profile/presentation/widgets/achievements_tab.dart';
 
 import '../../support/fake_http_adapter.dart';
@@ -91,6 +95,92 @@ void main() {
           remote: ProfileRemoteDataSource(fakeDio(adapter)),
           locationRemote: LocationRemoteDataSource(fakeDio(adapter)),
         );
+
+    test(
+      'issueVc sends strict serializer keys and saveIssuedVcUrl accepts empty response',
+      () async {
+        final adapter = FakeHttpAdapter({
+          'POST /api/v1/integrations/qseverse/issue-vc/': (_) =>
+              const FakeResponse(200, {
+                'hasError': false,
+                'statusCode': 200,
+                'message': {'general': <String>[]},
+                'response': [
+                  {
+                    'message': 'https://cdn.example.com/qr.png',
+                    'subject_info': {
+                      'course_name': 'Level 6 Badge',
+                      'credential_id': 'cred-1',
+                      'credential_type': 'Badge',
+                      'did': 'did:qse:123',
+                      'email': 'qa@mulearn.org',
+                      'full_name': 'QA Student',
+                      's3_url': 'https://s3.example.com/vc.png',
+                      'template_id': 'tpl-1',
+                      'type': 'Badge',
+                    },
+                  },
+                ],
+              }),
+          'POST /api/v1/dashboard/achievement/issue-vc/': (_) =>
+              const FakeResponse(200, {
+                'hasError': false,
+                'statusCode': 200,
+                'message': {
+                  'general': ['Achievement issued successfully'],
+                },
+                'response': <String, dynamic>{},
+              }),
+        });
+
+        final issued = await repo(adapter).issueVc(
+          subjectInfo: const VcSubjectInfo(
+            type: VcCredentialType.badge,
+            did: 'did:qse:123',
+            name: 'QA Student',
+            email: 'qa@mulearn.org',
+          ),
+          credentialInfo: const VcCredentialInfo(
+            courseName: 'Level 6 Badge',
+            name: 'Level 6 Badge',
+            tags: ['Level 6 skill'],
+            description: 'Karma level 6 badge',
+          ),
+          templateId: 'tpl-1',
+        );
+
+        expect(
+          issued.single.subjectInfo.s3Url,
+          'https://s3.example.com/vc.png',
+        );
+        final vcReq = adapter.requests.firstWhere(
+          (r) => r.uri.path == '/api/v1/integrations/qseverse/issue-vc/',
+        );
+        expect(vcReq.data, {
+          'subject_info': {
+            'type': 'Badge',
+            'did': 'did:qse:123',
+            'full_name': 'QA Student',
+            'email': 'qa@mulearn.org',
+          },
+          'credential_info': {
+            'name': 'Level 6 Badge',
+            'description': 'Karma level 6 badge',
+          },
+          'template_id': 'tpl-1',
+        });
+
+        await repo(adapter).saveIssuedVcUrl(
+          achievementId: 'ach-uuid',
+          vcUrl: 'https://s3.example.com/vc.png',
+        );
+        final saveReq = adapter.requests.last;
+        expect(saveReq.data, {
+          'achievement_id': 'ach-uuid',
+          'vc_url': 'https://s3.example.com/vc.png',
+        });
+      },
+    );
 
     test(
       'a claim posts to claim/<id>/ and returns the backend message',
@@ -370,12 +460,211 @@ void main() {
       );
     });
 
-    testWidgets('credential issuing stays hidden (SEC-04)', (tester) async {
+    testWidgets('non-VC earned badge hides Issue', (tester) async {
+      expect(FeatureFlags.vcIssuance, isTrue);
+
       claimed = true;
       await pumpTab(tester);
-
-      expect(FeatureFlags.vcIssuance, isFalse);
       expect(find.text('Issue'), findsNothing);
+    });
+
+    testWidgets(
+      'QSeverse-linked badge allows onboarding, DID selection and issuance',
+      (tester) async {
+        const achId = 'ach-qse-1';
+        const logId = 'log-qse-1';
+        var dids = <String>[];
+        final launched = <Uri>[];
+
+        adapter.routes['GET $_earned'] = (_) => const FakeResponse(200, {
+          'hasError': false,
+          'statusCode': 200,
+          'message': {'general': <String>[]},
+          'response': [
+            {
+              'id': logId,
+              'user_id': 'user-1',
+              'achievement': {
+                'id': achId,
+                'achievement_name': 'Level 6 Badge',
+                'description': 'Karma level 6 badge',
+                'icon': '',
+                'icon_url': null,
+                'level_id': null,
+                'tags': ['Level 6'],
+                'template_id': 'tpl-6',
+              },
+              'is_issued': true,
+              'vc_url': '',
+            },
+          ],
+        });
+        adapter.routes['GET /api/v1/integrations/qseverse/connected-users/search'] =
+            (_) => FakeResponse(200, {
+              'hasError': false,
+              'statusCode': 200,
+              'message': {'general': <String>[]},
+              'response': {'dids': dids},
+            });
+        adapter.routes['POST /api/v1/integrations/qseverse/issue-vc/'] = (_) =>
+            const FakeResponse(200, {
+              'hasError': false,
+              'statusCode': 200,
+              'message': {'general': <String>[]},
+              'response': [
+                {
+                  'message': 'https://cdn.example.com/qr-issued.png',
+                  'subject_info': {
+                    'course_name': 'Level 6 Badge',
+                    'credential_id': 'cred-6',
+                    'credential_type': 'Badge',
+                    'did': 'did:qse:wallet-1',
+                    'email': 'qa@mulearn.org',
+                    'full_name': 'QA',
+                    's3_url': 'https://s3.example.com/vc-6.png',
+                    'template_id': 'tpl-6',
+                    'type': 'Badge',
+                  },
+                },
+              ],
+            });
+        adapter.routes['POST /api/v1/dashboard/achievement/issue-vc/'] = (_) =>
+            const FakeResponse(200, {
+              'hasError': false,
+              'statusCode': 200,
+              'message': {
+                'general': ['Achievement issued successfully'],
+              },
+              'response': <String, dynamic>{},
+            });
+
+        final tokens = TokenStorage(FakeSecureStorage());
+        await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
+        final container = ProviderContainer(
+          retry: (_, __) => null,
+          overrides: [
+            dioProvider.overrideWithValue(fakeDio(adapter)),
+            tokenStorageProvider.overrideWithValue(tokens),
+            openExternalProvider.overrideWithValue((uri) async {
+              launched.add(uri);
+              return true;
+            }),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(
+              home: Scaffold(
+                body: AchievementsTab(
+                  muid: _muid,
+                  userName: 'QA',
+                  userEmail: 'qa@mulearn.org',
+                ),
+              ),
+            ),
+          ),
+        );
+        await settle(tester);
+
+        expect(find.widgetWithText(MuButton, 'Issue'), findsOneWidget);
+        await tester.tap(find.widgetWithText(MuButton, 'Issue'));
+        await settle(tester);
+
+        expect(find.text('No DID linked yet'), findsOneWidget);
+        await tester.tap(find.text('Play Store'));
+        await settle(tester);
+        expect(
+          launched.single.toString(),
+          'https://play.google.com/store/apps/details?id=com.qseverse.passport',
+        );
+
+        // User links DID in QSeverse and taps Refresh DIDs.
+        dids = ['did:qse:wallet-1'];
+        await tester.tap(find.text('Refresh DIDs'));
+        await settle(tester);
+
+        expect(find.text('did:qse:wallet-1'), findsOneWidget);
+        await tester.tap(find.text('Issue credential'));
+        await settle(tester);
+
+        final saveReq = adapter.requests.firstWhere(
+          (r) => r.uri.path == '/api/v1/dashboard/achievement/issue-vc/',
+        );
+        // Must pass catalog Achievement.id, NOT UserAchievementsLog.id.
+        expect(saveReq.data, {
+          'achievement_id': achId,
+          'vc_url': 'https://s3.example.com/vc-6.png',
+        });
+        expect(
+          find.text(
+            'Issued. Tap the QR to enlarge or scan to add to your wallet.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets('claiming with vc_pending prompts to issue credential', (
+      tester,
+    ) async {
+      adapter.routes['POST /api/v1/dashboard/achievement/claim/f98238dc-b660-4dcf-aa63-e765fadeb4a3/'] =
+          (_) {
+            claimed = true;
+            return const FakeResponse(200, {
+              'hasError': false,
+              'statusCode': 200,
+              'message': {
+                'general': ['Achievement claimed!'],
+              },
+              'response': {
+                'achievement_name': 'QA Starter Badge',
+                'vc_pending': true,
+              },
+            });
+          };
+      adapter.routes['GET $_earned'] = (_) => claimed
+          ? const FakeResponse(200, {
+              'hasError': false,
+              'statusCode': 200,
+              'message': {'general': <String>[]},
+              'response': [
+                {
+                  'id': 'log-1',
+                  'user_id': 'u-1',
+                  'achievement': {
+                    'id': 'f98238dc-b660-4dcf-aa63-e765fadeb4a3',
+                    'achievement_name': 'QA Starter Badge',
+                    'description': 'Ready for VC',
+                    'icon': '',
+                    'icon_url': null,
+                    'level_id': null,
+                    'tags': ['qa'],
+                    'template_id': 'tpl-1',
+                  },
+                  'is_issued': true,
+                  'vc_url': '',
+                },
+              ],
+            })
+          : const FakeResponse(200, {
+              'hasError': false,
+              'statusCode': 200,
+              'message': {'general': <String>[]},
+              'response': <Object>[],
+            });
+
+      await pumpTab(tester);
+      await tester.tap(find.text('Eligible'));
+      await settle(tester);
+
+      await tester.tap(find.widgetWithText(MuButton, 'Claim'));
+      await settle(tester);
+
+      expect(find.text('Issue Verifiable Credential?'), findsOneWidget);
+      expect(find.text('Issue VC'), findsOneWidget);
     });
   });
 }
