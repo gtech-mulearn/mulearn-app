@@ -21,7 +21,7 @@ import 'package:mulearn_app/features/profile/presentation/providers/profile_imag
 
 /// The profile hero (artifact: ProfilePoster → Hero): full-bleed cobalt (or
 /// the member's cover photo), the name huge and heavy, level and campus, the
-/// level and muid as pills, and the photo in a ringed circle at the
+/// level and muid as pills, and the photo filling a circle at the
 /// bottom-right. The night sheet below overlaps it.
 ///
 /// Own profile ([isOwn]): tap the photo to change it, cover/edit/share/
@@ -196,11 +196,9 @@ class ProfileHeader extends ConsumerWidget {
       width: _photoSize,
       height: _photoSize,
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: c.volt,
-        shape: BoxShape.circle,
-        border: Border.all(color: c.onCobalt.withValues(alpha: 0.85), width: 3),
-      ),
+      // No border: Flutter insets the child by a border's width, which left
+      // a pale ring between the photo and the circle's edge.
+      decoration: BoxDecoration(color: c.volt, shape: BoxShape.circle),
       child: (profile.profilePicUrl ?? '').isEmpty
           ? _Initials(name: name)
           : CachedNetworkImage(
