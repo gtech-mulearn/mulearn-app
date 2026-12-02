@@ -217,16 +217,15 @@ final pushAudienceOptionsProvider = PushAudienceOptionsFamily._();
 final class PushAudienceOptionsProvider
     extends
         $FunctionalProvider<
-          AsyncValue<List<ReferenceOption>>,
-          List<ReferenceOption>,
-          FutureOr<List<ReferenceOption>>
+          AsyncValue<PushAudiencePage>,
+          PushAudiencePage,
+          FutureOr<PushAudiencePage>
         >
-    with
-        $FutureModifier<List<ReferenceOption>>,
-        $FutureProvider<List<ReferenceOption>> {
+    with $FutureModifier<PushAudiencePage>, $FutureProvider<PushAudiencePage> {
   PushAudienceOptionsProvider._({
     required PushAudienceOptionsFamily super.from,
-    required (PushAudienceType, {String search}) super.argument,
+    required (PushAudienceType, {String search, int pageIndex, String? after})
+    super.argument,
   }) : super(
          retry: noRetry,
          name: r'pushAudienceOptionsProvider',
@@ -247,14 +246,27 @@ final class PushAudienceOptionsProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<ReferenceOption>> $createElement(
+  $FutureProviderElement<PushAudiencePage> $createElement(
     $ProviderPointer pointer,
   ) => $FutureProviderElement(pointer);
 
   @override
-  FutureOr<List<ReferenceOption>> create(Ref ref) {
-    final argument = this.argument as (PushAudienceType, {String search});
-    return pushAudienceOptions(ref, argument.$1, search: argument.search);
+  FutureOr<PushAudiencePage> create(Ref ref) {
+    final argument =
+        this.argument
+            as (
+              PushAudienceType, {
+              String search,
+              int pageIndex,
+              String? after,
+            });
+    return pushAudienceOptions(
+      ref,
+      argument.$1,
+      search: argument.search,
+      pageIndex: argument.pageIndex,
+      after: argument.after,
+    );
   }
 
   @override
@@ -269,13 +281,13 @@ final class PushAudienceOptionsProvider
 }
 
 String _$pushAudienceOptionsHash() =>
-    r'6cff9fe5bff4dcc5155723200e98ec203c8aac67';
+    r'aaaec0104af1a83f5cd9050c6ca3cb763cbb39ed';
 
 final class PushAudienceOptionsFamily extends $Family
     with
         $FunctionalFamilyOverride<
-          FutureOr<List<ReferenceOption>>,
-          (PushAudienceType, {String search})
+          FutureOr<PushAudiencePage>,
+          (PushAudienceType, {String search, int pageIndex, String? after})
         > {
   PushAudienceOptionsFamily._()
     : super(
@@ -289,8 +301,10 @@ final class PushAudienceOptionsFamily extends $Family
   PushAudienceOptionsProvider call(
     PushAudienceType type, {
     String search = '',
+    int pageIndex = 1,
+    String? after,
   }) => PushAudienceOptionsProvider._(
-    argument: (type, search: search),
+    argument: (type, search: search, pageIndex: pageIndex, after: after),
     from: this,
   );
 

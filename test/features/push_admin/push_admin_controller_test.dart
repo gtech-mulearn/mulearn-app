@@ -124,24 +124,29 @@ void main() {
       when(
         () => repo.listAudienceOptions(PushAudienceType.roles, search: 'stu'),
       ).thenAnswer(
-        (_) async => [const ReferenceOption(id: 'Student', title: 'Student')],
+        (_) async => (
+          items: [const ReferenceOption(id: 'Student', title: 'Student')],
+          hasNext: true,
+          nextCursor: null,
+        ),
       );
 
-      expect(
-        await container.read(
-          pushAudienceOptionsProvider(PushAudienceType.all).future,
-        ),
-        isEmpty,
+      final empty = await container.read(
+        pushAudienceOptionsProvider(PushAudienceType.all).future,
       );
-      expect(
-        await container.read(
-          pushAudienceOptionsProvider(
-            PushAudienceType.roles,
-            search: 'stu',
-          ).future,
-        ),
-        [const ReferenceOption(id: 'Student', title: 'Student')],
+      expect(empty.items, isEmpty);
+      expect(empty.hasNext, isFalse);
+
+      final page = await container.read(
+        pushAudienceOptionsProvider(
+          PushAudienceType.roles,
+          search: 'stu',
+        ).future,
       );
+      expect(page.items, [
+        const ReferenceOption(id: 'Student', title: 'Student'),
+      ]);
+      expect(page.hasNext, isTrue);
     });
   });
 

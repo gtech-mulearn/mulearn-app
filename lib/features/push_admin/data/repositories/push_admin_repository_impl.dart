@@ -77,17 +77,38 @@ class PushAdminRepositoryImpl implements PushAdminRepository {
       _guard(() async => parsePushStats(await _remote.fetchStats(days: days)));
 
   @override
-  Future<List<ReferenceOption>> listAudienceOptions(
+  Future<PushAudiencePage> listAudienceOptions(
     PushAudienceType type, {
     String search = '',
+    int pageIndex = 1,
+    int perPage = 25,
+    String? after,
   }) => _guard(() async {
-    if (type == PushAudienceType.all) return const [];
-    final raw = await _remote.fetchAudienceOptions(type.name, search: search);
-    return [
-      for (final row in raw.whereType<Map<String, dynamic>>())
-        if (row['id'] != null && row['label'] != null)
-          ReferenceOption(id: '${row['id']}', title: '${row['label']}'),
-    ];
+    if (type == PushAudienceType.all) {
+      return (
+        items: const <ReferenceOption>[],
+        hasNext: false,
+        nextCursor: null,
+      );
+    }
+    final body = await _remote.fetchAudienceOptions(
+      type.name,
+      search: search,
+      pageIndex: pageIndex,
+      perPage: perPage,
+      after: after,
+    );
+    final raw = body['options'] as List<dynamic>? ?? const [];
+    final pagination = body['pagination'] as Map<String, dynamic>?;
+    return (
+      items: [
+        for (final row in raw.whereType<Map<String, dynamic>>())
+          if (row['id'] != null && row['label'] != null)
+            ReferenceOption(id: '${row['id']}', title: '${row['label']}'),
+      ],
+      hasNext: pagination?['hasNext'] as bool? ?? false,
+      nextCursor: pagination?['nextCursor'] as String?,
+    );
   });
 
   Future<T> _guard<T>(Future<T> Function() action) async {

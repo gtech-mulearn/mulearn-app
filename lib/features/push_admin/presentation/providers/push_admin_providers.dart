@@ -27,18 +27,27 @@ Future<PushStats> pushAdminStats(Ref ref, int days) =>
     ref.watch(pushAdminRepositoryProvider).getStats(days: days);
 
 @Riverpod(retry: noRetry)
-Future<List<ReferenceOption>> pushAudienceOptions(
+Future<PushAudiencePage> pushAudienceOptions(
   Ref ref,
   PushAudienceType type, {
   String search = '',
+  int pageIndex = 1,
+  String? after,
 }) async {
-  if (type == PushAudienceType.all) return const [];
-  if (search.trim().isNotEmpty) {
+  if (type == PushAudienceType.all) {
+    return (items: const <ReferenceOption>[], hasNext: false, nextCursor: null);
+  }
+  if (search.trim().isNotEmpty || pageIndex > 1) {
     ref.keepRecent();
   }
   return ref
       .watch(pushAdminRepositoryProvider)
-      .listAudienceOptions(type, search: search.trim());
+      .listAudienceOptions(
+        type,
+        search: search.trim(),
+        pageIndex: pageIndex,
+        after: after,
+      );
 }
 
 /// Admin push mutations: compose, test send, send/cancel campaign, settings.

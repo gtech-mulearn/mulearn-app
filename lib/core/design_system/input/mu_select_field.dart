@@ -27,6 +27,16 @@ class MuOption {
   int get hashCode => Object.hash(id, label);
 }
 
+/// One page returned by a paginated multi-select search callback.
+@immutable
+class MuOptionPage {
+  const MuOptionPage(this.items, {this.hasNext = false, this.nextCursor});
+
+  final List<MuOption> items;
+  final bool hasNext;
+  final String? nextCursor;
+}
+
 /// The value a [MuSelectField] reports when the person picks "not listed":
 /// the caller then shows a field for the name they type.
 const String muOtherOptionValue = 'others';
@@ -399,8 +409,8 @@ class _SelectSheetState extends State<_SelectSheet> {
 }
 
 /// Searchable multi-select field backed by the same sheet language as
-/// [MuSelectField]. Supports fixed [options] filtered locally or server [search]
-/// for long directories (colleges, users).
+/// [MuSelectField]. Supports fixed [options] filtered locally, single-shot
+/// [search], or paginated server search via [searchPaged].
 class MuMultiSelectField extends StatelessWidget {
   const MuMultiSelectField({
     required this.label,
@@ -408,6 +418,7 @@ class MuMultiSelectField extends StatelessWidget {
     required this.onChanged,
     this.options = const [],
     this.search,
+    this.searchPaged,
     this.hint = 'Search and select',
     this.searchHint,
     this.help,
@@ -422,6 +433,12 @@ class MuMultiSelectField extends StatelessWidget {
   final ValueChanged<List<MuOption>> onChanged;
   final List<MuOption> options;
   final Future<List<MuOption>> Function(String query)? search;
+  final Future<MuOptionPage> Function(
+    String query,
+    int pageIndex,
+    String? after,
+  )?
+  searchPaged;
   final String hint;
   final String? searchHint;
   final String? help;
@@ -444,6 +461,7 @@ class MuMultiSelectField extends StatelessWidget {
           initialSelected: selected,
           searchHint: searchHint ?? 'Search ${label.toLowerCase()}',
           search: search,
+          searchPaged: searchPaged,
         ),
       );
       if (result != null) {
@@ -550,6 +568,7 @@ class _MultiSelectSheet extends StatefulWidget {
     required this.initialSelected,
     required this.searchHint,
     this.search,
+    this.searchPaged,
   });
 
   final String title;
@@ -557,6 +576,12 @@ class _MultiSelectSheet extends StatefulWidget {
   final List<MuOption> initialSelected;
   final String searchHint;
   final Future<List<MuOption>> Function(String query)? search;
+  final Future<MuOptionPage> Function(
+    String query,
+    int pageIndex,
+    String? after,
+  )?
+  searchPaged;
 
   @override
   State<_MultiSelectSheet> createState() => _MultiSelectSheetState();
@@ -564,23 +589,102 @@ class _MultiSelectSheet extends StatefulWidget {
 
 class _MultiSelectSheetState extends State<_MultiSelectSheet> {
   late List<MuOption> _picked;
+  final _scrollCtrl = ScrollController();
   String _query = '';
   Timer? _debounce;
   String _searched = '';
   List<MuOption> _found = const [];
   bool _searching = false;
+  bool _loadingMore = false;
+  bool _hasNext = false;
+  int _pageIndex = 1;
+  String? _nextCursor;
   Object? _searchError;
+  int _requestToken = 0;
 
   @override
   void initState() {
     super.initState();
     _picked = List.of(widget.initialSelected);
+    _scrollCtrl.addListener(_onScroll);
+    if (widget.searchPaged != null) {
+      unawaited(_fetchPage(query: '', pageIndex: 1, reset: true));
+    }
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _scrollCtrl.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (widget.searchPaged == null ||
+        _searching ||
+        _loadingMore ||
+        !_hasNext ||
+        !_scrollCtrl.hasClients) {
+      return;
+    }
+    if (_scrollCtrl.position.extentAfter < 160) {
+      unawaited(
+        _fetchPage(
+          query: _query.trim(),
+          pageIndex: _pageIndex + 1,
+          after: _nextCursor,
+          reset: false,
+        ),
+      );
+    }
+  }
+
+  Future<void> _fetchPage({
+    required String query,
+    required int pageIndex,
+    required bool reset,
+    String? after,
+  }) async {
+    final fetcher = widget.searchPaged;
+    if (fetcher == null) return;
+    final token = ++_requestToken;
+    setState(() {
+      if (reset) {
+        _searching = true;
+        _searchError = null;
+      } else {
+        _loadingMore = true;
+      }
+    });
+    try {
+      final page = await fetcher(query, pageIndex, after);
+      if (!mounted || token != _requestToken) return;
+      setState(() {
+        _searched = query;
+        _pageIndex = pageIndex;
+        _hasNext = page.hasNext;
+        _nextCursor = page.nextCursor;
+        if (reset) {
+          _found = page.items;
+        } else {
+          final seen = {for (final o in _found) o.id};
+          _found = [
+            ..._found,
+            for (final o in page.items)
+              if (seen.add(o.id)) o,
+          ];
+        }
+        _searching = false;
+        _loadingMore = false;
+      });
+    } on Object catch (e) {
+      if (!mounted || token != _requestToken) return;
+      setState(() {
+        _searching = false;
+        _loadingMore = false;
+        _searchError = e;
+      });
+    }
   }
 
   void _toggle(MuOption option) {
@@ -594,6 +698,17 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
 
   void _onQuery(String v) {
     setState(() => _query = v);
+    final paged = widget.searchPaged;
+    if (paged != null) {
+      _debounce?.cancel();
+      final q = v.trim();
+      _debounce = Timer(const Duration(milliseconds: 300), () {
+        if (!mounted || (q == _searched && _found.isNotEmpty)) return;
+        unawaited(_fetchPage(query: q, pageIndex: 1, reset: true));
+      });
+      return;
+    }
+
     final search = widget.search;
     if (search == null) return;
     _debounce?.cancel();
@@ -635,12 +750,15 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
   Widget build(BuildContext context) {
     final mu = context.mu;
     final c = mu.colors;
-    final remote = widget.search != null;
+    final isPaged = widget.searchPaged != null;
+    final remote = isPaged || widget.search != null;
     final trimmed = _query.trim();
     final q = trimmed.toLowerCase();
     final useInitialRemote =
-        remote && trimmed.isEmpty && widget.options.isNotEmpty;
-    final shown = remote
+        !isPaged && remote && trimmed.isEmpty && widget.options.isNotEmpty;
+    final shown = isPaged
+        ? _found
+        : remote
         ? (useInitialRemote ? widget.options : _found)
         : q.isEmpty
         ? widget.options
@@ -660,14 +778,16 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
               : null)
         : useInitialRemote
         ? null
-        : trimmed.length < 2
+        : !isPaged && trimmed.length < 2
         ? 'Type at least 2 letters to search.'
-        : _searchError != null
+        : _searchError != null && shown.isEmpty
         ? "Couldn't search. Check your connection and try again."
         : _searching && _found.isEmpty
         ? 'Searching…'
-        : shown.isEmpty && _searched.isNotEmpty
-        ? 'Nothing matches "$trimmed".'
+        : shown.isEmpty
+        ? (trimmed.isEmpty
+              ? 'Nothing listed yet.'
+              : 'Nothing matches "$trimmed".')
         : null;
 
     return SizedBox(
@@ -716,13 +836,42 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
                     ),
                   )
                 : ListView.builder(
+                    controller: _scrollCtrl,
                     padding: EdgeInsets.only(
                       bottom:
                           MuSpacing.space3 +
                           MediaQuery.viewInsetsOf(context).bottom,
                     ),
-                    itemCount: shown.length,
+                    itemCount: shown.length + (_hasNext ? 1 : 0),
                     itemBuilder: (_, i) {
+                      if (i >= shown.length) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: MuSpacing.space5,
+                            vertical: MuSpacing.space2,
+                          ),
+                          child: Center(
+                            child: _loadingMore
+                                ? const Padding(
+                                    padding: EdgeInsets.all(MuSpacing.space2),
+                                    child: CircularProgressIndicator(),
+                                  )
+                                : MuButton(
+                                    label: 'Load more',
+                                    variant: MuButtonVariant.ghost,
+                                    size: MuButtonSize.small,
+                                    onPressed: () => unawaited(
+                                      _fetchPage(
+                                        query: _query.trim(),
+                                        pageIndex: _pageIndex + 1,
+                                        after: _nextCursor,
+                                        reset: false,
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        );
+                      }
                       final o = shown[i];
                       final on = _picked.any((s) => s.id == o.id);
                       return Semantics(

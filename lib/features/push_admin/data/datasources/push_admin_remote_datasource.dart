@@ -56,19 +56,26 @@ class PushAdminRemoteDataSource {
     return ApiEnvelope.unwrapObject(response);
   }
 
-  Future<List<dynamic>> fetchAudienceOptions(
+  Future<Map<String, dynamic>> fetchAudienceOptions(
     String type, {
     String search = '',
+    int pageIndex = 1,
+    int perPage = 25,
+    String? after,
   }) async {
     final trimmed = search.trim();
+    final trimmedAfter = after?.trim();
     final response = await _dio.get<dynamic>(
       PushPaths.adminAudienceOptions,
       queryParameters: {
         'type': type,
+        'pageIndex': pageIndex,
+        'perPage': perPage,
         if (trimmed.isNotEmpty) 'search': trimmed,
+        if (trimmedAfter != null && trimmedAfter.isNotEmpty)
+          'after': trimmedAfter,
       },
     );
-    final body = ApiEnvelope.unwrapObject(response);
-    return body['options'] as List<dynamic>? ?? const [];
+    return ApiEnvelope.unwrapObject(response);
   }
 }

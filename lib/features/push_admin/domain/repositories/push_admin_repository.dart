@@ -1,6 +1,12 @@
 import 'package:mulearn_app/core/models/reference_option.dart';
 import 'package:mulearn_app/features/push_admin/domain/entities/push_admin.dart';
 
+typedef PushAudiencePage = ({
+  List<ReferenceOption> items,
+  bool hasNext,
+  String? nextCursor,
+});
+
 /// Contract for `/api/v1/push/admin/*` operations and audience pickers.
 abstract interface class PushAdminRepository {
   Future<List<PushCampaign>> listCampaigns();
@@ -19,8 +25,11 @@ abstract interface class PushAdminRepository {
 
   Future<PushStats> getStats({int days = 14});
 
-  Future<List<ReferenceOption>> listAudienceOptions(
+  Future<PushAudiencePage> listAudienceOptions(
     PushAudienceType type, {
     String search = '',
+    int pageIndex = 1,
+    int perPage = 25,
+    String? after,
   });
 }

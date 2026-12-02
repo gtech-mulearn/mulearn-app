@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/core/models/reference_option.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
@@ -368,30 +367,26 @@ class _AudienceMultiSelect extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final asyncOptions = ref.watch(pushAudienceOptionsProvider(audience));
-    final initialOptions = [
-      for (final o in asyncOptions.value ?? const <ReferenceOption>[])
-        MuOption(o.id, o.title),
-    ];
-    final usesRemoteSearch =
-        audience == PushAudienceType.colleges ||
-        audience == PushAudienceType.muids;
-
     return MuMultiSelectField(
+      key: ValueKey('push-audience-${audience.name}'),
       label: _audienceLabel(audience),
       hint: _audienceHint(audience),
       selected: selected,
-      options: initialOptions,
-      loading: asyncOptions.isLoading && !asyncOptions.hasValue,
-      error: asyncOptions.hasError ? "Couldn't load options." : null,
-      search: usesRemoteSearch
-          ? (q) async => [
-              for (final o in await ref.read(
-                pushAudienceOptionsProvider(audience, search: q).future,
-              ))
-                MuOption(o.id, o.title),
-            ]
-          : null,
+      searchPaged: (query, pageIndex, after) async {
+        final page = await ref
+            .read(pushAdminRepositoryProvider)
+            .listAudienceOptions(
+              audience,
+              search: query,
+              pageIndex: pageIndex,
+              after: after,
+            );
+        return MuOptionPage(
+          [for (final o in page.items) MuOption(o.id, o.title)],
+          hasNext: page.hasNext,
+          nextCursor: page.nextCursor,
+        );
+      },
       onChanged: onChanged,
     );
   }
