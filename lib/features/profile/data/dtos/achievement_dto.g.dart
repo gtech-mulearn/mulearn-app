@@ -12,6 +12,7 @@ _AchievementDto _$AchievementDtoFromJson(Map<String, dynamic> json) =>
       achievementName: json['achievement_name'] as String,
       description: json['description'] as String?,
       icon: json['icon'] as String?,
+      iconUrl: json['icon_url'] as String?,
       levelId: json['level_id'] as String?,
       tags:
           (json['tags'] as List<dynamic>?)?.map((e) => e as String).toList() ??
@@ -25,6 +26,7 @@ Map<String, dynamic> _$AchievementDtoToJson(_AchievementDto instance) =>
       'achievement_name': instance.achievementName,
       'description': instance.description,
       'icon': instance.icon,
+      'icon_url': instance.iconUrl,
       'level_id': instance.levelId,
       'tags': instance.tags,
       'template_id': instance.templateId,

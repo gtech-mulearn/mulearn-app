@@ -142,7 +142,11 @@ void main() {
         id: 'ua1',
         userId: 'u1',
         isIssued: false,
-        achievement: Achievement(id: 'a1', achievementName: 'QA Starter Badge'),
+        achievement: Achievement(
+          id: 'a1',
+          achievementName: 'QA Starter Badge',
+          templateId: 'tpl-1',
+        ),
       );
       await tester.pumpWidget(
         _host(
@@ -163,7 +167,10 @@ void main() {
       await _settle(tester);
 
       expect(find.text('QA Starter Badge'), findsOneWidget);
-      expect(find.text('Link a wallet first'), findsOneWidget);
+      expect(find.text('No DID linked yet'), findsOneWidget);
+      expect(find.text('Play Store'), findsOneWidget);
+      expect(find.text('App Store'), findsOneWidget);
+      expect(find.text('Refresh DIDs'), findsOneWidget);
       expect(
         find.text('ISSUE CREDENTIAL'),
         findsOneWidget,

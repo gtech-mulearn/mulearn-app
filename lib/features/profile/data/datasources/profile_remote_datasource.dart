@@ -218,7 +218,7 @@ class ProfileRemoteDataSource {
       ApiPaths.qseverseConnectedUsers(muid),
     );
     final payload = ApiEnvelope.unwrapObject(response);
-    return payload['dids'] as List<dynamic>;
+    return (payload['dids'] as List<dynamic>?) ?? const [];
   }
 
   /// `POST` the external QSeverse issuance call — bare array `response`.
@@ -240,7 +240,7 @@ class ProfileRemoteDataSource {
       ApiPaths.saveIssuedVcUrl,
       data: {'achievement_id': achievementId, 'vc_url': vcUrl},
     );
-    ApiEnvelope.unwrapObject(response);
+    ApiEnvelope.unwrapMessage(response);
   }
 
   /// `PATCH /api/v1/dashboard/college/change-college/`

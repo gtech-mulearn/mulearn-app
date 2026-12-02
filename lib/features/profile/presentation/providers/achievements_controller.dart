@@ -1,4 +1,5 @@
 import 'package:mulearn_app/core/utils/no_retry.dart';
+import 'package:mulearn_app/features/profile/domain/entities/achievement.dart';
 import 'package:mulearn_app/features/profile/domain/entities/achievement_progress.dart';
 import 'package:mulearn_app/features/profile/domain/entities/user_achievement.dart';
 import 'package:mulearn_app/features/profile/presentation/providers/profile_controller.dart';
@@ -19,6 +20,11 @@ Future<List<AchievementProgress>> eligibleAchievements(Ref ref) =>
 @Riverpod(retry: noRetry)
 Future<List<AchievementProgress>> achievementProgress(Ref ref) =>
     ref.watch(profileRepositoryProvider).getAchievementProgress();
+
+/// Catalog metadata by id, to enrich eligible and in-progress items.
+@Riverpod(retry: noRetry)
+Future<Map<String, Achievement>> achievementCatalog(Ref ref) =>
+    ref.watch(profileRepositoryProvider).getAchievementCatalog();
 
 /// Catalog descriptions by id, to describe eligible and in-progress items.
 @Riverpod(retry: noRetry)
