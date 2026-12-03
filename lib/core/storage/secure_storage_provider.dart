@@ -38,9 +38,19 @@ abstract final class TokenKeys {
 /// This is the ONE place tokens are read/written. The auth interceptor and
 /// repository talk to this rather than [FlutterSecureStorage] directly.
 class TokenStorage {
-  const TokenStorage(this._storage);
+  TokenStorage(this._storage);
 
   final FlutterSecureStorage _storage;
+
+  /// Writes and clears run one at a time, so a check-then-write (a refresh
+  /// landing as sign-out clears) can never interleave with a clear.
+  Future<void> _last = Future<void>.value();
+
+  Future<T> _serial<T>(Future<T> Function() op) {
+    final run = _last.then((_) => op());
+    _last = run.then<void>((_) {}, onError: (Object _) {});
+    return run;
+  }
 
   Future<String?> readAccessToken() =>
       _storage.read(key: TokenKeys.accessToken);
@@ -51,22 +61,37 @@ class TokenStorage {
   Future<void> saveTokens({
     required String accessToken,
     required String refreshToken,
-  }) async {
+  }) => _serial(() async {
     await _storage.write(key: TokenKeys.accessToken, value: accessToken);
     await _storage.write(key: TokenKeys.refreshToken, value: refreshToken);
-  }
+  });
 
   /// Persist only a rotated access token (refresh token unchanged).
-  Future<void> saveAccessToken(String accessToken) =>
-      _storage.write(key: TokenKeys.accessToken, value: accessToken);
+  Future<void> saveAccessToken(String accessToken) => _serial(
+    () => _storage.write(key: TokenKeys.accessToken, value: accessToken),
+  );
+
+  /// Stores a refreshed access token only while the session it was
+  /// refreshed for ([refreshToken]) is still the stored one. Checked and
+  /// written as one step, so a sign-out's clear (or another sign-in) always
+  /// wins. Returns whether it was stored.
+  Future<bool> saveRefreshedAccessToken(
+    String accessToken, {
+    required String refreshToken,
+  }) => _serial(() async {
+    final stored = await _storage.read(key: TokenKeys.refreshToken);
+    if (stored != refreshToken) return false;
+    await _storage.write(key: TokenKeys.accessToken, value: accessToken);
+    return true;
+  });
 
   Future<bool> hasSession() async =>
       (await readAccessToken())?.isNotEmpty ?? false;
 
-  Future<void> clear() async {
+  Future<void> clear() => _serial(() async {
     await _storage.delete(key: TokenKeys.accessToken);
     await _storage.delete(key: TokenKeys.refreshToken);
-  }
+  });
 }
 
 @Riverpod(keepAlive: true)

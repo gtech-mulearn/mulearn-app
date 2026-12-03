@@ -47,6 +47,12 @@ class FakeMessaging implements PushMessaging {
   }
 }
 
+/// A device whose token deletion never settles.
+class _StuckDelete extends FakeMessaging {
+  @override
+  Future<void> deleteToken() => Completer<void>().future;
+}
+
 const _ok = FakeResponse(200, {
   'hasError': false,
   'statusCode': 200,
@@ -168,15 +174,82 @@ void main() {
     ]);
   });
 
+  test(
+    'allowing notifications in phone settings registers on resume',
+    () async {
+      // PR #220 review: no restart needed after turning permission on.
+      final m = FakeMessaging(status: PushPermission.denied);
+      final c = await container(m, signedIn: true);
+      expect(await c.read(pushControllerProvider.future), PushStatus.denied);
+      await settle();
+      expect(calls(), isNot(contains('POST /api/v1/push/devices/')));
+
+      m.status = PushPermission.granted;
+      await c.read(pushControllerProvider.notifier).recheckPermission();
+
+      expect(c.read(pushControllerProvider).value, PushStatus.granted);
+      expect(calls(), contains('POST /api/v1/push/devices/'));
+    },
+  );
+
   test('sign-out unregisters on the server and drops the FCM token', () async {
     final m = FakeMessaging();
     final c = await container(m, signedIn: true);
     await c.read(pushControllerProvider.future);
     await settle();
-    await c.read(pushControllerProvider.notifier).unregisterForSignOut();
+    await c
+        .read(pushControllerProvider.notifier)
+        .unregisterForSignOut(accessToken: 'leaving');
     expect(calls().last, 'DELETE /api/v1/push/devices/');
     expect(adapter.requests.last.data, {'token': 'tok-1'});
+    expect(adapter.requests.last.headers['Authorization'], 'Bearer leaving');
     expect(m.deleted, 1);
+  });
+
+  test('sign-out without the leaving token skips the server call', () async {
+    // PR #221 review: the stored token may already be someone else's.
+    final m = FakeMessaging();
+    final c = await container(m, signedIn: true);
+    await c.read(pushControllerProvider.future);
+    await settle();
+    adapter.requests.clear();
+    await c.read(pushControllerProvider.notifier).unregisterForSignOut();
+    expect(calls(), isEmpty);
+    expect(m.deleted, 1);
+  });
+
+  test('signed out at start: a leftover FCM token is retired', () async {
+    // PR #221 review: a sign-out cut short (app killed) can leave the token
+    // registered for the account that left.
+    final m = FakeMessaging();
+    final c = await container(m, signedIn: false);
+    await c.read(pushControllerProvider.future);
+    await settle();
+    expect(m.deleted, 1);
+  });
+
+  test('a stuck token retirement never blocks the next sign-in', () async {
+    // PR #221 review: registration waits on retiring a leftover token; a
+    // deletion that never settles must not hold it up for good.
+    PushController.retireDeadline = const Duration(milliseconds: 50);
+    addTearDown(
+      () => PushController.retireDeadline = const Duration(seconds: 5),
+    );
+    final m = _StuckDelete();
+    final c = await container(m, signedIn: false);
+    await c.read(pushControllerProvider.future);
+    await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
+    c.read(appAuthControllerProvider.notifier).setSignedIn();
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    expect(calls(), contains('POST /api/v1/push/devices/'));
+  });
+
+  test('signed in at start: the token is kept', () async {
+    final m = FakeMessaging();
+    final c = await container(m, signedIn: true);
+    await c.read(pushControllerProvider.future);
+    await settle();
+    expect(m.deleted, 0);
   });
 
   test('unavailable without Firebase: every call is a no-op', () async {

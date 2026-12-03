@@ -138,6 +138,53 @@ void main() {
       expect(ids(), isNot(contains('a2')));
     });
 
+    test('a refresh that lands after an edit keeps the edit', () async {
+      final c = await loaded();
+      final stale = repo.hold<AnnouncementPage>('announcements 1');
+      final pull = c.refresh();
+      repo.saved = ann(1, title: 'Edited');
+      await c.edit('a1', title: 'Edited');
+      stale.complete(annPage([1, 2]));
+      await pull;
+
+      final items = container
+          .read(announcementsControllerProvider)
+          .value!
+          .page
+          .items;
+      expect(items.first.title, 'Edited');
+    });
+
+    test('a refresh that lands after a delete keeps the row gone', () async {
+      final c = await loaded();
+      final stale = repo.hold<AnnouncementPage>('announcements 1');
+      final pull = c.refresh();
+      final refill = repo.hold<AnnouncementPage>('announcements 1');
+      final delete = c.delete('a2');
+      refill.complete(annPage([1, 3]));
+      await delete;
+      stale.complete(annPage([1, 2]));
+      await pull;
+
+      expect(ids(), isNot(contains('a2')));
+    });
+
+    test(
+      'Delete all empties the list even if the refresh after it fails',
+      () async {
+        final c = await loaded();
+        final failed = repo.hold<AnnouncementPage>('announcements 1');
+        final all = c.deleteAll();
+        await Future<void>.delayed(Duration.zero);
+        failed.completeError(StateError('offline'));
+        await all;
+
+        final state = container.read(announcementsControllerProvider).value!;
+        expect(state.page.items, isEmpty);
+        expect(state.total, 0);
+      },
+    );
+
     test('deleting refills the page, so no row is skipped', () async {
       final c = await loaded();
       final refill = repo.hold<AnnouncementPage>('announcements 1');
@@ -266,6 +313,9 @@ class _HeldRepository implements TeamRepository {
 
   @override
   Future<void> deleteAnnouncement(String id) async {}
+
+  @override
+  Future<void> deleteAllAnnouncements() async {}
 
   @override
   Future<void> campaignAction(String id, CampaignAction action) async {}

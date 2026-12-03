@@ -15,6 +15,8 @@ import 'package:url_launcher/url_launcher.dart';
 /// Starts push handling for the whole app and routes tapped pushes: while
 /// running, from the background, and the one that launched the app. A tap
 /// while signed out goes through sign-in and resumes (the router's `from`).
+/// Coming back to the app rechecks the notification permission, so turning
+/// it on in the phone's settings takes effect without a restart.
 class PushOpenListener extends ConsumerStatefulWidget {
   const PushOpenListener({required this.child, super.key});
 
@@ -26,6 +28,7 @@ class PushOpenListener extends ConsumerStatefulWidget {
 
 class _PushOpenListenerState extends ConsumerState<PushOpenListener> {
   StreamSubscription<PushOpen>? _opens;
+  AppLifecycleListener? _lifecycle;
 
   @override
   void initState() {
@@ -35,6 +38,11 @@ class _PushOpenListenerState extends ConsumerState<PushOpenListener> {
     // Creates the controller: channel, listeners, token registration.
     ref.read(pushControllerProvider);
     _opens = messaging.opens.listen(_handle);
+    _lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(
+        ref.read(pushControllerProvider.notifier).recheckPermission(),
+      ),
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final first = await messaging.takeInitialOpen();
       if (first != null && mounted) _handle(first);
@@ -74,6 +82,7 @@ class _PushOpenListenerState extends ConsumerState<PushOpenListener> {
 
   @override
   void dispose() {
+    _lifecycle?.dispose();
     unawaited(_opens?.cancel());
     super.dispose();
   }
