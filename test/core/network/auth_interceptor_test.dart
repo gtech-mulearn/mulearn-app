@@ -161,6 +161,40 @@ void main() {
     },
   );
 
+  test(
+    'a refresh that finishes after sign-out never stores its token',
+    () async {
+      // PR #221 review: sign-out clears storage first; a refresh already on
+      // its way must not write the leaving account's token back.
+      late final Harness h;
+      h = Harness(
+        api: {'GET /api/v1/x/': (_) => FakeResponse(403, _forbidden)},
+        refreshRoutes: {
+          _refresh: (_) {
+            h.storage.values.clear(); // sign-out lands mid-refresh
+            return FakeResponse(
+              200,
+              envelope({'accessToken': 'new-access', 'expiry': 'x'}),
+            );
+          },
+        },
+      );
+      await h.signIn();
+
+      await expectLater(
+        h.dio.get<dynamic>('/api/v1/x/'),
+        throwsA(isA<DioException>()),
+      );
+
+      expect(h.storage.values, isEmpty);
+      expect(h.events, isEmpty);
+      expect(
+        h.refreshAdapter.requests.where((r) => r.method == 'GET'),
+        isEmpty,
+      );
+    },
+  );
+
   test('a refresh that never reaches the server keeps the session', () async {
     final h = Harness(
       api: {'GET /api/v1/x/': (_) => FakeResponse(403, _forbidden)},

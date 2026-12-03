@@ -20,6 +20,10 @@ enum RefreshOutcome {
   /// The server could not be reached or failed (timeout, no connection,
   /// 5xx). The session is kept; the caller gets the original error.
   unavailable,
+
+  /// The session ended or changed while refreshing (sign-out, or someone
+  /// else signed in). Nothing is stored; the caller gets the original error.
+  superseded,
 }
 
 /// Attaches `Authorization: Bearer <token>` and transparently refreshes it
@@ -106,7 +110,7 @@ class AuthInterceptor extends Interceptor {
         await _cacheStore.clean();
         _sessionEventBus.emit(SessionEvent.expired);
         return handler.next(err);
-      case RefreshOutcome.unavailable:
+      case RefreshOutcome.unavailable || RefreshOutcome.superseded:
         return handler.next(err);
       case RefreshOutcome.refreshed:
         break;
@@ -139,6 +143,11 @@ class AuthInterceptor extends Interceptor {
         return RefreshOutcome.unavailable;
       }
 
+      // Signed out (or in as someone else) while this ran: never write the
+      // departing session's token back, or a restart would reopen it.
+      if (await _tokenStorage.readRefreshToken() != refreshToken) {
+        return RefreshOutcome.superseded;
+      }
       // get-access-token/ only rotates the access token; the refresh token
       // itself is not reissued.
       await _tokenStorage.saveAccessToken(accessToken);
