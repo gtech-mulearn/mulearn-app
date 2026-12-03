@@ -109,4 +109,24 @@ void main() {
     await tester.pump();
     expect(calls.last.query, 'zz');
   });
+
+  testWidgets('a failed next page says so and Try again asks for it', (
+    tester,
+  ) async {
+    await open(tester);
+    replies.single.complete(page('all', next: true));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(MuButton, 'Load more'));
+    await tester.pump();
+    replies.last.completeError(StateError('offline'));
+    await tester.pump();
+
+    expect(find.text("Couldn't load more."), findsOneWidget);
+    expect(find.text('all item 1'), findsOneWidget, reason: 'rows stay');
+    await tester.tap(find.widgetWithText(MuButton, 'Try again'));
+    await tester.pump();
+    expect(calls.last, (query: '', page: 2, after: 'allcursor'));
+    expect(find.text("Couldn't load more."), findsNothing);
+  });
 }

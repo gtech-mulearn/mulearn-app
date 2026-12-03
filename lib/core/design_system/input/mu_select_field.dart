@@ -602,6 +602,9 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
   int _pageIndex = 1;
   String? _nextCursor;
   Object? _searchError;
+
+  /// The last next-page request failed (the rows shown are still valid).
+  Object? _loadMoreError;
   int _requestToken = 0;
 
   @override
@@ -629,6 +632,9 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
         !_scrollCtrl.hasClients) {
       return;
     }
+    // After a failed page, wait for Try again rather than retrying on every
+    // scroll.
+    if (_loadMoreError != null) return;
     if (_scrollCtrl.position.extentAfter < 160) _loadMore();
   }
 
@@ -675,6 +681,7 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
       } else {
         _loadingMore = true;
       }
+      _loadMoreError = null;
     });
     try {
       final page = await fetcher(query, pageIndex, after);
@@ -702,7 +709,11 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
       setState(() {
         _searching = false;
         _loadingMore = false;
-        _searchError = e;
+        if (reset) {
+          _searchError = e;
+        } else {
+          _loadMoreError = e;
+        }
       });
     }
   }
@@ -892,11 +903,30 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
                                     padding: EdgeInsets.all(MuSpacing.space2),
                                     child: CircularProgressIndicator(),
                                   )
-                                : MuButton(
-                                    label: 'Load more',
-                                    variant: MuButtonVariant.ghost,
-                                    size: MuButtonSize.small,
-                                    onPressed: _loadMore,
+                                : Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      if (_loadMoreError != null)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: MuSpacing.space1,
+                                          ),
+                                          child: Text(
+                                            "Couldn't load more.",
+                                            style: mu.text.caption.copyWith(
+                                              color: c.danger,
+                                            ),
+                                          ),
+                                        ),
+                                      MuButton(
+                                        label: _loadMoreError != null
+                                            ? 'Try again'
+                                            : 'Load more',
+                                        variant: MuButtonVariant.ghost,
+                                        size: MuButtonSize.small,
+                                        onPressed: _loadMore,
+                                      ),
+                                    ],
                                   ),
                           ),
                         );
