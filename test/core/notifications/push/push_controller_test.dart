@@ -56,6 +56,14 @@ class _HeldToken extends FakeMessaging {
   Future<String?> token() => held?.future ?? super.token();
 }
 
+/// A device whose start-up waits for [ready].
+class _SlowInit extends FakeMessaging {
+  final ready = Completer<void>();
+
+  @override
+  Future<void> init() => ready.future;
+}
+
 /// A device whose token deletion never settles.
 class _StuckDelete extends FakeMessaging {
   @override
@@ -264,6 +272,22 @@ void main() {
     await settle();
     expect(m.deleted, 1);
   });
+
+  test(
+    'an expiry while the push service starts still retires the token',
+    () async {
+      // PR #223 review: the expiry listener only started after init.
+      final m = _SlowInit();
+      final c = await container(m, signedIn: true);
+      final status = c.read(pushControllerProvider.future);
+      await settle();
+      c.read(sessionEventBusProvider).emit(SessionEvent.expired);
+      m.ready.complete();
+      await status;
+      await settle();
+      expect(m.deleted, 1);
+    },
+  );
 
   test(
     'a sign-in during a registration registers the new account too',

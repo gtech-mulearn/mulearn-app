@@ -63,6 +63,21 @@ class PushController extends _$PushController {
     if (!messaging.available) return PushStatus.unavailable;
     // Read now, before any await: a sign-out may start while this builds.
     final signedInAtStart = _signedInAtStart();
+    // An expired session isn't a sign-out: nothing unregistered this
+    // device, so without this the phone keeps getting the old account's
+    // pushes while it shows sign-in. Listening starts before init, so an
+    // expiry while it runs is remembered and handled once it is done.
+    var ready = false;
+    var expiredDuringInit = false;
+    final expiry = ref.watch(sessionEventBusProvider).events.listen((event) {
+      if (event != SessionEvent.expired) return;
+      if (ready) {
+        _retiring = _retire(messaging);
+      } else {
+        expiredDuringInit = true;
+      }
+    });
+    ref.onDispose(expiry.cancel);
     try {
       await messaging.init();
     } on Object catch (e, st) {
@@ -76,20 +91,16 @@ class PushController extends _$PushController {
     // Signed out at start: a sign-out cut short (app killed) may have left
     // this device's token registered for the account that left. Retire it,
     // so that account's pushes stop arriving here.
-    if (!await signedInAtStart) _retiring = _retire(messaging);
+    ready = true;
+    if (!await signedInAtStart || expiredDuringInit) {
+      _retiring = _retire(messaging);
+    }
     final refresh = messaging.tokenRefresh.listen((_) {
       _registered = null;
       unawaited(sync());
     });
-    // An expired session isn't a sign-out: nothing unregistered this
-    // device, so without this the phone keeps getting the old account's
-    // pushes while it shows sign-in.
-    final expiry = ref.watch(sessionEventBusProvider).events.listen((event) {
-      if (event == SessionEvent.expired) _retiring = _retire(messaging);
-    });
     ref
       ..onDispose(refresh.cancel)
-      ..onDispose(expiry.cancel)
       ..listen(appAuthControllerProvider, (previous, next) {
         _session++;
         if (next.value == false) _registered = null;
