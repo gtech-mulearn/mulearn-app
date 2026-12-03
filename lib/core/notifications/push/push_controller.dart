@@ -113,6 +113,17 @@ class PushController extends _$PushController {
     }
   }
 
+  /// Reads the permission again (e.g. back from the phone's settings),
+  /// shows the new answer, and registers this device once it is allowed.
+  Future<void> recheckPermission() async {
+    final messaging = ref.read(pushMessagingProvider);
+    if (!messaging.available || state.value == PushStatus.unavailable) return;
+    final status = _fromPermission(await messaging.permission());
+    if (!ref.mounted) return;
+    if (state.value != status) state = AsyncData(status);
+    if (status == PushStatus.granted) await sync();
+  }
+
   /// Shows the system prompt (or reports the current answer).
   Future<PushStatus> requestPermission() async {
     final messaging = ref.read(pushMessagingProvider);

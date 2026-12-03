@@ -168,6 +168,24 @@ void main() {
     ]);
   });
 
+  test(
+    'allowing notifications in phone settings registers on resume',
+    () async {
+      // PR #220 review: no restart needed after turning permission on.
+      final m = FakeMessaging(status: PushPermission.denied);
+      final c = await container(m, signedIn: true);
+      expect(await c.read(pushControllerProvider.future), PushStatus.denied);
+      await settle();
+      expect(calls(), isNot(contains('POST /api/v1/push/devices/')));
+
+      m.status = PushPermission.granted;
+      await c.read(pushControllerProvider.notifier).recheckPermission();
+
+      expect(c.read(pushControllerProvider).value, PushStatus.granted);
+      expect(calls(), contains('POST /api/v1/push/devices/'));
+    },
+  );
+
   test('sign-out unregisters on the server and drops the FCM token', () async {
     final m = FakeMessaging();
     final c = await container(m, signedIn: true);
