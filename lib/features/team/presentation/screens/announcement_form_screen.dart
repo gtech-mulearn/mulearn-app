@@ -42,6 +42,33 @@ class AnnouncementFormScreen extends ConsumerWidget {
           ),
           data: (data) {
             final matches = data.page.items.where((a) => a.id == id);
+            final page = data.page;
+            // A link can name an announcement past the pages loaded so far
+            // (there is no endpoint for one announcement): load on until it
+            // turns up or there are no more pages.
+            if (matches.isEmpty && page.hasMore) {
+              final notifier = ref.read(
+                announcementsControllerProvider.notifier,
+              );
+              if (page.loadMoreError != null) {
+                return MuWorkspacePage(
+                  title: 'Edit announcement',
+                  body: ErrorRetryView(
+                    error: page.loadMoreError!,
+                    onRetry: () => unawaited(notifier.loadMore()),
+                  ),
+                );
+              }
+              if (!page.isLoadingMore) {
+                WidgetsBinding.instance.addPostFrameCallback(
+                  (_) => unawaited(notifier.loadMore()),
+                );
+              }
+              return const MuWorkspacePage(
+                title: 'Edit announcement',
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
             if (matches.isEmpty) {
               return const MuWorkspacePage(
                 title: 'Edit announcement',

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/network/api_paths.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fixtures.dart';
@@ -476,4 +477,50 @@ void main() {
 
     expect(find.text('Looks like you wandered off the path.'), findsOneWidget);
   });
+
+  // PR #167 review #1: a link can name an announcement past page 1.
+  FakeHttpAdapter twoPages() => teamAdapter({
+    'GET ${TeamPaths.broadcasts}': (o) {
+      final page = int.parse('${o.queryParameters['page']}');
+      return FakeResponse(
+        200,
+        okEnvelope({
+          'count': 2,
+          'page': page,
+          'page_size': 1,
+          'results': [
+            if (page == 1) _row('p1', 'On the first page'),
+            if (page == 2) _row('p2', 'On the second page'),
+          ],
+        }),
+      );
+    },
+  });
+
+  testWidgets('an edit link to an announcement on a later page opens it', (
+    tester,
+  ) async {
+    final adapter = twoPages();
+    await pumpTeam(tester, adapter, RoutePaths.teamAnnouncementEditPath('p2'));
+    await _settle(tester, 14);
+
+    expect(find.text('On the second page'), findsOneWidget);
+    expect(find.text('Save'), findsOneWidget);
+  });
+
+  testWidgets(
+    'an edit link to no announcement says not found after the last page',
+    (tester) async {
+      final adapter = twoPages();
+      await pumpTeam(
+        tester,
+        adapter,
+        RoutePaths.teamAnnouncementEditPath('missing'),
+      );
+      await _settle(tester, 14);
+
+      expect(find.byType(MuStateDisplay), findsOneWidget);
+      expect(find.text('Save'), findsNothing);
+    },
+  );
 }
