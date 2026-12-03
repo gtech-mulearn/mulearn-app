@@ -30,10 +30,20 @@ class PushRemoteDataSource {
   }
 
   /// Stops pushes to this token for the signed-in user (sign-out).
-  Future<void> unregisterDevice(String token) async {
+  /// [accessToken] signs the request when the stored session is already
+  /// gone (sign-out clears it first); otherwise the interceptor attaches it.
+  Future<void> unregisterDevice(String token, {String? accessToken}) async {
     final response = await _dio.delete<dynamic>(
       PushPaths.devices,
       data: {'token': token},
+      options: accessToken == null
+          ? null
+          : Options(
+              headers: {
+                RequestFlags.skipAuth: true,
+                'Authorization': 'Bearer $accessToken',
+              },
+            ),
     );
     ApiEnvelope.unwrapMessage(response);
   }

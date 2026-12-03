@@ -18,25 +18,24 @@ class SessionActions extends _$SessionActions {
   /// 1. flips the app to signed-out first, so the router redirects at once
   ///    and every user-scoped provider resets;
   /// 2. clears the stored tokens and the HTTP response cache, before any
-  ///    network call, so a slow revoke can't leave this device signed in
+  ///    network call, so a slow call can't leave this device signed in
   ///    (app killed mid-call) or wipe the next user's tokens on return;
-  /// 3. revokes the refresh token on the server (best effort; a failure is
+  /// 3. unregisters this device from push with the old access token,
+  ///    passed explicitly (best effort, 3 s at most);
+  /// 4. revokes the refresh token on the server (best effort; a failure is
   ///    logged, never blocks; the call needs no access token).
   /// The access token stays valid server-side until it expires (15 min),
   /// which is why the local copy is always removed.
   Future<void> signOut() async {
-    // Starts while the session is still valid (the call needs it); the
-    // stored tokens are cleared only after it finishes (3 s at most).
-    final unregisterPush = ref
-        .read(pushControllerProvider.notifier)
-        .unregisterForSignOut();
-    ref.read(appAuthControllerProvider.notifier).setSignedOut();
-    await unregisterPush;
+    final push = ref.read(pushControllerProvider.notifier);
     final tokens = ref.read(tokenStorageProvider);
     final datasource = ref.read(sessionRemoteDataSourceProvider);
     final cache = ref.read(cacheStoreProvider);
+    ref.read(appAuthControllerProvider.notifier).setSignedOut();
+    String? accessToken;
     String? refreshToken;
     try {
+      accessToken = await tokens.readAccessToken();
       refreshToken = await tokens.readRefreshToken();
       await tokens.clear();
       await cache.clean();
@@ -47,6 +46,7 @@ class SessionActions extends _$SessionActions {
         stackTrace: st,
       );
     }
+    await push.unregisterForSignOut(accessToken: accessToken);
     if (refreshToken == null || refreshToken.isEmpty) return;
     try {
       await datasource.logout(refreshToken);

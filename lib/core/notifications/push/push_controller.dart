@@ -41,7 +41,8 @@ enum PushStatus {
 ///   once per app start, and again whenever FCM rotates it.
 /// - Never asks for permission by itself: [requestPermission] runs from a
 ///   user action (the "Turn on notifications" tile).
-/// - [unregisterForSignOut] runs before the session is cleared.
+/// - [unregisterForSignOut] runs after the session is cleared, with the
+///   signed-out user's access token passed in.
 @Riverpod(keepAlive: true)
 class PushController extends _$PushController {
   String? _registered;
@@ -125,17 +126,21 @@ class PushController extends _$PushController {
   /// Before sign-out clears the session: tell the server to stop pushing to
   /// this device, then drop the token so a shared phone never receives the
   /// previous account's pushes even if the server call failed.
-  Future<void> unregisterForSignOut() async {
+  /// Tells the server to stop pushing to this device for the user who just
+  /// signed out, then drops the FCM token. [accessToken] is that user's: the
+  /// stored session is already cleared. Best effort; the whole server step
+  /// (reading the FCM token included) gives up after 3 s.
+  Future<void> unregisterForSignOut({String? accessToken}) async {
     final messaging = ref.read(pushMessagingProvider);
     if (!messaging.available) return;
+    final remote = ref.read(pushRemoteDataSourceProvider);
     try {
-      final token = await messaging.token();
-      if (token != null && token.isNotEmpty) {
-        await ref
-            .read(pushRemoteDataSourceProvider)
-            .unregisterDevice(token)
-            .timeout(const Duration(seconds: 3));
-      }
+      await () async {
+        final token = await messaging.token();
+        if (token != null && token.isNotEmpty) {
+          await remote.unregisterDevice(token, accessToken: accessToken);
+        }
+      }().timeout(const Duration(seconds: 3));
     } on Object catch (e) {
       appLogger.w('push: unregister on sign-out failed', error: e);
     }
