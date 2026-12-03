@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -73,5 +74,27 @@ void main() {
       findsNothing,
     );
     expect(find.bySemanticsLabel('Notifications'), findsOneWidget);
+  });
+
+  testWidgets('screen readers can open a row', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pump(tester, team: true);
+
+    final row = find.bySemanticsLabel(
+      'Team: announcements, campaigns and activity',
+    );
+    expect(
+      tester
+          .getSemantics(row)
+          .getSemanticsData()
+          .hasAction(SemanticsAction.tap),
+      isTrue,
+    );
+    tester.semantics.tap(
+      find.semantics.byLabel('Team: announcements, campaigns and activity'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('team home'), findsOneWidget);
+    semantics.dispose();
   });
 }

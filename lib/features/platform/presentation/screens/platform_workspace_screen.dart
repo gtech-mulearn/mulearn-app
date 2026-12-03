@@ -117,6 +117,8 @@ class _PlatformRow extends StatelessWidget {
       button: true,
       label: label,
       excludeSemantics: true,
+      // The InkWell's tap is excluded above, so screen readers need it here.
+      onTap: onTap,
       child: InkWell(
         onTap: onTap,
         child: Container(

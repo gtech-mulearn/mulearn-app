@@ -656,6 +656,11 @@ abstract final class RequestFlags {
   /// Set on a request's `extra` once it has been retried after a token refresh,
   /// so a second 401 doesn't loop.
   static const String retried = 'x-retried';
+
+  /// Set on a request's `extra` to keep its 401/403 out of the refresh and
+  /// retry: the request belongs to a session that has already ended, so it
+  /// must never refresh, clear or retry with whoever is signed in now.
+  static const String noRefresh = 'x-no-refresh';
 }
 
 /// Push notifications (backend `/api/v1/push/`, docs/push-notifications.md in

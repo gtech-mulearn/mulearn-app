@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:mulearn_app/core/auth/app_auth_controller.dart';
 import 'package:mulearn_app/core/config/app_version.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
@@ -41,7 +43,9 @@ enum PushStatus {
 ///   once per app start, and again whenever FCM rotates it.
 /// - Never asks for permission by itself: [requestPermission] runs from a
 ///   user action (the "Turn on notifications" tile).
-/// - [unregisterForSignOut] runs before the session is cleared.
+/// - [unregisterForSignOut] runs after the session is cleared, with the
+///   signed-out user's access token passed in.
+/// - Signed out at start: retires any token a cut-short sign-out left.
 @Riverpod(keepAlive: true)
 class PushController extends _$PushController {
   String? _registered;
@@ -50,6 +54,8 @@ class PushController extends _$PushController {
   Future<PushStatus> build() async {
     final messaging = ref.watch(pushMessagingProvider);
     if (!messaging.available) return PushStatus.unavailable;
+    // Read now, before any await: a sign-out may start while this builds.
+    final signedInAtStart = _signedInAtStart();
     try {
       await messaging.init();
     } on Object catch (e, st) {
@@ -60,6 +66,10 @@ class PushController extends _$PushController {
       );
       return PushStatus.unavailable;
     }
+    // Signed out at start: a sign-out cut short (app killed) may have left
+    // this device's token registered for the account that left. Retire it,
+    // so that account's pushes stop arriving here.
+    if (!await signedInAtStart) _retiring = _retire(messaging);
     final refresh = messaging.tokenRefresh.listen((_) {
       _registered = null;
       unawaited(sync());
@@ -81,6 +91,32 @@ class PushController extends _$PushController {
     PushPermission.notDetermined => PushStatus.notDetermined,
   };
 
+  /// Whether a session is stored as this builds; unknown counts as signed
+  /// in, so a token is never retired on a guess.
+  Future<bool> _signedInAtStart() async {
+    try {
+      return await ref.read(appAuthControllerProvider.future);
+    } on Object {
+      return true;
+    }
+  }
+
+  /// Retiring a leftover token; [sync] waits for it (at most
+  /// [retireDeadline]), so it never registers a token about to be deleted.
+  Future<void>? _retiring;
+
+  /// How long registration waits on retiring a leftover token.
+  @visibleForTesting
+  static Duration retireDeadline = const Duration(seconds: 5);
+
+  Future<void> _retire(PushMessaging messaging) async {
+    try {
+      await messaging.deleteToken().timeout(retireDeadline);
+    } on Object catch (e) {
+      appLogger.w('push: retiring a leftover FCM token failed', error: e);
+    }
+  }
+
   Future<void>? _syncing;
 
   /// Registers this device's token for the signed-in user, if allowed.
@@ -93,6 +129,7 @@ class PushController extends _$PushController {
     if (!messaging.available) return;
     final signedIn = ref.read(appAuthControllerProvider).value ?? false;
     if (!signedIn) return;
+    await _retiring;
     if (await messaging.permission() != PushPermission.granted) return;
     try {
       final token = await messaging.token();
@@ -112,6 +149,17 @@ class PushController extends _$PushController {
     }
   }
 
+  /// Reads the permission again (e.g. back from the phone's settings),
+  /// shows the new answer, and registers this device once it is allowed.
+  Future<void> recheckPermission() async {
+    final messaging = ref.read(pushMessagingProvider);
+    if (!messaging.available || state.value == PushStatus.unavailable) return;
+    final status = _fromPermission(await messaging.permission());
+    if (!ref.mounted) return;
+    if (state.value != status) state = AsyncData(status);
+    if (status == PushStatus.granted) await sync();
+  }
+
   /// Shows the system prompt (or reports the current answer).
   Future<PushStatus> requestPermission() async {
     final messaging = ref.read(pushMessagingProvider);
@@ -122,20 +170,26 @@ class PushController extends _$PushController {
     return status;
   }
 
-  /// Before sign-out clears the session: tell the server to stop pushing to
-  /// this device, then drop the token so a shared phone never receives the
+  /// Tells the server to stop pushing to this device for the user who just
+  /// signed out, then drops the FCM token, so a shared phone never gets the
   /// previous account's pushes even if the server call failed.
-  Future<void> unregisterForSignOut() async {
+  /// [accessToken] is that user's (the stored session is already cleared);
+  /// without it the server step is skipped. Best effort; the server step
+  /// (reading the FCM token included) gives up after 3 s.
+  Future<void> unregisterForSignOut({String? accessToken}) async {
     final messaging = ref.read(pushMessagingProvider);
     if (!messaging.available) return;
+    final remote = ref.read(pushRemoteDataSourceProvider);
     try {
-      final token = await messaging.token();
-      if (token != null && token.isNotEmpty) {
-        await ref
-            .read(pushRemoteDataSourceProvider)
-            .unregisterDevice(token)
-            .timeout(const Duration(seconds: 3));
-      }
+      await () async {
+        // Without the leaving account's token there is no safe way to
+        // sign the call; deleting the FCM token below still stops pushes.
+        if (accessToken == null || accessToken.isEmpty) return;
+        final token = await messaging.token();
+        if (token != null && token.isNotEmpty) {
+          await remote.unregisterDevice(token, accessToken: accessToken);
+        }
+      }().timeout(const Duration(seconds: 3));
     } on Object catch (e) {
       appLogger.w('push: unregister on sign-out failed', error: e);
     }

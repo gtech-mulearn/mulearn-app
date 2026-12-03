@@ -25,6 +25,12 @@ class AnnouncementsController extends _$AnnouncementsController {
   /// generation is dropped, so it can't put back what a refresh replaced.
   int _generation = 0;
 
+  /// Bumped by every refresh and every write. A refresh reply replaces all
+  /// rows, so one started before an edit or delete must not land after it.
+  /// (Page replies merge into the rows shown now and skip deleted ids, so
+  /// writes don't need to drop them.)
+  int _refreshToken = 0;
+
   /// Deleted since the last load from page 1: a page reply that was already
   /// on its way must not bring them back.
   final _deleted = <String>{};
@@ -48,8 +54,11 @@ class AnnouncementsController extends _$AnnouncementsController {
   /// rethrown (pull-to-refresh shows it as a toast).
   Future<void> refresh() async {
     final generation = ++_generation;
+    final token = ++_refreshToken;
     final page = await ref.read(teamRepositoryProvider).announcements(1);
-    if (!ref.mounted || generation != _generation) return;
+    if (!ref.mounted || generation != _generation || token != _refreshToken) {
+      return;
+    }
     _page = 1;
     _deleted.clear();
     state = AsyncData(_fromPage(page));
@@ -160,6 +169,8 @@ class AnnouncementsController extends _$AnnouncementsController {
             url: url,
             expiresAt: expiresAt,
           );
+      // A refresh started before this edit would bring the old title back.
+      _refreshToken++;
       _replaceLocally(
         (items) => [
           for (final a in items)
@@ -180,6 +191,8 @@ class AnnouncementsController extends _$AnnouncementsController {
     try {
       await ref.read(teamRepositoryProvider).deleteAnnouncement(id);
       _deleted.add(id);
+      // A refresh started before this delete would bring the row back.
+      _refreshToken++;
       final had = state.value?.page.items.any((a) => a.id == id) ?? false;
       _replaceLocally(
         (items) => [
@@ -213,8 +226,21 @@ class AnnouncementsController extends _$AnnouncementsController {
   }
 
   /// Deletes every announcement, including the ones the system created.
-  Future<void> deleteAll() =>
-      _mutate((repository) => repository.deleteAllAnnouncements());
+  /// Once the server confirms, the list is emptied here and now, so a failed
+  /// refresh afterwards can't leave deleted rows on screen to edit.
+  Future<void> deleteAll() => _mutate((repository) async {
+    await repository.deleteAllAnnouncements();
+    if (!ref.mounted) return null;
+    _generation++;
+    _refreshToken++;
+    _page = 1;
+    _deleted.clear();
+    state = const AsyncData((
+      page: PagedState(items: <Announcement>[], hasMore: false),
+      total: 0,
+    ));
+    return null;
+  });
 
   void _replaceLocally(
     List<Announcement> Function(List<Announcement> items) change, {
