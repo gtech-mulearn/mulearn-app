@@ -1,0 +1,117 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/core/notifications/push/push_controller.dart';
+import 'package:mulearn_app/core/notifications/push/push_preferences.dart';
+import 'package:mulearn_app/core/notifications/push/push_remote_datasource.dart';
+import 'package:mulearn_app/features/profile/presentation/providers/push_preferences_controller.dart';
+
+/// PR #220 review: quick successive changes in Settings → Notifications
+/// must not undo each other, whatever order the replies come back in.
+void main() {
+  late _HeldRemote remote;
+  late ProviderContainer container;
+
+  setUp(() async {
+    remote = _HeldRemote();
+    container = ProviderContainer(
+      overrides: [pushRemoteDataSourceProvider.overrideWithValue(remote)],
+    );
+    addTearDown(container.dispose);
+    final sub = container.listen(pushPreferencesControllerProvider, (_, __) {});
+    addTearDown(sub.close);
+    await container.read(pushPreferencesControllerProvider.future);
+  });
+
+  PushPreferences shown() =>
+      container.read(pushPreferencesControllerProvider).value!;
+
+  PushPreferencesController controller() =>
+      container.read(pushPreferencesControllerProvider.notifier);
+
+  test('saves go one at a time, each with only its change', () async {
+    final first = controller().save(shown().copyWith(pushEnabled: false), {
+      'push_enabled': false,
+    });
+    final second = controller().save(
+      shown().copyWith(engagementEnabled: false),
+      {'engagement_enabled': false},
+    );
+    await pumpEventQueue();
+    expect(remote.patches, [
+      {'push_enabled': false},
+    ]);
+
+    remote.replies
+        .removeAt(0)
+        .complete(const PushPreferences(pushEnabled: false));
+    await first;
+    await pumpEventQueue();
+    // The first reply doesn't replace the second, newer choice.
+    expect(shown().engagementEnabled, isFalse);
+    expect(remote.patches.last, {'engagement_enabled': false});
+
+    remote.replies
+        .removeAt(0)
+        .complete(
+          const PushPreferences(pushEnabled: false, engagementEnabled: false),
+        );
+    await second;
+    expect(shown().pushEnabled, isFalse);
+    expect(shown().engagementEnabled, isFalse);
+  });
+
+  test('an earlier failure does not bring back old values', () async {
+    final first = controller().save(shown().copyWith(pushEnabled: false), {
+      'push_enabled': false,
+    });
+    final second = controller().save(
+      shown().copyWith(engagementEnabled: false),
+      {'engagement_enabled': false},
+    );
+    await pumpEventQueue();
+    remote.replies.removeAt(0).completeError(StateError('offline'));
+    await expectLater(first, throwsStateError);
+    await pumpEventQueue();
+    // Still showing the newest choice while it saves.
+    expect(shown().engagementEnabled, isFalse);
+
+    // The server's answer to the newest save is the truth: push stayed on.
+    remote.replies
+        .removeAt(0)
+        .complete(const PushPreferences(engagementEnabled: false));
+    await second;
+    expect(shown().pushEnabled, isTrue);
+    expect(shown().engagementEnabled, isFalse);
+  });
+
+  test('when the newest save fails, the value before it comes back', () async {
+    final save = controller().save(shown().copyWith(pushEnabled: false), {
+      'push_enabled': false,
+    });
+    await pumpEventQueue();
+    remote.replies.removeAt(0).completeError(StateError('offline'));
+    await expectLater(save, throwsStateError);
+    expect(shown().pushEnabled, isTrue);
+  });
+}
+
+class _HeldRemote implements PushRemoteDataSource {
+  final patches = <Map<String, Object?>>[];
+  final replies = <Completer<PushPreferences>>[];
+
+  @override
+  Future<PushPreferences> fetchPreferences() async => const PushPreferences();
+
+  @override
+  Future<PushPreferences> updatePreferences(Map<String, Object?> patch) {
+    patches.add(patch);
+    final reply = Completer<PushPreferences>();
+    replies.add(reply);
+    return reply.future;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
