@@ -461,7 +461,9 @@ void main() {
     await tester.tap(find.text('Save'));
     await _settle(tester, 14);
 
-    expect(gets, 2);
+    // The list, the refresh after saving, and the detail's refresh on open
+    // (both fail; the saved campaign stays).
+    expect(gets, 3);
     expect(find.text('Send now'), findsOneWidget);
     expect(find.text('Hello'), findsOneWidget);
   });

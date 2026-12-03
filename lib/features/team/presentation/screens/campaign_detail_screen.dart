@@ -34,6 +34,22 @@ class CampaignDetailScreen extends ConsumerStatefulWidget {
 class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
   bool _busy = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // The list may have loaded a while ago (or been changed by someone
+    // else): refresh once on open, so Send now and Cancel reflect the
+    // campaign as it is now. A first load needs no extra request.
+    if (ref.read(campaignsControllerProvider).hasValue) {
+      unawaited(
+        ref
+            .read(campaignsControllerProvider.notifier)
+            .refresh()
+            .catchError((Object _) {}),
+      );
+    }
+  }
+
   Future<void> _run(PushCampaign c, CampaignAction action, String done) async {
     setState(() => _busy = true);
     try {

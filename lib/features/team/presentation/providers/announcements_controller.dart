@@ -21,10 +21,20 @@ class AnnouncementsController extends _$AnnouncementsController {
   int _page = 1;
   Future<void>? _inFlight;
 
+  /// Bumped by every (re)load from page 1. A page reply for an older
+  /// generation is dropped, so it can't put back what a refresh replaced.
+  int _generation = 0;
+
+  /// Deleted since the last load from page 1: a page reply that was already
+  /// on its way must not bring them back.
+  final _deleted = <String>{};
+
   @override
   Future<AnnouncementsState> build() async {
     _page = 1;
     _inFlight = null;
+    _generation++;
+    _deleted.clear();
     final page = await ref.watch(teamRepositoryProvider).announcements(1);
     return _fromPage(page);
   }
@@ -37,9 +47,11 @@ class AnnouncementsController extends _$AnnouncementsController {
   /// Refetches page 1. On failure the loaded items stay and the error is
   /// rethrown (pull-to-refresh shows it as a toast).
   Future<void> refresh() async {
+    final generation = ++_generation;
     final page = await ref.read(teamRepositoryProvider).announcements(1);
-    if (!ref.mounted) return;
+    if (!ref.mounted || generation != _generation) return;
     _page = 1;
+    _deleted.clear();
     state = AsyncData(_fromPage(page));
   }
 
@@ -55,30 +67,60 @@ class AnnouncementsController extends _$AnnouncementsController {
       page: current.page.copyWith(isLoadingMore: true, loadMoreError: null),
       total: current.total,
     ));
+    final generation = _generation;
     final next = _page + 1;
     try {
       final page = await ref.read(teamRepositoryProvider).announcements(next);
-      if (!ref.mounted) return;
+      if (!_stillCurrent(generation)) return;
       _page = next;
-      state = AsyncData((
-        page: PagedState(
-          items: mergeUniqueBy(current.page.items, page.items, (a) => a.id),
-          hasMore: page.hasNext,
-        ),
-        total: page.total,
-      ));
+      _mergePage(page);
     } on Object catch (e, st) {
       appLogger.w(
         'Loading more announcements failed',
         error: e,
         stackTrace: st,
       );
-      if (!ref.mounted) return;
+      if (!_stillCurrent(generation)) return;
+      // The latest rows, not the ones from before the request: an edit or
+      // delete made meanwhile stays.
+      final latest = state.value!;
       state = AsyncData((
-        page: current.page.copyWith(isLoadingMore: false, loadMoreError: e),
-        total: current.total,
+        page: latest.page.copyWith(isLoadingMore: false, loadMoreError: e),
+        total: latest.total,
       ));
     }
+  }
+
+  /// Whether a reply started in [generation] may still be applied. When not,
+  /// the loading flag it set is cleared from whatever is shown now.
+  bool _stillCurrent(int generation) {
+    if (!ref.mounted) return false;
+    final latest = state.value;
+    if (latest == null) return false;
+    if (generation == _generation) return true;
+    if (latest.page.isLoadingMore) {
+      state = AsyncData((
+        page: latest.page.copyWith(isLoadingMore: false),
+        total: latest.total,
+      ));
+    }
+    return false;
+  }
+
+  /// Adds [page]'s rows after the ones shown now (edits and deletes made
+  /// while it was loading are kept).
+  void _mergePage(AnnouncementPage page) {
+    final latest = state.value!;
+    state = AsyncData((
+      page: PagedState(
+        items: mergeUniqueBy(latest.page.items, [
+          for (final a in page.items)
+            if (!_deleted.contains(a.id)) a,
+        ], (a) => a.id),
+        hasMore: page.hasNext,
+      ),
+      total: page.total,
+    ));
   }
 
   /// Sends a new announcement to everyone. Rethrows the backend's error.
@@ -130,11 +172,14 @@ class AnnouncementsController extends _$AnnouncementsController {
   }
 
   /// Deletes one announcement and drops its row and one from the total
-  /// locally; the loaded pages stay as they are.
+  /// locally; the loaded pages stay as they are. The server's numbered
+  /// pages shift up by one, so the last loaded page is fetched again: the
+  /// row that moved onto it would otherwise never be shown.
   Future<void> delete(String id) async {
     final link = ref.keepAlive();
     try {
       await ref.read(teamRepositoryProvider).deleteAnnouncement(id);
+      _deleted.add(id);
       final had = state.value?.page.items.any((a) => a.id == id) ?? false;
       _replaceLocally(
         (items) => [
@@ -143,8 +188,27 @@ class AnnouncementsController extends _$AnnouncementsController {
         ],
         totalDelta: had ? -1 : 0,
       );
+      await _refillAfterDelete();
     } finally {
       link.close();
+    }
+  }
+
+  Future<void> _refillAfterDelete() async {
+    final current = state.value;
+    if (current == null || !current.page.hasMore) return;
+    final generation = _generation;
+    try {
+      final page = await ref.read(teamRepositoryProvider).announcements(_page);
+      if (!_stillCurrent(generation)) return;
+      _mergePage(page);
+    } on Object catch (e, st) {
+      // The delete went through; the next scroll or refresh catches up.
+      appLogger.w(
+        'Refilling announcements after a delete failed',
+        error: e,
+        stackTrace: st,
+      );
     }
   }
 

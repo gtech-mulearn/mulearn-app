@@ -11,6 +11,10 @@ part 'campaigns_controller.g.dart';
 /// after the user's own create, send or cancel. Nothing polls.
 @Riverpod(retry: noRetry)
 class CampaignsController extends _$CampaignsController {
+  /// Bumped by every refresh and local change: a reply to an older refresh
+  /// must not replace a newer list (e.g. drop a just-created campaign).
+  int _seq = 0;
+
   @override
   Future<List<PushCampaign>> build() =>
       ref.watch(teamRepositoryProvider).campaigns();
@@ -18,8 +22,9 @@ class CampaignsController extends _$CampaignsController {
   /// Refetches. On failure the loaded list stays and the error is rethrown
   /// (pull-to-refresh shows it as a toast).
   Future<void> refresh() async {
+    final seq = ++_seq;
     final list = await ref.read(teamRepositoryProvider).campaigns();
-    if (!ref.mounted) return;
+    if (!ref.mounted || seq != _seq) return;
     state = AsyncData(list);
   }
 
@@ -33,6 +38,7 @@ class CampaignsController extends _$CampaignsController {
       if (ref.mounted) {
         // Show it at once, so its detail opens even if the refresh fails.
         final current = state.value ?? const <PushCampaign>[];
+        _seq++;
         state = AsyncData([
           created,
           for (final c in current)
@@ -52,15 +58,18 @@ class CampaignsController extends _$CampaignsController {
     final link = ref.keepAlive();
     try {
       await ref.read(teamRepositoryProvider).campaignAction(id, action);
-      await _refreshAfterWrite();
+      await _refreshAfterWrite(reloadOnFailure: true);
     } finally {
       link.close();
     }
   }
 
   /// A failed refresh after a write that went through is logged, not
-  /// reported as a failed write.
-  Future<void> _refreshAfterWrite() async {
+  /// reported as a failed write. After a send or cancel
+  /// ([reloadOnFailure]) the list then reloads from scratch, so no screen
+  /// keeps offering Send now or Cancel for the campaign as it was. After a
+  /// create the new campaign is already shown, so the list stays.
+  Future<void> _refreshAfterWrite({bool reloadOnFailure = false}) async {
     try {
       await refresh();
     } on Object catch (e, st) {
@@ -69,6 +78,7 @@ class CampaignsController extends _$CampaignsController {
         error: e,
         stackTrace: st,
       );
+      if (reloadOnFailure && ref.mounted) ref.invalidateSelf();
     }
   }
 }
