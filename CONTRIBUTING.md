@@ -137,8 +137,35 @@ a bug report.
 - A reviewer may ask for changes; push new commits rather than force-pushing
   over the review.
 
-## Reporting a bug
+## Reporting a bug or suggesting an idea
 
-Open an issue with the steps to reproduce, what you expected, what happened,
-your device and Android/iOS version, and the app version from Settings
-(tap it to copy).
+[Open an issue](https://github.com/gtech-mulearn/mulearn-app/issues/new/choose)
+and pick a template:
+
+- **Bug report**: steps to reproduce, what you expected, what happened, your
+  device and OS version, and the app version from Settings (tap it to copy).
+- **Suggestion / Feature request**: the problem or idea, and how it would
+  help you.
+
+Search existing issues first; if yours is already there, add a 👍 or a
+comment instead. Security issues go through
+[private vulnerability reporting](https://github.com/gtech-mulearn/mulearn-app/security/advisories/new),
+never a public issue.
+
+## Issue lifecycle
+
+Every new issue and pull request is added to the
+[µLearn Delivery board](https://github.com/orgs/gtech-mulearn/projects/16)
+automatically (`.github/workflows/triage.yml`). Issues from the templates
+carry `type:bug` or `type:feature`, plus `beta` for beta-tester reports.
+
+| Board status | What happens | Who |
+|---|---|---|
+| **Triage** | New issue lands here automatically. | Automation |
+| | Set **Priority** (P0–P3) and **Area** = App. If details are missing, add `status:needs-info` and ask the reporter; remove the label once they answer. A crash or data loss in a release is P0 and gets `release:blocker`. | Team |
+| **Backlog** / **Ready** | Accepted. Ready means it is clear enough to pick up. | Team |
+| **In Progress** | Assign yourself, then branch from `dev`. | Developer |
+| **In Review** | PR open, with `Refs #<issue>` in its description. Not `Fixes`: `dev` is the default branch, so that would close the issue on merge, before QA. | Developer |
+| **QA** | The fix is in a staging build; set the **QA** field to *Ready for QA*, and the tester sets *QA Passed* or *QA Failed*. | Developer, then QA |
+| **Done** | Released. Comment "Fixed in vX.Y.Z" so the reporter knows to update, then close. | Team |
+| **Won't Do** | Not fixing: add `duplicate` (link the original) or `wontfix` with a one-line reason, and close as *not planned*. | Team |
