@@ -88,6 +88,18 @@ class TokenStorage {
   Future<bool> hasSession() async =>
       (await readAccessToken())?.isNotEmpty ?? false;
 
+  /// Clears the session only while [refreshToken] is still the stored
+  /// one (none stored counts as `null`), checked and cleared as one step:
+  /// a refusal for an earlier session never signs out a newer one.
+  /// Returns whether it cleared.
+  Future<bool> clearIfRefreshToken(String? refreshToken) => _serial(() async {
+    final stored = await _storage.read(key: TokenKeys.refreshToken);
+    if ((stored ?? '') != (refreshToken ?? '')) return false;
+    await _storage.delete(key: TokenKeys.accessToken);
+    await _storage.delete(key: TokenKeys.refreshToken);
+    return true;
+  });
+
   Future<void> clear() => _serial(() async {
     await _storage.delete(key: TokenKeys.accessToken);
     await _storage.delete(key: TokenKeys.refreshToken);

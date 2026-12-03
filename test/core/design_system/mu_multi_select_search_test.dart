@@ -73,11 +73,11 @@ void main() {
     replies.single.complete(page('all', next: true));
     await tester.pumpAndSettle();
 
-    // New text typed, its search not sent yet: no page 2 for it.
+    // New text typed, its search not sent yet: the old rows and their Load
+    // more are hidden, so no page 2 can be asked for it.
     await tester.enterText(find.byType(TextField).last, 'b');
     await tester.pump(const Duration(milliseconds: 50));
-    await tester.tap(find.widgetWithText(MuButton, 'Load more'));
-    await tester.pump();
+    expect(find.widgetWithText(MuButton, 'Load more'), findsNothing);
     expect(calls.where((c) => c.page == 2), isEmpty);
 
     // Back to the text on screen: page 2 of that query, with its cursor.
@@ -86,6 +86,34 @@ void main() {
     await tester.tap(find.widgetWithText(MuButton, 'Load more'));
     await tester.pump();
     expect(calls.last, (query: '', page: 2, after: 'allcursor'));
+  });
+
+  testWidgets('rows from an earlier search are never offered for new text', (
+    tester,
+  ) async {
+    // PR #222 review: picking from the last search's rows while the new
+    // text's search is on its way selects the wrong person.
+    await open(tester);
+    replies.single.complete(page('all'));
+    await tester.pump();
+    await type(tester, 'al');
+    replies.last.complete(page('al'));
+    await tester.pump();
+    expect(find.text('al item 1'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField).last, 'bo');
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('al item 1'), findsNothing);
+    expect(find.text('Searching…'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(calls.last.query, 'bo');
+    expect(find.text('al item 1'), findsNothing, reason: 'still waiting');
+
+    // Back at the text those rows are for: they show again, no new search.
+    await tester.enterText(find.byType(TextField).last, 'al');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('al item 1'), findsOneWidget);
+    expect(calls.last.query, 'bo');
   });
 
   testWidgets('a failed search is shown even with older rows loaded', (

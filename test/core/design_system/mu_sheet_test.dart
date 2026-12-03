@@ -99,6 +99,10 @@ void main() {
   testWidgets('sheet surface stays above viewInsets instead of filling below', (
     tester,
   ) async {
+    // PR #222 review: MediaQueryData.size doesn't resize the test surface;
+    // size it so the 300 px keyboard really starts at y=500.
+    await tester.binding.setSurfaceSize(const Size(400, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MediaQuery(
         data: const MediaQueryData(

@@ -16,7 +16,8 @@ import 'package:mulearn_app/features/team/presentation/providers/announcements_c
 import 'package:mulearn_app/features/team/presentation/widgets/fact_row.dart';
 
 /// One announcement in full, with Edit and Delete. It reads the announcement
-/// from the loaded list; one that isn't there reads as not found.
+/// from the loaded list, loading on page by page for one further down (a
+/// link can name any); one that isn't on any page reads as not found.
 class AnnouncementDetailScreen extends ConsumerStatefulWidget {
   const AnnouncementDetailScreen({required this.announcementId, super.key});
 
@@ -93,6 +94,31 @@ class _AnnouncementDetailScreenState
             body: Center(child: CircularProgressIndicator()),
           );
         }
+        final page = data.page;
+        // A link can name an announcement past the pages loaded so far
+        // (there is no endpoint for one announcement): load on until it
+        // turns up or there are no more pages.
+        if (matches.isEmpty && page.hasMore) {
+          final notifier = ref.read(announcementsControllerProvider.notifier);
+          if (page.loadMoreError != null) {
+            return MuWorkspacePage(
+              title: 'Announcement',
+              body: ErrorRetryView(
+                error: page.loadMoreError!,
+                onRetry: () => unawaited(notifier.loadMore()),
+              ),
+            );
+          }
+          if (!page.isLoadingMore) {
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => unawaited(notifier.loadMore()),
+            );
+          }
+          return const MuWorkspacePage(
+            title: 'Announcement',
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
         if (matches.isEmpty) {
           return const MuWorkspacePage(
             title: 'Announcement',
@@ -121,9 +147,15 @@ class _AnnouncementDetailScreenState
               Expanded(
                 child: MuButton(
                   label: 'Edit',
-                  onPressed: () => unawaited(
-                    context.push(RoutePaths.teamAnnouncementEditPath(a.id)),
-                  ),
+                  // Not while a delete is on its way: its pop would close
+                  // Edit instead of this page.
+                  onPressed: _busy
+                      ? null
+                      : () => unawaited(
+                          context.push(
+                            RoutePaths.teamAnnouncementEditPath(a.id),
+                          ),
+                        ),
                 ),
               ),
             ],

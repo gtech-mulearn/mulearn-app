@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +32,12 @@ class _Device implements PushMessaging {
   Future<void> deleteToken() async => deleted++;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A device whose FCM token deletion never settles.
+class _StuckDevice extends _Device {
+  @override
+  Future<void> deleteToken() => Completer<void>().future;
 }
 
 /// Token storage whose access-token read fails once [fail] is set (a
@@ -176,6 +184,35 @@ void main() {
       expect(adapter.requests.single.data, {'refreshToken': 'r'});
     },
   );
+
+  test('a stuck FCM delete never holds up the server logout', () async {
+    // PR #222 review: sign-out waited on deleting the FCM token for good.
+    PushController.retireDeadline = const Duration(milliseconds: 50);
+    addTearDown(
+      () => PushController.retireDeadline = const Duration(seconds: 5),
+    );
+    final adapter = FakeHttpAdapter({
+      'DELETE /api/v1/push/devices/': (_) => ok,
+      'POST /api/v1/auth/logout/': (_) => ok,
+    });
+    final c = ProviderContainer(
+      overrides: [
+        dioProvider.overrideWithValue(fakeDio(adapter)),
+        tokenStorageProvider.overrideWithValue(tokens),
+        cacheStoreProvider.overrideWithValue(cache),
+        pushMessagingProvider.overrideWithValue(_StuckDevice()),
+      ],
+    );
+    addTearDown(c.dispose);
+    await c.read(appAuthControllerProvider.future);
+
+    await c
+        .read(sessionActionsProvider.notifier)
+        .signOut()
+        .timeout(const Duration(seconds: 2));
+
+    expect(adapter.requests.last.data, {'refreshToken': 'r'});
+  });
 
   test('sign-out with no stored session skips the server call', () async {
     await tokens.clear();
