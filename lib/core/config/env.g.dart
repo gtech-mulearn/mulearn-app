@@ -12,7 +12,8 @@ part of 'env.dart';
 final class _EnvDev {
   static const String apiBaseUrl = 'https://dev.mulearn.org';
 
-  static const String googleServerClientId = '';
+  static const String googleServerClientId =
+      '966772588752-sp8e20lusmecenk00uo34qlf576js6gs.apps.googleusercontent.com';
 
   static const String dashboardUrl = 'https://mulearn-dashboard.vercel.app';
 
@@ -36,7 +37,8 @@ final class _EnvDev {
 final class _EnvProd {
   static const String apiBaseUrl = 'https://mulearn.org';
 
-  static const String googleServerClientId = '';
+  static const String googleServerClientId =
+      '966772588752-64l6kr9lmn84181171bdvdppi9cta0ho.apps.googleusercontent.com';
 
   static const String dashboardUrl = 'https://app.mulearn.org';
 
