@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import 'package:mulearn_app/core/auth/app_auth_controller.dart';
 import 'package:mulearn_app/core/config/app_version.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
@@ -99,13 +101,17 @@ class PushController extends _$PushController {
     }
   }
 
-  /// Retiring a leftover token; [sync] waits for it, so it never registers
-  /// a token that is about to be deleted.
+  /// Retiring a leftover token; [sync] waits for it (at most
+  /// [retireDeadline]), so it never registers a token about to be deleted.
   Future<void>? _retiring;
+
+  /// How long registration waits on retiring a leftover token.
+  @visibleForTesting
+  static Duration retireDeadline = const Duration(seconds: 5);
 
   Future<void> _retire(PushMessaging messaging) async {
     try {
-      await messaging.deleteToken();
+      await messaging.deleteToken().timeout(retireDeadline);
     } on Object catch (e) {
       appLogger.w('push: retiring a leftover FCM token failed', error: e);
     }

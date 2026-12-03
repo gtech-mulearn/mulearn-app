@@ -47,6 +47,12 @@ class FakeMessaging implements PushMessaging {
   }
 }
 
+/// A device whose token deletion never settles.
+class _StuckDelete extends FakeMessaging {
+  @override
+  Future<void> deleteToken() => Completer<void>().future;
+}
+
 const _ok = FakeResponse(200, {
   'hasError': false,
   'statusCode': 200,
@@ -220,6 +226,22 @@ void main() {
     await c.read(pushControllerProvider.future);
     await settle();
     expect(m.deleted, 1);
+  });
+
+  test('a stuck token retirement never blocks the next sign-in', () async {
+    // PR #221 review: registration waits on retiring a leftover token; a
+    // deletion that never settles must not hold it up for good.
+    PushController.retireDeadline = const Duration(milliseconds: 50);
+    addTearDown(
+      () => PushController.retireDeadline = const Duration(seconds: 5),
+    );
+    final m = _StuckDelete();
+    final c = await container(m, signedIn: false);
+    await c.read(pushControllerProvider.future);
+    await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
+    c.read(appAuthControllerProvider.notifier).setSignedIn();
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    expect(calls(), contains('POST /api/v1/push/devices/'));
   });
 
   test('signed in at start: the token is kept', () async {
