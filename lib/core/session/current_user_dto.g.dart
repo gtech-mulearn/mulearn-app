@@ -21,6 +21,11 @@ _CurrentUserDto _$CurrentUserDtoFromJson(Map<String, dynamic> json) =>
               ?.map((e) => e as String)
               .toList() ??
           const [],
+      dynamicType:
+          (json['dynamic_type'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
     );
 
 Map<String, dynamic> _$CurrentUserDtoToJson(_CurrentUserDto instance) =>
@@ -32,4 +37,5 @@ Map<String, dynamic> _$CurrentUserDtoToJson(_CurrentUserDto instance) =>
       'profile_pic': instance.profilePic,
       'company': instance.company,
       'user_domains': instance.userDomains,
+      'dynamic_type': instance.dynamicType,
     };

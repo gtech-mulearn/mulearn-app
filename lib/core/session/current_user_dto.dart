@@ -17,6 +17,7 @@ abstract class CurrentUserDto with _$CurrentUserDto {
     String? profilePic,
     String? company,
     @Default([]) List<String> userDomains,
+    @Default([]) List<String> dynamicType,
   }) = _CurrentUserDto;
 
   const CurrentUserDto._();
@@ -32,5 +33,6 @@ abstract class CurrentUserDto with _$CurrentUserDto {
     profilePic: profilePic,
     company: company,
     userDomains: userDomains,
+    dynamicType: dynamicType,
   );
 }

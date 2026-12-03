@@ -1,0 +1,35 @@
+name: Suggestion / Feature request
+description: An idea to make the app better — a new feature or an improvement to something existing.
+title: "[Suggestion]: "
+labels: ["type:feature", "beta"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        We'd love to hear your ideas! Please search [existing issues](https://github.com/gtech-mulearn/mulearn-app/issues) first — if someone suggested it already, add a 👍 there so we know it matters to more people.
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's the problem or idea?
+      description: What's missing, confusing or could be better?
+      placeholder: I can't tell which tasks I've already submitted for review.
+    validations:
+      required: true
+
+  - type: textarea
+    id: benefit
+    attributes:
+      label: How would it help you?
+      description: Tell us what you'd be able to do, or what would get easier.
+      placeholder: A "Submitted" badge on each task would save me from submitting twice.
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, sketches, or examples from other apps. Remember this repository is public — leave out personal details.
+    validations:
+      required: false
