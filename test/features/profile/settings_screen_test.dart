@@ -2,11 +2,29 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/config/app_links.dart';
+import 'package:mulearn_app/core/notifications/push/push_controller.dart';
+import 'package:mulearn_app/core/notifications/push/push_messaging.dart';
 import 'package:mulearn_app/features/profile/presentation/screens/settings_screen.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../support/fake_http_adapter.dart';
 import 'settings_test_support.dart';
+
+/// A phone with pushes allowed, so the Notifications section shows.
+class _Phone implements PushMessaging {
+  @override
+  bool get available => true;
+  @override
+  Future<void> init() async {}
+  @override
+  Future<PushPermission> permission() async => PushPermission.granted;
+  @override
+  Future<String?> token() async => 'tok-1';
+  @override
+  Stream<String> get tokenRefresh => const Stream.empty();
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 /// Settings (UX-03, SEC-14, L19). Account deletion is confirmed in the app
 /// and then requested from support (spec §11, guideline 5.1.1(v)): no call to
@@ -23,6 +41,47 @@ void main() {
     routes: {'/settings': () => const SettingsScreen()},
     opened: opened,
   );
+
+  testWidgets('notification settings that fail to load offer Retry', (
+    tester,
+  ) async {
+    // PR #222 review: a failed load looked like push switched off, with no
+    // way to try again.
+    var fail = true;
+    final adapter = settingsAdapter({
+      'GET /api/v1/push/preferences/': (_) => fail
+          ? const FakeResponse(500, {
+              'hasError': true,
+              'statusCode': 500,
+              'message': {
+                'general': ['Server error'],
+              },
+              'response': <String, dynamic>{},
+            })
+          : const FakeResponse(200, {
+              'hasError': false,
+              'statusCode': 200,
+              'message': {'general': <String>[]},
+              'response': {'push_enabled': true, 'engagement_enabled': true},
+            }),
+    });
+    await pumpSettingsApp(
+      tester,
+      adapter,
+      location: '/settings',
+      routes: {'/settings': () => const SettingsScreen()},
+      overrides: [pushMessagingProvider.overrideWithValue(_Phone())],
+    );
+    const failed = "Couldn't load your notification settings";
+    await tester.scrollUntilVisible(find.text(failed), 200);
+    expect(find.text('Push notifications'), findsNothing);
+
+    fail = false;
+    await tester.tap(find.text(failed));
+    await settle(tester);
+    await tester.scrollUntilVisible(find.text('Push notifications'), 200);
+    expect(find.text(failed), findsNothing);
+  });
 
   testWidgets('shows every section', (tester) async {
     await openSettings(tester, settingsAdapter());

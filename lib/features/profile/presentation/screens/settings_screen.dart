@@ -578,49 +578,74 @@ class _NotificationsSection extends ConsumerWidget {
     if (status == null || status == PushStatus.unavailable) {
       return const SizedBox.shrink();
     }
-    final prefs = ref.watch(pushPreferencesControllerProvider).value;
+    final loaded = ref.watch(pushPreferencesControllerProvider);
+    final prefs = loaded.value;
     final muted = prefs?.mutedCategories.length ?? 0;
+    final phone = _Row(
+      icon: LucideIcons.smartphone,
+      label: 'On this phone',
+      value: switch (status) {
+        PushStatus.granted => 'On',
+        PushStatus.denied => 'Off in phone settings',
+        _ => 'Off',
+      },
+      onTap: status == PushStatus.notDetermined
+          ? () => unawaited(
+              ref.read(pushControllerProvider.notifier).requestPermission(),
+            )
+          : null,
+    );
+    // Not loaded: say so (or offer Retry), never show it as switched off.
+    if (prefs == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _SectionLabel('Notifications'),
+          _Group(
+            children: [
+              phone,
+              if (loaded.hasError)
+                _Row(
+                  icon: LucideIcons.refreshCw,
+                  label: "Couldn't load your notification settings",
+                  value: 'Try again',
+                  onTap: () =>
+                      ref.invalidate(pushPreferencesControllerProvider),
+                  last: true,
+                )
+              else
+                const _Row(
+                  icon: LucideIcons.bell,
+                  label: 'Loading your notification settings…',
+                  last: true,
+                ),
+            ],
+          ),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _SectionLabel('Notifications'),
         _Group(
           children: [
-            _Row(
-              icon: LucideIcons.smartphone,
-              label: 'On this phone',
-              value: switch (status) {
-                PushStatus.granted => 'On',
-                PushStatus.denied => 'Off in phone settings',
-                _ => 'Off',
-              },
-              onTap: status == PushStatus.notDetermined
-                  ? () => unawaited(
-                      ref
-                          .read(pushControllerProvider.notifier)
-                          .requestPermission(),
-                    )
-                  : null,
-            ),
+            phone,
             MuSwitchTile(
               label: 'Push notifications',
               subtitle: 'Circles, events, karma and announcements',
-              value: prefs?.pushEnabled ?? false,
-              onChanged: prefs == null
-                  ? null
-                  : (v) => unawaited(
-                      _save(context, ref, prefs.copyWith(pushEnabled: v), {
-                        'push_enabled': v,
-                      }),
-                    ),
+              value: prefs.pushEnabled,
+              onChanged: (v) => unawaited(
+                _save(context, ref, prefs.copyWith(pushEnabled: v), {
+                  'push_enabled': v,
+                }),
+              ),
             ),
             MuSwitchTile(
               label: 'Reminders',
               subtitle: 'Keep a streak going, or a nudge after a few days away',
-              value:
-                  (prefs?.pushEnabled ?? false) &&
-                  (prefs?.engagementEnabled ?? false),
-              onChanged: prefs == null || !prefs.pushEnabled
+              value: prefs.pushEnabled && prefs.engagementEnabled,
+              onChanged: !prefs.pushEnabled
                   ? null
                   : (v) => unawaited(
                       _save(
@@ -634,20 +659,14 @@ class _NotificationsSection extends ConsumerWidget {
             _Row(
               icon: LucideIcons.moon,
               label: 'Quiet hours',
-              value: prefs == null
-                  ? null
-                  : '${_hour(prefs.quietStart)} – ${_hour(prefs.quietEnd)}',
-              onTap: prefs == null
-                  ? null
-                  : () => unawaited(_pickQuietHours(context, ref, prefs)),
+              value: '${_hour(prefs.quietStart)} – ${_hour(prefs.quietEnd)}',
+              onTap: () => unawaited(_pickQuietHours(context, ref, prefs)),
             ),
             _Row(
               icon: LucideIcons.listChecks,
               label: 'Topics',
               value: muted == 0 ? 'All' : '$muted muted',
-              onTap: prefs == null
-                  ? null
-                  : () => unawaited(_pickTopics(context, ref)),
+              onTap: () => unawaited(_pickTopics(context, ref)),
               last: true,
             ),
           ],

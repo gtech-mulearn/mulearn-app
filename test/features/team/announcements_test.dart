@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_paths.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
@@ -68,6 +70,24 @@ FakeHttpAdapter _listAdapter({
 });
 
 Finder _rich(String text) => find.textContaining(text, findRichText: true);
+
+/// Holds every DELETE until [release] completes, so a test can act while a
+/// delete is on its way.
+class _HeldDeletes extends FakeHttpAdapter {
+  _HeldDeletes(super.routes);
+
+  final release = Completer<void>();
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    if (options.method.toUpperCase() == 'DELETE') await release.future;
+    return super.fetch(options, requestStream, cancelFuture);
+  }
+}
 
 void main() {
   testWidgets('the list shows source labels, the creator and the target', (
@@ -506,6 +526,46 @@ void main() {
 
     expect(find.text('On the second page'), findsOneWidget);
     expect(find.text('Save'), findsOneWidget);
+  });
+
+  testWidgets('a link to an announcement on a later page opens its detail', (
+    tester,
+  ) async {
+    // PR #222 review: the detail only looked through the rows loaded so far.
+    final adapter = twoPages();
+    await pumpTeam(tester, adapter, RoutePaths.teamAnnouncementPath('p2'));
+    await _settle(tester, 14);
+
+    expect(find.text('On the second page'), findsOneWidget);
+    expect(find.text('Edit'), findsOneWidget);
+    expect(find.byType(MuStateDisplay), findsNothing);
+  });
+
+  testWidgets('Edit is off while a delete is on its way', (tester) async {
+    // PR #222 review: the delete's pop would close Edit instead of the
+    // detail, leaving it spinning.
+    final adapter = _HeldDeletes(
+      _listAdapter(
+        extra: {
+          'DELETE ${TeamPaths.broadcastDelete(_firstId)}': (_) =>
+              FakeResponse(200, okEnvelope(null)),
+        },
+      ).routes,
+    );
+    await pumpTeam(tester, adapter, RoutePaths.teamAnnouncementPath(_firstId));
+    await _settle(tester, 14);
+    MuButton edit() =>
+        tester.widget<MuButton>(find.widgetWithText(MuButton, 'Edit'));
+    expect(edit().onPressed, isNotNull);
+
+    await tester.tap(find.text('Delete'));
+    await _settle(tester);
+    await tester.tap(find.text('Delete').last);
+    await _settle(tester);
+    expect(edit().onPressed, isNull);
+
+    adapter.release.complete();
+    await _settle(tester, 12);
   });
 
   testWidgets(

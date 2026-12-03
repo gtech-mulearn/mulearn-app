@@ -3,7 +3,8 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'push_admin.freezed.dart';
 
 /// Target audience for an admin push campaign.
-enum PushAudienceType { all, roles, igs, colleges, muids }
+/// `custom` is a type this app doesn't know; it is shown, never created.
+enum PushAudienceType { all, roles, igs, colleges, muids, custom }
 
 /// Lifecycle state of a push campaign.
 enum PushCampaignStatus { draft, scheduled, sending, sent, cancelled, failed }
@@ -177,8 +178,11 @@ abstract class PushStats with _$PushStats {
           failed: e.failed,
           skipped: Map.unmodifiable(e.skipped),
         ),
-    ]..sort((a, b) => b.sent.compareTo(a.sent));
+    ]..sort((a, b) => _volume(b).compareTo(_volume(a)));
   }
+
+  static int _volume(PushStatsLine l) =>
+      l.sent + l.failed + l.skipped.values.fold(0, (sum, n) => sum + n);
 }
 
 class _MutableStatsLine {

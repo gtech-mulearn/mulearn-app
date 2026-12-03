@@ -39,6 +39,7 @@ String _audienceLabel(PushAudienceType type) => switch (type) {
   PushAudienceType.igs => 'Interest groups',
   PushAudienceType.colleges => 'Colleges',
   PushAudienceType.muids => 'People',
+  PushAudienceType.custom => 'Other',
 };
 
 String _audienceHint(PushAudienceType type) => switch (type) {
@@ -47,6 +48,7 @@ String _audienceHint(PushAudienceType type) => switch (type) {
   PushAudienceType.igs => 'Search and select interest groups',
   PushAudienceType.colleges => 'Search and select colleges',
   PushAudienceType.muids => 'Search and select users by name or muid',
+  PushAudienceType.custom => '',
 };
 
 /// Opens the composer bottom sheet for test pushes, drafts, and scheduled
@@ -185,6 +187,8 @@ class _PushComposeSheetState extends ConsumerState<_PushComposeSheet> {
       return;
     }
     setState(() => _error = null);
+    // What is sent, not what the editor shows by the time it answers.
+    final scheduled = _scheduledAt;
 
     final created = await ref
         .read(pushAdminActionsProvider.notifier)
@@ -194,7 +198,7 @@ class _PushComposeSheetState extends ConsumerState<_PushComposeSheet> {
             body: _body.text.trim(),
             route: route,
             audience: PushAudience(type: _audience, ids: ids),
-            scheduledAt: _scheduledAt,
+            scheduledAt: scheduled,
             respectQuietHours: _respectQuiet,
           ),
         );
@@ -212,7 +216,7 @@ class _PushComposeSheetState extends ConsumerState<_PushComposeSheet> {
       Navigator.of(context).pop();
       MuToast.show(
         context,
-        message: _scheduledAt != null ? 'Campaign scheduled' : 'Draft saved',
+        message: scheduled != null ? 'Campaign scheduled' : 'Draft saved',
         type: MuToastType.success,
       );
     }
@@ -272,10 +276,13 @@ class _PushComposeSheetState extends ConsumerState<_PushComposeSheet> {
             validator: (v) =>
                 (v == null || v.trim().isEmpty) ? 'Add a message.' : null,
           ),
+          // While saving, nothing opens a picker: the success pop must close
+          // this sheet, not a picker on top of it.
           MuSelectField(
             label: 'Opens',
             options: _routeOptions,
             value: _selectedLink,
+            enabled: !busy,
             onChanged: (v) => setState(() {
               _selectedLink = v ?? _noneRoute;
               _error = null;
@@ -299,6 +306,7 @@ class _PushComposeSheetState extends ConsumerState<_PushComposeSheet> {
             label: 'Send to',
             options: _audienceOptions,
             value: _audience.name,
+            enabled: !busy,
             onChanged: (v) => setState(() {
               final next = PushAudienceType.values.firstWhere(
                 (t) => t.name == v,
@@ -315,6 +323,7 @@ class _PushComposeSheetState extends ConsumerState<_PushComposeSheet> {
             _AudienceMultiSelect(
               audience: _audience,
               selected: _selectedAudience,
+              enabled: !busy,
               onChanged: (next) => setState(() {
                 _selectedAudience = next;
                 _error = null;
@@ -342,13 +351,15 @@ class _PushComposeSheetState extends ConsumerState<_PushComposeSheet> {
                   label: 'Clear',
                   variant: MuButtonVariant.ghost,
                   size: MuButtonSize.small,
-                  onPressed: () => setState(() => _scheduledAt = null),
+                  onPressed: busy
+                      ? null
+                      : () => setState(() => _scheduledAt = null),
                 ),
               MuButton(
                 label: _scheduledAt == null ? 'Pick time' : 'Change',
                 variant: MuButtonVariant.outline,
                 size: MuButtonSize.small,
-                onPressed: _pickSchedule,
+                onPressed: busy ? null : _pickSchedule,
               ),
             ],
           ),
@@ -374,11 +385,13 @@ class _AudienceMultiSelect extends ConsumerWidget {
     required this.audience,
     required this.selected,
     required this.onChanged,
+    this.enabled = true,
   });
 
   final PushAudienceType audience;
   final List<MuOption> selected;
   final ValueChanged<List<MuOption>> onChanged;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -387,6 +400,7 @@ class _AudienceMultiSelect extends ConsumerWidget {
       label: _audienceLabel(audience),
       hint: _audienceHint(audience),
       selected: selected,
+      enabled: enabled,
       searchPaged: (query, pageIndex, after) async {
         final page = await ref
             .read(pushAdminRepositoryProvider)

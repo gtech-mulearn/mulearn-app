@@ -185,6 +185,99 @@ void main() {
       },
     );
 
+    test('a failed refill is fetched again before the next page', () async {
+      // PR #222 review: after a delete the next page starts one row later;
+      // skipping the failed refill skipped the row that moved up.
+      final c = await loaded();
+      final refill = repo.hold<AnnouncementPage>('announcements 1');
+      final delete = c.delete('a1');
+      await pumpEventQueue();
+      refill.completeError(StateError('offline'));
+      await delete;
+      final again = repo.hold<AnnouncementPage>('announcements 1');
+      final more = c.loadMore();
+      again.complete(annPage([2, 3]));
+      await more;
+
+      expect(ids(), ['a2', 'a3']);
+    });
+
+    test(
+      'a refill retry fetches the page that failed, whatever loaded since',
+      () async {
+        // PR #223 review: a page that landed after the failed refill moved
+        // the retry on to the next page, so the moved-up row never showed.
+        final c = await loaded();
+        final page2 = repo.hold<AnnouncementPage>('announcements 2');
+        final more = c.loadMore();
+        final refill = repo.hold<AnnouncementPage>('announcements 1');
+        final delete = c.delete('a1');
+        await pumpEventQueue();
+        refill.completeError(StateError('offline'));
+        await delete;
+        page2.complete(annPage([4, 5]));
+        await more;
+        final again = repo.hold<AnnouncementPage>('announcements 1');
+        final retry = c.loadMore();
+        again.complete(annPage([2, 3]));
+        await retry;
+
+        expect(ids(), contains('a3'));
+      },
+    );
+
+    test('a failed refill is retried even after the last page loads', () async {
+      // PR #223 review: the last page marked the list complete, so the
+      // failed refill was never retried.
+      final c = await loaded();
+      final page2 = repo.hold<AnnouncementPage>('announcements 2');
+      final more = c.loadMore();
+      final refill = repo.hold<AnnouncementPage>('announcements 1');
+      final delete = c.delete('a1');
+      await pumpEventQueue();
+      refill.completeError(StateError('offline'));
+      await delete;
+      page2.complete(annPage([], more: false));
+      await more;
+      final again = repo.hold<AnnouncementPage>('announcements 1');
+      final retry = c.loadMore();
+      again.complete(annPage([2, 3], more: false));
+      await retry;
+
+      expect(ids(), contains('a3'));
+    });
+
+    test(
+      'a page asked for during a refresh is dropped when it lands',
+      () async {
+        // PR #222 review: it counted from the old list, so the new list's
+        // page 2 was skipped.
+        final c = await loaded();
+        final page2 = repo.hold<AnnouncementPage>('announcements 2');
+        final first = c.loadMore();
+        page2.complete(annPage([3, 4]));
+        await first;
+        final fresh = repo.hold<AnnouncementPage>('announcements 1');
+        final refresh = c.refresh();
+        final page3 = repo.hold<AnnouncementPage>('announcements 3');
+        final more = c.loadMore();
+        fresh.complete(annPage([9]));
+        await refresh;
+        page3.complete(annPage([5, 6]));
+        await more;
+
+        expect(ids(), ['a9']);
+        expect(
+          container
+              .read(announcementsControllerProvider)
+              .value!
+              .page
+              .isLoadingMore,
+          isFalse,
+        );
+      },
+    );
+
     test('deleting refills the page, so no row is skipped', () async {
       final c = await loaded();
       final refill = repo.hold<AnnouncementPage>('announcements 1');
@@ -216,6 +309,35 @@ void main() {
     await refresh;
     page2.complete((items: [entry(2)], hasNext: false));
     await more;
+
+    final state = container.read(activityLogControllerProvider(null)).value!;
+    expect(state.items.map((e) => e.id), ['e9']);
+    expect(state.isLoadingMore, isFalse);
+  });
+
+  test('activity: a page asked for during a refresh is dropped', () async {
+    final first = repo.hold<ActivityPage>('activity 1');
+    final sub = container.listen(
+      activityLogControllerProvider(null),
+      (_, __) {},
+    );
+    addTearDown(sub.close);
+    first.complete((items: [entry(1)], hasNext: true));
+    await container.read(activityLogControllerProvider(null).future);
+    final c = container.read(activityLogControllerProvider(null).notifier);
+
+    final page2 = repo.hold<ActivityPage>('activity 2');
+    final more1 = c.loadMore();
+    page2.complete((items: [entry(2)], hasNext: true));
+    await more1;
+    final fresh = repo.hold<ActivityPage>('activity 1');
+    final refresh = c.refresh();
+    final page3 = repo.hold<ActivityPage>('activity 3');
+    final more2 = c.loadMore();
+    fresh.complete((items: [entry(9)], hasNext: true));
+    await refresh;
+    page3.complete((items: [entry(3)], hasNext: false));
+    await more2;
 
     final state = container.read(activityLogControllerProvider(null)).value!;
     expect(state.items.map((e) => e.id), ['e9']);
