@@ -247,6 +247,27 @@ void main() {
       expect(ids(), contains('a3'));
     });
 
+    test('a refill that fails after the last page landed is retried', () async {
+      // PR #224 review: the last page closed the list first, and the failed
+      // refill didn't reopen it.
+      final c = await loaded();
+      final page2 = repo.hold<AnnouncementPage>('announcements 2');
+      final more = c.loadMore();
+      final refill = repo.hold<AnnouncementPage>('announcements 1');
+      final delete = c.delete('a1');
+      await pumpEventQueue();
+      page2.complete(annPage([], more: false));
+      await more;
+      refill.completeError(StateError('offline'));
+      await delete;
+      final again = repo.hold<AnnouncementPage>('announcements 1');
+      final retry = c.loadMore();
+      again.complete(annPage([2, 3], more: false));
+      await retry;
+
+      expect(ids(), contains('a3'));
+    });
+
     test(
       'a page asked for during a refresh is dropped when it lands',
       () async {

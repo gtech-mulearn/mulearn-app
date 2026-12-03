@@ -242,6 +242,15 @@ class AnnouncementsController extends _$AnnouncementsController {
         _refillPage = pending == null || refilling < pending
             ? refilling
             : pending;
+        // The last page may have landed meanwhile: reopen the list so the
+        // next scroll retries the refill.
+        final latest = state.value;
+        if (ref.mounted && latest != null && !latest.page.hasMore) {
+          state = AsyncData((
+            page: latest.page.copyWith(hasMore: true),
+            total: latest.total,
+          ));
+        }
       }
       appLogger.w(
         'Refilling announcements after a delete failed',
