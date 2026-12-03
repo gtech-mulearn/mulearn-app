@@ -16,6 +16,7 @@ import 'package:mulearn_app/features/profile/data/dtos/user_level_dto.dart';
 import 'package:mulearn_app/features/profile/data/dtos/user_log_entry_dto.dart';
 import 'package:mulearn_app/features/profile/data/dtos/user_preferences_dto.dart';
 import 'package:mulearn_app/features/profile/data/dtos/user_profile_dto.dart';
+import 'package:mulearn_app/features/profile/domain/entities/achievement.dart';
 import 'package:mulearn_app/features/profile/domain/entities/achievement_progress.dart';
 import 'package:mulearn_app/features/profile/domain/entities/badges_data.dart';
 import 'package:mulearn_app/features/profile/domain/entities/editable_profile.dart';
@@ -36,8 +37,8 @@ class ProfileRepositoryImpl implements ProfileRepository {
   const ProfileRepositoryImpl({
     required ProfileRemoteDataSource remote,
     required LocationRemoteDataSource locationRemote,
-  })  : _remote = remote,
-        _locationRemote = locationRemote;
+  }) : _remote = remote,
+       _locationRemote = locationRemote;
 
   final ProfileRemoteDataSource _remote;
   final LocationRemoteDataSource _locationRemote;
@@ -48,39 +49,39 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   @override
   Future<UserProfile> getPublicUserProfile(String muid) => _guard(() async {
-        final json = await _remote.fetchPublicUserProfile(muid);
-        return UserProfileDto.fromJson(json).toDomain();
-      });
+    final json = await _remote.fetchPublicUserProfile(muid);
+    return UserProfileDto.fromJson(json).toDomain();
+  });
 
   @override
   Future<List<UserLogEntry>> getPublicUserLog(String muid) => _guard(() async {
-        final items = await _remote.fetchPublicUserLog(muid);
-        return items
-            .cast<Map<String, dynamic>>()
-            .map((json) => UserLogEntryDto.fromJson(json).toDomain())
-            .toList();
-      });
+    final items = await _remote.fetchPublicUserLog(muid);
+    return items
+        .cast<Map<String, dynamic>>()
+        .map((json) => UserLogEntryDto.fromJson(json).toDomain())
+        .toList();
+  });
 
   @override
   Future<List<UserLevel>> getPublicUserLevels(String muid) => _guard(() async {
-        final items = await _remote.fetchPublicUserLevels(muid);
-        return items
-            .cast<Map<String, dynamic>>()
-            .map((json) => UserLevelDto.fromJson(json).toDomain())
-            .toList();
-      });
+    final items = await _remote.fetchPublicUserLevels(muid);
+    return items
+        .cast<Map<String, dynamic>>()
+        .map((json) => UserLevelDto.fromJson(json).toDomain())
+        .toList();
+  });
 
   @override
   Future<Socials> getPublicSocials(String muid) => _guard(() async {
-        final json = await _remote.fetchPublicSocials(muid);
-        return SocialsDto.fromJson(json).toDomain();
-      });
+    final json = await _remote.fetchPublicSocials(muid);
+    return SocialsDto.fromJson(json).toDomain();
+  });
 
   @override
   Future<EditableProfile> getEditableProfile() => _guard(() async {
-        final json = await _remote.fetchEditableProfile();
-        return EditableProfileDto.fromJson(json).toDomain();
-      });
+    final json = await _remote.fetchEditableProfile();
+    return EditableProfileDto.fromJson(json).toDomain();
+  });
 
   @override
   Future<void> updateProfile({
@@ -91,59 +92,62 @@ class ProfileRepositoryImpl implements ProfileRepository {
     String? dob,
     String? districtId,
     List<String>? communities,
-  }) =>
-      _guard(() => _remote.updateProfile({
-            if (fullName != null) 'full_name': fullName,
-            if (email != null) 'email': email,
-            if (mobile != null) 'mobile': mobile,
-            if (gender != null) 'gender': gender,
-            if (dob != null) 'dob': dob,
-            if (districtId != null) 'district_id': districtId,
-            if (communities != null) 'communities': communities,
-          }));
+  }) => _guard(
+    () => _remote.updateProfile({
+      if (fullName != null) 'full_name': fullName,
+      if (email != null) 'email': email,
+      if (mobile != null) 'mobile': mobile,
+      if (gender != null) 'gender': gender,
+      if (dob != null) 'dob': dob,
+      if (districtId != null) 'district_id': districtId,
+      if (communities != null) 'communities': communities,
+    }),
+  );
 
   @override
   Future<List<UserLogEntry>> getUserLog() => _guard(() async {
-        final items = await _remote.fetchUserLog();
-        return items
-            .cast<Map<String, dynamic>>()
-            .map((json) => UserLogEntryDto.fromJson(json).toDomain())
-            .toList();
-      });
+    final items = await _remote.fetchUserLog();
+    return items
+        .cast<Map<String, dynamic>>()
+        .map((json) => UserLogEntryDto.fromJson(json).toDomain())
+        .toList();
+  });
 
   @override
   Future<List<UserLevel>> getUserLevels() => _guard(() async {
-        final items = await _remote.fetchUserLevels();
-        return items
-            .cast<Map<String, dynamic>>()
-            .map((json) => UserLevelDto.fromJson(json).toDomain())
-            .toList();
-      });
+    final items = await _remote.fetchUserLevels();
+    return items
+        .cast<Map<String, dynamic>>()
+        .map((json) => UserLevelDto.fromJson(json).toDomain())
+        .toList();
+  });
 
   @override
   Future<Socials> getSocials() => _guard(() async {
-        final json = await _remote.fetchSocials();
-        return SocialsDto.fromJson(json).toDomain();
-      });
+    final json = await _remote.fetchSocials();
+    return SocialsDto.fromJson(json).toDomain();
+  });
 
   @override
-  Future<void> updateSocials(Socials socials) => _guard(() => _remote.updateSocials({
-        'github': socials.github,
-        'facebook': socials.facebook,
-        'instagram': socials.instagram,
-        'linkedin': socials.linkedin,
-        'dribble': socials.dribble,
-        'behance': socials.behance,
-        'stackoverflow': socials.stackoverflow,
-        'medium': socials.medium,
-        'hackerrank': socials.hackerrank,
-      }));
+  Future<void> updateSocials(Socials socials) => _guard(
+    () => _remote.updateSocials({
+      'github': socials.github,
+      'facebook': socials.facebook,
+      'instagram': socials.instagram,
+      'linkedin': socials.linkedin,
+      'dribble': socials.dribble,
+      'behance': socials.behance,
+      'stackoverflow': socials.stackoverflow,
+      'medium': socials.medium,
+      'hackerrank': socials.hackerrank,
+    }),
+  );
 
   @override
   Future<UserPreferences> getUserPreferences() => _guard(() async {
-        final json = await _remote.fetchUserPreferences();
-        return UserPreferencesDto.fromJson(json).toDomain();
-      });
+    final json = await _remote.fetchUserPreferences();
+    return UserPreferencesDto.fromJson(json).toDomain();
+  });
 
   @override
   Future<void> updateUserPreferences({
@@ -151,15 +155,15 @@ class ProfileRepositoryImpl implements ProfileRepository {
     List<String>? endgoals,
     bool? interestedInWork,
     bool? interestedInGigWork,
-  }) =>
-      _guard(() => _remote.updateUserPreferences({
-            if (domains != null) 'domains': domains,
-            if (endgoals != null) 'endgoals': endgoals,
-            if (interestedInWork != null)
-              'interested_in_work': interestedInWork,
-            if (interestedInGigWork != null)
-              'interested_in_gig_work': interestedInGigWork,
-          }));
+  }) => _guard(
+    () => _remote.updateUserPreferences({
+      if (domains != null) 'domains': domains,
+      if (endgoals != null) 'endgoals': endgoals,
+      if (interestedInWork != null) 'interested_in_work': interestedInWork,
+      if (interestedInGigWork != null)
+        'interested_in_gig_work': interestedInGigWork,
+    }),
+  );
 
   @override
   Future<List<InterestGroupListItem>> getInterestGroupsList() =>
@@ -180,39 +184,73 @@ class ProfileRepositoryImpl implements ProfileRepository {
       _guard(() => _remote.togglePublicProfile(isPublic: isPublic));
 
   @override
-  Future<List<AchievementProgress>> getEligibleAchievements() => _guard(() async => parseEachOrReport(
-        await _remote.fetchEligibleAchievements(),
-        (j) => AchievementProgressDto.fromJson(j).toDomain(),
-        what: 'AchievementProgressDto',
-      ));
+  Future<List<AchievementProgress>> getEligibleAchievements() => _guard(
+    () async => parseEachOrReport(
+      await _remote.fetchEligibleAchievements(),
+      (j) => AchievementProgressDto.fromJson(j).toDomain(),
+      what: 'AchievementProgressDto',
+    ),
+  );
 
   @override
-  Future<List<AchievementProgress>> getAchievementProgress() => _guard(() async => parseEachOrReport(
-        await _remote.fetchAchievementProgress(),
-        (j) => AchievementProgressDto.fromJson(j).toDomain(),
-        what: 'AchievementProgressDto',
-      ));
+  Future<List<AchievementProgress>> getAchievementProgress() => _guard(
+    () async => parseEachOrReport(
+      await _remote.fetchAchievementProgress(),
+      (j) => AchievementProgressDto.fromJson(j).toDomain(),
+      what: 'AchievementProgressDto',
+    ),
+  );
 
   @override
-  Future<Map<String, String>> getAchievementDescriptions() => _guard(() async => {
-        for (final item in (await _remote.fetchAchievementCatalog()).whereType<Map<String, dynamic>>())
-          if (item['id'] is String && (item['description'] as String? ?? '').isNotEmpty)
-            item['id'] as String: item['description'] as String,
-      });
+  Future<Map<String, Achievement>> getAchievementCatalog() => _guard(() async {
+    final items = await _remote.fetchAchievementCatalog();
+    final out = <String, Achievement>{};
+    for (final item in items.whereType<Map<String, dynamic>>()) {
+      final id = item['id'];
+      if (id is! String || id.isEmpty) continue;
+      final rawTags = item['tags'];
+      out[id] = Achievement(
+        id: id,
+        achievementName:
+            (item['name'] as String?) ??
+            (item['achievement_name'] as String?) ??
+            '',
+        description: item['description'] as String?,
+        icon: item['icon'] as String?,
+        iconUrl: item['icon_url'] as String?,
+        levelId: item['level_id'] as String?,
+        tags: rawTags is List ? rawTags.whereType<String>().toList() : const [],
+        templateId: item['template_id'] as String?,
+      );
+    }
+    return out;
+  });
+
+  @override
+  Future<Map<String, String>> getAchievementDescriptions() async {
+    final catalog = await getAchievementCatalog();
+    return {
+      for (final entry in catalog.entries)
+        if ((entry.value.description ?? '').isNotEmpty)
+          entry.key: entry.value.description!,
+    };
+  }
 
   @override
   Future<ClaimResult> claimAchievement(String id) => _guard(() async {
-        final body = await _remote.claimAchievement(id);
-        return ClaimResult(
-          achievementName: body['achievement_name'] as String? ?? '',
-          vcPending: body['vc_pending'] as bool? ?? false,
-          message: body['message'] as String,
-        );
-      });
+    final body = await _remote.claimAchievement(id);
+    return ClaimResult(
+      achievementName: body['achievement_name'] as String? ?? '',
+      vcPending: body['vc_pending'] as bool? ?? false,
+      message: body['message'] as String,
+    );
+  });
 
   @override
-  Future<void> changePassword({required String current, required String next}) =>
-      _guard(() => _remote.changePassword(current: current, next: next));
+  Future<void> changePassword({
+    required String current,
+    required String next,
+  }) => _guard(() => _remote.changePassword(current: current, next: next));
 
   @override
   Future<String?> getCoverPic() => _guard(_remote.fetchCoverPic);
@@ -229,18 +267,19 @@ class ProfileRepositoryImpl implements ProfileRepository {
     required List<int> bytes,
     required String filename,
     required String userId,
-  }) =>
-      _guard(() => _remote.updateProfileImage(
-            bytes: bytes,
-            filename: filename,
-            userId: userId,
-          ));
+  }) => _guard(
+    () => _remote.updateProfileImage(
+      bytes: bytes,
+      filename: filename,
+      userId: userId,
+    ),
+  );
 
   @override
   Future<BadgesData> getBadges(String muid) => _guard(() async {
-        final json = await _remote.fetchBadges(muid);
-        return BadgesDataDto.fromJson(json).toDomain();
-      });
+    final json = await _remote.fetchBadges(muid);
+    return BadgesDataDto.fromJson(json).toDomain();
+  });
 
   @override
   Future<List<UserAchievement>> getUserAchievements(String muid) =>
@@ -254,48 +293,43 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   @override
   Future<List<String>> getConnectedDids(String muid) => _guard(() async {
-        final items = await _remote.fetchConnectedDids(muid);
-        return items.cast<String>();
-      });
+    final items = await _remote.fetchConnectedDids(muid);
+    return items.cast<String>();
+  });
 
   @override
   Future<List<IssuedVc>> issueVc({
     required VcSubjectInfo subjectInfo,
     required VcCredentialInfo credentialInfo,
     required String templateId,
-  }) =>
-      _guard(() async {
-        final items = await _remote.issueVc({
-          'subject_info': {
-            'type': subjectInfo.type.apiValue,
-            'did': subjectInfo.did,
-            'name': subjectInfo.name,
-            if (subjectInfo.email != null) 'email': subjectInfo.email,
-          },
-          'credential_info': {
-            'course_name': credentialInfo.courseName,
-            'name': credentialInfo.name,
-            'tags': credentialInfo.tags,
-            'description': credentialInfo.description,
-          },
-          'template_id': templateId,
-          'send_email': true,
-        });
-        return items
-            .cast<Map<String, dynamic>>()
-            .map((json) => IssuedVcDto.fromJson(json).toDomain())
-            .toList();
-      });
+  }) => _guard(() async {
+    final items = await _remote.issueVc({
+      'subject_info': {
+        'type': subjectInfo.type.apiValue,
+        'did': subjectInfo.did,
+        'full_name': subjectInfo.name,
+        if (subjectInfo.email != null && subjectInfo.email!.isNotEmpty)
+          'email': subjectInfo.email,
+      },
+      'credential_info': {
+        'name': credentialInfo.name,
+        'description': credentialInfo.description,
+      },
+      'template_id': templateId,
+    });
+    return items
+        .cast<Map<String, dynamic>>()
+        .map((json) => IssuedVcDto.fromJson(json).toDomain())
+        .toList();
+  });
 
   @override
   Future<void> saveIssuedVcUrl({
     required String achievementId,
     required String vcUrl,
-  }) =>
-      _guard(() => _remote.saveIssuedVcUrl(
-            achievementId: achievementId,
-            vcUrl: vcUrl,
-          ));
+  }) => _guard(
+    () => _remote.saveIssuedVcUrl(achievementId: achievementId, vcUrl: vcUrl),
+  );
 
   @override
   Future<List<LocationOption>> getCountries() =>
@@ -311,30 +345,26 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   @override
   Future<
-      ({
-        List<ReferenceOption> organizations,
-        List<ReferenceOption> departments,
-      })> getOrganizationsAndDepartments(String districtId) =>
-      _guard(() async {
-        final collegesResult =
-            await _locationRemote.fetchCollegesByDistrict(districtId);
-        final schools =
-            await _locationRemote.fetchSchoolsByDistrict(districtId);
-        return (
-          organizations: [...collegesResult.colleges, ...schools],
-          departments: collegesResult.departments,
-        );
-      });
+    ({List<ReferenceOption> organizations, List<ReferenceOption> departments})
+  >
+  getOrganizationsAndDepartments(String districtId) => _guard(() async {
+    final collegesResult = await _locationRemote.fetchCollegesByDistrict(
+      districtId,
+    );
+    final schools = await _locationRemote.fetchSchoolsByDistrict(districtId);
+    return (
+      organizations: [...collegesResult.colleges, ...schools],
+      departments: collegesResult.departments,
+    );
+  });
 
   @override
   Future<void> changeCollege({
     required String orgId,
     required String departmentId,
-  }) =>
-      _guard(() => _remote.changeCollege(
-            orgId: orgId,
-            departmentId: departmentId,
-          ));
+  }) => _guard(
+    () => _remote.changeCollege(orgId: orgId, departmentId: departmentId),
+  );
 
   @override
   Future<List<ReferenceOption>> getCommunities() =>

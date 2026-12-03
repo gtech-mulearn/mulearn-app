@@ -13,6 +13,7 @@ abstract class AchievementDto with _$AchievementDto {
     required String achievementName,
     String? description,
     String? icon,
+    String? iconUrl,
     String? levelId,
     @Default([]) List<String> tags,
     String? templateId,
@@ -24,12 +25,13 @@ abstract class AchievementDto with _$AchievementDto {
       _$AchievementDtoFromJson(json);
 
   Achievement toDomain() => Achievement(
-        id: id,
-        achievementName: achievementName,
-        description: description,
-        icon: icon,
-        levelId: levelId,
-        tags: tags,
-        templateId: templateId,
-      );
+    id: id,
+    achievementName: achievementName,
+    description: description,
+    icon: icon,
+    iconUrl: iconUrl,
+    levelId: levelId,
+    tags: tags,
+    templateId: templateId,
+  );
 }
