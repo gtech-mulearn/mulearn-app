@@ -22,7 +22,9 @@ abstract class PushAudienceDto with _$PushAudienceDto {
       'igs' => PushAudienceType.igs,
       'colleges' => PushAudienceType.colleges,
       'muids' => PushAudienceType.muids,
-      _ => PushAudienceType.all,
+      'all' => PushAudienceType.all,
+      // Unknown: never shown as "Everyone".
+      _ => PushAudienceType.custom,
     },
     ids: ids,
   );
@@ -64,8 +66,9 @@ abstract class PushCampaignDto with _$PushCampaignDto {
       'sending' => PushCampaignStatus.sending,
       'sent' => PushCampaignStatus.sent,
       'cancelled' => PushCampaignStatus.cancelled,
-      'failed' => PushCampaignStatus.failed,
-      _ => PushCampaignStatus.draft,
+      'draft' => PushCampaignStatus.draft,
+      // Unknown (like the team parser): no Send or Cancel offered.
+      _ => PushCampaignStatus.failed,
     },
     scheduledAt: scheduledAt == null ? null : DateTime.tryParse(scheduledAt!),
     respectQuietHours: respectQuietHours,
