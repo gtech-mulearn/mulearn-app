@@ -19,13 +19,15 @@ final class _EnvDev {
   static const String discordAuthUrl =
       'https://discord.com/oauth2/authorize?client_id=785516660160593940&response_type=code&redirect_uri=https%3A%2F%2Fmulearn-dev.vercel.app%2Fdashboard%2Fconnect-discord&scope=identify+guilds+guilds.join';
 
-  static const String firebaseApiKey = '';
+  static const String firebaseApiKey =
+      'AIzaSyARTePD6kPD562EMqpQZ0y8GykHQkrBr6g';
 
-  static const String firebaseAppId = '';
+  static const String firebaseAppId =
+      '1:66422734635:android:2f3080d58d9bf6e9d7cf6e';
 
-  static const String firebaseSenderId = '';
+  static const String firebaseSenderId = '66422734635';
 
-  static const String firebaseProjectId = '';
+  static const String firebaseProjectId = 'mulearn-mobile-c0dce';
 }
 
 // coverage:ignore-file
@@ -40,11 +42,13 @@ final class _EnvProd {
 
   static const String discordAuthUrl = '';
 
-  static const String firebaseApiKey = '';
+  static const String firebaseApiKey =
+      'AIzaSyARTePD6kPD562EMqpQZ0y8GykHQkrBr6g';
 
-  static const String firebaseAppId = '';
+  static const String firebaseAppId =
+      '1:66422734635:android:c68129cf6558505cd7cf6e';
 
-  static const String firebaseSenderId = '';
+  static const String firebaseSenderId = '66422734635';
 
-  static const String firebaseProjectId = '';
+  static const String firebaseProjectId = 'mulearn-mobile-c0dce';
 }
