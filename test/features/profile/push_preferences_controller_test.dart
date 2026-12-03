@@ -13,14 +13,17 @@ void main() {
   late _HeldRemote remote;
   late ProviderContainer container;
 
+  /// The Settings screen listening; closing it is leaving Settings.
+  late ProviderSubscription<Object?> screen;
+
   setUp(() async {
     remote = _HeldRemote();
     container = ProviderContainer(
       overrides: [pushRemoteDataSourceProvider.overrideWithValue(remote)],
     );
     addTearDown(container.dispose);
-    final sub = container.listen(pushPreferencesControllerProvider, (_, __) {});
-    addTearDown(sub.close);
+    screen = container.listen(pushPreferencesControllerProvider, (_, __) {});
+    addTearDown(screen.close);
     await container.read(pushPreferencesControllerProvider.future);
   });
 
@@ -94,6 +97,54 @@ void main() {
     remote.replies.removeAt(0).completeError(StateError('offline'));
     await expectLater(save, throwsStateError);
     expect(shown().pushEnabled, isTrue);
+  });
+
+  test(
+    'when every queued save fails, the confirmed value comes back',
+    () async {
+      // Off, then on again before the first save finishes; both fail. The
+      // server still has notifications on, so on is what must show.
+      final off = controller().save(shown().copyWith(pushEnabled: false), {
+        'push_enabled': false,
+      });
+      final on = controller().save(shown().copyWith(pushEnabled: true), {
+        'push_enabled': true,
+      });
+      await pumpEventQueue();
+      remote.replies.removeAt(0).completeError(StateError('offline'));
+      await expectLater(off, throwsStateError);
+      await pumpEventQueue();
+      remote.replies.removeAt(0).completeError(StateError('offline'));
+      await expectLater(on, throwsStateError);
+      expect(shown().pushEnabled, isTrue);
+    },
+  );
+
+  test('leaving Settings does not drop a queued save', () async {
+    final first = controller().save(shown().copyWith(pushEnabled: false), {
+      'push_enabled': false,
+    });
+    final second = controller().save(
+      shown().copyWith(engagementEnabled: false),
+      {'engagement_enabled': false},
+    );
+    screen.close();
+    await pumpEventQueue();
+    remote.replies
+        .removeAt(0)
+        .complete(const PushPreferences(pushEnabled: false));
+    await first;
+    await pumpEventQueue();
+    expect(remote.patches, [
+      {'push_enabled': false},
+      {'engagement_enabled': false},
+    ]);
+    remote.replies
+        .removeAt(0)
+        .complete(
+          const PushPreferences(pushEnabled: false, engagementEnabled: false),
+        );
+    await second;
   });
 }
 
