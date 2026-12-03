@@ -108,7 +108,11 @@ class AuthInterceptor extends Interceptor {
       case RefreshOutcome.rejected:
         // The session is already cleared (see _rejected).
         await _cacheStore.clean();
-        _sessionEventBus.emit(SessionEvent.expired);
+        // Someone signed in while the cache was cleared: they stay in.
+        final next = await _tokenStorage.readRefreshToken();
+        if (next == null || next.isEmpty) {
+          _sessionEventBus.emit(SessionEvent.expired);
+        }
         return handler.next(err);
       case RefreshOutcome.unavailable || RefreshOutcome.superseded:
         return handler.next(err);

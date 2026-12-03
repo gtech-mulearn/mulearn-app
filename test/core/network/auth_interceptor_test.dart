@@ -235,6 +235,39 @@ void main() {
     },
   );
 
+  test('a sign-in during the cache clean is never signed out', () async {
+    // PR #223 review: the expiry signal fired for the session that had just
+    // signed in while the old one's cache was being cleared.
+    final h = Harness(
+      api: {'GET /api/v1/x/': (_) => FakeResponse(403, _forbidden)},
+      refreshRoutes: {
+        _refresh: (_) => FakeResponse(
+          400,
+          envelope(
+            {},
+            status: 400,
+            general: ['Token has been invalidated. Please log in again.'],
+          ),
+        ),
+      },
+    );
+    when(h.cache.clean).thenAnswer(
+      (_) => h.tokens.saveTokens(
+        accessToken: 'b-access',
+        refreshToken: 'b-refresh',
+      ),
+    );
+    await h.signIn();
+
+    await expectLater(
+      h.dio.get<dynamic>('/api/v1/x/'),
+      throwsA(isA<DioException>()),
+    );
+
+    expect(h.events, isEmpty);
+    expect(await h.tokens.readRefreshToken(), 'b-refresh');
+  });
+
   test('a refresh that never reaches the server keeps the session', () async {
     final h = Harness(
       api: {'GET /api/v1/x/': (_) => FakeResponse(403, _forbidden)},
