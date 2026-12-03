@@ -140,7 +140,9 @@ class AnnouncementsController extends _$AnnouncementsController {
           for (final a in page.items)
             if (!_deleted.contains(a.id)) a,
         ], (a) => a.id),
-        hasMore: page.hasNext,
+        // A pending refill keeps the list open, so the next scroll retries
+        // it even after the last page has loaded.
+        hasMore: page.hasNext || _refillPage != null,
       ),
       total: page.total,
     ));

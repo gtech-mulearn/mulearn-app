@@ -226,6 +226,27 @@ void main() {
       },
     );
 
+    test('a failed refill is retried even after the last page loads', () async {
+      // PR #223 review: the last page marked the list complete, so the
+      // failed refill was never retried.
+      final c = await loaded();
+      final page2 = repo.hold<AnnouncementPage>('announcements 2');
+      final more = c.loadMore();
+      final refill = repo.hold<AnnouncementPage>('announcements 1');
+      final delete = c.delete('a1');
+      await pumpEventQueue();
+      refill.completeError(StateError('offline'));
+      await delete;
+      page2.complete(annPage([], more: false));
+      await more;
+      final again = repo.hold<AnnouncementPage>('announcements 1');
+      final retry = c.loadMore();
+      again.complete(annPage([2, 3], more: false));
+      await retry;
+
+      expect(ids(), contains('a3'));
+    });
+
     test(
       'a page asked for during a refresh is dropped when it lands',
       () async {
