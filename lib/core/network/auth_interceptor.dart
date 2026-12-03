@@ -37,10 +37,10 @@ class AuthInterceptor extends Interceptor {
     required TokenStorage tokenStorage,
     required SessionEventBus sessionEventBus,
     required CacheStore cacheStore,
-  })  : _refreshDio = refreshDio,
-        _tokenStorage = tokenStorage,
-        _sessionEventBus = sessionEventBus,
-        _cacheStore = cacheStore;
+  }) : _refreshDio = refreshDio,
+       _tokenStorage = tokenStorage,
+       _sessionEventBus = sessionEventBus,
+       _cacheStore = cacheStore;
 
   /// A bare Dio (base options + envelope only, NO auth interceptor) used solely
   /// for the refresh call, so refreshing can't recurse into this interceptor.
@@ -76,10 +76,12 @@ class AuthInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     final response = err.response;
-    final isRefreshCall =
-        err.requestOptions.path.contains(ApiPaths.refreshToken);
+    final isRefreshCall = err.requestOptions.path.contains(
+      ApiPaths.refreshToken,
+    );
     final alreadyRetried =
         err.requestOptions.extra[RequestFlags.retried] == true;
+    final noRefresh = err.requestOptions.extra[RequestFlags.noRefresh] == true;
 
     // Confirmed live against dev.mulearn.org: this backend returns 403, not
     // 401, for an expired/invalid access token — refreshing only on 401
@@ -90,12 +92,13 @@ class AuthInterceptor extends Interceptor {
     // caller.
     final isAuthError =
         response?.statusCode == 401 || response?.statusCode == 403;
-    if (!isAuthError || isRefreshCall || alreadyRetried) {
+    if (!isAuthError || isRefreshCall || alreadyRetried || noRefresh) {
       return handler.next(err);
     }
 
-    final outcome = await (_refreshing ??=
-        _performRefresh().whenComplete(() => _refreshing = null));
+    final outcome = await (_refreshing ??= _performRefresh().whenComplete(
+      () => _refreshing = null,
+    ));
 
     switch (outcome) {
       case RefreshOutcome.rejected:
@@ -119,7 +122,9 @@ class AuthInterceptor extends Interceptor {
 
   Future<RefreshOutcome> _performRefresh() async {
     final refreshToken = await _tokenStorage.readRefreshToken();
-    if (refreshToken == null || refreshToken.isEmpty) return RefreshOutcome.rejected;
+    if (refreshToken == null || refreshToken.isEmpty) {
+      return RefreshOutcome.rejected;
+    }
     try {
       final response = await _refreshDio.post<dynamic>(
         ApiPaths.refreshToken,
@@ -145,7 +150,10 @@ class AuthInterceptor extends Interceptor {
     } on DioException catch (e) {
       final status = e.response?.statusCode;
       final refused = status != null && status >= 400 && status < 500;
-      appLogger.w(refused ? 'Token refresh refused' : 'Token refresh unavailable', error: e);
+      appLogger.w(
+        refused ? 'Token refresh refused' : 'Token refresh unavailable',
+        error: e,
+      );
       return refused ? RefreshOutcome.rejected : RefreshOutcome.unavailable;
     }
   }

@@ -191,10 +191,43 @@ void main() {
     final c = await container(m, signedIn: true);
     await c.read(pushControllerProvider.future);
     await settle();
-    await c.read(pushControllerProvider.notifier).unregisterForSignOut();
+    await c
+        .read(pushControllerProvider.notifier)
+        .unregisterForSignOut(accessToken: 'leaving');
     expect(calls().last, 'DELETE /api/v1/push/devices/');
     expect(adapter.requests.last.data, {'token': 'tok-1'});
+    expect(adapter.requests.last.headers['Authorization'], 'Bearer leaving');
     expect(m.deleted, 1);
+  });
+
+  test('sign-out without the leaving token skips the server call', () async {
+    // PR #221 review: the stored token may already be someone else's.
+    final m = FakeMessaging();
+    final c = await container(m, signedIn: true);
+    await c.read(pushControllerProvider.future);
+    await settle();
+    adapter.requests.clear();
+    await c.read(pushControllerProvider.notifier).unregisterForSignOut();
+    expect(calls(), isEmpty);
+    expect(m.deleted, 1);
+  });
+
+  test('signed out at start: a leftover FCM token is retired', () async {
+    // PR #221 review: a sign-out cut short (app killed) can leave the token
+    // registered for the account that left.
+    final m = FakeMessaging();
+    final c = await container(m, signedIn: false);
+    await c.read(pushControllerProvider.future);
+    await settle();
+    expect(m.deleted, 1);
+  });
+
+  test('signed in at start: the token is kept', () async {
+    final m = FakeMessaging();
+    final c = await container(m, signedIn: true);
+    await c.read(pushControllerProvider.future);
+    await settle();
+    expect(m.deleted, 0);
   });
 
   test('unavailable without Firebase: every call is a no-op', () async {
