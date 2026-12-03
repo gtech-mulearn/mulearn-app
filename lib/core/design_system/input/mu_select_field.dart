@@ -794,7 +794,13 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
     final q = trimmed.toLowerCase();
     final useInitialRemote =
         !isPaged && remote && trimmed.isEmpty && widget.options.isNotEmpty;
-    final shown = isPaged
+    // Rows belong to the text that fetched them ([_searched]). While newer
+    // text waits for its own, none are offered: they'd be picked from the
+    // wrong search. Back at that text, they show again at once.
+    final pending = remote && !useInitialRemote && trimmed != _searched;
+    final shown = pending
+        ? const <MuOption>[]
+        : isPaged
         ? _found
         : remote
         ? (useInitialRemote ? widget.options : _found)
@@ -822,7 +828,7 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
         // earlier query are still loaded: those rows aren't for this text.
         : _searchError != null && (shown.isEmpty || trimmed != _searched)
         ? "Couldn't search. Check your connection and try again."
-        : _searching && _found.isEmpty
+        : pending || (_searching && _found.isEmpty)
         ? 'Searching…'
         : shown.isEmpty
         ? (trimmed.isEmpty
