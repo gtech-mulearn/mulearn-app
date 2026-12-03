@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:mulearn_app/core/session/management_capabilities.dart';
 import 'package:mulearn_app/core/session/mentor_application.dart';
 import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/session/role_titles.dart';
@@ -40,7 +41,34 @@ abstract class WorkspaceAccess with _$WorkspaceAccess {
     /// gets its own banner, even when another held role opens the campus
     /// (the dashboard checks Enabler verification on its own).
     @Default(<String>[]) List<String> pendingCampusRoles,
+
+    /// Platform workspace: visible only to verified Admins or users granted at
+    /// least one platform service capability (such as Push Notifications).
+    @Default(WorkspaceState.hidden) WorkspaceState platform,
+
+    /// Push notification control: open for verified Admins or users granted
+    /// the `Push Notifications` capability.
+    @Default(WorkspaceState.hidden) WorkspaceState pushAdmin,
+
+    /// Whether the user can edit push engine settings (verified Admins only).
+    @Default(false) bool pushConfigEdit,
+
+    /// Whether the signed-in user is a verified Admin.
+    @Default(false) bool isVerifiedAdmin,
+
+    /// Dynamic management capabilities granted to the user or their roles.
+    @Default(<String>[]) List<String> dynamicTypes,
+
+    /// Team notification routes: open when verified Admin or granted
+    /// `Push Notifications` capability (replaces static role access).
+    @Default(WorkspaceState.hidden) WorkspaceState team,
   }) = _WorkspaceAccess;
+
+  const WorkspaceAccess._();
+
+  /// Whether this user has access to a dynamic management capability.
+  bool hasCapability(String capability) =>
+      isVerifiedAdmin || dynamicTypes.contains(capability);
 }
 
 /// The campus workspace's roles, in banner-naming order: the backend's
@@ -53,11 +81,12 @@ const _campusRoles = [
 ];
 const _enablerRoles = [RoleTitles.leadEnabler, RoleTitles.enabler];
 
-/// Roles whose workspace waits for verification (campus and regional).
+/// Roles whose workspace / capability checks read `role_verification`.
 const _verifiedRoles = [
   ..._campusRoles,
   RoleTitles.zonalCampusLead,
   RoleTitles.districtCampusLead,
+  RoleTitles.admin,
 ];
 
 /// Mentor: open with an APPROVED application, pending while one is PENDING
@@ -72,6 +101,7 @@ WorkspaceAccess deriveWorkspaceAccess({
   required List<String> roles,
   required List<MentorApplication> mentorApplications,
   required Map<String, bool> roleVerified,
+  List<String> dynamicTypes = const [],
 }) {
   bool verified(String role) => roleVerified[role.toLowerCase()] ?? false;
 
@@ -91,6 +121,23 @@ WorkspaceAccess deriveWorkspaceAccess({
     return WorkspaceState.hidden;
   }
 
+  final isAdmin =
+      roles.contains(RoleTitles.admin) && verified(RoleTitles.admin);
+  final hasPushCapability =
+      isAdmin ||
+      dynamicTypes.contains(ManagementCapabilities.pushNotifications);
+  final pushAdmin = hasPushCapability
+      ? WorkspaceState.open
+      : roles.contains(RoleTitles.admin)
+      ? WorkspaceState.pending
+      : WorkspaceState.hidden;
+  final hasAnyPlatformService = hasPushCapability;
+  final platform = isAdmin || hasAnyPlatformService
+      ? WorkspaceState.open
+      : roles.contains(RoleTitles.admin)
+      ? WorkspaceState.pending
+      : WorkspaceState.hidden;
+
   return WorkspaceAccess(
     mentor: mentor(),
     campus: roleState(_campusRoles),
@@ -108,6 +155,12 @@ WorkspaceAccess deriveWorkspaceAccess({
       for (final role in _campusRoles)
         if (roles.contains(role) && !verified(role)) role,
     ],
+    platform: platform,
+    pushAdmin: pushAdmin,
+    pushConfigEdit: isAdmin,
+    isVerifiedAdmin: isAdmin,
+    dynamicTypes: dynamicTypes,
+    team: hasPushCapability ? WorkspaceState.open : WorkspaceState.hidden,
   );
 }
 
@@ -140,7 +193,7 @@ Future<Map<String, bool>> roleVerification(Ref ref) async {
 }
 
 /// [WorkspaceAccess] for the signed-in user; `null` when signed out. The
-/// profile is read only for users holding a campus role.
+/// profile is read only when needed for role verification.
 @Riverpod(keepAlive: true, retry: noRetry)
 Future<WorkspaceAccess?> workspaceAccess(Ref ref) async {
   final user = await ref.watch(currentUserProvider.future);
@@ -154,5 +207,6 @@ Future<WorkspaceAccess?> workspaceAccess(Ref ref) async {
     roles: user.roles,
     mentorApplications: applications,
     roleVerified: verified,
+    dynamicTypes: user.dynamicType,
   );
 }

@@ -234,6 +234,49 @@ void main() {
       expect(a.campusLead, isFalse);
       expect(a.pendingCampusRoles, ['Campus Lead']);
     });
+
+    test(
+      'platform & pushAdmin stay hidden for learners and ungranted Associates',
+      () {
+        final student = derive(['Student'], verified: {'student': true});
+        expect(student.platform, WorkspaceState.hidden);
+        expect(student.pushAdmin, WorkspaceState.hidden);
+        expect(student.pushConfigEdit, isFalse);
+
+        final assoc = derive(['Associate'], verified: {'associate': true});
+        expect(assoc.platform, WorkspaceState.hidden);
+        expect(assoc.pushAdmin, WorkspaceState.hidden);
+        expect(assoc.pushConfigEdit, isFalse);
+      },
+    );
+
+    test(
+      'verified Admin opens platform & pushAdmin with config edit rights',
+      () {
+        final admin = derive(['Admins'], verified: {'admins': true});
+        expect(admin.platform, WorkspaceState.open);
+        expect(admin.pushAdmin, WorkspaceState.open);
+        expect(admin.pushConfigEdit, isTrue);
+        expect(admin.hasCapability('Push Notifications'), isTrue);
+      },
+    );
+
+    test(
+      'user granted Push Notifications opens platform & pushAdmin without config edit',
+      () {
+        final delegated = deriveWorkspaceAccess(
+          roles: const ['Associate'],
+          mentorApplications: const [],
+          roleVerified: const {'associate': true},
+          dynamicTypes: const ['Push Notifications'],
+        );
+        expect(delegated.platform, WorkspaceState.open);
+        expect(delegated.pushAdmin, WorkspaceState.open);
+        expect(delegated.pushConfigEdit, isFalse);
+        expect(delegated.hasCapability('Push Notifications'), isTrue);
+        expect(delegated.hasCapability('Other Service'), isFalse);
+      },
+    );
   });
 
   test('role_verification parses case-insensitively and ignores bad rows', () {

@@ -21,9 +21,18 @@ class WorkspaceCards extends ConsumerWidget {
     final campus = access.campus == WorkspaceState.open;
     final zone = access.zonal == WorkspaceState.open;
     final district = access.district == WorkspaceState.open;
+    final platform = access.platform == WorkspaceState.open;
     final cards = [
       if (mentor) const _MentorCard(),
       if (campus) const _CampusCard(),
+      if (platform)
+        WorkspaceCard(
+          icon: LucideIcons.shield,
+          tone: IgCategory.manager,
+          title: 'Platform workspace',
+          subtitle: 'Notifications and platform tools',
+          onTap: () => context.push(RoutePaths.platform),
+        ),
       if (zone)
         WorkspaceCard(
           icon: LucideIcons.map,

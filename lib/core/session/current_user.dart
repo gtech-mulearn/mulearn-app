@@ -20,6 +20,9 @@ abstract class CurrentUser with _$CurrentUser {
     /// Pathways picked in onboarding (`coder`, `maker`, …). Empty means the
     /// interests step was never finished.
     @Default([]) List<String> userDomains,
+
+    /// Dynamic capabilities granted to the user (e.g. `Push Notifications`).
+    @Default([]) List<String> dynamicType,
   }) = _CurrentUser;
 
   const CurrentUser._();
