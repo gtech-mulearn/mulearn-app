@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/auth/app_auth_controller.dart';
 import 'package:mulearn_app/core/config/app_version.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
+import 'package:mulearn_app/core/network/session_event_bus.dart';
 import 'package:mulearn_app/core/notifications/push/push_controller.dart';
 import 'package:mulearn_app/core/notifications/push/push_messaging.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
@@ -45,6 +46,22 @@ class FakeMessaging implements PushMessaging {
     deleted++;
     currentToken = null;
   }
+}
+
+/// A device whose next token read waits for [held] (when set).
+class _HeldToken extends FakeMessaging {
+  Completer<String?>? held;
+
+  @override
+  Future<String?> token() => held?.future ?? super.token();
+}
+
+/// A device whose start-up waits for [ready].
+class _SlowInit extends FakeMessaging {
+  final ready = Completer<void>();
+
+  @override
+  Future<void> init() => ready.future;
 }
 
 /// A device whose token deletion never settles.
@@ -243,6 +260,83 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 150));
     expect(calls(), contains('POST /api/v1/push/devices/'));
   });
+
+  test('an expired session retires the token', () async {
+    // PR #222 review: a refused refresh signs the app out without a
+    // sign-out, so nothing unregistered this device.
+    final m = FakeMessaging();
+    final c = await container(m, signedIn: true);
+    await c.read(pushControllerProvider.future);
+    await settle();
+    c.read(sessionEventBusProvider).emit(SessionEvent.expired);
+    await settle();
+    expect(m.deleted, 1);
+  });
+
+  test(
+    'an expiry while the push service starts still retires the token',
+    () async {
+      // PR #223 review: the expiry listener only started after init.
+      final m = _SlowInit();
+      final c = await container(m, signedIn: true);
+      final status = c.read(pushControllerProvider.future);
+      await settle();
+      c.read(sessionEventBusProvider).emit(SessionEvent.expired);
+      m.ready.complete();
+      await status;
+      await settle();
+      expect(m.deleted, 1);
+    },
+  );
+
+  test(
+    'a sign-in during a registration registers the new account too',
+    () async {
+      // PR #222 review: the new account's sync joined the old request.
+      final m = _HeldToken()..held = Completer<String?>();
+      final c = await container(m, signedIn: true);
+      await c.read(pushControllerProvider.future);
+      await settle();
+      c.read(appAuthControllerProvider.notifier)
+        ..setSignedOut()
+        ..setSignedIn();
+      final held = m.held!;
+      m.held = null;
+      held.complete('tok-1');
+      await settle();
+      expect(
+        calls().where((x) => x == 'POST /api/v1/push/devices/'),
+        hasLength(2),
+      );
+    },
+  );
+
+  test(
+    'a token that rotates during a registration is registered too',
+    () async {
+      // PR #222 review: the rotation's sync joined the old request, which
+      // then marked the old token as registered.
+      final m = _HeldToken()..held = Completer<String?>();
+      final c = await container(m, signedIn: true);
+      await c.read(pushControllerProvider.future);
+      await settle();
+      m
+        ..currentToken = 'tok-2'
+        ..refreshes.add('tok-2');
+      await settle();
+      final held = m.held!;
+      m.held = null;
+      held.complete('tok-1');
+      await settle();
+      expect(
+        [
+          for (final r in adapter.requests)
+            if (r.method == 'POST') (r.data as Map)['token'],
+        ],
+        ['tok-1', 'tok-2'],
+      );
+    },
+  );
 
   test('signed in at start: the token is kept', () async {
     final m = FakeMessaging();

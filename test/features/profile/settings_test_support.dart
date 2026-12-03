@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
@@ -16,20 +17,26 @@ const profilePath = '/api/v1/dashboard/profile/user-profile/';
 const userInfoPath = '/api/v1/dashboard/user/info/';
 const sharePath = '/api/v1/dashboard/profile/share-user-profile/';
 const changePasswordPath = '/api/v1/dashboard/profile/change-password/';
-final settingsDiscordUri = Uri.parse('https://discord.com/oauth2/authorize?client_id=1');
+final settingsDiscordUri = Uri.parse(
+  'https://discord.com/oauth2/authorize?client_id=1',
+);
 
 const okEnvelope = FakeResponse(200, {
   'hasError': false,
   'statusCode': 200,
-  'message': {'general': <String>['ok']},
+  'message': {
+    'general': <String>['ok'],
+  },
   'response': <String, dynamic>{},
 });
 
-FakeHttpAdapter settingsAdapter([Map<String, FakeResponse Function(RequestOptions)> extra = const {}]) => FakeHttpAdapter({
-      'GET $profilePath': (_) => FakeResponse(200, loadFixture('dev/user_profile')),
-      'GET $userInfoPath': (_) => FakeResponse(200, loadFixture('dev/user_info')),
-      ...extra,
-    });
+FakeHttpAdapter settingsAdapter([
+  Map<String, FakeResponse Function(RequestOptions)> extra = const {},
+]) => FakeHttpAdapter({
+  'GET $profilePath': (_) => FakeResponse(200, loadFixture('dev/user_profile')),
+  'GET $userInfoPath': (_) => FakeResponse(200, loadFixture('dev/user_info')),
+  ...extra,
+});
 
 /// Pumps [screen] at '/settings…' inside a router that also has a Profile
 /// and a sign-in page, signed in, with external links recorded in [opened].
@@ -39,6 +46,7 @@ Future<ProviderContainer> pumpSettingsApp(
   required String location,
   required Map<String, Widget Function()> routes,
   List<Uri>? opened,
+  List<Override> overrides = const [],
 }) async {
   final tokens = TokenStorage(FakeSecureStorage());
   await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
@@ -52,6 +60,7 @@ Future<ProviderContainer> pumpSettingsApp(
         opened?.add(uri);
         return true;
       }),
+      ...overrides,
     ],
   );
   addTearDown(container.dispose);
@@ -61,17 +70,23 @@ Future<ProviderContainer> pumpSettingsApp(
       GoRoute(
         path: '/start',
         builder: (context, __) => Scaffold(
-          body: TextButton(onPressed: () => context.push(location), child: const Text('open')),
+          body: TextButton(
+            onPressed: () => context.push(location),
+            child: const Text('open'),
+          ),
         ),
       ),
-      for (final r in routes.entries) GoRoute(path: r.key, builder: (_, __) => r.value()),
+      for (final r in routes.entries)
+        GoRoute(path: r.key, builder: (_, __) => r.value()),
     ],
   );
   addTearDown(router.dispose);
-  await tester.pumpWidget(UncontrolledProviderScope(
-    container: container,
-    child: MaterialApp.router(routerConfig: router),
-  ));
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(routerConfig: router),
+    ),
+  );
   await tester.tap(find.text('open'));
   await settle(tester);
   return container;

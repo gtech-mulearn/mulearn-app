@@ -169,12 +169,13 @@ class _CampaignCard extends ConsumerWidget {
   String _audienceSummary() {
     final a = campaign.audience;
     if (a.type == PushAudienceType.all) return 'Everyone';
+    if (a.type == PushAudienceType.custom) return 'Another audience';
     final noun = switch (a.type) {
       PushAudienceType.roles => 'role',
       PushAudienceType.igs => 'interest group',
       PushAudienceType.colleges => 'college',
       PushAudienceType.muids => 'person',
-      PushAudienceType.all => '',
+      PushAudienceType.all || PushAudienceType.custom => '',
     };
     final count = a.ids.length;
     final plural = count == 1

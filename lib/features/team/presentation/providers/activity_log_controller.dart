@@ -38,6 +38,8 @@ class ActivityLogController extends _$ActivityLogController {
         .read(teamRepositoryProvider)
         .activity(1, action: action);
     if (!ref.mounted || generation != _generation) return;
+    // A page asked for while this ran counted from the old list: drop it.
+    _generation++;
     _page = 1;
     state = AsyncData(PagedState(items: page.items, hasMore: page.hasNext));
   }

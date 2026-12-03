@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:mulearn_app/core/auth/app_auth_controller.dart';
 import 'package:mulearn_app/core/config/app_version.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
+import 'package:mulearn_app/core/network/session_event_bus.dart';
 import 'package:mulearn_app/core/notifications/push/push_messaging.dart';
 import 'package:mulearn_app/core/notifications/push/push_remote_datasource.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
@@ -46,9 +47,15 @@ enum PushStatus {
 /// - [unregisterForSignOut] runs after the session is cleared, with the
 ///   signed-out user's access token passed in.
 /// - Signed out at start: retires any token a cut-short sign-out left.
+/// - Session expired (refresh refused): retires the token too, since no
+///   sign-out ran to unregister this device.
 @Riverpod(keepAlive: true)
 class PushController extends _$PushController {
   String? _registered;
+
+  /// Bumped whenever the account changes: a registration that started in
+  /// an earlier session never marks this device registered for this one.
+  int _session = 0;
 
   @override
   Future<PushStatus> build() async {
@@ -56,6 +63,21 @@ class PushController extends _$PushController {
     if (!messaging.available) return PushStatus.unavailable;
     // Read now, before any await: a sign-out may start while this builds.
     final signedInAtStart = _signedInAtStart();
+    // An expired session isn't a sign-out: nothing unregistered this
+    // device, so without this the phone keeps getting the old account's
+    // pushes while it shows sign-in. Listening starts before init, so an
+    // expiry while it runs is remembered and handled once it is done.
+    var ready = false;
+    var expiredDuringInit = false;
+    final expiry = ref.watch(sessionEventBusProvider).events.listen((event) {
+      if (event != SessionEvent.expired) return;
+      if (ready) {
+        _retiring = _retire(messaging);
+      } else {
+        expiredDuringInit = true;
+      }
+    });
+    ref.onDispose(expiry.cancel);
     try {
       await messaging.init();
     } on Object catch (e, st) {
@@ -69,7 +91,10 @@ class PushController extends _$PushController {
     // Signed out at start: a sign-out cut short (app killed) may have left
     // this device's token registered for the account that left. Retire it,
     // so that account's pushes stop arriving here.
-    if (!await signedInAtStart) _retiring = _retire(messaging);
+    ready = true;
+    if (!await signedInAtStart || expiredDuringInit) {
+      _retiring = _retire(messaging);
+    }
     final refresh = messaging.tokenRefresh.listen((_) {
       _registered = null;
       unawaited(sync());
@@ -77,8 +102,9 @@ class PushController extends _$PushController {
     ref
       ..onDispose(refresh.cancel)
       ..listen(appAuthControllerProvider, (previous, next) {
-        if (next.value ?? false) unawaited(sync());
+        _session++;
         if (next.value == false) _registered = null;
+        if (next.value ?? false) unawaited(sync());
       });
     final status = _fromPermission(await messaging.permission());
     if (status == PushStatus.granted) unawaited(sync());
@@ -119,16 +145,35 @@ class PushController extends _$PushController {
 
   Future<void>? _syncing;
 
+  /// Set when [sync] is called while a pass is running (a sign-in or a new
+  /// token meanwhile), so one more pass runs after it.
+  bool _again = false;
+
   /// Registers this device's token for the signed-in user, if allowed.
-  /// Concurrent calls (app start, sign-in, token refresh) share one request.
-  Future<void> sync() =>
-      _syncing ??= _sync().whenComplete(() => _syncing = null);
+  /// A call while a pass runs (app start, sign-in, token refresh) queues one
+  /// more pass after it: the newest account and token always register.
+  Future<void> sync() {
+    final running = _syncing;
+    if (running != null) {
+      _again = true;
+      return running;
+    }
+    return _syncing = _syncPasses().whenComplete(() => _syncing = null);
+  }
+
+  Future<void> _syncPasses() async {
+    do {
+      _again = false;
+      await _sync();
+    } while (_again);
+  }
 
   Future<void> _sync() async {
     final messaging = ref.read(pushMessagingProvider);
     if (!messaging.available) return;
     final signedIn = ref.read(appAuthControllerProvider).value ?? false;
     if (!signedIn) return;
+    final session = _session;
     await _retiring;
     if (await messaging.permission() != PushPermission.granted) return;
     try {
@@ -142,7 +187,7 @@ class PushController extends _$PushController {
             platform: Platform.isIOS ? 'ios' : 'android',
             appVersion: version.name,
           );
-      _registered = token;
+      if (session == _session) _registered = token;
     } on Object catch (e) {
       // Offline or server busy: the next app start or token refresh retries.
       appLogger.w('push: device registration failed', error: e);
@@ -194,7 +239,8 @@ class PushController extends _$PushController {
       appLogger.w('push: unregister on sign-out failed', error: e);
     }
     try {
-      await messaging.deleteToken();
+      // Bounded too: a stuck delete must never hold up the server logout.
+      await messaging.deleteToken().timeout(retireDeadline);
     } on Object catch (e) {
       appLogger.w('push: deleting the FCM token failed', error: e);
     }
