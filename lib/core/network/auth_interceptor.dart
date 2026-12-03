@@ -106,7 +106,7 @@ class AuthInterceptor extends Interceptor {
 
     switch (outcome) {
       case RefreshOutcome.rejected:
-        await _tokenStorage.clear();
+        // The session is already cleared (see _rejected).
         await _cacheStore.clean();
         _sessionEventBus.emit(SessionEvent.expired);
         return handler.next(err);
@@ -127,7 +127,7 @@ class AuthInterceptor extends Interceptor {
   Future<RefreshOutcome> _performRefresh() async {
     final refreshToken = await _tokenStorage.readRefreshToken();
     if (refreshToken == null || refreshToken.isEmpty) {
-      return RefreshOutcome.rejected;
+      return _rejected(refreshToken);
     }
     try {
       final response = await _refreshDio.post<dynamic>(
@@ -154,7 +154,7 @@ class AuthInterceptor extends Interceptor {
     } on ApiException catch (e) {
       // A 2xx envelope with hasError: the server answered and refused.
       appLogger.w('Token refresh refused', error: e);
-      return RefreshOutcome.rejected;
+      return _rejected(refreshToken);
     } on DioException catch (e) {
       final status = e.response?.statusCode;
       final refused = status != null && status >= 400 && status < 500;
@@ -162,9 +162,17 @@ class AuthInterceptor extends Interceptor {
         refused ? 'Token refresh refused' : 'Token refresh unavailable',
         error: e,
       );
-      return refused ? RefreshOutcome.rejected : RefreshOutcome.unavailable;
+      return refused ? _rejected(refreshToken) : RefreshOutcome.unavailable;
     }
   }
+
+  /// The server refused [refreshToken]. The session ends only if that is
+  /// still the stored one; a session that started meanwhile (someone signed
+  /// in) is left alone.
+  Future<RefreshOutcome> _rejected(String? refreshToken) async =>
+      await _tokenStorage.clearIfRefreshToken(refreshToken)
+      ? RefreshOutcome.rejected
+      : RefreshOutcome.superseded;
 
   Future<Response<dynamic>> _retry(RequestOptions requestOptions) async {
     final token = await _tokenStorage.readAccessToken();

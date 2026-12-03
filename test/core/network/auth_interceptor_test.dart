@@ -195,6 +195,46 @@ void main() {
     },
   );
 
+  test(
+    'a refusal for an earlier session never signs out a newer one',
+    () async {
+      // PR #222 review: someone signed in while the old refresh was out.
+      late final Harness h;
+      h = Harness(
+        api: {'GET /api/v1/x/': (_) => FakeResponse(403, _forbidden)},
+        refreshRoutes: {
+          _refresh: (_) {
+            h.storage.values
+              ..clear()
+              ..addAll({
+                TokenKeys.accessToken: 'b-access',
+                TokenKeys.refreshToken: 'b-refresh',
+              });
+            return FakeResponse(
+              400,
+              envelope(
+                {},
+                status: 400,
+                general: ['Token has been invalidated. Please log in again.'],
+              ),
+            );
+          },
+        },
+      );
+      await h.signIn();
+
+      await expectLater(
+        h.dio.get<dynamic>('/api/v1/x/'),
+        throwsA(isA<DioException>()),
+      );
+
+      expect(await h.tokens.readAccessToken(), 'b-access');
+      expect(await h.tokens.readRefreshToken(), 'b-refresh');
+      expect(h.events, isEmpty);
+      verifyNever(h.cache.clean);
+    },
+  );
+
   test('a refresh that never reaches the server keeps the session', () async {
     final h = Harness(
       api: {'GET /api/v1/x/': (_) => FakeResponse(403, _forbidden)},
