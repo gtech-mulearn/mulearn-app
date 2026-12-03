@@ -25,6 +25,8 @@ class PushPreferencesController extends _$PushPreferencesController {
     ref.listen(appAuthControllerProvider, (_, __) {
       _session++;
       _confirmed = null;
+      // The new account's saves never wait behind the last one's.
+      _queue = Future<void>.value();
     });
     // User-scoped: a new account (or none) reloads, never seeing the last
     // one's settings. Signed out, there is nothing to load.

@@ -187,6 +187,34 @@ void main() {
     },
   );
 
+  test("the next account's save never waits behind the last one's", () async {
+    // PR #221 review: an account change used to leave the queue waiting on
+    // the last account's request.
+    final mine = controller().save(shown().copyWith(pushEnabled: false), {
+      'push_enabled': false,
+    });
+    await pumpEventQueue();
+    container.read(appAuthControllerProvider.notifier)
+      ..setSignedOut()
+      ..setSignedIn();
+    await container.read(pushPreferencesControllerProvider.future);
+    final theirs = controller().save(
+      shown().copyWith(engagementEnabled: false),
+      {'engagement_enabled': false},
+    );
+    await pumpEventQueue();
+
+    // The last account's request is still out; the new one is sent anyway.
+    expect(remote.patches, [
+      {'push_enabled': false},
+      {'engagement_enabled': false},
+    ]);
+    remote.replies.removeAt(1).complete(const PushPreferences());
+    await theirs;
+    remote.replies.removeAt(0).complete(const PushPreferences());
+    await mine;
+  });
+
   test('a load from the last account never becomes the fallback', () async {
     // PR #221 review: with Settings open across an account change, the
     // last account's load can finish after the new one's.
