@@ -8,7 +8,8 @@ import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 
 /// Platform workspace: groups platform-wide services the signed-in user can
-/// access (either as a verified Admin or via explicit capability grants).
+/// access (either as a verified Admin or via explicit capability grants),
+/// including the team workspace.
 class PlatformWorkspaceScreen extends ConsumerWidget {
   const PlatformWorkspaceScreen({super.key});
 
@@ -24,6 +25,14 @@ class PlatformWorkspaceScreen extends ConsumerWidget {
           icon: LucideIcons.bellRing,
           label: 'Notifications',
           onTap: () => context.push(RoutePaths.platformNotifications),
+        ),
+      // Announcements, push campaigns and the activity log live in the team
+      // workspace; this row is the way in from Home and Profile.
+      if (access?.team == WorkspaceState.open)
+        (
+          icon: LucideIcons.megaphone,
+          label: 'Team: announcements, campaigns and activity',
+          onTap: () => context.push(RoutePaths.team),
         ),
     ];
 
