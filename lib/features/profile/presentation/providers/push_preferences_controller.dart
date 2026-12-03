@@ -22,16 +22,21 @@ class PushPreferencesController extends _$PushPreferencesController {
 
   @override
   Future<PushPreferences> build() async {
-    ref.listen(appAuthControllerProvider, (_, __) => _session++);
+    ref.listen(appAuthControllerProvider, (_, __) {
+      _session++;
+      _confirmed = null;
+    });
     // User-scoped: a new account (or none) reloads, never seeing the last
     // one's settings. Signed out, there is nothing to load.
     if (!await ref.watch(appAuthControllerProvider.future)) {
       return const PushPreferences();
     }
+    final session = _session;
     final loaded = await ref
         .watch(pushRemoteDataSourceProvider)
         .fetchPreferences();
-    _confirmed = loaded;
+    // A load from before an account change is never the fallback.
+    if (session == _session) _confirmed = loaded;
     return loaded;
   }
 

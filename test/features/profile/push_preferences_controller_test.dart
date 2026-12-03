@@ -186,14 +186,54 @@ void main() {
       ]);
     },
   );
+
+  test('a load from the last account never becomes the fallback', () async {
+    // PR #221 review: with Settings open across an account change, the
+    // last account's load can finish after the new one's.
+    remote.holdLoads = true;
+    container
+      ..invalidate(pushPreferencesControllerProvider)
+      ..read(pushPreferencesControllerProvider);
+    await pumpEventQueue();
+    container.read(appAuthControllerProvider.notifier)
+      ..setSignedOut()
+      ..setSignedIn();
+    container.read(pushPreferencesControllerProvider);
+    await pumpEventQueue();
+    expect(remote.loads, hasLength(2));
+
+    remote.loads[1].complete(const PushPreferences(pushEnabled: false));
+    await pumpEventQueue();
+    remote.loads[0].complete(const PushPreferences());
+    await pumpEventQueue();
+    expect(shown().pushEnabled, isFalse);
+
+    final save = controller().save(shown().copyWith(engagementEnabled: false), {
+      'engagement_enabled': false,
+    });
+    await pumpEventQueue();
+    remote.replies.removeAt(0).completeError(StateError('offline'));
+    await expectLater(save, throwsStateError);
+    expect(shown().pushEnabled, isFalse);
+    expect(shown().engagementEnabled, isTrue);
+  });
 }
 
 class _HeldRemote implements PushRemoteDataSource {
   final patches = <Map<String, Object?>>[];
   final replies = <Completer<PushPreferences>>[];
 
+  /// Once set, each load waits in [loads] until the test completes it.
+  bool holdLoads = false;
+  final loads = <Completer<PushPreferences>>[];
+
   @override
-  Future<PushPreferences> fetchPreferences() async => const PushPreferences();
+  Future<PushPreferences> fetchPreferences() {
+    if (!holdLoads) return Future.value(const PushPreferences());
+    final load = Completer<PushPreferences>();
+    loads.add(load);
+    return load.future;
+  }
 
   @override
   Future<PushPreferences> updatePreferences(Map<String, Object?> patch) {
