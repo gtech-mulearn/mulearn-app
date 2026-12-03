@@ -95,4 +95,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Delete session?'), findsOneWidget);
   });
+
+  testWidgets('sheet surface stays above viewInsets instead of filling below', (
+    tester,
+  ) async {
+    // PR #222 review: MediaQueryData.size doesn't resize the test surface;
+    // size it so the 300 px keyboard really starts at y=500.
+    await tester.binding.setSurfaceSize(const Size(400, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(400, 800),
+          viewInsets: EdgeInsets.only(bottom: 300),
+        ),
+        child: _host(
+          (context) => showMuSheet<void>(
+            context,
+            builder: (_) => const MuSheetBody(title: 'Above keyboard'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    final rect = tester.getRect(
+      find
+          .ancestor(
+            of: find.text('Above keyboard'),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(rect.bottom, lessThanOrEqualTo(500));
+  });
 }

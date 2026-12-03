@@ -81,7 +81,7 @@ The app ships two flavors, each with its own env file baked in at build time via
 - **dev** → `dev.mulearn.org` (`.env.dev`, committed — no secrets, just the host)
 - **prod** → `mulearn.org` (`.env.prod`, not committed — provide locally or via CI)
 
-Copy `.env.example` to `.env.prod` and fill in the production API host before running/building that flavor.
+Copy `.env.example` to `.env.prod` and fill in the production API host before running/building that flavor. Fill in `GOOGLE_SERVER_CLIENT_ID` (the production Web client id) and the `FIREBASE_*` keys too (see `docs/push-notifications.md`): `lib/core/config/env.g.dart` is committed, and regenerating it from a `.env.prod` without them empties those production values, so the next release would hide Google sign-in on Android and ship with pushes off. The authserver's `GOOGLE_ALLOWED_CLIENT_IDS` must include that client id, or Android Google logins are refused.
 
 ### Run
 

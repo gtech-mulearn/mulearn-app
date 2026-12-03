@@ -20,6 +20,10 @@ enum RefreshOutcome {
   /// The server could not be reached or failed (timeout, no connection,
   /// 5xx). The session is kept; the caller gets the original error.
   unavailable,
+
+  /// The session ended or changed while refreshing (sign-out, or someone
+  /// else signed in). Nothing is stored; the caller gets the original error.
+  superseded,
 }
 
 /// Attaches `Authorization: Bearer <token>` and transparently refreshes it
@@ -37,10 +41,10 @@ class AuthInterceptor extends Interceptor {
     required TokenStorage tokenStorage,
     required SessionEventBus sessionEventBus,
     required CacheStore cacheStore,
-  })  : _refreshDio = refreshDio,
-        _tokenStorage = tokenStorage,
-        _sessionEventBus = sessionEventBus,
-        _cacheStore = cacheStore;
+  }) : _refreshDio = refreshDio,
+       _tokenStorage = tokenStorage,
+       _sessionEventBus = sessionEventBus,
+       _cacheStore = cacheStore;
 
   /// A bare Dio (base options + envelope only, NO auth interceptor) used solely
   /// for the refresh call, so refreshing can't recurse into this interceptor.
@@ -76,10 +80,12 @@ class AuthInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     final response = err.response;
-    final isRefreshCall =
-        err.requestOptions.path.contains(ApiPaths.refreshToken);
+    final isRefreshCall = err.requestOptions.path.contains(
+      ApiPaths.refreshToken,
+    );
     final alreadyRetried =
         err.requestOptions.extra[RequestFlags.retried] == true;
+    final noRefresh = err.requestOptions.extra[RequestFlags.noRefresh] == true;
 
     // Confirmed live against dev.mulearn.org: this backend returns 403, not
     // 401, for an expired/invalid access token — refreshing only on 401
@@ -90,20 +96,25 @@ class AuthInterceptor extends Interceptor {
     // caller.
     final isAuthError =
         response?.statusCode == 401 || response?.statusCode == 403;
-    if (!isAuthError || isRefreshCall || alreadyRetried) {
+    if (!isAuthError || isRefreshCall || alreadyRetried || noRefresh) {
       return handler.next(err);
     }
 
-    final outcome = await (_refreshing ??=
-        _performRefresh().whenComplete(() => _refreshing = null));
+    final outcome = await (_refreshing ??= _performRefresh().whenComplete(
+      () => _refreshing = null,
+    ));
 
     switch (outcome) {
       case RefreshOutcome.rejected:
-        await _tokenStorage.clear();
+        // The session is already cleared (see _rejected).
         await _cacheStore.clean();
-        _sessionEventBus.emit(SessionEvent.expired);
+        // Someone signed in while the cache was cleared: they stay in.
+        final next = await _tokenStorage.readRefreshToken();
+        if (next == null || next.isEmpty) {
+          _sessionEventBus.emit(SessionEvent.expired);
+        }
         return handler.next(err);
-      case RefreshOutcome.unavailable:
+      case RefreshOutcome.unavailable || RefreshOutcome.superseded:
         return handler.next(err);
       case RefreshOutcome.refreshed:
         break;
@@ -119,7 +130,9 @@ class AuthInterceptor extends Interceptor {
 
   Future<RefreshOutcome> _performRefresh() async {
     final refreshToken = await _tokenStorage.readRefreshToken();
-    if (refreshToken == null || refreshToken.isEmpty) return RefreshOutcome.rejected;
+    if (refreshToken == null || refreshToken.isEmpty) {
+      return _rejected(refreshToken);
+    }
     try {
       final response = await _refreshDio.post<dynamic>(
         ApiPaths.refreshToken,
@@ -135,20 +148,35 @@ class AuthInterceptor extends Interceptor {
       }
 
       // get-access-token/ only rotates the access token; the refresh token
-      // itself is not reissued.
-      await _tokenStorage.saveAccessToken(accessToken);
-      return RefreshOutcome.refreshed;
+      // itself is not reissued. Signed out (or in as someone else) while
+      // this ran: nothing is written, or a restart would reopen the session.
+      final stored = await _tokenStorage.saveRefreshedAccessToken(
+        accessToken,
+        refreshToken: refreshToken,
+      );
+      return stored ? RefreshOutcome.refreshed : RefreshOutcome.superseded;
     } on ApiException catch (e) {
       // A 2xx envelope with hasError: the server answered and refused.
       appLogger.w('Token refresh refused', error: e);
-      return RefreshOutcome.rejected;
+      return _rejected(refreshToken);
     } on DioException catch (e) {
       final status = e.response?.statusCode;
       final refused = status != null && status >= 400 && status < 500;
-      appLogger.w(refused ? 'Token refresh refused' : 'Token refresh unavailable', error: e);
-      return refused ? RefreshOutcome.rejected : RefreshOutcome.unavailable;
+      appLogger.w(
+        refused ? 'Token refresh refused' : 'Token refresh unavailable',
+        error: e,
+      );
+      return refused ? _rejected(refreshToken) : RefreshOutcome.unavailable;
     }
   }
+
+  /// The server refused [refreshToken]. The session ends only if that is
+  /// still the stored one; a session that started meanwhile (someone signed
+  /// in) is left alone.
+  Future<RefreshOutcome> _rejected(String? refreshToken) async =>
+      await _tokenStorage.clearIfRefreshToken(refreshToken)
+      ? RefreshOutcome.rejected
+      : RefreshOutcome.superseded;
 
   Future<Response<dynamic>> _retry(RequestOptions requestOptions) async {
     final token = await _tokenStorage.readAccessToken();
