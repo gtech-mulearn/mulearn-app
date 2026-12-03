@@ -143,15 +143,14 @@ class AuthInterceptor extends Interceptor {
         return RefreshOutcome.unavailable;
       }
 
-      // Signed out (or in as someone else) while this ran: never write the
-      // departing session's token back, or a restart would reopen it.
-      if (await _tokenStorage.readRefreshToken() != refreshToken) {
-        return RefreshOutcome.superseded;
-      }
       // get-access-token/ only rotates the access token; the refresh token
-      // itself is not reissued.
-      await _tokenStorage.saveAccessToken(accessToken);
-      return RefreshOutcome.refreshed;
+      // itself is not reissued. Signed out (or in as someone else) while
+      // this ran: nothing is written, or a restart would reopen the session.
+      final stored = await _tokenStorage.saveRefreshedAccessToken(
+        accessToken,
+        refreshToken: refreshToken,
+      );
+      return stored ? RefreshOutcome.refreshed : RefreshOutcome.superseded;
     } on ApiException catch (e) {
       // A 2xx envelope with hasError: the server answered and refused.
       appLogger.w('Token refresh refused', error: e);
