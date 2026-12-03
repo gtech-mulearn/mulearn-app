@@ -229,7 +229,7 @@ return $default(_that.id,_that.createdAt,_that.title,_that.body,_that.status,_th
 @JsonSerializable()
 
 class _PushCampaignDto extends PushCampaignDto {
-  const _PushCampaignDto({required this.id, required this.createdAt, this.title = '', this.body = '', this.status = 'draft', this.respectQuietHours = true, this.targetCount = 0, this.sentCount = 0, this.skippedCount = 0, this.failedCount = 0, this.route,  Map<String, dynamic>? audience, this.scheduledAt, this.sentAt, this.createdBy}): _audience = audience,super._();
+  const _PushCampaignDto({required this.id, required this.createdAt, this.title = '', this.body = '', this.status = 'failed', this.respectQuietHours = true, this.targetCount = 0, this.sentCount = 0, this.skippedCount = 0, this.failedCount = 0, this.route,  Map<String, dynamic>? audience, this.scheduledAt, this.sentAt, this.createdBy}): _audience = audience,super._();
   factory _PushCampaignDto.fromJson(Map<String, dynamic> json) => _$PushCampaignDtoFromJson(json);
 
 @override final  String id;

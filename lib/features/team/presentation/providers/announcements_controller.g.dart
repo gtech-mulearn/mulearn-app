@@ -47,7 +47,7 @@ final class AnnouncementsControllerProvider
 }
 
 String _$announcementsControllerHash() =>
-    r'347c13190145aae9a0da51e49500ea4c7e45f5e7';
+    r'1d8ae19b1142784c85b07a7e0ead738dd53a53ea';
 
 /// Announcements, page by page. Loads on open, on pull-to-refresh and on
 /// scroll-to-end; nothing polls. An edit or a delete changes the loaded rows

@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
+import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
@@ -259,14 +260,27 @@ class _CampaignCard extends ConsumerWidget {
     }
   }
 
+  /// When it was sent; when it goes out, while that is still ahead (a
+  /// future time would otherwise read "Just now"); else how long ago it was
+  /// scheduled or created. As the Team campaign list shows it.
+  String _timeLabel(DateTime now) {
+    final sent = campaign.sentAt?.toLocal();
+    if (sent != null) return formatAgo(sent, now);
+    final scheduled = campaign.scheduledAt?.toLocal();
+    if (scheduled != null && scheduled.isAfter(now)) {
+      return 'Scheduled ${formatDayHeading(scheduled, now)} · '
+          '${formatTime(scheduled)}';
+    }
+    return formatAgo(scheduled ?? campaign.createdAt.toLocal(), now);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mu = context.mu;
     final c = mu.colors;
     final busy = ref.watch(pushAdminActionsProvider).isLoading;
     final (label, tone, icon) = _statusBadge();
-    final when = (campaign.sentAt ?? campaign.scheduledAt ?? campaign.createdAt)
-        .toLocal();
+    final when = _timeLabel(ref.watch(clockProvider)().toLocal());
     final canSend =
         campaign.status == PushCampaignStatus.draft ||
         campaign.status == PushCampaignStatus.scheduled;
@@ -298,7 +312,7 @@ class _CampaignCard extends ConsumerWidget {
                 '${_audienceSummary()} · ~${campaign.targetCount} phones',
                 style: mu.text.caption,
               ),
-              Text(formatAgo(when, DateTime.now()), style: mu.text.caption),
+              Text(when, style: mu.text.caption),
               if (campaign.route != null)
                 Text(campaign.route!, style: mu.text.code),
             ],

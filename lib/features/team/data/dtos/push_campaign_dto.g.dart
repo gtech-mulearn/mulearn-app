@@ -12,7 +12,7 @@ _PushCampaignDto _$PushCampaignDtoFromJson(Map<String, dynamic> json) =>
       createdAt: json['created_at'] as String,
       title: json['title'] as String? ?? '',
       body: json['body'] as String? ?? '',
-      status: json['status'] as String? ?? 'draft',
+      status: json['status'] as String? ?? 'failed',
       respectQuietHours: json['respect_quiet_hours'] as bool? ?? true,
       targetCount: (json['target_count'] as num?)?.toInt() ?? 0,
       sentCount: (json['sent_count'] as num?)?.toInt() ?? 0,

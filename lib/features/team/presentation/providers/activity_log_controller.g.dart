@@ -64,7 +64,7 @@ final class ActivityLogControllerProvider
 }
 
 String _$activityLogControllerHash() =>
-    r'd78c1d873c288ae16659cc7e526cc9deaea102e9';
+    r'6577b98d3718c3ebf2d6021473db4bca20d4007a';
 
 /// The team activity log, page by page, for one [action] filter (`null` is
 /// every action). Loads on open, on pull-to-refresh and on scroll-to-end;

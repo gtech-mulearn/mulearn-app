@@ -141,13 +141,28 @@ class _PushComposeSheetState extends ConsumerState<_PushComposeSheet> {
       );
       return;
     }
-    if (res != null && res.sent > 0) {
+    if (res == null) return;
+    if (res.sent > 0) {
       MuToast.show(
         context,
         message: 'Test push sent to ${res.sent} device(s).',
         type: MuToastType.success,
       );
+      return;
     }
+    // The backend answers "nothing sent" with an error today (shown above);
+    // if it ever reports it as a success, say what happened instead of
+    // nothing.
+    MuToast.show(
+      context,
+      message: res.deferred > 0
+          ? 'Test push held back for now'
+                '${res.retryAfter > 0 ? '; try again in ${res.retryAfter} s' : ''}.'
+          : res.failed > 0
+          ? "Test push couldn't be delivered to your device."
+          : 'No push was sent: sign in on a phone to register it first.',
+      type: MuToastType.error,
+    );
   }
 
   Future<void> _submit() async {
