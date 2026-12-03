@@ -35,14 +35,15 @@ class AnnouncementsController extends _$AnnouncementsController {
   /// on its way must not bring them back.
   final _deleted = <String>{};
 
-  /// A refill after a delete failed: the next page load fetches the current
-  /// page again first, or the row that moved onto it would be skipped.
-  bool _refillPending = false;
+  /// The page whose refill after a delete failed: the next page load fetches
+  /// it again first (whatever loaded meanwhile), or the row that moved onto
+  /// it would be skipped.
+  int? _refillPage;
 
   @override
   Future<AnnouncementsState> build() async {
     _page = 1;
-    _refillPending = false;
+    _refillPage = null;
     _inFlight = null;
     _generation++;
     _deleted.clear();
@@ -67,7 +68,7 @@ class AnnouncementsController extends _$AnnouncementsController {
     // A page asked for while this ran counted from the old list: drop it.
     _generation++;
     _page = 1;
-    _refillPending = false;
+    _refillPage = null;
     _deleted.clear();
     state = AsyncData(_fromPage(page));
   }
@@ -85,13 +86,16 @@ class AnnouncementsController extends _$AnnouncementsController {
       total: current.total,
     ));
     final generation = _generation;
-    final refill = _refillPending;
-    final next = refill ? _page : _page + 1;
+    final refill = _refillPage;
+    final next = refill ?? _page + 1;
     try {
       final page = await ref.read(teamRepositoryProvider).announcements(next);
       if (!_stillCurrent(generation)) return;
-      _page = next;
-      if (refill) _refillPending = false;
+      if (refill == null) {
+        _page = next;
+      } else if (_refillPage == refill) {
+        _refillPage = null;
+      }
       _mergePage(page);
     } on Object catch (e, st) {
       appLogger.w(
@@ -221,14 +225,22 @@ class AnnouncementsController extends _$AnnouncementsController {
     final current = state.value;
     if (current == null || !current.page.hasMore) return;
     final generation = _generation;
+    final refilling = _page;
     try {
-      final page = await ref.read(teamRepositoryProvider).announcements(_page);
+      final page = await ref
+          .read(teamRepositoryProvider)
+          .announcements(refilling);
       if (!_stillCurrent(generation)) return;
-      _refillPending = false;
+      if (_refillPage == refilling) _refillPage = null;
       _mergePage(page);
     } on Object catch (e, st) {
       // The delete went through; the next scroll fetches this page again.
-      if (generation == _generation) _refillPending = true;
+      if (generation == _generation) {
+        final pending = _refillPage;
+        _refillPage = pending == null || refilling < pending
+            ? refilling
+            : pending;
+      }
       appLogger.w(
         'Refilling announcements after a delete failed',
         error: e,
@@ -246,7 +258,7 @@ class AnnouncementsController extends _$AnnouncementsController {
     _generation++;
     _refreshToken++;
     _page = 1;
-    _refillPending = false;
+    _refillPage = null;
     _deleted.clear();
     state = const AsyncData((
       page: PagedState(items: <Announcement>[], hasMore: false),

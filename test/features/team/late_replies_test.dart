@@ -203,6 +203,30 @@ void main() {
     });
 
     test(
+      'a refill retry fetches the page that failed, whatever loaded since',
+      () async {
+        // PR #223 review: a page that landed after the failed refill moved
+        // the retry on to the next page, so the moved-up row never showed.
+        final c = await loaded();
+        final page2 = repo.hold<AnnouncementPage>('announcements 2');
+        final more = c.loadMore();
+        final refill = repo.hold<AnnouncementPage>('announcements 1');
+        final delete = c.delete('a1');
+        await pumpEventQueue();
+        refill.completeError(StateError('offline'));
+        await delete;
+        page2.complete(annPage([4, 5]));
+        await more;
+        final again = repo.hold<AnnouncementPage>('announcements 1');
+        final retry = c.loadMore();
+        again.complete(annPage([2, 3]));
+        await retry;
+
+        expect(ids(), contains('a3'));
+      },
+    );
+
+    test(
       'a page asked for during a refresh is dropped when it lands',
       () async {
         // PR #222 review: it counted from the old list, so the new list's
