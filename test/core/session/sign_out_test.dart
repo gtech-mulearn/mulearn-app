@@ -32,6 +32,16 @@ class _Device implements PushMessaging {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Token storage whose access-token read fails once [fail] is set (a
+/// keystore error).
+class _AccessReadFails extends TokenStorage {
+  _AccessReadFails(super.storage);
+  bool fail = false;
+  @override
+  Future<String?> readAccessToken() =>
+      fail ? Future.error(StateError('keystore')) : super.readAccessToken();
+}
+
 /// Authserver LogoutAPIView: POST /api/v1/auth/logout/ {refreshToken}
 /// revokes every refresh token issued before it (verified live on dev:
 /// a later get-access-token gets "Token has been invalidated").
@@ -144,6 +154,28 @@ void main() {
     expect(await tokens.readRefreshToken(), isNull);
     verify(cache.clean).called(1);
   });
+
+  test(
+    'sign-out still clears everything when the access token cannot be read',
+    () async {
+      // PR #221 review: the read for the push call must not be able to
+      // leave the session stored.
+      final storage = FakeSecureStorage();
+      final broken = _AccessReadFails(storage);
+      await broken.saveTokens(accessToken: 'a', refreshToken: 'r');
+      tokens = broken;
+      final adapter = FakeHttpAdapter({'POST /api/v1/auth/logout/': (_) => ok});
+      final c = containerWith(adapter);
+      await c.read(appAuthControllerProvider.future);
+      broken.fail = true;
+
+      await c.read(sessionActionsProvider.notifier).signOut();
+
+      expect(storage.values, isEmpty);
+      verify(cache.clean).called(1);
+      expect(adapter.requests.single.data, {'refreshToken': 'r'});
+    },
+  );
 
   test('sign-out with no stored session skips the server call', () async {
     await tokens.clear();

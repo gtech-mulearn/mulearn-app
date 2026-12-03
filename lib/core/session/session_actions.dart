@@ -32,20 +32,18 @@ class SessionActions extends _$SessionActions {
     final datasource = ref.read(sessionRemoteDataSourceProvider);
     final cache = ref.read(cacheStoreProvider);
     ref.read(appAuthControllerProvider.notifier).setSignedOut();
-    String? accessToken;
-    String? refreshToken;
-    try {
-      accessToken = await tokens.readAccessToken();
-      refreshToken = await tokens.readRefreshToken();
-      await tokens.clear();
-      await cache.clean();
-    } on Object catch (e, st) {
-      appLogger.e(
-        'Failed to clear local session on sign-out',
-        error: e,
-        stackTrace: st,
-      );
-    }
+    // Each step on its own: one failing (a keystore error, say) never skips
+    // the others, so the stored session is always cleared.
+    final accessToken = await _attempt(
+      'read the access token',
+      tokens.readAccessToken,
+    );
+    final refreshToken = await _attempt(
+      'read the refresh token',
+      tokens.readRefreshToken,
+    );
+    await _attempt('clear the stored tokens', tokens.clear);
+    await _attempt('clear the response cache', cache.clean);
     await push.unregisterForSignOut(accessToken: accessToken);
     if (refreshToken == null || refreshToken.isEmpty) return;
     try {
@@ -55,6 +53,16 @@ class SessionActions extends _$SessionActions {
         'Server logout failed; the session was already cleared locally',
         error: e,
       );
+    }
+  }
+
+  /// Runs one sign-out step; a failure is logged and the step skipped.
+  Future<T?> _attempt<T>(String step, Future<T> Function() run) async {
+    try {
+      return await run();
+    } on Object catch (e, st) {
+      appLogger.e('Sign-out could not $step', error: e, stackTrace: st);
+      return null;
     }
   }
 }
