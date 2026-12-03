@@ -629,15 +629,33 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
         !_scrollCtrl.hasClients) {
       return;
     }
-    if (_scrollCtrl.position.extentAfter < 160) {
-      unawaited(
-        _fetchPage(
-          query: _query.trim(),
-          pageIndex: _pageIndex + 1,
-          after: _nextCursor,
-          reset: false,
-        ),
-      );
+    if (_scrollCtrl.position.extentAfter < 160) _loadMore();
+  }
+
+  /// The next page of the results on screen. Pages belong to the query that
+  /// produced them ([_searched]); while a newer query is waiting for its
+  /// first page, nothing more is loaded for the old one.
+  void _loadMore() {
+    if (_searching || _loadingMore || !_hasNext) return;
+    if (_query.trim() != _searched) return;
+    unawaited(
+      _fetchPage(
+        query: _searched,
+        pageIndex: _pageIndex + 1,
+        after: _nextCursor,
+        reset: false,
+      ),
+    );
+  }
+
+  /// Runs the current search again after it failed.
+  void _retrySearch() {
+    final q = _query.trim();
+    if (widget.searchPaged != null) {
+      unawaited(_fetchPage(query: q, pageIndex: 1, reset: true));
+    } else {
+      _searched = '';
+      _onQuery(_query);
     }
   }
 
@@ -702,6 +720,13 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
     setState(() => _query = v);
     final paged = widget.searchPaged;
     if (paged != null) {
+      // Whatever is still on its way belongs to the old text: drop it, so a
+      // late reply can't replace the list for what is typed now.
+      setState(() {
+        _requestToken++;
+        _searching = false;
+        _loadingMore = false;
+      });
       _debounce?.cancel();
       final q = v.trim();
       _debounce = Timer(const Duration(milliseconds: 300), () {
@@ -782,7 +807,9 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
         ? null
         : !isPaged && trimmed.length < 2
         ? 'Type at least 2 letters to search.'
-        : _searchError != null && shown.isEmpty
+        // A failed search shows its failure even when the rows of an
+        // earlier query are still loaded: those rows aren't for this text.
+        : _searchError != null && (shown.isEmpty || trimmed != _searched)
         ? "Couldn't search. Check your connection and try again."
         : _searching && _found.isEmpty
         ? 'Searching…'
@@ -832,9 +859,20 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
             child: note != null
                 ? Padding(
                     padding: const EdgeInsets.all(MuSpacing.space5),
-                    child: Text(
-                      note,
-                      style: mu.text.body.copyWith(color: c.ink3),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(note, style: mu.text.body.copyWith(color: c.ink3)),
+                        if (_searchError != null && remote) ...[
+                          const SizedBox(height: MuSpacing.space3),
+                          MuButton(
+                            label: 'Try again',
+                            variant: MuButtonVariant.outline,
+                            size: MuButtonSize.small,
+                            onPressed: _retrySearch,
+                          ),
+                        ],
+                      ],
                     ),
                   )
                 : ListView.builder(
@@ -858,14 +896,7 @@ class _MultiSelectSheetState extends State<_MultiSelectSheet> {
                                     label: 'Load more',
                                     variant: MuButtonVariant.ghost,
                                     size: MuButtonSize.small,
-                                    onPressed: () => unawaited(
-                                      _fetchPage(
-                                        query: _query.trim(),
-                                        pageIndex: _pageIndex + 1,
-                                        after: _nextCursor,
-                                        reset: false,
-                                      ),
-                                    ),
+                                    onPressed: _loadMore,
                                   ),
                           ),
                         );
