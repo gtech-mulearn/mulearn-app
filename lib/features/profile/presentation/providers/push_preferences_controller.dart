@@ -1,3 +1,4 @@
+import 'package:mulearn_app/core/auth/app_auth_controller.dart';
 import 'package:mulearn_app/core/notifications/push/push_controller.dart';
 import 'package:mulearn_app/core/notifications/push/push_preferences.dart';
 import 'package:mulearn_app/core/notifications/push/push_remote_datasource.dart';
@@ -14,8 +15,19 @@ class PushPreferencesController extends _$PushPreferencesController {
   /// only shown while it was being saved.
   PushPreferences? _confirmed;
 
+  /// Bumped whenever the account changes (sign-out, expiry, sign-in). A
+  /// save queued in an earlier session is dropped: by its turn the stored
+  /// token may be the next account's.
+  int _session = 0;
+
   @override
   Future<PushPreferences> build() async {
+    ref.listen(appAuthControllerProvider, (_, __) => _session++);
+    // User-scoped: a new account (or none) reloads, never seeing the last
+    // one's settings. Signed out, there is nothing to load.
+    if (!await ref.watch(appAuthControllerProvider.future)) {
+      return const PushPreferences();
+    }
     final loaded = await ref
         .watch(pushRemoteDataSourceProvider)
         .fetchPreferences();
@@ -35,15 +47,16 @@ class PushPreferencesController extends _$PushPreferencesController {
   /// reply can't undo a later choice. If the newest save fails, the last
   /// server-confirmed settings come back; the error is rethrown so the
   /// screen can say what went wrong. Queued saves still go out if the user
-  /// leaves Settings meanwhile.
+  /// leaves Settings meanwhile, but never after the account changes.
   Future<void> save(PushPreferences next, Map<String, Object?> patch) {
     final id = ++_latest;
+    final session = _session;
     state = AsyncData(next);
     // Captured now: by its turn the screen may be gone.
     final remote = ref.read(pushRemoteDataSourceProvider);
     final keepAlive = ref.keepAlive();
     final run = _queue
-        .then((_) => _send(id, remote, patch))
+        .then((_) => _send(id, session, remote, patch))
         .whenComplete(keepAlive.close);
     _queue = run.then<void>((_) {}, onError: (Object _) {});
     return run;
@@ -51,14 +64,18 @@ class PushPreferencesController extends _$PushPreferencesController {
 
   Future<void> _send(
     int id,
+    int session,
     PushRemoteDataSource remote,
     Map<String, Object?> patch,
   ) async {
+    if (session != _session) return;
     try {
       final saved = await remote.updatePreferences(patch);
+      if (session != _session) return;
       _confirmed = saved;
       if (ref.mounted && id == _latest) state = AsyncData(saved);
     } on Object {
+      if (session != _session) rethrow;
       final confirmed = _confirmed;
       if (ref.mounted && id == _latest && confirmed != null) {
         state = AsyncData(confirmed);

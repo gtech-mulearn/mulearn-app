@@ -2,10 +2,14 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/core/auth/app_auth_controller.dart';
 import 'package:mulearn_app/core/notifications/push/push_controller.dart';
 import 'package:mulearn_app/core/notifications/push/push_preferences.dart';
 import 'package:mulearn_app/core/notifications/push/push_remote_datasource.dart';
+import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/features/profile/presentation/providers/push_preferences_controller.dart';
+
+import '../../support/fake_secure_storage.dart';
 
 /// PR #220 review: quick successive changes in Settings → Notifications
 /// must not undo each other, whatever order the replies come back in.
@@ -18,8 +22,13 @@ void main() {
 
   setUp(() async {
     remote = _HeldRemote();
+    final tokens = TokenStorage(FakeSecureStorage());
+    await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
     container = ProviderContainer(
-      overrides: [pushRemoteDataSourceProvider.overrideWithValue(remote)],
+      overrides: [
+        pushRemoteDataSourceProvider.overrideWithValue(remote),
+        tokenStorageProvider.overrideWithValue(tokens),
+      ],
     );
     addTearDown(container.dispose);
     screen = container.listen(pushPreferencesControllerProvider, (_, __) {});
@@ -146,6 +155,37 @@ void main() {
         );
     await second;
   });
+
+  test(
+    'a save queued before sign-out never goes out for the next account',
+    () async {
+      // PR #221 review: requests read the stored token when they start, so a
+      // queued save sent after someone else signs in would change their
+      // settings.
+      final first = controller().save(shown().copyWith(pushEnabled: false), {
+        'push_enabled': false,
+      });
+      final second = controller().save(
+        shown().copyWith(engagementEnabled: false),
+        {'engagement_enabled': false},
+      );
+      await pumpEventQueue();
+      screen.close();
+      container.read(appAuthControllerProvider.notifier)
+        ..setSignedOut()
+        ..setSignedIn();
+      remote.replies
+          .removeAt(0)
+          .complete(const PushPreferences(pushEnabled: false));
+      await first;
+      await second;
+      await pumpEventQueue();
+
+      expect(remote.patches, [
+        {'push_enabled': false},
+      ]);
+    },
+  );
 }
 
 class _HeldRemote implements PushRemoteDataSource {
