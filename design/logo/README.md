@@ -1,5 +1,22 @@
 # App logo
 
+**Current icon (since 1.3.1):** the "Community sticker" μ: a pink μ with a
+white outline and navy shadow on blue (`#0A4BF0`, `#F01394`, `#050F29`).
+Source: `sticker_icon.svg`, exported from the μLearn App Figma file (Store
+screenshots page, frame "05 · Community sticker", node 26:2869, the one Edwin
+approved). Every app icon and launch image is rendered from it:
+
+```sh
+python design/logo/build_sticker_icon.py   # needs playwright (chromium) + pillow
+dart run flutter_launcher_icons            # platform icon sets
+```
+
+It writes the same files, sizes and layouts as `build_logo.py` (table below).
+The adaptive foreground and monochrome layers hold the whole μ, not cut at the
+tile edge; the launcher's mask trims them.
+
+## Previous icon (until 1.3.0)
+
 `reference.png` is the approved μLearn app icon (blue tile, white μ, gold
 spark). Everything the app ships is rendered from a procedural rebuild of it,
 so it stays sharp at any size:
