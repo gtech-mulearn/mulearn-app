@@ -49,4 +49,4 @@ final class AppVersionProvider
   }
 }
 
-String _$appVersionHash() => r'2cde87e53365d946bb19adbea62396d84e8e5adf';
+String _$appVersionHash() => r'1dc35d69cd780451e24637cbb16130424fe35bfd';

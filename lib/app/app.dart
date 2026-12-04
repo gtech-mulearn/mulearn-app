@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mulearn_app/app/app_router.dart';
 import 'package:mulearn_app/app/widgets/default_status_bar.dart';
 import 'package:mulearn_app/app/widgets/push_open_listener.dart';
+import 'package:mulearn_app/app/widgets/update_gate.dart';
 import 'package:mulearn_app/core/config/flavor_config.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/theme/appearance.dart';
@@ -36,8 +37,12 @@ class MulearnApp extends ConsumerWidget {
       themeMode: ref.watch(appearanceProvider),
       routerConfig: router,
       builder: (_, child) => DefaultStatusBar(
-        // Push notifications: registration and tap routing for the whole app.
-        child: PushOpenListener(child: child ?? const SizedBox.shrink()),
+        // Update prompts: blocks the app below the minimum version, and shows
+        // a bar when a newer one is out.
+        child: UpdateGate(
+          // Push notifications: registration and tap routing for the app.
+          child: PushOpenListener(child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }
