@@ -105,6 +105,9 @@ class AppUpdateController extends _$AppUpdateController {
   void _keep(_Check result) {
     _play = result.play;
     _offer = result.offer;
+    // A download Play already finished stays ready, even if a later check
+    // fails.
+    if (result.play?.downloaded ?? false) _readyToInstall = true;
   }
 
   /// [checked] with the Play download's progress laid over it. Being below
@@ -203,7 +206,10 @@ class AppUpdateController extends _$AppUpdateController {
     final play = _play;
     final updates = ref.read(playUpdatesProvider);
     try {
-      if (current.required && play != null && play.immediateAllowed) {
+      // Below the minimum, or resuming a full-screen update cut short.
+      if (play != null &&
+          play.immediateAllowed &&
+          (current.required || play.interrupted)) {
         await updates.immediate();
         return;
       }

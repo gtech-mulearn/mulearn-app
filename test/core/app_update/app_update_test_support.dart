@@ -40,10 +40,14 @@ class FakePlay implements PlayUpdates {
   /// When set, a download waits for it and then reports its result.
   Completer<bool>? holdDownload;
 
+  /// When true, [check] fails (Play unreachable).
+  bool failCheck = false;
+
   @override
   Future<PlayUpdate?> check() async {
     final held = holdCheck;
     if (held != null) await held.future;
+    if (failCheck) throw StateError('Play unavailable');
     return offer;
   }
 

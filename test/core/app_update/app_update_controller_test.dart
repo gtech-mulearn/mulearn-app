@@ -244,6 +244,43 @@ void main() {
     },
   );
 
+  test('a download Play already finished survives a failed check', () async {
+    // PR #230 review: Restart vanished when the next Play check failed.
+    final play = FakePlay(
+      const PlayUpdate(
+        versionCode: 8,
+        flexibleAllowed: true,
+        immediateAllowed: true,
+        downloaded: true,
+      ),
+    );
+    final (c, s) = await start(play: play, reply: versions);
+    expect(s.readyToInstall, isTrue);
+
+    play.failCheck = true;
+    await controller(c).recheck();
+    expect(c.read(appUpdateControllerProvider).value!.readyToInstall, isTrue);
+  });
+
+  test(
+    'an interrupted full-screen update is resumed, not sent to the store',
+    () async {
+      // PR #230 review: with no minimum set, Update opened the store.
+      final play = FakePlay(
+        const PlayUpdate(
+          versionCode: 8,
+          flexibleAllowed: false,
+          immediateAllowed: true,
+          interrupted: true,
+        ),
+      );
+      final (c, _) = await start(play: play, reply: versions);
+      await controller(c).startUpdate();
+      expect(play.immediateCalls, 1);
+      expect(opened, isEmpty);
+    },
+  );
+
   test('up to date, or no answer from the server: nothing is shown', () async {
     final (_, current) = await start(
       reply: () => versions(

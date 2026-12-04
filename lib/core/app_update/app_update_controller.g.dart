@@ -92,7 +92,7 @@ final class AppUpdateControllerProvider
 }
 
 String _$appUpdateControllerHash() =>
-    r'9fba4edbc6e9c8be261fcddac6c57c886834fc94';
+    r'8614b2d0c2cf88ebd9e8735aff97c2c877069390';
 
 /// Decides whether to block the app (below the minimum version), offer an
 /// update (Google Play has one, or the app is below the latest version), or

@@ -11,6 +11,7 @@ class PlayUpdate {
     required this.flexibleAllowed,
     required this.immediateAllowed,
     this.downloaded = false,
+    this.interrupted = false,
   });
 
   /// The build number Play offers; identifies the update.
@@ -20,6 +21,10 @@ class PlayUpdate {
 
   /// Already downloaded in the background: a restart installs it.
   final bool downloaded;
+
+  /// A full-screen update that was cut short (the app was recreated);
+  /// Update resumes it.
+  final bool interrupted;
 }
 
 /// Google Play's in-app updates. Only installs from the Play Store get
@@ -55,6 +60,7 @@ class GooglePlayUpdates implements PlayUpdates {
         versionCode: info.availableVersionCode,
         flexibleAllowed: false,
         immediateAllowed: true,
+        interrupted: true,
       );
     }
     if (info.updateAvailability != UpdateAvailability.updateAvailable &&
