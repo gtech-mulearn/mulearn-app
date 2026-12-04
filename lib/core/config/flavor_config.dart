@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:mulearn_app/core/config/env.dart';
 
 /// Build flavors. Wired to the Dart entrypoints (`main_dev.dart`/`main_prod.dart`)
@@ -71,13 +72,15 @@ class FlavorConfig {
         Flavor.prod => EnvProd.discordAuthUrl,
       },
       firebaseOptions: switch (flavor) {
-        Flavor.dev => firebaseOptionsFrom(
+        Flavor.dev => firebaseOptionsFor(
+          defaultTargetPlatform,
           apiKey: EnvDev.firebaseApiKey,
           appId: EnvDev.firebaseAppId,
           senderId: EnvDev.firebaseSenderId,
           projectId: EnvDev.firebaseProjectId,
         ),
-        Flavor.prod => firebaseOptionsFrom(
+        Flavor.prod => firebaseOptionsFor(
+          defaultTargetPlatform,
           apiKey: EnvProd.firebaseApiKey,
           appId: EnvProd.firebaseAppId,
           senderId: EnvProd.firebaseSenderId,
@@ -92,8 +95,13 @@ class FlavorConfig {
   bool get isProd => flavor == Flavor.prod;
 }
 
-/// [FirebaseOptions] when every value is present, else null.
-FirebaseOptions? firebaseOptionsFrom({
+/// [FirebaseOptions] for [platform] when every value is present and [appId]
+/// is a Firebase app of that platform (`1:…:android:…`, `1:…:ios:…`), else
+/// null: no Firebase, so no pushes. iOS needs its own app id; given the
+/// Android one, Firebase throws a native exception that closes the app at
+/// launch (1.3.0 on iOS).
+FirebaseOptions? firebaseOptionsFor(
+  TargetPlatform platform, {
   required String apiKey,
   required String appId,
   required String senderId,
@@ -102,6 +110,12 @@ FirebaseOptions? firebaseOptionsFrom({
   if ([apiKey, appId, senderId, projectId].any((v) => v.trim().isEmpty)) {
     return null;
   }
+  final kind = switch (platform) {
+    TargetPlatform.android => 'android',
+    TargetPlatform.iOS => 'ios',
+    _ => null,
+  };
+  if (kind == null || appId.split(':').elementAtOrNull(2) != kind) return null;
   return FirebaseOptions(
     apiKey: apiKey,
     appId: appId,

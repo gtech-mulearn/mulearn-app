@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.3.0+7
+version: 1.3.1+8
 
 environment:
   sdk: ^3.12.2
@@ -87,6 +87,7 @@ dependencies:
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
   flutter_local_notifications: 22.3.3
+  in_app_update: ^5.0.0
 
 dev_dependencies:
   flutter_test:
@@ -104,7 +105,8 @@ dev_dependencies:
   very_good_analysis: ^7.0.0
 
 # `dart run flutter_launcher_icons` regenerates the iOS/Android icon sets.
-# Every image is rendered by design/logo/build_logo.py (never edit them by hand):
+# Every image is rendered by design/logo/build_sticker_icon.py from
+# design/logo/sticker_icon.svg (never edit them by hand):
 # - app_icon.png: full-bleed square, no alpha (iOS masks the corners itself);
 # - app_icon_android.png: the rounded tile, for pre-Oreo launchers;
 # - background/foreground/monochrome: Android adaptive layers on the full

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/config/flavor_config.dart';
 import 'package:mulearn_app/core/notifications/push/push_messaging.dart';
@@ -72,23 +73,38 @@ void main() {
     });
   });
 
-  test('firebaseOptionsFrom needs every value', () {
+  test('firebaseOptionsFor needs every value', () {
     expect(
-      firebaseOptionsFrom(
+      firebaseOptionsFor(
+        TargetPlatform.android,
         apiKey: 'k',
-        appId: 'a',
+        appId: '1:2:android:3',
         senderId: '',
         projectId: 'p',
       ),
       isNull,
     );
-    final o = firebaseOptionsFrom(
+    final o = firebaseOptionsFor(
+      TargetPlatform.android,
       apiKey: 'k',
-      appId: 'a',
+      appId: '1:2:android:3',
       senderId: 's',
       projectId: 'p',
     );
     expect(o?.projectId, 'p');
     expect(o?.messagingSenderId, 's');
+  });
+
+  test('firebaseOptionsFor refuses an app id of another platform', () {
+    expect(
+      firebaseOptionsFor(
+        TargetPlatform.iOS,
+        apiKey: 'k',
+        appId: '1:2:android:3',
+        senderId: 's',
+        projectId: 'p',
+      ),
+      isNull,
+    );
   });
 }

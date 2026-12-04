@@ -663,6 +663,15 @@ abstract final class RequestFlags {
   static const String noRefresh = 'x-no-refresh';
 }
 
+/// The mobile app's own settings (backend `api/app/`).
+abstract final class AppPaths {
+  const AppPaths._();
+
+  /// `GET` (public) each platform's `min_version`, `latest_version` and
+  /// `store_url`, set by admins on the dashboard (System → Features).
+  static const String version = '/api/v1/app/version/';
+}
+
 /// Push notifications (backend `/api/v1/push/`, docs/push-notifications.md in
 /// mulearnbackend).
 abstract final class PushPaths {
