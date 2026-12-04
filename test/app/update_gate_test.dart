@@ -73,7 +73,10 @@ void main() {
   testWidgets('a newer version shows a bar; dismissing it keeps the screen', (
     tester,
   ) async {
-    await pump(tester, {'latest_version': '1.4.0'});
+    await pump(tester, {
+      'latest_version': '1.4.0',
+      'store_url': 'https://apps.apple.com/app/id1',
+    });
     await tester.tap(find.text('taps 0'));
     await tester.pump();
 
