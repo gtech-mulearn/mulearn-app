@@ -61,7 +61,10 @@ void main() {
   testWidgets('below the minimum the app is replaced by the update screen', (
     tester,
   ) async {
-    await pump(tester, {'min_version': '2.0.0'});
+    await pump(tester, {
+      'min_version': '2.0.0',
+      'store_url': 'https://apps.apple.com/app/id1',
+    });
 
     expect(find.text('Update μLearn to continue'), findsOneWidget);
     expect(find.text('taps 0'), findsNothing);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:mulearn_app/core/app_update/app_update_controller.dart';
@@ -32,13 +34,24 @@ class FakePlay implements PlayUpdates {
   int flexibleCalls = 0;
   int completeCalls = 0;
 
+  /// When set, the next [check] waits for it.
+  Completer<void>? holdCheck;
+
+  /// When set, a download waits for it and then reports its result.
+  Completer<bool>? holdDownload;
+
   @override
-  Future<PlayUpdate?> check() async => offer;
+  Future<PlayUpdate?> check() async {
+    final held = holdCheck;
+    if (held != null) await held.future;
+    return offer;
+  }
 
   @override
   Future<bool> startFlexible() async {
     flexibleCalls++;
-    return true;
+    final held = holdDownload;
+    return held == null ? true : held.future;
   }
 
   @override

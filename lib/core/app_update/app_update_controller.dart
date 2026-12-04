@@ -64,37 +64,70 @@ class AppUpdateState {
 class AppUpdateController extends _$AppUpdateController {
   static const _dismissedKey = 'update_dismissed';
 
-  /// What Play offered at the last check (null when it offered nothing).
+  /// What Play offered at the latest check (null when it offered nothing).
   PlayUpdate? _play;
 
   /// The update the bar is about (`play:<code>` or `version:<x.y.z>`), so a
   /// dismissal hides that one and not the next.
   String? _offer;
 
-  @override
-  Future<AppUpdateState> build() => _evaluate();
+  /// Counts checks; only the newest one may publish its answer.
+  int _checks = 0;
 
-  /// Checks again, e.g. back from the store.
-  Future<void> recheck() async {
-    final current = state.value;
-    // Mid-download or waiting for Restart: keep that, Play still has it.
-    if (current != null && (current.downloading || current.readyToInstall)) {
-      return;
-    }
-    final next = await _evaluate();
-    if (ref.mounted) state = AsyncData(next);
+  /// A Play download in progress, or done and waiting for Restart. Kept
+  /// apart from the checks, which never undo it.
+  bool _downloading = false;
+  bool _readyToInstall = false;
+
+  @override
+  Future<AppUpdateState> build() async {
+    final id = ++_checks;
+    final result = await _evaluate();
+    if (id == _checks) _keep(result);
+    return _withDownload(result.state);
   }
 
-  Future<AppUpdateState> _evaluate() async {
+  /// Checks again, e.g. back from the store. A raised minimum applies even
+  /// while an update waits to be installed.
+  Future<void> recheck() async {
+    try {
+      await future;
+    } on Object {
+      // The first check failed; this one may not.
+    }
+    final id = ++_checks;
+    final result = await _evaluate();
+    if (!ref.mounted || id != _checks) return;
+    _keep(result);
+    state = AsyncData(_withDownload(result.state));
+  }
+
+  void _keep(_Check result) {
+    _play = result.play;
+    _offer = result.offer;
+  }
+
+  /// [checked] with the Play download's progress laid over it. Being below
+  /// the minimum always wins.
+  AppUpdateState _withDownload(AppUpdateState checked) {
+    if (checked.required) return checked;
+    if (_readyToInstall) {
+      return checked.copyWith(available: true, readyToInstall: true);
+    }
+    if (_downloading) return checked.copyWith(downloading: true);
+    return checked;
+  }
+
+  Future<_Check> _evaluate() async {
     final AppVersion version;
     try {
       version = await ref.read(appVersionProvider.future);
     } on Object catch (e) {
       appLogger.w('update: no installed version', error: e);
-      return AppUpdateState.none;
+      return const _Check(AppUpdateState.none);
     }
     final installed = VersionNumber.tryParse(version.name);
-    if (installed == null) return AppUpdateState.none;
+    if (installed == null) return const _Check(AppUpdateState.none);
     final platform = ref.read(appPlatformProvider);
 
     AppVersionPolicy? policy;
@@ -111,19 +144,19 @@ class AppUpdateController extends _$AppUpdateController {
     } on Object catch (e) {
       appLogger.w('update: Play check failed', error: e);
     }
-    _play = play;
 
     final store = _storeUrl(policy, platform, version.packageName);
     final min = policy?.minVersion;
-    if (min != null && installed < min) {
-      _offer = null;
-      return AppUpdateState(required: true, storeUrl: store);
+    // Blocked only when there is a way out: a store link, or Play's own
+    // update. Otherwise Update would do nothing.
+    final canUpdate = store != null || (play?.immediateAllowed ?? false);
+    if (min != null && installed < min && canUpdate) {
+      return _Check(AppUpdateState(required: true, storeUrl: store), play);
     }
     if (play != null && play.downloaded) {
-      return AppUpdateState(
-        available: true,
-        readyToInstall: true,
-        storeUrl: store,
+      return _Check(
+        AppUpdateState(available: true, readyToInstall: true, storeUrl: store),
+        play,
       );
     }
     final latest = policy?.latestVersion;
@@ -132,10 +165,13 @@ class AppUpdateController extends _$AppUpdateController {
         : latest != null && installed < latest
         ? 'version:$latest'
         : null;
-    _offer = offer;
-    if (offer == null) return AppUpdateState(storeUrl: store);
+    if (offer == null) return _Check(AppUpdateState(storeUrl: store), play);
     final dismissed = await _readDismissed();
-    return AppUpdateState(available: dismissed != offer, storeUrl: store);
+    return _Check(
+      AppUpdateState(available: dismissed != offer, storeUrl: store),
+      play,
+      offer,
+    );
   }
 
   /// The admins' store link; on Android without one, the Play listing.
@@ -154,32 +190,40 @@ class AppUpdateController extends _$AppUpdateController {
     return null;
   }
 
+  void _publish(AppUpdateState Function(AppUpdateState) change) {
+    if (!ref.mounted) return;
+    state = AsyncData(change(state.value ?? AppUpdateState.none));
+  }
+
   /// Update pressed. Play updates in place when it can (full screen when
   /// the app is blocked, in the background otherwise); else the store
-  /// listing opens.
+  /// listing opens. Turning down Play's own prompt opens nothing else.
   Future<void> startUpdate() async {
     final current = state.value ?? AppUpdateState.none;
     final play = _play;
     final updates = ref.read(playUpdatesProvider);
     try {
       if (current.required && play != null && play.immediateAllowed) {
-        if (await updates.immediate()) return;
-      } else if (!current.required && play != null && play.flexibleAllowed) {
-        state = AsyncData(current.copyWith(downloading: true));
+        await updates.immediate();
+        return;
+      }
+      if (!current.required && play != null && play.flexibleAllowed) {
+        _downloading = true;
+        _publish((s) => s.copyWith(downloading: true));
         final done = await updates.startFlexible();
-        if (!ref.mounted) return;
-        state = AsyncData(
-          current.copyWith(downloading: false, readyToInstall: done),
-        );
-        if (done) return;
+        _downloading = false;
+        _readyToInstall = done;
+        // The latest state, not the one from before: a dismissal made
+        // during the download stays.
+        _publish((s) => s.copyWith(downloading: false, readyToInstall: done));
+        return;
       }
     } on Object catch (e) {
       appLogger.w('update: Play update failed', error: e);
-      if (ref.mounted) {
-        state = AsyncData(current.copyWith(downloading: false));
-      }
+      _downloading = false;
+      _publish((s) => s.copyWith(downloading: false));
     }
-    final url = current.storeUrl;
+    final url = (state.value ?? current).storeUrl;
     if (url != null) await ref.read(openExternalProvider)(url);
   }
 
@@ -195,8 +239,7 @@ class AppUpdateController extends _$AppUpdateController {
   /// Hides the bar for this update; the next one shows it again.
   Future<void> dismiss() async {
     final offer = _offer;
-    final current = state.value ?? AppUpdateState.none;
-    state = AsyncData(current.copyWith(available: false));
+    _publish((s) => s.copyWith(available: false));
     if (offer == null) return;
     try {
       await ref
@@ -214,4 +257,13 @@ class AppUpdateController extends _$AppUpdateController {
       return null;
     }
   }
+}
+
+/// One check's answer, with what it learned about Play and the offer.
+class _Check {
+  const _Check(this.state, [this.play, this.offer]);
+
+  final AppUpdateState state;
+  final PlayUpdate? play;
+  final String? offer;
 }

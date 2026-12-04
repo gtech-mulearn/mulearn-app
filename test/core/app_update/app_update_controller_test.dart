@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/app_update/app_update_controller.dart';
@@ -165,6 +167,82 @@ void main() {
     );
     expect(s.readyToInstall, isTrue);
   });
+
+  test('with no way to update, a minimum never blocks the app', () async {
+    // PR #230 review: an iOS minimum without a store link blocked the app
+    // behind a button that did nothing.
+    final (_, s) = await start(
+      platform: 'ios',
+      reply: () => versions(ios: {'min_version': '2.0.0'}),
+    );
+    expect(s.required, isFalse);
+  });
+
+  test(
+    'a raised minimum applies even while an update waits to install',
+    () async {
+      // PR #230 review: checks stopped once a download was ready.
+      var reply = versions();
+      final play = FakePlay(
+        const PlayUpdate(
+          versionCode: 8,
+          flexibleAllowed: true,
+          immediateAllowed: true,
+        ),
+      );
+      final (c, _) = await start(play: play, reply: () => reply);
+      await controller(c).startUpdate();
+      expect(c.read(appUpdateControllerProvider).value!.readyToInstall, isTrue);
+
+      reply = versions(android: {'min_version': '2.0.0'});
+      await controller(c).recheck();
+      expect(c.read(appUpdateControllerProvider).value!.required, isTrue);
+    },
+  );
+
+  test("an older check's late answer never replaces a newer one", () async {
+    // PR #230 review: overlapping checks published out of order.
+    var reply = versions();
+    final play = FakePlay();
+    final (c, _) = await start(play: play, reply: () => reply);
+
+    play.holdCheck = Completer<void>();
+    final older = controller(c).recheck();
+    await pumpEventQueue();
+    final held = play.holdCheck!;
+    play.holdCheck = null;
+    reply = versions(android: {'min_version': '2.0.0'});
+    await controller(c).recheck();
+    expect(c.read(appUpdateControllerProvider).value!.required, isTrue);
+
+    held.complete();
+    await older;
+    expect(c.read(appUpdateControllerProvider).value!.required, isTrue);
+  });
+
+  test(
+    'a download that fails after a dismissal keeps the bar hidden',
+    () async {
+      // PR #230 review: the failure restored the bar and opened the store.
+      final play = FakePlay(
+        const PlayUpdate(
+          versionCode: 8,
+          flexibleAllowed: true,
+          immediateAllowed: true,
+        ),
+      )..holdDownload = Completer<bool>();
+      final (c, _) = await start(play: play, reply: versions);
+      final update = controller(c).startUpdate();
+      await pumpEventQueue();
+      await controller(c).dismiss();
+      play.holdDownload!.complete(false);
+      await update;
+
+      final s = c.read(appUpdateControllerProvider).value!;
+      expect(s.available || s.readyToInstall || s.downloading, isFalse);
+      expect(opened, isEmpty);
+    },
+  );
 
   test('up to date, or no answer from the server: nothing is shown', () async {
     final (_, current) = await start(

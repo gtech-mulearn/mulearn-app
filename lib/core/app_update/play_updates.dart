@@ -46,6 +46,17 @@ class GooglePlayUpdates implements PlayUpdates {
   Future<PlayUpdate?> check() async {
     final info = await InAppUpdate.checkForUpdate();
     final downloaded = info.installStatus == InstallStatus.downloaded;
+    // A full-screen update cut short (the app was recreated): offered
+    // again, so Update resumes it.
+    if (info.updateAvailability ==
+            UpdateAvailability.developerTriggeredUpdateInProgress &&
+        !downloaded) {
+      return PlayUpdate(
+        versionCode: info.availableVersionCode,
+        flexibleAllowed: false,
+        immediateAllowed: true,
+      );
+    }
     if (info.updateAvailability != UpdateAvailability.updateAvailable &&
         !downloaded) {
       return null;
