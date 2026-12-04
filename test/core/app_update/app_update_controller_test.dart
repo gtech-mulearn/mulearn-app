@@ -99,7 +99,12 @@ void main() {
   test('below the latest version, an update is offered', () async {
     final (_, s) = await start(
       platform: 'ios',
-      reply: () => versions(ios: {'latest_version': '1.3.1'}),
+      reply: () => versions(
+        ios: {
+          'latest_version': '1.3.1',
+          'store_url': 'https://apps.apple.com/app/id1',
+        },
+      ),
     );
     expect(s.required, isFalse);
     expect(s.available, isTrue);
@@ -109,7 +114,12 @@ void main() {
     var latest = '1.3.1';
     final (c, _) = await start(
       platform: 'ios',
-      reply: () => versions(ios: {'latest_version': latest}),
+      reply: () => versions(
+        ios: {
+          'latest_version': latest,
+          'store_url': 'https://apps.apple.com/app/id1',
+        },
+      ),
     );
     await controller(c).dismiss();
     expect(c.read(appUpdateControllerProvider).value!.available, isFalse);
@@ -117,7 +127,12 @@ void main() {
     // Next launch, same version: still hidden.
     final (_, again) = await start(
       platform: 'ios',
-      reply: () => versions(ios: {'latest_version': latest}),
+      reply: () => versions(
+        ios: {
+          'latest_version': latest,
+          'store_url': 'https://apps.apple.com/app/id1',
+        },
+      ),
     );
     expect(again.available, isFalse);
 
@@ -125,7 +140,12 @@ void main() {
     latest = '1.3.2';
     final (_, next) = await start(
       platform: 'ios',
-      reply: () => versions(ios: {'latest_version': latest}),
+      reply: () => versions(
+        ios: {
+          'latest_version': latest,
+          'store_url': 'https://apps.apple.com/app/id1',
+        },
+      ),
     );
     expect(next.available, isTrue);
   });
@@ -167,6 +187,50 @@ void main() {
     );
     expect(s.readyToInstall, isTrue);
   });
+
+  test('with no way to update, no update is offered', () async {
+    // PR #234 review: an iOS latest version without a store link offered
+    // an Update button that did nothing.
+    final (_, s) = await start(
+      platform: 'ios',
+      reply: () => versions(ios: {'latest_version': '1.4.0'}),
+    );
+    expect(s.available, isFalse);
+  });
+
+  test('a store link without a scheme is not a way to update', () async {
+    // PR #234 review: `apps.apple.com/app/id1` parses as a relative path,
+    // which blocked the app behind a button that could not open the store.
+    final (_, s) = await start(
+      platform: 'ios',
+      reply: () => versions(
+        ios: {
+          'min_version': '2.0.0',
+          'latest_version': '2.0.0',
+          'store_url': 'apps.apple.com/app/id1',
+        },
+      ),
+    );
+    expect(s.required, isFalse);
+    expect(s.available, isFalse);
+  });
+
+  test(
+    'on Android, a broken store link falls back to the Play listing',
+    () async {
+      final (c, s) = await start(
+        reply: () => versions(
+          android: {'min_version': '1.4.0', 'store_url': 'not a link'},
+        ),
+      );
+      expect(s.required, isTrue);
+      await controller(c).startUpdate();
+      expect(
+        opened.single.toString(),
+        'https://play.google.com/store/apps/details?id=org.mulearn.app',
+      );
+    },
+  );
 
   test('with no way to update, a minimum never blocks the app', () async {
     // PR #230 review: an iOS minimum without a store link blocked the app

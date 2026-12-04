@@ -163,9 +163,11 @@ class AppUpdateController extends _$AppUpdateController {
       );
     }
     final latest = policy?.latestVersion;
+    // Offered only with a way to install it: without Play or a store link,
+    // Update would do nothing.
     final offer = play != null
         ? 'play:${play.versionCode ?? ''}'
-        : latest != null && installed < latest
+        : latest != null && installed < latest && store != null
         ? 'version:$latest'
         : null;
     if (offer == null) return _Check(AppUpdateState(storeUrl: store), play);
@@ -183,14 +185,22 @@ class AppUpdateController extends _$AppUpdateController {
     String platform,
     String packageName,
   ) {
-    final set = policy?.storeUrl;
-    if (set != null) return Uri.tryParse(set);
+    final set = _openable(policy?.storeUrl);
+    if (set != null) return set;
     if (platform == 'android' && packageName.isNotEmpty) {
       return Uri.https('play.google.com', '/store/apps/details', {
         'id': packageName,
       });
     }
     return null;
+  }
+
+  /// [link] when it is an absolute web address the store can open, else
+  /// null: `apps.apple.com/app/id1` parses, but as a relative path.
+  static Uri? _openable(String? link) {
+    final uri = Uri.tryParse(link?.trim() ?? '');
+    if (uri == null || uri.host.isEmpty) return null;
+    return uri.isScheme('https') || uri.isScheme('http') ? uri : null;
   }
 
   void _publish(AppUpdateState Function(AppUpdateState) change) {
