@@ -104,7 +104,8 @@ dev_dependencies:
   very_good_analysis: ^7.0.0
 
 # `dart run flutter_launcher_icons` regenerates the iOS/Android icon sets.
-# Every image is rendered by design/logo/build_logo.py (never edit them by hand):
+# Every image is rendered by design/logo/build_sticker_icon.py from
+# design/logo/sticker_icon.svg (never edit them by hand):
 # - app_icon.png: full-bleed square, no alpha (iOS masks the corners itself);
 # - app_icon_android.png: the rounded tile, for pre-Oreo launchers;
 # - background/foreground/monochrome: Android adaptive layers on the full
