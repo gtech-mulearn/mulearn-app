@@ -4,8 +4,8 @@
 #   GH_TOKEN=... bash .github/scripts/attach_ios_release.sh <tag> <dir>
 #
 # <dir> holds mulearn-X.Y.Z.ipa and ios-release.txt (ios-build.yml's
-# artifact). Uploads both, rewrites SHA256SUMS.txt with the .ipa's line, and
-# adds an iOS section to the notes. Safe to run again for the same tag: every
+# artifact). Uploads both, rewrites SHA256SUMS.txt from the APK, AAB and
+# .ipa, and adds an iOS section to the notes. Safe to run again for the same tag: every
 # step replaces what an earlier run added.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"
@@ -26,12 +26,20 @@ gh release view "$tag" --json tagName >/dev/null 2>&1 ||
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Checksums: keep the Android lines, replace any earlier .ipa line. The
-# Android half always publishes SHA256SUMS.txt, so stop rather than replace
-# it with a file that has only the .ipa line.
-gh release download "$tag" --pattern SHA256SUMS.txt --dir "$work" ||
-  die "Couldn't download SHA256SUMS.txt from ${tag}; the Release is unchanged. Rerun this job."
-grep -v -E '[[:space:]]\*?mulearn-.*\.ipa$' "$work/SHA256SUMS.txt" >"$work/sums" || true
+# Checksums are rebuilt from the published files, so a rerun can repair a
+# SHA256SUMS.txt that an interrupted upload removed. If the Android build's
+# own SHA256SUMS.txt is still there, its lines must match the files.
+apk="mulearn-${version}.apk"
+aab="mulearn-${version}.aab"
+mkdir "$work/android"
+gh release download "$tag" --pattern "$apk" --pattern "$aab" --dir "$work/android" ||
+  die "Couldn't download ${apk} and ${aab} from ${tag}; the Release is unchanged. Rerun this job."
+(cd "$work/android" && shasum -a 256 "$aab" "$apk") >"$work/sums"
+if gh release download "$tag" --pattern SHA256SUMS.txt --output "$work/published" 2>/dev/null; then
+  published=$(grep -E "[[:space:]]\*?mulearn-${version}\.(apk|aab)$" "$work/published" | tr -d '*' | sort || true)
+  [ "$published" = "$(sort "$work/sums")" ] ||
+    die "SHA256SUMS.txt on ${tag} doesn't match its APK and AAB; the Release is unchanged."
+fi
 (cd "$dir" && shasum -a 256 "mulearn-${version}.ipa") >>"$work/sums"
 mv "$work/sums" "$work/SHA256SUMS.txt"
 cat "$work/SHA256SUMS.txt"
