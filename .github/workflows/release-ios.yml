@@ -8,7 +8,8 @@
 #
 # Don't rerun if Shorebird already registered the iOS release for this
 # version ("Published Release" in the failed run's log): Shorebird refuses a
-# second one. Bump the build number and tag again instead.
+# second one. Ship a new version instead (patch version and build number
+# both up, e.g. 1.4.0+11 -> 1.4.1+12, tag v1.4.1).
 name: Release (iOS)
 
 on:

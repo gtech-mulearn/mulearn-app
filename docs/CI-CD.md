@@ -291,7 +291,9 @@ Actions → *Release (iOS)* → *Run workflow* → *Use workflow from* → **Tag
 `vX.Y.Z`. It needs the tag's GitHub Release to exist, and works only for tags
 made after the workflow was added. If the failed run already printed
 `Published Release`, Shorebird refuses a second iOS release for that version:
-bump the build number and tag again.
+ship a new version instead, raising **both** the patch version and the build
+number (e.g. `1.4.0+11` → `1.4.1+12`, tag `v1.4.1`). A tag must match
+`pubspec.yaml`, and a published tag is never reused.
 
 **Building on a Mac instead** (releases up to 1.3.3 were): the Release
 configuration signs manually with the **muLearn App Store** profile, so the Mac
@@ -364,8 +366,11 @@ Both stores get the same version and build number.
    bash .github/scripts/patch_ios.sh 1.3.3+10 --publish
    ```
 
-   Both should report the same patch number. If one fails, fix and retry that
-   one before publishing anything else.
+   Both should report the same patch number. If one fails, first look in its
+   log for a published patch number: a failure after the upload (e.g. the
+   `pubspec.lock` check) can leave the patch on `staging` anyway. Retry only if
+   nothing was published; otherwise publish the other platform's patch so the
+   numbers stay equal. Fix the cause before publishing anything else.
 4. **Test it.** Store and TestFlight installs only get `stable`, so use a Mac
    with the device connected:
 
@@ -378,10 +383,12 @@ Both stores get the same version and build number.
 
    - **Android:** a phone or an emulator. It **uninstalls the installed app
      first**, with its data.
-   - **iOS:** a real iPhone or iPad, not a simulator. It installs only if that
-     device was registered with the Apple team when the release was built
+   - **iOS:** not possible for releases signed for the App Store, which is
+     every release from 1.3.3 on: `shorebird preview` installs the release's
+     archive, and an App Store profile doesn't install on devices
      ([preview docs](https://docs.shorebird.dev/code-push/preview/#ios-signing)).
-     If it refuses, register the device before the next release.
+     The patch is the same Dart code as Android's, so test it there, then
+     check it on an App Store or TestFlight install after promoting.
 5. **Promote both**: Actions → *Patch (promote or roll back)* → `promote`, the
    patch number, and both release versions.
 
