@@ -6,8 +6,8 @@
 #             key; with dry-run off, publish it to the `staging` track
 #
 # No user gets a patch from this workflow: patch-control.yml promotes it.
-# iOS is patched from a Mac (.github/scripts/patch_ios.sh), because a patch
-# needs the Xcode its release was built with.
+# iOS: patch-ios.yml for releases built by release.yml; a Mac
+# (.github/scripts/patch_ios.sh) for releases built on that Mac.
 # Full steps: docs/CI-CD.md "Over-the-air updates (Shorebird)".
 name: Patch (Android)
 

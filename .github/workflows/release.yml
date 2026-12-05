@@ -3,8 +3,13 @@
 #   check-tag  tag format, tag == pubspec version, commit is on master,
 #              version and build number above the previous release
 #   build      validate (format report, analyze, test) → signed prod APK + AAB
+#   ios        signed App Store .ipa + Shorebird iOS release (ios-build.yml),
+#              alongside the Android build
 #   publish    release notes from commits since the previous tag → GitHub
 #              Release with mulearn-X.Y.Z.apk, mulearn-X.Y.Z.aab, SHA256SUMS.txt
+#   publish-ios  adds mulearn-X.Y.Z.ipa and ios-release.txt to that Release.
+#              Waits for Android only to publish, so an iOS failure never
+#              holds back the Android release; rerun it with release-ios.yml.
 #
 # How to cut a release: docs/CI-CD.md "Creating a release".
 name: Release
@@ -52,6 +57,12 @@ jobs:
       shorebird: true
       upload: true
       retention-days: 30
+
+  ios:
+    name: iOS
+    needs: check-tag
+    uses: ./.github/workflows/ios-build.yml
+    secrets: inherit
 
   publish:
     name: Publish GitHub Release
@@ -118,3 +129,27 @@ jobs:
             --title "μLearn ${VERSION}" \
             --notes-file notes.md \
             release/*
+
+  publish-ios:
+    name: Add iOS to the GitHub Release
+    needs: [publish, ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download IPA
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.ios.outputs.artifact }}
+          path: ios-dist
+
+      - name: Attach to the Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/attach_ios_release.sh "$GITHUB_REF_NAME" ios-dist
