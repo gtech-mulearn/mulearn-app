@@ -251,7 +251,10 @@ instead.
 
 ## iOS release
 
-`release.yml`'s **iOS** job ([`ios-build.yml`](../.github/workflows/ios-build.yml)):
+`release.yml`'s **iOS** job ([`ios-build.yml`](../.github/workflows/ios-build.yml))
+starts only after **iOS check** (format report, analyze and test of the tagged
+commit) passed, because a Shorebird release can't be made twice for one
+version. Then it:
 
 1. selects Xcode 27.2 on the `xcode-27` runner (`XCODE_VERSION` in the
    workflow; change it only together with a new release);
@@ -265,8 +268,9 @@ instead.
    (prod), which builds, signs and exports the `.ipa` and registers the
    Shorebird release;
 4. checks the signed `.ipa` ([`check_ipa.sh`](../.github/scripts/check_ipa.sh)):
-   bundle id, version, build number, Apple Distribution signature, production
-   push and Sign in with Apple;
+   bundle id, version, build number, an intact Apple Distribution signature
+   (`codesign --verify --deep --strict`), production push and Sign in with
+   Apple;
 5. removes the keychain and profile, and hands `mulearn-X.Y.Z.ipa` plus
    `ios-release.txt` (the release's Xcode and checkout path length, which
    iOS patches need) to the GitHub Release.

@@ -26,12 +26,12 @@ gh release view "$tag" --json tagName >/dev/null 2>&1 ||
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# Checksums: keep the Android lines, replace any earlier .ipa line.
-if gh release download "$tag" --pattern SHA256SUMS.txt --dir "$work" 2>/dev/null; then
-  grep -v -E '[[:space:]]\*?mulearn-.*\.ipa$' "$work/SHA256SUMS.txt" >"$work/sums" || true
-else
-  : >"$work/sums"
-fi
+# Checksums: keep the Android lines, replace any earlier .ipa line. The
+# Android half always publishes SHA256SUMS.txt, so stop rather than replace
+# it with a file that has only the .ipa line.
+gh release download "$tag" --pattern SHA256SUMS.txt --dir "$work" ||
+  die "Couldn't download SHA256SUMS.txt from ${tag}; the Release is unchanged. Rerun this job."
+grep -v -E '[[:space:]]\*?mulearn-.*\.ipa$' "$work/SHA256SUMS.txt" >"$work/sums" || true
 (cd "$dir" && shasum -a 256 "mulearn-${version}.ipa") >>"$work/sums"
 mv "$work/sums" "$work/SHA256SUMS.txt"
 cat "$work/SHA256SUMS.txt"

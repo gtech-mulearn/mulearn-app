@@ -44,6 +44,9 @@ ent() { /usr/libexec/PlistBuddy -c "Print :$1" "$ents" 2>/dev/null || true; }
 [ "$(ent get-task-allow)" != "true" ] ||
   die "get-task-allow is true: this is a development build, not an App Store one."
 
+# The signature must still match every file, frameworks included.
+codesign --verify --deep --strict "$app" ||
+  die "The app or its bundled code has an invalid signature."
 signature=$(codesign -dvv "$app" 2>&1)
 authority=$(awk -F= '/^Authority=/ { print $2; exit }' <<<"$signature")
 [[ $authority == "Apple Distribution:"* ]] ||

@@ -3,8 +3,11 @@
 #   check-tag  tag format, tag == pubspec version, commit is on master,
 #              version and build number above the previous release
 #   build      validate (format report, analyze, test) → signed prod APK + AAB
+#   validate   analyze + test the tagged commit, for the iOS job (the Android
+#              build runs the same checks itself)
 #   ios        signed App Store .ipa + Shorebird iOS release (ios-build.yml),
-#              alongside the Android build
+#              alongside the Android build, only once validate passed: a
+#              Shorebird release can't be redone for the same version
 #   publish    release notes from commits since the previous tag → GitHub
 #              Release with mulearn-X.Y.Z.apk, mulearn-X.Y.Z.aab, SHA256SUMS.txt
 #   publish-ios  adds mulearn-X.Y.Z.ipa and ios-release.txt to that Release.
@@ -58,9 +61,18 @@ jobs:
       upload: true
       retention-days: 30
 
+  # Not "Android": only PR runs may produce the required check names.
+  validate:
+    name: iOS check
+    needs: check-tag
+    uses: ./.github/workflows/android-build.yml
+    with:
+      channel: ci
+      build: false
+
   ios:
     name: iOS
-    needs: check-tag
+    needs: [check-tag, validate]
     uses: ./.github/workflows/ios-build.yml
     secrets: inherit
 
