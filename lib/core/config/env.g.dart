@@ -29,6 +29,12 @@ final class _EnvDev {
   static const String firebaseSenderId = '66422734635';
 
   static const String firebaseProjectId = 'mulearn-mobile-c0dce';
+
+  static const String firebaseIosApiKey =
+      'AIzaSyAtcdBZo9ld1naSnExAJGXBfMvk2DmJAPo';
+
+  static const String firebaseIosAppId =
+      '1:66422734635:ios:5d54ba02fd30cd00d7cf6e';
 }
 
 // coverage:ignore-file
@@ -53,4 +59,10 @@ final class _EnvProd {
   static const String firebaseSenderId = '66422734635';
 
   static const String firebaseProjectId = 'mulearn-mobile-c0dce';
+
+  static const String firebaseIosApiKey =
+      'AIzaSyAtcdBZo9ld1naSnExAJGXBfMvk2DmJAPo';
+
+  static const String firebaseIosAppId =
+      '1:66422734635:ios:5d54ba02fd30cd00d7cf6e';
 }

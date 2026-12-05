@@ -53,6 +53,9 @@ class FlavorConfig {
   static bool get isInitialized => _instance != null;
 
   static FlavorConfig initialize(Flavor flavor) {
+    // Android and iOS are separate Firebase apps in one project: each has
+    // its own app id and API key; the sender id and project id are shared.
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
     final config = FlavorConfig._(
       flavor: flavor,
       apiBaseUrl: switch (flavor) {
@@ -74,15 +77,15 @@ class FlavorConfig {
       firebaseOptions: switch (flavor) {
         Flavor.dev => firebaseOptionsFor(
           defaultTargetPlatform,
-          apiKey: EnvDev.firebaseApiKey,
-          appId: EnvDev.firebaseAppId,
+          apiKey: ios ? EnvDev.firebaseIosApiKey : EnvDev.firebaseApiKey,
+          appId: ios ? EnvDev.firebaseIosAppId : EnvDev.firebaseAppId,
           senderId: EnvDev.firebaseSenderId,
           projectId: EnvDev.firebaseProjectId,
         ),
         Flavor.prod => firebaseOptionsFor(
           defaultTargetPlatform,
-          apiKey: EnvProd.firebaseApiKey,
-          appId: EnvProd.firebaseAppId,
+          apiKey: ios ? EnvProd.firebaseIosApiKey : EnvProd.firebaseApiKey,
+          appId: ios ? EnvProd.firebaseIosAppId : EnvProd.firebaseAppId,
           senderId: EnvProd.firebaseSenderId,
           projectId: EnvProd.firebaseProjectId,
         ),
@@ -97,9 +100,10 @@ class FlavorConfig {
 
 /// [FirebaseOptions] for [platform] when every value is present and [appId]
 /// is a Firebase app of that platform (`1:…:android:…`, `1:…:ios:…`), else
-/// null: no Firebase, so no pushes. iOS needs its own app id; given the
-/// Android one, Firebase throws a native exception that closes the app at
-/// launch (1.3.0 on iOS).
+/// null: no Firebase, so no pushes. iOS needs its own app id
+/// (`FIREBASE_IOS_APP_ID`); given the Android one, Firebase throws a native
+/// exception that closes the app at launch (1.3.0 on iOS), so a wrong id here
+/// only turns push off.
 FirebaseOptions? firebaseOptionsFor(
   TargetPlatform platform, {
   required String apiKey,
