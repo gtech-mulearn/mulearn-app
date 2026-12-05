@@ -46,9 +46,10 @@ jobs:
     # Holds SHOREBIRD_TOKEN; only admits master and v* tags. A patch needs no
     # Apple signing, so the signing secrets are never loaded here.
     environment: Production
-    # One publishing patch at a time, shared with Patch (Android) and Patch
-    # (promote or roll back): patch numbers are given out in upload order.
-    # A dry run uploads nothing, so it gets its own group and holds no one up.
+    # One publishing patch at a time, shared with Patch (Android): patch numbers
+    # are given out in upload order. A dry run uploads nothing, so it gets its
+    # own group. Promote and roll back use their own group, so a rollback never
+    # waits for a patch build.
     concurrency:
       group: ${{ inputs.dry-run && format('shorebird-dry-run-{0}', github.run_id) || 'shorebird-patch' }}
       cancel-in-progress: false

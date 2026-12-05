@@ -42,9 +42,10 @@ jobs:
     timeout-minutes: 40
     # Holds the release key and SHOREBIRD_TOKEN; only admits master and v* tags.
     environment: Production
-    # One publishing patch at a time, shared with Patch (iOS) and Patch
-    # (promote or roll back): patch numbers are given out in upload order.
-    # A dry run uploads nothing, so it gets its own group and holds no one up.
+    # One publishing patch at a time, shared with Patch (iOS): patch numbers
+    # are given out in upload order. A dry run uploads nothing, so it gets its
+    # own group. Promote and roll back use their own group, so a rollback never
+    # waits for a patch build.
     concurrency:
       group: ${{ inputs.dry-run && format('shorebird-dry-run-{0}', github.run_id) || 'shorebird-patch' }}
       cancel-in-progress: false
