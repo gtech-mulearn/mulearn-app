@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 
@@ -82,11 +83,26 @@ class FirebasePushMessaging implements PushMessaging {
   FirebasePushMessaging({
     FirebaseMessaging? messaging,
     FlutterLocalNotificationsPlugin? local,
+    bool? apple,
+    @visibleForTesting Duration apnsWait = const Duration(milliseconds: 500),
   }) : _messaging = messaging ?? FirebaseMessaging.instance,
-       _local = local ?? FlutterLocalNotificationsPlugin();
+       _local = local ?? FlutterLocalNotificationsPlugin(),
+       _apple = apple ?? defaultTargetPlatform == TargetPlatform.iOS,
+       _apnsWait = apnsWait;
 
   final FirebaseMessaging _messaging;
   final FlutterLocalNotificationsPlugin _local;
+
+  /// iOS: pushes go through Apple (APNs), and FCM's plugin owns the
+  /// notification center, so iOS differs in [init] and [token].
+  final bool _apple;
+
+  /// Pause between checks for the APNs token (see [token]).
+  final Duration _apnsWait;
+
+  /// How many times [token] checks for the APNs token before giving up.
+  static const _apnsChecks = 10;
+
   final _opens = StreamController<PushOpen>.broadcast();
   bool _initialised = false;
   int _nextId = 1;
@@ -129,8 +145,21 @@ class FirebasePushMessaging implements PushMessaging {
             importance: Importance.high,
           ),
         );
-    // Foreground: FCM doesn't show a banner by itself, so post one locally.
-    FirebaseMessaging.onMessage.listen(_showInForeground);
+    if (_apple) {
+      // iOS: FCM's plugin owns the notification center (the app never hands
+      // it to flutter_local_notifications), so a local copy would be hidden
+      // and its tap lost. Let iOS show the push itself; a tap on it arrives
+      // through onMessageOpenedApp, like a tap from the background.
+      await _messaging.setForegroundNotificationPresentationOptions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+    } else {
+      // Android: FCM doesn't show a banner in the foreground, so post one
+      // locally.
+      FirebaseMessaging.onMessage.listen(_showInForeground);
+    }
     // Background tap: FCM showed it; route when the user taps.
     FirebaseMessaging.onMessageOpenedApp.listen(
       (m) => _opens.add(_fromRemote(m)),
@@ -207,9 +236,27 @@ class FirebasePushMessaging implements PushMessaging {
   // register()/onRegistered (Firebase Installation IDs for FCM direct send).
   // The backend sends to registration tokens (send_each_for_multicast), so
   // the app keeps tokens until both sides move together.
+
+  /// iOS: FCM issues its token only once Apple's push token (APNs) has
+  /// arrived, which can take a moment after launch or after permission is
+  /// granted; asking earlier throws `apns-token-not-set`. This waits a few
+  /// seconds for it, then returns null for now: FCM reports the token
+  /// through [tokenRefresh] once it exists (and on every start), and the
+  /// controller registers it then.
   @override
-  // ignore: deprecated_member_use -- token API kept on purpose, see above.
-  Future<String?> token() => _messaging.getToken();
+  Future<String?> token() async {
+    if (_apple && !await _apnsReady()) return null;
+    // ignore: deprecated_member_use -- token API kept on purpose, see above.
+    return _messaging.getToken();
+  }
+
+  Future<bool> _apnsReady() async {
+    for (var check = 1; ; check++) {
+      if (await _messaging.getAPNSToken() != null) return true;
+      if (check >= _apnsChecks) return false;
+      await Future<void>.delayed(_apnsWait);
+    }
+  }
 
   @override
   // ignore: deprecated_member_use -- token API kept on purpose, see above.
