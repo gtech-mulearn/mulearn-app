@@ -65,6 +65,11 @@ jobs:
           sudo xcode-select -s "$app/Contents/Developer"
           xcodebuild -version
 
+      # Same CocoaPods as the release and its patches (ios/Podfile.lock):
+      # another version can turn a Dart-only patch into "native changes".
+      - name: Use the Podfile.lock CocoaPods
+        run: bash .github/scripts/use_lockfile_cocoapods.sh
+
       # Installed before signing is configured, so the installer never runs
       # with the signing identity on the machine.
       - name: Set up Shorebird

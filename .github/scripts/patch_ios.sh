@@ -42,6 +42,12 @@ here=$(pwd -P)
 [ -z "$length" ] || [ "${#here}" -eq "$length" ] ||
   die "${version} was built in a folder whose path is ${length} characters long; this one is ${#here}. Patch from the release's folder (or, for a release built by CI, with Actions → Patch (iOS))."
 
+# A different CocoaPods also shows up as "native changes".
+pods=$(awk '/^COCOAPODS:/ { print $2 }' ios/Podfile.lock)
+have_pods=$(LANG=${LANG:-en_US.UTF-8} pod --version 2>/dev/null | tail -n 1 || true)
+[ -z "$pods" ] || [ "$have_pods" = "$pods" ] ||
+  die "ios/Podfile.lock was made with CocoaPods ${pods}; this machine has ${have_pods:-none}. Install ${pods} (gem install cocoapods -v ${pods})."
+
 # Users get exactly what is built here, so it must be what is on master.
 git fetch --quiet origin master
 dirty=$(git status --porcelain -- lib ios android assets third_party pubspec.yaml pubspec.lock shorebird.yaml)
