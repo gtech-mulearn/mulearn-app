@@ -1,7 +1,9 @@
 # CI/CD
 
-How μLearn's Android app is checked, built, signed and released. Everything
-runs on GitHub Actions; the files live in [.github/](../.github/).
+How μLearn's Android and iOS apps are checked, built, signed and released.
+Everything runs on GitHub Actions; the files live in [.github/](../.github/).
+Store uploads stay manual: the `.aab` to Play Console, the `.ipa` to App Store
+Connect.
 
 - [Architecture](#architecture)
 - [Branch strategy](#branch-strategy)
@@ -10,6 +12,7 @@ runs on GitHub Actions; the files live in [.github/](../.github/).
 - [Stable builds (master)](#stable-builds-master)
 - [Nightly builds](#nightly-builds)
 - [Creating a release](#creating-a-release)
+- [iOS release](#ios-release)
 - [Release notes](#release-notes)
 - [Versioning](#versioning)
 - [Secrets and repository settings](#secrets-and-repository-settings)
@@ -34,6 +37,9 @@ build-stable.yml ───► │                                               
 release.yml      ───► └─────────────────────────────────────────────────────────────────────────────┘
                               build-dev.yml ──► publish: rolling `dev-latest` pre-release
                               release.yml   ──► check-tag (before) · publish: GitHub Release (after)
+
+release.yml / release-ios.yml ──► ios-build.yml (reusable, Xcode runner): signed .ipa
+                                  + Shorebird iOS release ──► publish-ios: added to the GitHub Release
 ```
 
 | File | Purpose |
@@ -43,7 +49,10 @@ release.yml      ───► └───────────────�
 | [`workflows/build-dev.yml`](../.github/workflows/build-dev.yml) | Push to `staging`, or manual. |
 | [`workflows/nightly.yml`](../.github/workflows/nightly.yml) | 20:30 UTC daily, builds `staging` if it moved. |
 | [`workflows/build-stable.yml`](../.github/workflows/build-stable.yml) | Push to `master`, or manual. |
-| [`workflows/release.yml`](../.github/workflows/release.yml) | Push of a `vX.Y.Z` tag on `master`. |
+| [`workflows/release.yml`](../.github/workflows/release.yml) | Push of a `vX.Y.Z` tag on `master`: Android and iOS. |
+| [`workflows/ios-build.yml`](../.github/workflows/ios-build.yml) | Reusable: pins Xcode 27.2, signs and checks the App Store `.ipa`, registers the Shorebird iOS release. |
+| [`workflows/release-ios.yml`](../.github/workflows/release-ios.yml) | Manual, from a release tag: reruns only the iOS half. |
+| [`workflows/patch-ios.yml`](../.github/workflows/patch-ios.yml) | Manual: builds an iOS Shorebird patch from `master` for a release built by CI and sends it to `staging`. |
 | [`workflows/patch.yml`](../.github/workflows/patch.yml) | Manual: builds an Android [Shorebird patch](#over-the-air-updates-shorebird) from `master` and sends it to `staging`. |
 | [`workflows/patch-control.yml`](../.github/workflows/patch-control.yml) | Manual: promotes a patch to all users, or rolls it back (Android, iOS or both). |
 | [`workflows/triage.yml`](../.github/workflows/triage.yml) | Adds new issues/PRs to the Delivery board (unrelated to builds). |
@@ -54,16 +63,22 @@ release.yml      ───► └───────────────�
 | [`scripts/check_release_tag.sh`](../.github/scripts/check_release_tag.sh) | Refuses bad release tags before anything is built. |
 | [`scripts/release_notes.sh`](../.github/scripts/release_notes.sh) | Categorised notes from commits since the previous tag. |
 | [`scripts/check_patch_request.sh`](../.github/scripts/check_patch_request.sh) | Refuses a bad release version, or a patch from any branch but `master`. |
-| [`scripts/patch_ios.sh`](../.github/scripts/patch_ios.sh) | Run on a Mac: dry-runs or publishes an iOS patch with the release's Xcode. |
+| [`scripts/patch_ios.sh`](../.github/scripts/patch_ios.sh) | Dry-runs or publishes an iOS patch with the release's Xcode (on a Mac, or from `patch-ios.yml`). |
+| [`scripts/ios_release_record.sh`](../.github/scripts/ios_release_record.sh) | How an iOS release was built (Xcode, path length), from `ios/shorebird_releases.txt` or the GitHub Release. |
+| [`scripts/setup_ios_signing.sh`](../.github/scripts/setup_ios_signing.sh) | Checks the iOS certificate and profile, loads them into a temporary keychain, removes them after. |
+| [`scripts/check_ipa.sh`](../.github/scripts/check_ipa.sh) | Refuses an `.ipa` with the wrong version, signature or entitlements. |
+| [`scripts/attach_ios_release.sh`](../.github/scripts/attach_ios_release.sh) | Adds the `.ipa`, its checksum and an iOS section to a tag's GitHub Release. |
 | [`scripts/patch_control.sh`](../.github/scripts/patch_control.sh) | Promotes or rolls back a patch; checks both stores before changing either. |
 | [`scripts/leaderboard.py`](../.github/scripts/leaderboard.py) | Contributor leaderboard SVGs (light and dark): merged PRs into `dev`, then commits. |
 | [`dependabot.yml`](../.github/dependabot.yml) | Monthly PR into `dev` bumping the SHA-pinned actions. |
 
 Security baseline: every third-party action is pinned to a full commit SHA;
-every workflow defaults to `contents: read` and only the two publish jobs get
+every workflow defaults to `contents: read` and only the publish jobs get
 `contents: write`; signing secrets exist only in GitHub *environments*, and
 `ci.yml` (pull requests, including forks) never receives any; the keystore is
-written to `$RUNNER_TEMP`, outside the workspace, and removed after the build.
+written to `$RUNNER_TEMP`, outside the workspace, and removed after the build;
+the iOS certificate goes into a temporary keychain that is deleted after the
+build, and iOS patches never load it.
 
 ## Branch strategy
 
@@ -208,8 +223,16 @@ Releases are cut **only** from `master`, **only** by pushing a tag.
 - builds the signed prod APK and AAB with `shorebird release`, which also
   creates the Shorebird release for that version (see
   [Over-the-air updates](#over-the-air-updates-shorebird));
+- at the same time, builds the signed App Store `.ipa` on GitHub's Xcode
+  runner with `shorebird release ios`, which creates the iOS Shorebird
+  release (see [iOS release](#ios-release));
 - creates the GitHub Release **μLearn 1.1.0** for the tag, with notes and
-  `mulearn-1.1.0.apk`, `mulearn-1.1.0.aab`, `SHA256SUMS.txt` attached.
+  `mulearn-1.1.0.apk`, `mulearn-1.1.0.aab`, `SHA256SUMS.txt` attached;
+- then adds `mulearn-1.1.0.ipa` and `ios-release.txt` to it, with an iOS
+  section in the notes. The Android release never waits for iOS: if the iOS
+  job fails, fix the cause and rerun it with *Release (iOS)*.
+
+The run asks for the `Production` approval twice, once per platform.
 
 **If the release run fails before publishing**, fix the cause, get it onto
 `master`, then move the tag:
@@ -226,6 +249,61 @@ git push origin v1.1.0
 installed copies already carry that versionCode. Ship a new patch version
 instead.
 
+## iOS release
+
+`release.yml`'s **iOS** job ([`ios-build.yml`](../.github/workflows/ios-build.yml))
+starts only after **iOS check** (format report, analyze and test of the tagged
+commit) passed, because a Shorebird release can't be made twice for one
+version. Then it:
+
+1. selects Xcode 27.2 on the `xcode-27` runner (`XCODE_VERSION` in the
+   workflow; change it only together with a new release);
+2. loads the CI distribution certificate into a temporary keychain and
+   installs the **muLearn App Store** profile
+   ([`setup_ios_signing.sh`](../.github/scripts/setup_ios_signing.sh)). It
+   checks the profile first (team, bundle id, App Store type, production push,
+   Sign in with Apple, the certificate is in it) and **warns 30 days before
+   the certificate or profile expires**; past expiry it fails;
+3. runs `shorebird release ios --export-options-plist=ios/ExportOptions.plist`
+   (prod), which builds, signs and exports the `.ipa` and registers the
+   Shorebird release;
+4. checks the signed `.ipa` ([`check_ipa.sh`](../.github/scripts/check_ipa.sh)):
+   bundle id, version, build number, an intact Apple Distribution signature
+   (`codesign --verify --deep --strict`), production push and Sign in with
+   Apple;
+5. removes the keychain and profile, and hands `mulearn-X.Y.Z.ipa` plus
+   `ios-release.txt` (the release's Xcode and checkout path length, which
+   iOS patches need) to the GitHub Release.
+
+Then, by hand:
+
+1. Download `mulearn-X.Y.Z.ipa` from the GitHub Release and upload it with
+   [Transporter](https://apps.apple.com/app/transporter/id1450874784), signed
+   in with the foundation's Apple account. Upload **that exact file**: patches
+   apply only to the build Shorebird registered.
+2. In App Store Connect: **Apps → μLearn → iOS App → +**, version `X.Y.Z`.
+   Screenshots, description, keywords, review notes and the demo account
+   carry over. Write **What's New**, pick build `N` once it has processed,
+   then **Add for Review → Submit**.
+
+**Rerunning only iOS** (*Release (iOS)*, [`release-ios.yml`](../.github/workflows/release-ios.yml)):
+Actions → *Release (iOS)* → *Run workflow* → *Use workflow from* → **Tags** →
+`vX.Y.Z`. It needs the tag's GitHub Release to exist, and works only for tags
+made after the workflow was added. If the failed run already printed
+`Published Release`, Shorebird refuses a second iOS release for that version:
+ship a new version instead, raising **both** the patch version and the build
+number (e.g. `1.4.0+11` → `1.4.1+12`, tag `v1.4.1`). A tag must match
+`pubspec.yaml`, and a published tag is never reused.
+
+**Building on a Mac instead** (releases up to 1.3.3 were): the Release
+configuration signs manually with the **muLearn App Store** profile, so the Mac
+needs a distribution certificate that is in that profile, and the profile
+installed. Then run the same `shorebird release ios` command and add the
+release's line to [`ios/shorebird_releases.txt`](../ios/shorebird_releases.txt).
+Debug builds still sign automatically, so `flutter run` on a device is
+unchanged; `flutter run --release` on a device no longer works (an App Store
+profile doesn't install on devices).
+
 ## Over-the-air updates (Shorebird)
 
 Release builds are made with [Shorebird](https://shorebird.dev), so a
@@ -239,13 +317,12 @@ in `shorebird.yaml` (not secret).
 - **Android:** `release.yml` creates the Shorebird release. It happens once per
   version: if a run fails **after** `Published Release` appears in its log,
   don't re-run it. Bump the build number and the patch version instead.
-- **iOS:** CI doesn't build iOS. Run `shorebird release ios
-  --flutter-version=3.47.9 -t lib/main_prod.dart
-  --export-options-plist=ios/ExportOptions.plist` on a Mac signed in to the
-  foundation's Apple account, upload that exact build to App Store Connect, and
-  add a line for the release to
-  [`ios/shorebird_releases.txt`](../ios/shorebird_releases.txt): the Xcode
-  version and the length of your repo folder's path.
+- **iOS:** `release.yml` creates the Shorebird release too, the same way
+  (see [iOS release](#ios-release)). A patch must be built with the Xcode its
+  release used, from a checkout path of the same length. Releases built by CI
+  are therefore patched by CI (*Patch (iOS)*); releases built on a Mac, listed
+  in [`ios/shorebird_releases.txt`](../ios/shorebird_releases.txt), from that
+  Mac's folder.
 - **Free plan:** 5,000 patch installs a month.
 
 ### Publishing a patch
@@ -255,11 +332,10 @@ commit**, one patch each, so their patch numbers stay equal. Releases in use:
 
 | Store | Release | Shorebird app |
 |---|---|---|
-| Google Play | `1.1.1+5` | `prod` flavor |
-| App Store | `1.1.0+4` | default (iOS has no flavors) |
+| Google Play | `1.3.3+10` | `prod` flavor |
+| App Store | `1.3.3+10` (built on a Mac) | default (iOS has no flavors) |
 
-Both hold the same Dart code. From the next store release on, both stores get
-the same version and build number.
+Both stores get the same version and build number.
 
 1. **Merge the fix to `master`** through the usual `dev` → `staging` → `master`
    flow. Take only what you mean to ship: if `dev` also holds unfinished or
@@ -267,28 +343,34 @@ the same version and build number.
 2. **Dry run both.** Nothing is uploaded.
    - Android: Actions → *Patch (Android)* → *Run workflow* → branch `master`,
      the Play release, *dry-run* ticked.
-   - iOS, on the Mac, from the same commit:
+   - iOS, for a release built by CI: Actions → *Patch (iOS)* → *Run
+     workflow* → branch `master`, the App Store release, *dry-run* ticked.
+   - iOS, for a release built on a Mac: on that Mac, from the same commit:
 
      ```bash
-     bash .github/scripts/patch_ios.sh 1.1.0+4
+     bash .github/scripts/patch_ios.sh 1.3.3+10
      ```
 
    If Shorebird reports **native or asset changes**, stop: that work needs a
    store release. Don't force it with an `--allow-…-diffs` flag. On iOS it can
    also be a **false alarm from the build setup**, so check first that:
-   - Xcode and the folder path length match the release's line in
-     `ios/shorebird_releases.txt` (the script checks both). A different path
+   - Xcode and the folder path length match the release's record (the
+     script checks both; `ios_release_record.sh` prints it). A different path
      shows up as one number changed inside a library such as `GTMAppAuth`;
    - `pod --version` matches the `COCOAPODS:` line in `ios/Podfile.lock`.
 3. **Publish both to the `staging` track.** No user gets them yet. Run the
-   workflow again with *dry-run* unticked, and on the Mac:
+   workflows again with *dry-run* unticked, or, for a Mac-built iOS release,
+   on the Mac:
 
    ```bash
-   bash .github/scripts/patch_ios.sh 1.1.0+4 --publish
+   bash .github/scripts/patch_ios.sh 1.3.3+10 --publish
    ```
 
-   Both should report the same patch number. If one fails, fix and retry that
-   one before publishing anything else.
+   Both should report the same patch number. If one fails, first look in its
+   log for a published patch number: a failure after the upload (e.g. the
+   `pubspec.lock` check) can leave the patch on `staging` anyway. Retry only if
+   nothing was published; otherwise publish the other platform's patch so the
+   numbers stay equal. Fix the cause before publishing anything else.
 4. **Test it.** Store and TestFlight installs only get `stable`, so use a Mac
    with the device connected:
 
@@ -301,18 +383,21 @@ the same version and build number.
 
    - **Android:** a phone or an emulator. It **uninstalls the installed app
      first**, with its data.
-   - **iOS:** a real iPhone or iPad, not a simulator. It installs only if that
-     device was registered with the Apple team when the release was built
+   - **iOS:** not possible for releases signed for the App Store, which is
+     every release from 1.3.3 on: `shorebird preview` installs the release's
+     archive, and an App Store profile doesn't install on devices
      ([preview docs](https://docs.shorebird.dev/code-push/preview/#ios-signing)).
-     If it refuses, register the device before the next release.
+     The patch is the same Dart code as Android's, so test it there, then
+     check it on an App Store or TestFlight install after promoting.
 5. **Promote both**: Actions → *Patch (promote or roll back)* → `promote`, the
    patch number, and both release versions.
 
 **A bad patch:** run the same workflow with `rollback`. Installs drop the patch
 at their next check. Then fix, and publish a new patch.
 
-The Android workflow runs in the `Production` environment: it needs the release
-key and `SHOREBIRD_TOKEN`, and only runs from `master`.
+Both patch workflows run in the `Production` environment and only from
+`master`. Android needs the release key and `SHOREBIRD_TOKEN`; iOS needs only
+`SHOREBIRD_TOKEN` (a patch isn't signed).
 
 ### Checklist for every patch
 
@@ -330,8 +415,11 @@ key and `SHOREBIRD_TOKEN`, and only runs from `master`.
 - [ ] The same version and build number on both stores, from one `master`
       commit.
 - [ ] Android: pushed the `v*` tag; `release.yml` made the Shorebird release.
-- [ ] iOS: built with `shorebird release ios`, uploaded that exact build, and
-      added its line to `ios/shorebird_releases.txt`.
+- [ ] iOS: `release.yml`'s iOS job passed (or *Release (iOS)* after a fix);
+      uploaded that exact `.ipa` with Transporter. (Built on a Mac instead:
+      added its line to `ios/shorebird_releases.txt`.)
+- [ ] No expiry warning in the iOS job; if there is one, renew before the
+      date ([iOS signing](#ios-signing)).
 - [ ] A real iPhone registered with the Apple team before the iOS release, so
       patches can be previewed on it.
 
@@ -438,6 +526,51 @@ gh variable set ANDROID_KEY_ALIAS       -e Production --body upload
 
 Keep the `.jks` and its password in the team password manager. Never commit
 either — `.gitignore` excludes `*.jks`, `*.keystore` and `key.properties`.
+
+### iOS signing
+
+The iOS job signs with its **own** Apple Distribution certificate, so revoking
+it never breaks a Mac. All four are secrets in the `Production` environment:
+
+| Name | Value |
+|---|---|
+| `IOS_DIST_CERT_P12` | The CI Apple Distribution certificate **with its private key**, `.p12`, base64 on one line |
+| `IOS_DIST_CERT_PASSWORD` | The `.p12`'s password |
+| `IOS_PROVISIONING_PROFILE` | The **muLearn App Store** profile, `.mobileprovision`, base64 on one line |
+| `IOS_KEYCHAIN_PASSWORD` | Any long random string; locks the runner's temporary keychain |
+
+No Apple ID password and no App Store Connect API key are stored.
+
+Setting them up (Account Holder or Admin of team ZBXJU7MNW3):
+
+1. [Identifiers](https://developer.apple.com/account/resources/identifiers/list)
+   → `org.mulearn.app`: **Push Notifications** and **Sign in with Apple** on.
+2. On a Mac: Keychain Access → Certificate Assistant → *Request a Certificate
+   From a Certificate Authority*, saved to disk. Then
+   [Certificates](https://developer.apple.com/account/resources/certificates/list)
+   → **+** → *Apple Distribution* → upload the request → download and open
+   the certificate. In Keychain Access, under *My Certificates*, export
+   *Apple Distribution: MULEARN FOUNDATION* (the new one, with its key) as
+   `mulearn-ci.p12` with a strong password.
+3. [Profiles](https://developer.apple.com/account/resources/profiles/list) →
+   **+** → *App Store Connect* → App ID `org.mulearn.app` → tick the new CI
+   certificate (and a Mac's distribution certificate too, if that Mac should
+   still be able to build releases) → name it exactly **muLearn App Store** →
+   download.
+4. Store the values (nothing passes through a chat or a log):
+
+   ```bash
+   base64 -i mulearn-ci.p12 | tr -d '\n' | gh secret set IOS_DIST_CERT_P12 -e Production
+   gh secret set IOS_DIST_CERT_PASSWORD -e Production        # paste when prompted
+   base64 -i muLearn_App_Store.mobileprovision | tr -d '\n' | gh secret set IOS_PROVISIONING_PROFILE -e Production
+   openssl rand -base64 32 | gh secret set IOS_KEYCHAIN_PASSWORD -e Production
+   ```
+
+5. Keep the `.p12` and its password in the team password manager, then delete
+   the local files. Never commit them.
+
+**Both expire after a year.** The iOS job warns 30 days ahead. Renew as in
+[Rotating signing credentials](#rotating-signing-credentials).
 
 ### Repository settings
 
@@ -578,3 +711,12 @@ sign-in Android client for the new id and the signing key's SHA-1.
 
 After replacing values, run *Stable build* manually on `master` to confirm the
 new key works before the next release.
+
+**iOS certificate and profile** (yearly, or at once if the `.p12` leaks):
+make a new CI certificate (step 2 of [iOS signing](#ios-signing)), edit the
+**muLearn App Store** profile to use it (or regenerate it after it expires),
+then replace `IOS_DIST_CERT_P12`, `IOS_DIST_CERT_PASSWORD` and
+`IOS_PROVISIONING_PROFILE`. Revoke the old certificate in the Apple Developer
+portal if it leaked: apps already on the App Store keep working. A capability
+change on `org.mulearn.app` (such as a new entitlement) also needs the profile
+regenerated and `IOS_PROVISIONING_PROFILE` replaced.

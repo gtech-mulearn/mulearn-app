@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# Patches the iOS app from a Mac.
+# Patches the iOS app, on a Mac or in Actions (patch-ios.yml).
 #
 #   bash .github/scripts/patch_ios.sh <release-version>             # dry run
 #   bash .github/scripts/patch_ios.sh <release-version> --publish   # to staging
 #
 # A dry run uploads nothing. --publish sends the patch to the `staging` track:
 # no user gets it until it is promoted (patch_control.sh, or the "Patch
-# (promote or roll back)" workflow). CI doesn't do this, because a patch needs
-# the Xcode its release was built with (ios/shorebird_releases.txt).
+# (promote or roll back)" workflow). A patch needs the Xcode its release was
+# built with and a checkout path of the same length (ios_release_record.sh):
+# releases built on a Mac are patched from that Mac's folder, releases built
+# by release.yml are patched by patch-ios.yml.
 #
 # Needs SHOREBIRD_TOKEN or `shorebird login`. No Apple signing is needed.
 set -euo pipefail
@@ -26,17 +28,19 @@ esac
 shorebird=$(command -v shorebird || echo "$HOME/.shorebird/bin/shorebird")
 [ -x "$shorebird" ] || die "Shorebird is not installed (docs.shorebird.dev)."
 
-wanted=$(awk -v v="$version" '$1 == v { print $2 }' ios/shorebird_releases.txt)
-[ -n "$wanted" ] || die "${version} is not in ios/shorebird_releases.txt. Add the Xcode it was released with."
+record=$(bash .github/scripts/ios_release_record.sh "$version")
+wanted=$(awk '{ print $2 }' <<<"$record")
 current=$(xcodebuild -version | awk 'NR == 1 { print $2 }')
 [ "$current" = "$wanted" ] ||
-  die "${version} was released with Xcode ${wanted}; this Mac has ${current}. Select ${wanted} (xcode-select)."
+  die "${version} was released with Xcode ${wanted}; this machine has ${current}. Select ${wanted} (xcode-select)."
 
 # Checked now: otherwise Shorebird reports "native changes" after the build.
-length=$(awk -v v="$version" '$1 == v { print $3 }' ios/shorebird_releases.txt)
+# Releases built by CI can only be patched by CI (Actions → Patch (iOS)):
+# the runner's checkout path differs from any Mac folder.
+length=$(awk '{ print $3 }' <<<"$record")
 here=$(pwd -P)
 [ -z "$length" ] || [ "${#here}" -eq "$length" ] ||
-  die "${version} was built in a folder whose path is ${length} characters long; this one is ${#here}. Patch from the release's folder."
+  die "${version} was built in a folder whose path is ${length} characters long; this one is ${#here}. Patch from the release's folder (or, for a release built by CI, with Actions → Patch (iOS))."
 
 # Users get exactly what is built here, so it must be what is on master.
 git fetch --quiet origin master

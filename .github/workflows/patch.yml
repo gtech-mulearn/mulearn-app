@@ -6,8 +6,8 @@
 #             key; with dry-run off, publish it to the `staging` track
 #
 # No user gets a patch from this workflow: patch-control.yml promotes it.
-# iOS is patched from a Mac (.github/scripts/patch_ios.sh), because a patch
-# needs the Xcode its release was built with.
+# iOS: patch-ios.yml for releases built by release.yml; a Mac
+# (.github/scripts/patch_ios.sh) for releases built on that Mac.
 # Full steps: docs/CI-CD.md "Over-the-air updates (Shorebird)".
 name: Patch (Android)
 
@@ -22,11 +22,6 @@ on:
         description: Only check that the patch can be built. Uploads nothing.
         type: boolean
         default: true
-
-# One patch at a time: patch numbers are given out in upload order.
-concurrency:
-  group: shorebird-patch
-  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -47,6 +42,13 @@ jobs:
     timeout-minutes: 40
     # Holds the release key and SHOREBIRD_TOKEN; only admits master and v* tags.
     environment: Production
+    # One publishing patch at a time, shared with Patch (iOS): patch numbers
+    # are given out in upload order. A dry run uploads nothing, so it gets its
+    # own group. Promote and roll back use their own group, so a rollback never
+    # waits for a patch build.
+    concurrency:
+      group: ${{ inputs.dry-run && format('shorebird-dry-run-{0}', github.run_id) || 'shorebird-patch' }}
+      cancel-in-progress: false
     env:
       RELEASE_VERSION: ${{ inputs.release-version }}
       DRY_RUN: ${{ inputs.dry-run }}

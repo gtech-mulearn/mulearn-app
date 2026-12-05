@@ -1,0 +1,154 @@
+# App Store build of the iOS app, reused by release.yml (every v* tag) and
+# release-ios.yml (rerun the iOS half for a tag that already exists).
+#
+#   build   pinned Xcode on GitHub's Xcode runner → signing identity into a
+#           temporary keychain → `shorebird release ios` (prod) → check the
+#           signed .ipa → artifact mulearn-X.Y.Z.ipa + ios-release.txt
+#
+# The upload to App Store Connect stays manual (docs/CI-CD.md, "iOS release").
+# Signing secrets: docs/CI-CD.md, "iOS signing".
+name: iOS build
+
+on:
+  workflow_call:
+    outputs:
+      artifact:
+        description: Artifact name, e.g. mulearn-1.4.0-ios. Holds the .ipa and ios-release.txt.
+        value: ${{ jobs.build.outputs.artifact }}
+      version:
+        value: ${{ jobs.build.outputs.version }}
+      build-number:
+        value: ${{ jobs.build.outputs.build-number }}
+      release-line:
+        description: The ios/shorebird_releases.txt line for this release.
+        value: ${{ jobs.build.outputs.release-line }}
+
+permissions:
+  contents: read
+
+env:
+  # Pinned with android-build.yml's FLUTTER_VERSION. A patch must be built with
+  # the Xcode its release was built with, so XCODE_VERSION changes only
+  # together with patch.yml's.
+  FLUTTER_VERSION: 3.47.9
+  XCODE_VERSION: '27.2'
+
+jobs:
+  build:
+    name: iOS
+    # GitHub's Xcode 27 image (arm64); it carries several Xcodes, the job
+    # selects XCODE_VERSION. The checkout path is the same on every run,
+    # which iOS patches rely on.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    # Holds the signing secrets and SHOREBIRD_TOKEN; only admits master and
+    # v* tags, and every run waits for a reviewer.
+    environment: Production
+    outputs:
+      artifact: ${{ steps.package.outputs.artifact }}
+      version: ${{ steps.package.outputs.version }}
+      build-number: ${{ steps.package.outputs.build_number }}
+      release-line: ${{ steps.package.outputs.release_line }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select Xcode
+        run: |
+          app="/Applications/Xcode_${XCODE_VERSION}.app"
+          if [ ! -d "$app" ]; then
+            echo "::error::Xcode ${XCODE_VERSION} is not on this runner image. Installed: $(ls -d /Applications/Xcode_*.app | xargs -n1 basename | tr '\n' ' ')"
+            exit 1
+          fi
+          sudo xcode-select -s "$app/Contents/Developer"
+          xcodebuild -version
+
+      # Installed before signing is configured, so the installer never runs
+      # with the signing identity on the machine.
+      - name: Set up Shorebird
+        uses: shorebirdtech/setup-shorebird@8b1059ddb56a926f0146edf4133cc647775c162f # v1.4.1
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      - name: Configure signing
+        env:
+          IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+          IOS_KEYCHAIN_PASSWORD: ${{ secrets.IOS_KEYCHAIN_PASSWORD }}
+        run: bash .github/scripts/setup_ios_signing.sh install
+
+      # One command builds, signs and exports the .ipa and registers the
+      # Shorebird release. Patches apply only to this exact build. If the
+      # run fails after "Published Release" appears, don't rerun it: bump the
+      # build number (docs/CI-CD.md).
+      - name: Build Shorebird release (IPA)
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+        run: |
+          if [ -z "$SHOREBIRD_TOKEN" ]; then
+            echo "::error::SHOREBIRD_TOKEN is missing from the Production environment (docs/CI-CD.md, 'Secrets')."
+            exit 1
+          fi
+          shorebird release ios \
+            --flutter-version="$FLUTTER_VERSION" \
+            -t lib/main_prod.dart \
+            --export-options-plist=ios/ExportOptions.plist \
+            --no-confirm
+          git diff --exit-code -- pubspec.lock
+
+      - name: Remove signing identity
+        if: always()
+        run: bash .github/scripts/setup_ios_signing.sh cleanup
+
+      - name: Check and package
+        id: package
+        run: |
+          source .github/scripts/lib.sh
+          read_pubspec_version
+          version=$PUBSPEC_VERSION
+          build=$PUBSPEC_BUILD
+          ipa=$(find build/ios/ipa -maxdepth 1 -name '*.ipa' | head -n 1)
+          [ -n "$ipa" ] || die "shorebird release produced no .ipa in build/ios/ipa."
+          bash .github/scripts/check_ipa.sh "$ipa" "$version" "$build"
+
+          artifact="mulearn-${version}-ios"
+          here=$(pwd -P)
+          xcode=$(xcodebuild -version | awk 'NR == 1 { print $2 }')
+          line="${version}+${build} ${xcode} ${#here}"
+          mkdir -p dist
+          cp "$ipa" "dist/mulearn-${version}.ipa"
+          echo "$line" > dist/ios-release.txt
+          ls -l dist
+          {
+            echo "artifact=${artifact}"
+            echo "version=${version}"
+            echo "build_number=${build}"
+            echo "release_line=${line}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.package.outputs.artifact }}
+          path: dist/
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Summary
+        env:
+          VERSION: ${{ steps.package.outputs.version }}
+          BUILD_NUMBER: ${{ steps.package.outputs.build_number }}
+          LINE: ${{ steps.package.outputs.release_line }}
+        run: |
+          {
+            echo "### iOS ${VERSION} (${BUILD_NUMBER})"
+            echo
+            echo "Shorebird release \`${VERSION}+${BUILD_NUMBER}\` is registered and \`mulearn-${VERSION}.ipa\` is signed and checked."
+            echo
+            echo "Next: upload the .ipa to App Store Connect (Transporter), then create version ${VERSION}, attach build ${BUILD_NUMBER} and submit (docs/CI-CD.md, 'iOS release')."
+            echo
+            echo "Release record: \`${LINE}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

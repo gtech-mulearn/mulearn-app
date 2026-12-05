@@ -1,0 +1,119 @@
+# Over-the-air patch for the iOS app (Shorebird). Started by hand
+# (Actions → Patch (iOS) → Run workflow), from master only.
+#
+#   validate  analyze + test the commit being patched
+#   patch     on the Xcode runner, with the Xcode the release was built with:
+#             build the patch against the release; with dry-run off, publish
+#             it to the `staging` track
+#
+# For App Store releases built by release.yml. A release built on a Mac is
+# patched from that Mac (.github/scripts/patch_ios.sh): a patch needs the same
+# checkout path length as its release, and the runner's differs from the Mac's.
+# No user gets a patch from this workflow: patch-control.yml promotes it.
+# Full steps: docs/CI-CD.md "Over-the-air updates (Shorebird)".
+name: Patch (iOS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release-version:
+        description: The App Store release to patch, exactly as released (e.g. 1.4.0+12)
+        type: string
+        required: true
+      dry-run:
+        description: Only check that the patch can be built. Uploads nothing.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    # Not "Android": only PR runs may produce the required check names.
+    name: Patch check
+    uses: ./.github/workflows/android-build.yml
+    with:
+      channel: ci
+      build: false
+
+  patch:
+    name: Patch
+    needs: validate
+    # Same image as ios-build.yml, so the checkout path matches the release's.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    # Holds SHOREBIRD_TOKEN; only admits master and v* tags. A patch needs no
+    # Apple signing, so the signing secrets are never loaded here.
+    environment: Production
+    # One publishing patch at a time, shared with Patch (Android): patch numbers
+    # are given out in upload order. A dry run uploads nothing, so it gets its
+    # own group. Promote and roll back use their own group, so a rollback never
+    # waits for a patch build.
+    concurrency:
+      group: ${{ inputs.dry-run && format('shorebird-dry-run-{0}', github.run_id) || 'shorebird-patch' }}
+      cancel-in-progress: false
+    env:
+      RELEASE_VERSION: ${{ inputs.release-version }}
+      DRY_RUN: ${{ inputs.dry-run }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the request
+        run: bash .github/scripts/check_patch_request.sh "$RELEASE_VERSION" "$GITHUB_REF"
+
+      # The release's record names its Xcode; patch_ios.sh checks it again,
+      # together with the checkout path length.
+      - name: Select the release's Xcode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          record=$(bash .github/scripts/ios_release_record.sh "$RELEASE_VERSION")
+          echo "Release record: ${record}"
+          xcode=$(awk '{ print $2 }' <<<"$record")
+          app="/Applications/Xcode_${xcode}.app"
+          if [ ! -d "$app" ]; then
+            echo "::error::Xcode ${xcode}, which ${RELEASE_VERSION} was built with, is no longer on the runner image. This release can't be patched; ship a new release instead."
+            exit 1
+          fi
+          sudo xcode-select -s "$app/Contents/Developer"
+          xcodebuild -version
+
+      # The patch is built with the release's Flutter version, which
+      # Shorebird looks up.
+      - name: Set up Shorebird
+        uses: shorebirdtech/setup-shorebird@8b1059ddb56a926f0146edf4133cc647775c162f # v1.4.1
+
+      - name: Build the patch
+        env:
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$SHOREBIRD_TOKEN" ]; then
+            echo "::error::SHOREBIRD_TOKEN is missing from the Production environment (docs/CI-CD.md, 'Secrets')."
+            exit 1
+          fi
+          if [ "$DRY_RUN" = "true" ]; then
+            bash .github/scripts/patch_ios.sh "$RELEASE_VERSION"
+          else
+            bash .github/scripts/patch_ios.sh "$RELEASE_VERSION" --publish
+          fi
+
+      - name: Summary
+        run: |
+          {
+            echo "### iOS patch for \`${RELEASE_VERSION}\`"
+            echo
+            if [ "$DRY_RUN" = "true" ]; then
+              echo "Dry run passed: this commit can be patched. Nothing was uploaded."
+            else
+              echo "Published to the **staging** track. Users don't have it yet."
+              echo
+              echo "Test it, then run **Patch (promote or roll back)** with the patch number from the build log."
+            fi
+            echo
+            echo "Commit: \`${GITHUB_SHA}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

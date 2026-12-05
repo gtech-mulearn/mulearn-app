@@ -1,9 +1,13 @@
-# How each App Store release was built:
+# How each App Store release built on a Mac was built:
 #   <release> <Xcode version> <length of the repo folder's path>
 # A patch must be built with the same Xcode, from a folder whose path is just
 # as long: some libraries compile the path's length into the app, and Shorebird
 # then reports native changes. Add a line after every `shorebird release ios`
-# (.github/scripts/patch_ios.sh reads this). The length is `pwd -P` at the repo
-# root: p=$(pwd -P); echo ${#p}
+# run on a Mac (.github/scripts/ios_release_record.sh reads this). The length
+# is `pwd -P` at the repo root: p=$(pwd -P); echo ${#p}
+# Releases built by release.yml are not listed here: their line is
+# ios-release.txt on the vX.Y.Z GitHub Release.
 1.1.0+4 27.2 56
 1.2.0+6 27.2 56
+1.3.1+8 27.2 56
+1.3.3+10 27.2 56
