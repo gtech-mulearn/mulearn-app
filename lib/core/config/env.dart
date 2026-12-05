@@ -38,6 +38,15 @@ abstract class EnvDev {
   static const String firebaseSenderId = _EnvDev.firebaseSenderId;
   @EnviedField(varName: 'FIREBASE_PROJECT_ID', defaultValue: '')
   static const String firebaseProjectId = _EnvDev.firebaseProjectId;
+
+  /// The iOS app `org.mulearn.app` in the same Firebase project: `API_KEY`
+  /// and `GOOGLE_APP_ID` from its `GoogleService-Info.plist`. iOS has one
+  /// bundle id for every flavor, so dev and prod hold the same values. The
+  /// sender id and project id above are shared. Empty = no push on iOS.
+  @EnviedField(varName: 'FIREBASE_IOS_API_KEY', defaultValue: '')
+  static const String firebaseIosApiKey = _EnvDev.firebaseIosApiKey;
+  @EnviedField(varName: 'FIREBASE_IOS_APP_ID', defaultValue: '')
+  static const String firebaseIosAppId = _EnvDev.firebaseIosAppId;
 }
 
 @Envied(path: '.env.prod', name: 'EnvProd')
@@ -69,4 +78,10 @@ abstract class EnvProd {
   static const String firebaseSenderId = _EnvProd.firebaseSenderId;
   @EnviedField(varName: 'FIREBASE_PROJECT_ID', defaultValue: '')
   static const String firebaseProjectId = _EnvProd.firebaseProjectId;
+
+  /// See [EnvDev.firebaseIosApiKey].
+  @EnviedField(varName: 'FIREBASE_IOS_API_KEY', defaultValue: '')
+  static const String firebaseIosApiKey = _EnvProd.firebaseIosApiKey;
+  @EnviedField(varName: 'FIREBASE_IOS_APP_ID', defaultValue: '')
+  static const String firebaseIosAppId = _EnvProd.firebaseIosAppId;
 }
