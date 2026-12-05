@@ -82,6 +82,11 @@ jobs:
           sudo xcode-select -s "$app/Contents/Developer"
           xcodebuild -version
 
+      # Same CocoaPods as the release and its patches (ios/Podfile.lock):
+      # another version can turn a Dart-only patch into "native changes".
+      - name: Use the Podfile.lock CocoaPods
+        run: bash .github/scripts/use_lockfile_cocoapods.sh
+
       # The patch is built with the release's Flutter version, which
       # Shorebird looks up.
       - name: Set up Shorebird

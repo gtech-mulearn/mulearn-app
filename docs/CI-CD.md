@@ -357,7 +357,8 @@ Both stores get the same version and build number.
    - Xcode and the folder path length match the release's record (the
      script checks both; `ios_release_record.sh` prints it). A different path
      shows up as one number changed inside a library such as `GTMAppAuth`;
-   - `pod --version` matches the `COCOAPODS:` line in `ios/Podfile.lock`.
+   - `pod --version` matches the `COCOAPODS:` line in `ios/Podfile.lock`
+     (`patch_ios.sh` checks it; the CI jobs install that version).
 3. **Publish both to the `staging` track.** No user gets them yet. Run the
    workflows again with *dry-run* unticked, or, for a Mac-built iOS release,
    on the Mac:
