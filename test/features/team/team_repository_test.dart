@@ -24,6 +24,7 @@ const _broadcasts = '$teamBase/notification/broadcast/list/all/';
 const _campaigns = '$teamBase/push/admin/campaigns/';
 const _activity = '$teamBase/notification/activity-log/';
 const _colleges = '$teamBase/dashboard/organisation/institutes/college/';
+const _audienceOptions = '$teamBase/push/admin/audience-options/';
 
 void main() {
   test(
@@ -289,6 +290,43 @@ void main() {
     expect(colleges.single.title, 'College of Engineering Trivandrum');
     final query = callsTo(adapter, 'GET', _colleges).single.uri.queryParameters;
     expect(query, {'search': 'Engin', 'perPage': '20'});
+  });
+
+  test('searchPeople pages μIDs by keyset with the trimmed query', () async {
+    final adapter = teamAdapter({
+      'GET $_audienceOptions': (_) => FakeResponse(
+        200,
+        okEnvelope({
+          'options': [
+            {'id': 'asha@mulearn', 'label': 'Asha Nair (asha@mulearn)'},
+          ],
+          'pagination': {
+            'pageIndex': 2,
+            'perPage': 25,
+            'hasNext': true,
+            'nextCursor': 'asha@mulearn',
+          },
+        }),
+      ),
+    });
+    final page = await repoFor(
+      adapter,
+    ).searchPeople(' asha ', pageIndex: 2, after: 'aa@mulearn');
+
+    expect(page.items.single.id, 'asha@mulearn');
+    expect(page.items.single.title, 'Asha Nair (asha@mulearn)');
+    expect(page.hasNext, isTrue);
+    expect(page.nextCursor, 'asha@mulearn');
+    expect(
+      callsTo(adapter, 'GET', _audienceOptions).single.uri.queryParameters,
+      {
+        'type': 'muids',
+        'pageIndex': '2',
+        'perPage': '25',
+        'search': 'asha',
+        'after': 'aa@mulearn',
+      },
+    );
   });
 
   test('interestGroups maps name to title', () async {

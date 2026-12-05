@@ -94,4 +94,23 @@ class TeamRemoteDataSource {
           queryParameters: {'search': query, 'perPage': 20},
         ),
       );
+
+  /// One page of people by name or muid. [after] is the previous page's
+  /// `nextCursor` (keyset paging).
+  Future<Map<String, dynamic>> searchPeople(
+    String query, {
+    required int pageIndex,
+    String? after,
+  }) async => ApiEnvelope.unwrapObject(
+    await _dio.get<dynamic>(
+      TeamPaths.audienceOptions,
+      queryParameters: {
+        'type': 'muids',
+        'pageIndex': pageIndex,
+        'perPage': 25,
+        if (query.isNotEmpty) 'search': query,
+        if (after != null && after.isNotEmpty) 'after': after,
+      },
+    ),
+  );
 }

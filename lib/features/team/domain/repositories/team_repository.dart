@@ -48,4 +48,18 @@ abstract interface class TeamRepository {
 
   /// Empty below 2 characters, without a request.
   Future<List<ReferenceOption>> searchColleges(String query);
+
+  /// People for a μID audience, by name or muid: `id` is the muid, `title`
+  /// "Full name (muid)". [after] is the previous page's `nextCursor`.
+  Future<PeoplePage> searchPeople(
+    String query, {
+    int pageIndex = 1,
+    String? after,
+  });
 }
+
+typedef PeoplePage = ({
+  List<ReferenceOption> items,
+  bool hasNext,
+  String? nextCursor,
+});

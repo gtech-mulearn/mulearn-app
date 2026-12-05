@@ -349,21 +349,99 @@ void main() {
     expect(callsTo(adapter, 'POST', TeamPaths.campaigns), isEmpty);
   });
 
-  testWidgets('typing in the μID box clears its error', (tester) async {
-    final adapter = teamAdapter({..._options()});
+  testWidgets('people are searched and picked, and their μIDs are sent', (
+    tester,
+  ) async {
+    const people = [
+      {'id': 'asha@mulearn', 'label': 'Asha Nair (asha@mulearn)'},
+      {'id': 'meera@mulearn', 'label': 'Meera S (meera@mulearn)'},
+      {'id': 'ravi@mulearn', 'label': 'Ravi K (ravi@mulearn)'},
+    ];
+    const audience = {
+      'type': 'muids',
+      'ids': ['ravi@mulearn', 'meera@mulearn'],
+    };
+    final adapter = teamAdapter({
+      ..._options(),
+      'GET ${TeamPaths.audienceOptions}': (req) {
+        final search = '${req.queryParameters['search'] ?? ''}';
+        return FakeResponse(
+          200,
+          okEnvelope({
+            'options': [
+              for (final p in people)
+                if (p['label']!.toLowerCase().contains(search)) p,
+            ],
+            'pagination': {
+              'pageIndex': 1,
+              'perPage': 25,
+              'hasNext': false,
+              'nextCursor': null,
+            },
+          }),
+        );
+      },
+      'POST ${TeamPaths.campaigns}': (_) =>
+          FakeResponse(200, okEnvelope(_campaign(audience: audience))),
+      'GET ${TeamPaths.campaigns}': (_) =>
+          _list([_campaign(audience: audience)]),
+    });
     await pumpTeam(tester, adapter, RoutePaths.teamCampaignNew);
+
+    Future<void> search(String text) async {
+      await tester.enterText(find.byType(TextField).last, text);
+      await tester.pump(const Duration(milliseconds: 400));
+      await _settle(tester, 4);
+    }
 
     await _fillBasics(tester);
     await tester.tap(find.text('μIDs'));
     await _settle(tester);
+    // No free-text box for μIDs: only title and message take typing.
+    expect(find.byType(TextField), findsNWidgets(2));
     await tester.tap(find.text('Save'));
     await _settle(tester);
-    expect(find.text('Add at least one μID.'), findsOneWidget);
+    expect(find.text('Pick at least one person.'), findsOneWidget);
+    expect(callsTo(adapter, 'POST', TeamPaths.campaigns), isEmpty);
 
-    await tester.enterText(find.byType(TextField).at(2), 'asha@mulearn');
+    await tester.ensureVisible(find.text('Search by name or μID'));
+    await tester.tap(find.text('Search by name or μID'));
+    await _settle(tester, 12);
+    expect(find.text('Asha Nair (asha@mulearn)'), findsOneWidget);
+
+    // Two searches, one pick from each: the first pick is kept while the
+    // second search replaces the rows.
+    await search('ravi');
+    expect(find.text('Asha Nair (asha@mulearn)'), findsNothing);
+    await tester.tap(find.text('Ravi K (ravi@mulearn)'));
     await _settle(tester, 2);
+    await search('meera');
+    expect(find.text('Ravi K (ravi@mulearn)'), findsNothing);
+    await tester.tap(find.text('Meera S (meera@mulearn)'));
+    await _settle(tester, 2);
+    expect(
+      [
+        for (final r in callsTo(adapter, 'GET', TeamPaths.audienceOptions))
+          r.uri.queryParameters,
+      ],
+      [
+        {'type': 'muids', 'pageIndex': '1', 'perPage': '25'},
+        {'type': 'muids', 'pageIndex': '1', 'perPage': '25', 'search': 'ravi'},
+        {'type': 'muids', 'pageIndex': '1', 'perPage': '25', 'search': 'meera'},
+      ],
+    );
+    await tester.tap(find.widgetWithText(MuButton, 'Done (2 selected)'));
+    await _settle(tester, 12);
 
-    expect(find.text('Add at least one μID.'), findsNothing);
+    expect(find.text('Pick at least one person.'), findsNothing);
+    expect(find.text('Ravi K (ravi@mulearn)'), findsOneWidget);
+    expect(find.text('Meera S (meera@mulearn)'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await _settle(tester, 14);
+    final sent =
+        callsTo(adapter, 'POST', TeamPaths.campaigns).single.data as Map;
+    expect(sent['audience'], audience);
   });
 
   testWidgets('Schedule sends a UTC time an hour from now by default', (
