@@ -349,21 +349,71 @@ void main() {
     expect(callsTo(adapter, 'POST', TeamPaths.campaigns), isEmpty);
   });
 
-  testWidgets('typing in the μID box clears its error', (tester) async {
-    final adapter = teamAdapter({..._options()});
+  testWidgets('people are searched and picked, and their μIDs are sent', (
+    tester,
+  ) async {
+    const audience = {
+      'type': 'muids',
+      'ids': ['asha@mulearn'],
+    };
+    final adapter = teamAdapter({
+      ..._options(),
+      'GET ${TeamPaths.audienceOptions}': (_) => FakeResponse(
+        200,
+        okEnvelope({
+          'options': [
+            {'id': 'asha@mulearn', 'label': 'Asha Nair (asha@mulearn)'},
+            {'id': 'ravi@mulearn', 'label': 'Ravi K (ravi@mulearn)'},
+          ],
+          'pagination': {
+            'pageIndex': 1,
+            'perPage': 25,
+            'hasNext': false,
+            'nextCursor': null,
+          },
+        }),
+      ),
+      'POST ${TeamPaths.campaigns}': (_) =>
+          FakeResponse(200, okEnvelope(_campaign(audience: audience))),
+      'GET ${TeamPaths.campaigns}': (_) =>
+          _list([_campaign(audience: audience)]),
+    });
     await pumpTeam(tester, adapter, RoutePaths.teamCampaignNew);
 
     await _fillBasics(tester);
     await tester.tap(find.text('μIDs'));
     await _settle(tester);
+    // No free-text box for μIDs: only title and message take typing.
+    expect(find.byType(TextField), findsNWidgets(2));
     await tester.tap(find.text('Save'));
     await _settle(tester);
-    expect(find.text('Add at least one μID.'), findsOneWidget);
+    expect(find.text('Pick at least one person.'), findsOneWidget);
+    expect(callsTo(adapter, 'POST', TeamPaths.campaigns), isEmpty);
 
-    await tester.enterText(find.byType(TextField).at(2), 'asha@mulearn');
+    await tester.ensureVisible(find.text('Search by name or μID'));
+    await tester.tap(find.text('Search by name or μID'));
+    await _settle(tester, 12);
+    expect(
+      callsTo(
+        adapter,
+        'GET',
+        TeamPaths.audienceOptions,
+      ).single.uri.queryParameters,
+      {'type': 'muids', 'pageIndex': '1', 'perPage': '25'},
+    );
+    await tester.tap(find.text('Asha Nair (asha@mulearn)'));
     await _settle(tester, 2);
+    await tester.tap(find.widgetWithText(MuButton, 'Done (1 selected)'));
+    await _settle(tester, 12);
 
-    expect(find.text('Add at least one μID.'), findsNothing);
+    expect(find.text('Pick at least one person.'), findsNothing);
+    expect(find.text('Asha Nair (asha@mulearn)'), findsOneWidget);
+
+    await tester.tap(find.text('Save'));
+    await _settle(tester, 14);
+    final sent =
+        callsTo(adapter, 'POST', TeamPaths.campaigns).single.data as Map;
+    expect(sent['audience'], audience);
   });
 
   testWidgets('Schedule sends a UTC time an hour from now by default', (

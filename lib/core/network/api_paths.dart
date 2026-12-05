@@ -506,6 +506,11 @@ abstract final class TeamPaths {
   /// `GET ?search=&perPage=20` (public) -> `response.data`: `[{id, title}]`.
   static const String colleges =
       '/api/v1/dashboard/organisation/institutes/college/';
+
+  /// `GET ?type=muids&search&pageIndex&perPage&after` (push capability) ->
+  /// `{options: [{id, label}], pagination: {hasNext, nextCursor}}`; a muid's
+  /// label is "Full name (muid)".
+  static const String audienceOptions = '/api/v1/push/admin/audience-options/';
 }
 
 // --- Mentor workspace — `api/dashboard/mentor/urls.py` (Plan 4) ---
