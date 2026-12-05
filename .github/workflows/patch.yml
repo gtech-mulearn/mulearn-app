@@ -23,11 +23,6 @@ on:
         type: boolean
         default: true
 
-# One patch at a time: patch numbers are given out in upload order.
-concurrency:
-  group: shorebird-patch
-  cancel-in-progress: false
-
 permissions:
   contents: read
 
@@ -47,6 +42,12 @@ jobs:
     timeout-minutes: 40
     # Holds the release key and SHOREBIRD_TOKEN; only admits master and v* tags.
     environment: Production
+    # One publishing patch at a time, shared with Patch (iOS) and Patch
+    # (promote or roll back): patch numbers are given out in upload order.
+    # A dry run uploads nothing, so it gets its own group and holds no one up.
+    concurrency:
+      group: ${{ inputs.dry-run && format('shorebird-dry-run-{0}', github.run_id) || 'shorebird-patch' }}
+      cancel-in-progress: false
     env:
       RELEASE_VERSION: ${{ inputs.release-version }}
       DRY_RUN: ${{ inputs.dry-run }}
