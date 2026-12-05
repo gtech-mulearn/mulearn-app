@@ -35,7 +35,13 @@ mkdir "$work/android"
 gh release download "$tag" --pattern "$apk" --pattern "$aab" --dir "$work/android" ||
   die "Couldn't download ${apk} and ${aab} from ${tag}; the Release is unchanged. Rerun this job."
 (cd "$work/android" && shasum -a 256 "$aab" "$apk") >"$work/sums"
-if gh release download "$tag" --pattern SHA256SUMS.txt --output "$work/published" 2>/dev/null; then
+# Repair only when the file is really gone: if it is listed but can't be
+# read, stop, so the Android build's hashes are never replaced unchecked.
+listed=$(gh release view "$tag" --json assets --jq '[.assets[].name] | index("SHA256SUMS.txt") != null') ||
+  die "Couldn't list the files of ${tag}; the Release is unchanged. Rerun this job."
+if [ "$listed" = "true" ]; then
+  gh release download "$tag" --pattern SHA256SUMS.txt --output "$work/published" ||
+    die "Couldn't download SHA256SUMS.txt from ${tag}; the Release is unchanged. Rerun this job."
   published=$(grep -E "[[:space:]]\*?mulearn-${version}\.(apk|aab)$" "$work/published" | tr -d '*' | sort || true)
   [ "$published" = "$(sort "$work/sums")" ] ||
     die "SHA256SUMS.txt on ${tag} doesn't match its APK and AAB; the Release is unchanged."
