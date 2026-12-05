@@ -5,16 +5,20 @@ import 'package:mulearn_app/core/config/flavor_config.dart';
 
 /// Seen on an iOS simulator (2026-12-04): 1.3.0 handed iOS the Android
 /// Firebase app id, and Firebase's native "Configuration fails" exception
-/// closed the app at launch. iOS now reads its own FIREBASE_IOS_* values;
-/// until they are set it has no Firebase (no pushes), never the Android id.
+/// closed the app at launch. iOS now reads its own FIREBASE_IOS_* values
+/// (the iOS app org.mulearn.app), the same in every flavor.
 void main() {
   tearDown(() => debugDefaultTargetPlatformOverride = null);
 
   for (final flavor in Flavor.values) {
-    test('${flavor.name}: iOS never gets the Android app id', () {
+    test('${flavor.name}: iOS gets its own Firebase app', () {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-      final options = FlavorConfig.initialize(flavor).firebaseOptions;
-      if (options != null) expect(options.appId, contains(':ios:'));
+      final ios = FlavorConfig.initialize(flavor).firebaseOptions;
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final android = FlavorConfig.initialize(flavor).firebaseOptions;
+      expect(ios, isNotNull);
+      expect(ios!.appId, contains(':ios:'));
+      expect(ios.apiKey, isNot(android?.apiKey));
     });
   }
 
