@@ -5,36 +5,31 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/models/reference_option.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
 import 'package:mulearn_app/features/team/presentation/providers/audience_options_providers.dart';
+import 'package:mulearn_app/features/team/presentation/providers/team_repository_provider.dart';
 
 /// Most μIDs one campaign can list.
 const int kMaxAudienceMuids = 5000;
 
-/// The μIDs in [text], split on commas, spaces and new lines, without
-/// repeats, in the order typed.
-List<String> parseMuids(String text) => {
-  for (final id in text.split(RegExp(r'[\s,]+')))
-    if (id.isNotEmpty) id,
-}.toList();
-
 /// Picks who a campaign goes to for one [type]: roles and interest groups
 /// are chips over the options, colleges are searched and added one by one,
-/// μIDs are typed. [selected] holds the roles, groups or colleges picked;
-/// [muids] holds the typed μIDs. Everyone needs nothing.
+/// people are searched by name or μID and picked several at a time.
+/// [selected] holds what is picked (a person's `id` is the μID). Everyone
+/// needs nothing.
 class AudiencePicker extends ConsumerWidget {
   const AudiencePicker({
     required this.type,
     required this.selected,
     required this.onChanged,
-    required this.muids,
-    this.muidsError,
+    this.error,
     super.key,
   });
 
   final AudienceType type;
   final List<ReferenceOption> selected;
   final ValueChanged<List<ReferenceOption>> onChanged;
-  final TextEditingController muids;
-  final String? muidsError;
+
+  /// Shown on the people field; the form shows it below the other pickers.
+  final String? error;
 
   void _toggle(ReferenceOption option) {
     final has = selected.any((o) => o.id == option.id);
@@ -71,15 +66,26 @@ class AudiencePicker extends ConsumerWidget {
           MuOption(o.id, o.title),
       ],
     ),
-    AudienceType.muids => MuTextField(
-      label: 'μIDs',
-      controller: muids,
-      hint: 'One per line, or separated by commas',
-      help: 'Up to $kMaxAudienceMuids.',
-      error: muidsError,
-      maxLines: 6,
-      minLines: 3,
-      keyboardType: TextInputType.multiline,
+    AudienceType.muids => MuMultiSelectField(
+      label: 'People',
+      hint: 'Search by name or μID',
+      searchHint: 'Name or μID',
+      help: 'Up to $kMaxAudienceMuids people.',
+      error: error,
+      selected: [for (final o in selected) MuOption(o.id, o.title)],
+      onChanged: (picked) => onChanged([
+        for (final o in picked) ReferenceOption(id: o.id, title: o.label),
+      ]),
+      searchPaged: (query, pageIndex, after) async {
+        final page = await ref
+            .read(teamRepositoryProvider)
+            .searchPeople(query, pageIndex: pageIndex, after: after);
+        return MuOptionPage(
+          [for (final o in page.items) MuOption(o.id, o.title)],
+          hasNext: page.hasNext,
+          nextCursor: page.nextCursor,
+        );
+      },
     ),
   };
 }

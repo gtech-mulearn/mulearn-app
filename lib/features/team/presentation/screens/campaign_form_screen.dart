@@ -42,41 +42,21 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
   final _title = TextEditingController();
   final _message = TextEditingController();
   final _path = TextEditingController();
-  final _muids = TextEditingController();
 
   String _link = kCampaignNoLink;
   AudienceType _type = AudienceType.all;
   List<ReferenceOption> _selected = const [];
   String? _audienceError;
-  String _lastMuids = '';
   bool _schedule = false;
   DateTime? _when;
   bool _quietHours = true;
   bool _busy = false;
 
   @override
-  void initState() {
-    super.initState();
-    _muids.addListener(_clearMuidsError);
-  }
-
-  /// Typing in the μID box clears the error that was about its content.
-  void _clearMuidsError() {
-    final text = _muids.text;
-    final changed = text != _lastMuids;
-    _lastMuids = text;
-    if (changed && _audienceError != null && _type == AudienceType.muids) {
-      setState(() => _audienceError = null);
-    }
-  }
-
-  @override
   void dispose() {
-    _muids.removeListener(_clearMuidsError);
     _title.dispose();
     _message.dispose();
     _path.dispose();
-    _muids.dispose();
     super.dispose();
   }
 
@@ -178,11 +158,11 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
         ids = [for (final o in _selected) o.id];
         error = ids.isEmpty ? 'Add at least one college.' : null;
       case AudienceType.muids:
-        ids = parseMuids(_muids.text);
+        ids = [for (final o in _selected) o.id];
         error = ids.isEmpty
-            ? 'Add at least one μID.'
+            ? 'Pick at least one person.'
             : ids.length > kMaxAudienceMuids
-            ? 'Up to $kMaxAudienceMuids μIDs, you have ${ids.length}.'
+            ? 'Up to $kMaxAudienceMuids people, you have ${ids.length}.'
             : null;
     }
     setState(() => _audienceError = error);
@@ -305,8 +285,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
             AudiencePicker(
               type: _type,
               selected: _selected,
-              muids: _muids,
-              muidsError: _type == AudienceType.muids ? _audienceError : null,
+              error: _type == AudienceType.muids ? _audienceError : null,
               onChanged: (list) => setState(() {
                 _selected = list;
                 _audienceError = null;

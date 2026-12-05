@@ -145,6 +145,27 @@ class TeamRepositoryImpl implements TeamRepository {
     );
   }
 
+  @override
+  Future<PeoplePage> searchPeople(
+    String query, {
+    int pageIndex = 1,
+    String? after,
+  }) => _guard(() async {
+    final body = await _remote.searchPeople(
+      query.trim(),
+      pageIndex: pageIndex,
+      after: after,
+    );
+    final pagination = body['pagination'];
+    return (
+      items: _options(body['options'], titleKey: 'label'),
+      hasNext: pagination is Map && pagination['hasNext'] == true,
+      nextCursor: pagination is Map
+          ? pagination['nextCursor'] as String?
+          : null,
+    );
+  });
+
   static List<ReferenceOption> _options(
     Object? rows, {
     required String titleKey,
