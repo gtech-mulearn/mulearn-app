@@ -25,7 +25,8 @@ gem_cmd=(gem)
 [ -w "$(gem environment gemdir)" ] || gem_cmd=(sudo gem)
 # Only one version may stay installed: `pod` runs the newest one present.
 "${gem_cmd[@]}" uninstall cocoapods --all --executables --ignore-dependencies >/dev/null 2>&1 || true
-"${gem_cmd[@]}" install cocoapods -v "$want" --no-document
+"${gem_cmd[@]}" install cocoapods -v "$want" --no-document ||
+  die "Couldn't install CocoaPods ${want}; see the gem output above."
 hash -r
 
 have=$(pod_version)
