@@ -65,28 +65,45 @@ class _OnboardingInterestsScreenState
       }
     });
 
+    // System back does what the on-screen back arrow does: the quiz and the
+    // direct flow each go one step back (their own _StepBack), and only
+    // their first step returns here. The choice itself pops normally.
+    return switch (_mode) {
+      _Mode.choice => _ChoiceView(
+        onQuiz: () => _to(_Mode.quiz),
+        onDirect: () => _to(_Mode.direct),
+        // The router keeps a user without a pathway on this step, so it
+        // needs its own way out (the wrong account, say).
+        onSignOut: () => ref.read(sessionActionsProvider.notifier).signOut(),
+      ),
+      _Mode.quiz => _QuizView(
+        onBack: () => _to(_Mode.choice),
+        onComplete: _complete,
+      ),
+      _Mode.direct => _DirectView(
+        onBack: () => _to(_Mode.choice),
+        onComplete: _complete,
+      ),
+    };
+  }
+}
+
+/// Routes the system back gesture to [onBack] instead of leaving the screen.
+/// A null [onBack] (a save in progress) ignores it.
+class _StepBack extends StatelessWidget {
+  const _StepBack({required this.onBack, required this.child});
+
+  final VoidCallback? onBack;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
     return PopScope(
-      canPop: _mode == _Mode.choice,
+      canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _to(_Mode.choice);
+        if (!didPop) onBack?.call();
       },
-      child: switch (_mode) {
-        _Mode.choice => _ChoiceView(
-          onQuiz: () => _to(_Mode.quiz),
-          onDirect: () => _to(_Mode.direct),
-          // The router keeps a user without a pathway on this step, so it
-          // needs its own way out (the wrong account, say).
-          onSignOut: () => ref.read(sessionActionsProvider.notifier).signOut(),
-        ),
-        _Mode.quiz => _QuizView(
-          onBack: () => _to(_Mode.choice),
-          onComplete: _complete,
-        ),
-        _Mode.direct => _DirectView(
-          onBack: () => _to(_Mode.choice),
-          onComplete: _complete,
-        ),
-      },
+      child: child,
     );
   }
 }
@@ -314,7 +331,7 @@ class _QuizViewState extends ConsumerState<_QuizView> {
   Widget build(BuildContext context) {
     if (_results) return _results_(context);
     final question = _questions[_index];
-    return AuthPage(
+    final page = AuthPage(
       step: _index + 1,
       steps: _questions.length,
       eyebrow: _eyebrow,
@@ -342,6 +359,7 @@ class _QuizViewState extends ConsumerState<_QuizView> {
         ],
       ],
     );
+    return _StepBack(onBack: _back, child: page);
   }
 
   /// The dashboard's results: welcome, the two recommended paths with
@@ -351,7 +369,7 @@ class _QuizViewState extends ConsumerState<_QuizView> {
     final c = mu.colors;
     final recommended = recommendPathways(_answers);
     final loading = ref.watch(interestsControllerProvider).isLoading;
-    return AuthPage(
+    final page = AuthPage(
       eyebrow: 'You’re officially one of us',
       light: 'Welcome to the ',
       bold: 'community!',
@@ -405,6 +423,7 @@ class _QuizViewState extends ConsumerState<_QuizView> {
         ],
       ],
     );
+    return _StepBack(onBack: loading ? null : _back, child: page);
   }
 }
 
@@ -454,7 +473,7 @@ class _DirectViewState extends ConsumerState<_DirectView> {
     final loading = ref.watch(interestsControllerProvider).isLoading;
 
     if (!_onEndgoals) {
-      return AuthPage(
+      final page = AuthPage(
         step: 1,
         steps: 2,
         eyebrow: _eyebrow,
@@ -483,16 +502,18 @@ class _DirectViewState extends ConsumerState<_DirectView> {
           ],
         ],
       );
+      return _StepBack(onBack: widget.onBack, child: page);
     }
 
-    return AuthPage(
+    final back = loading ? null : () => setState(() => _onEndgoals = false);
+    final page = AuthPage(
       step: 2,
       steps: 2,
       eyebrow: _eyebrow,
       light: 'What’s your long-term ',
       bold: 'tech goal?',
       lead: 'Pick one or more.',
-      onBack: loading ? null : () => setState(() => _onEndgoals = false),
+      onBack: back,
       bottom: MuButton(
         label: 'Begin your journey',
         block: true,
@@ -513,5 +534,6 @@ class _DirectViewState extends ConsumerState<_DirectView> {
         ],
       ],
     );
+    return _StepBack(onBack: back, child: page);
   }
 }

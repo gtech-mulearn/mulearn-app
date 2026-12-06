@@ -365,6 +365,8 @@ class _TaskPanelState extends State<TaskPanel> {
               eyebrow: 'Level 3 · Web Development',
               karma: 150,
               state: _posted ? MuTaskState.done : MuTaskState.open,
+              // This panel is `night`, the same as the open task's tab.
+              onDark: true,
               footer: MuButton(
                 label: _posted
                     ? 'Reviewed by a peer'

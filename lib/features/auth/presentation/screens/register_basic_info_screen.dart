@@ -5,6 +5,7 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/register_wizard_controller.dart';
 import 'package:mulearn_app/features/auth/presentation/widgets/auth_page.dart';
+import 'package:mulearn_app/features/auth/presentation/widgets/auth_switch_prompt.dart';
 import 'package:mulearn_app/features/auth/presentation/widgets/terms_consent_row.dart';
 
 /// Sign-up step 1 of 4: name, email and password (the dashboard's step 1).
@@ -165,23 +166,10 @@ class _RegisterBasicInfoScreenState
           }),
         ),
         const SizedBox(height: MuSpacing.space2),
-        Wrap(
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              'Already on μLearn?',
-              style: context.mu.text.body.copyWith(
-                color: context.mu.colors.ink2,
-              ),
-            ),
-            MuButton(
-              label: 'Sign in',
-              variant: MuButtonVariant.ghost,
-              size: MuButtonSize.small,
-              onPressed: () => context.pop(),
-            ),
-          ],
+        AuthSwitchPrompt(
+          question: 'Already on μLearn?',
+          action: 'Sign in',
+          onPressed: () => context.pop(),
         ),
       ],
     );
