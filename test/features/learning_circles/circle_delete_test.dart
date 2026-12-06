@@ -144,6 +144,81 @@ void main() {
       expect(shown.isLoadingMore, isFalse);
     });
 
+    test(
+      'no page is asked for while the delete refresh reloads page 1',
+      () async {
+        final refreshed = Completer<LearningCirclePage>();
+        when(() => repo.getCircles(pageIndex: 1)).thenAnswer((_) {
+          catalogueCalls++;
+          return catalogueCalls == 1
+              ? Future.value(
+                  const LearningCirclePage(circles: [_other], hasNext: true),
+                )
+              : refreshed.future;
+        });
+        when(() => repo.getCircles(pageIndex: 2)).thenAnswer(
+          (_) async =>
+              const LearningCirclePage(circles: [_circle], hasNext: false),
+        );
+        when(() => repo.deleteCircle(_id)).thenAnswer((_) async {});
+        final c = await container();
+        final list = circlesListControllerProvider(const CircleFilter());
+
+        await c
+            .read(circleActionsControllerProvider.notifier)
+            .deleteCircle(_id);
+        // A scroll while page 1 reloads, over the old rows.
+        expect(c.read(list).isLoading, isTrue);
+        final scrolled = c.read(list.notifier).loadMore();
+        refreshed.complete(
+          const LearningCirclePage(circles: [_other], hasNext: true),
+        );
+        await scrolled;
+        await c.read(list.future);
+
+        verifyNever(() => repo.getCircles(pageIndex: 2));
+        expect(c.read(list).value!.items.map((x) => x.id), [_other.id]);
+      },
+    );
+
+    test(
+      "a page from before a refresh doesn't free the next one early",
+      () async {
+        when(() => repo.getCircles(pageIndex: 1)).thenAnswer(
+          (_) async =>
+              const LearningCirclePage(circles: [_other], hasNext: true),
+        );
+        final pages = <Completer<LearningCirclePage>>[];
+        when(() => repo.getCircles(pageIndex: 2)).thenAnswer((_) {
+          final page = Completer<LearningCirclePage>();
+          pages.add(page);
+          return page.future;
+        });
+        final c = await container();
+        final list = circlesListControllerProvider(const CircleFilter());
+
+        final old = c.read(list.notifier).loadMore();
+        c.invalidate(list);
+        await c.read(list.future);
+        final current = c.read(list.notifier).loadMore();
+        expect(pages, hasLength(2));
+
+        pages[0].complete(
+          const LearningCirclePage(circles: [_circle], hasNext: false),
+        );
+        await old;
+        // The newer request is still the one in flight: no third request.
+        expect(identical(c.read(list.notifier).loadMore(), current), isTrue);
+        expect(pages, hasLength(2));
+
+        pages[1].complete(
+          const LearningCirclePage(circles: [], hasNext: false),
+        );
+        await current;
+        expect(c.read(list).value!.items.map((x) => x.id), [_other.id]);
+      },
+    );
+
     test('the lists still refresh when the screen closes mid-delete', () async {
       final reply = Completer<void>();
       when(() => repo.deleteCircle(_id)).thenAnswer((_) => reply.future);

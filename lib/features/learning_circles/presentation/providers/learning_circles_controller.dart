@@ -100,10 +100,21 @@ class CirclesListController extends _$CirclesListController {
   /// Loads the next page, or retries it after a failure. Calls made while a
   /// page is in flight (a scroll listener firing every frame, for example
   /// when "Circles near you" filters the list short) share that one request.
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() {
+    final pending = _inFlight;
+    if (pending != null) return pending;
+    late final Future<void> request;
+    request = _loadNextPage().whenComplete(() {
+      // A request from before a rebuild must not clear a newer one.
+      if (identical(_inFlight, request)) _inFlight = null;
+    });
+    return _inFlight = request;
+  }
 
   Future<void> _loadNextPage() async {
+    // While page 1 reloads the old rows are still shown, but a page counted
+    // from them could bring back a circle the new page 1 dropped.
+    if (state.isLoading) return;
     final current = state.value;
     if (current == null || !current.hasMore) return;
     state = AsyncData(
