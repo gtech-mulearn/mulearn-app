@@ -228,50 +228,198 @@ class _JourneyBody extends StatelessWidget {
   void _openLevel(BuildContext pageContext, UserLevel level) {
     showMuSheet<void>(
       pageContext,
-      builder: (sheetContext) {
-        final mu = sheetContext.mu;
-        final c = mu.colors;
-        return Padding(
-          // No bottom padding here: it would cut rows off above a blank strip.
-          padding: const EdgeInsets.symmetric(horizontal: MuSpacing.space5),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(_meta(level).toUpperCase(), style: mu.text.eyebrow),
-              const SizedBox(height: 6),
-              Text(levelLabel(level.name), style: mu.text.title2),
-              const SizedBox(height: MuSpacing.space3),
-              if (level.tasks.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: MuSpacing.space6),
-                  child: Text(
-                    _noTasks(level),
-                    style: mu.text.body.copyWith(color: c.ink2),
-                  ),
-                )
-              else
-                Flexible(
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero,
-                    itemCount: level.tasks.length,
-                    separatorBuilder: (_, _) =>
-                        Divider(color: c.line, height: 1),
-                    itemBuilder: (_, i) => _TaskLine(
-                      task: level.tasks[i],
-                      taskRouteFor: taskRouteFor,
-                      onOpen: (route) {
-                        Navigator.of(sheetContext).pop();
-                        unawaited(pageContext.push(route));
-                      },
-                    ),
-                  ),
-                ),
-            ],
+      builder: (sheetContext) => _LevelSheet(
+        level: level,
+        meta: _meta(level),
+        noTasks: _noTasks(level),
+        taskRouteFor: taskRouteFor,
+        onOpen: (route) {
+          Navigator.of(sheetContext).pop();
+          unawaited(pageContext.push(route));
+        },
+      ),
+    );
+  }
+}
+
+enum _TaskFilter { all, pending, done }
+
+/// A level's tasks in its sheet. A short level is a plain list, as it always
+/// was; a long one (some have 60+ tasks, #250) adds a search over names and
+/// hashtags, All / Pending / Done chips and a visible scrollbar, and lists
+/// lazily in a bounded height.
+class _LevelSheet extends StatefulWidget {
+  const _LevelSheet({
+    required this.level,
+    required this.meta,
+    required this.noTasks,
+    required this.taskRouteFor,
+    required this.onOpen,
+  });
+
+  final UserLevel level;
+  final String meta;
+  final String noTasks;
+  final TaskRouteFor? taskRouteFor;
+  final ValueChanged<String> onOpen;
+
+  /// More tasks than this get search and filters.
+  static const shortLevel = 8;
+
+  /// The tallest a long level's sheet grows, as a share of the screen, so
+  /// the page still shows above it.
+  static const maxHeightFactor = 0.85;
+
+  @override
+  State<_LevelSheet> createState() => _LevelSheetState();
+}
+
+class _LevelSheetState extends State<_LevelSheet> {
+  final _scroll = ScrollController();
+  String _query = '';
+  _TaskFilter _filter = _TaskFilter.all;
+
+  List<LevelTask> get _tasks => widget.level.tasks;
+
+  bool get _long => _tasks.length > _LevelSheet.shortLevel;
+
+  /// The tasks matching the filter and the search (name or hashtag, any
+  /// case).
+  List<LevelTask> get _shown {
+    final q = _query.trim().toLowerCase();
+    return [
+      for (final t in _tasks)
+        if (switch (_filter) {
+              _TaskFilter.all => true,
+              _TaskFilter.pending => !t.completed,
+              _TaskFilter.done => t.completed,
+            } &&
+            (q.isEmpty ||
+                t.taskName.toLowerCase().contains(q) ||
+                (t.hashtag?.toLowerCase().contains(q) ?? false)))
+          t,
+    ];
+  }
+
+  /// Applies a new search or filter and goes back to the top of the list.
+  void _update(VoidCallback change) {
+    setState(change);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Widget _list(List<LevelTask> tasks, {required bool lazy}) {
+    final c = context.mu.colors;
+    return ListView.separated(
+      controller: lazy ? _scroll : null,
+      shrinkWrap: !lazy,
+      padding: EdgeInsets.zero,
+      itemCount: tasks.length,
+      separatorBuilder: (_, _) => Divider(color: c.line, height: 1),
+      itemBuilder: (_, i) => _TaskLine(
+        task: tasks[i],
+        taskRouteFor: widget.taskRouteFor,
+        onOpen: widget.onOpen,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mu = context.mu;
+    final c = mu.colors;
+    final header = <Widget>[
+      Text(widget.meta.toUpperCase(), style: mu.text.eyebrow),
+      const SizedBox(height: 6),
+      Text(levelLabel(widget.level.name), style: mu.text.title2),
+      const SizedBox(height: MuSpacing.space3),
+    ];
+
+    final Widget content;
+    if (_tasks.isEmpty) {
+      content = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ...header,
+          Padding(
+            padding: const EdgeInsets.only(bottom: MuSpacing.space6),
+            child: Text(
+              widget.noTasks,
+              style: mu.text.body.copyWith(color: c.ink2),
+            ),
           ),
-        );
-      },
+        ],
+      );
+    } else if (!_long) {
+      content = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ...header,
+          Flexible(child: _list(_tasks, lazy: false)),
+        ],
+      );
+    } else {
+      final shown = _shown;
+      content = ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight:
+              MediaQuery.sizeOf(context).height * _LevelSheet.maxHeightFactor,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ...header,
+            MuSearchField(
+              hint: 'Search tasks or hashtags',
+              onChanged: (q) => _update(() => _query = q),
+            ),
+            const SizedBox(height: MuSpacing.space2),
+            Wrap(
+              spacing: MuSpacing.space2,
+              children: [
+                for (final f in _TaskFilter.values)
+                  MuFilterChip(
+                    label: switch (f) {
+                      _TaskFilter.all => 'All',
+                      _TaskFilter.pending => 'Pending',
+                      _TaskFilter.done => 'Done',
+                    },
+                    selected: _filter == f,
+                    onTap: () => _update(() => _filter = f),
+                  ),
+              ],
+            ),
+            const SizedBox(height: MuSpacing.space2),
+            // A steady height while filtering, shrinking for the keyboard.
+            Expanded(
+              child: shown.isEmpty
+                  ? Text(
+                      'No tasks match',
+                      style: mu.text.body.copyWith(color: c.ink2),
+                    )
+                  : Scrollbar(
+                      controller: _scroll,
+                      thumbVisibility: true,
+                      child: _list(shown, lazy: true),
+                    ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      // No bottom padding here: it would cut rows off above a blank strip.
+      padding: const EdgeInsets.symmetric(horizontal: MuSpacing.space5),
+      child: content,
     );
   }
 }
