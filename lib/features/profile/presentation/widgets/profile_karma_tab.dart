@@ -34,11 +34,11 @@ class ProfileKarmaTab extends ConsumerWidget {
 
     // A plain column: it lives inside the profile's single scroll.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
+      padding: EdgeInsets.fromLTRB(
         MuSpacing.space5,
         MuSpacing.space2,
         MuSpacing.space5,
-        MuSpacing.navClearance,
+        MuNavCapsule.clearanceOf(context),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -161,6 +163,127 @@ void main() {
       expect(find.text('Manager'), findsOneWidget);
       expect(find.text('Coder'), findsOneWidget);
       expect(find.text('Maker'), findsNothing);
+    });
+
+    /// The question on screen now.
+    String shownQuestion() => kPathfinderQuizQuestions
+        .firstWhere((q) => find.text(q.question).evaluate().isNotEmpty)
+        .question;
+
+    Future<void> systemBack(WidgetTester tester) async {
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+    }
+
+    Finder choiceHeadline() =>
+        find.textContaining('discover your path?', findRichText: true);
+
+    group('system back (#205)', () {
+      testWidgets('mid-quiz goes to the previous question, answer kept', (
+        tester,
+      ) async {
+        await pump(tester);
+        await tester.tap(find.text('Take the PathFinder quiz'));
+        await tester.pumpAndSettle();
+        final first = shownQuestion();
+        await pick(tester, Pathway.maker);
+        await next(tester);
+        final second = shownQuestion();
+        await pick(tester, Pathway.coder);
+        await next(tester);
+        expect(shownQuestion(), isNot(second));
+
+        await systemBack(tester);
+        expect(shownQuestion(), second);
+        await systemBack(tester);
+        expect(shownQuestion(), first);
+        expect(choiceHeadline(), findsNothing);
+        // The taken-back answer shows picked, so Next is ready.
+        final nextButton = tester.widget<MuButton>(
+          find.widgetWithText(MuButton, 'Next'),
+        );
+        expect(nextButton.onPressed, isNotNull);
+      });
+
+      testWidgets('on the first question it returns to the choice', (
+        tester,
+      ) async {
+        await pump(tester);
+        await tester.tap(find.text('Take the PathFinder quiz'));
+        await tester.pumpAndSettle();
+
+        await systemBack(tester);
+        expect(choiceHeadline(), findsOneWidget);
+      });
+
+      testWidgets('from the results it goes back to the last question', (
+        tester,
+      ) async {
+        await pump(tester);
+        await tester.tap(find.text('Take the PathFinder quiz'));
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 5; i++) {
+          await pick(tester, Pathway.creative);
+          await next(tester, i == 4 ? 'See my paths' : 'Next');
+        }
+        expect(
+          find.textContaining('community!', findRichText: true),
+          findsOneWidget,
+        );
+
+        await systemBack(tester);
+        expect(find.text('See my paths'), findsOneWidget);
+      });
+
+      testWidgets('the direct flow goes end goals, pathways, then choice', (
+        tester,
+      ) async {
+        await pump(tester);
+        await tester.tap(find.text('I know what I want'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Coder'));
+        await tester.pumpAndSettle();
+        await next(tester);
+        expect(
+          find.textContaining('tech goal?', findRichText: true),
+          findsOneWidget,
+        );
+
+        await systemBack(tester);
+        expect(
+          find.textContaining('like you?', findRichText: true),
+          findsOneWidget,
+        );
+        await systemBack(tester);
+        expect(choiceHeadline(), findsOneWidget);
+      });
+
+      testWidgets('is ignored while the choice is being saved', (tester) async {
+        final saving = Completer<void>();
+        when(() => repo.selectDomains(any())).thenAnswer((_) => saving.future);
+        when(() => repo.selectEndgoals(any())).thenAnswer((_) async {});
+        await pump(tester);
+        await tester.tap(find.text('I know what I want'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Coder'));
+        await tester.pumpAndSettle();
+        await next(tester);
+        await tester.tap(find.text('Job'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Begin your journey'));
+        await tester.pump();
+
+        await tester.binding.handlePopRoute();
+        await tester.pump();
+        expect(
+          find.textContaining('tech goal?', findRichText: true),
+          findsOneWidget,
+        );
+
+        saving.complete();
+        await tester.pumpAndSettle();
+        expect(find.text('HOME'), findsOneWidget);
+      });
     });
   });
 }

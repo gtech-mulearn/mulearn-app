@@ -66,6 +66,9 @@ class MuPagedSliverList<T> extends StatelessWidget {
       itemCount: items.length + (footer ? 1 : 0),
       itemBuilder: (context, i) {
         if (i >= items.length) {
+          // Reached with no rows above it too (every loaded row removed
+          // while more are owed), when no row's prefetch can ask.
+          _maybeLoadMore();
           return Padding(
             padding: EdgeInsets.only(top: grouped ? MuSpacing.space3 : gap),
             child: MuLoadMoreFooter(
@@ -141,8 +144,8 @@ class MuFeedGroupSlice extends StatelessWidget {
 }
 
 /// The usual paged screen body: [header] widgets, then the lazily built
-/// rows, with pull-to-refresh. [empty] replaces the rows when the first
-/// page has none.
+/// rows, with pull-to-refresh. [empty] replaces the rows when there are
+/// none and no more to load.
 class MuPagedListView<T> extends StatelessWidget {
   const MuPagedListView({
     required this.state,
@@ -183,7 +186,12 @@ class MuPagedListView<T> extends StatelessWidget {
           sliver: SliverMainAxisGroup(
             slivers: [
               for (final h in header) SliverToBoxAdapter(child: h),
-              if (state.items.isEmpty && empty != null)
+              // Empty only when nothing more can load: rows may still be
+              // owed (or have failed to load) after every loaded one went.
+              if (state.items.isEmpty &&
+                  !state.hasMore &&
+                  state.loadMoreError == null &&
+                  empty != null)
                 SliverToBoxAdapter(child: empty)
               else
                 MuPagedSliverList<T>(

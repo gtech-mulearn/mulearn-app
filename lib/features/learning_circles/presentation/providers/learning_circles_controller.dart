@@ -80,9 +80,15 @@ class CirclesListController extends _$CirclesListController {
   int _pageIndex = 1;
   Future<void>? _inFlight;
 
+  /// Bumped on every rebuild (a refresh, or a delete elsewhere). A page
+  /// asked for before it counted from the old list and is dropped, so it
+  /// can't bring back a circle the fresh page 1 no longer has.
+  int _generation = 0;
+
   @override
   Future<PagedState<LearningCircle>> build(CircleFilter filter) async {
     ref.keepRecent();
+    _generation++;
     _pageIndex = 1;
     _inFlight = null;
     final page = await ref
@@ -94,21 +100,39 @@ class CirclesListController extends _$CirclesListController {
   /// Loads the next page, or retries it after a failure. Calls made while a
   /// page is in flight (a scroll listener firing every frame, for example
   /// when "Circles near you" filters the list short) share that one request.
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() {
+    // Page 1 failed to reload: the retry is page 1 again, never a page
+    // counted from the rows kept from before.
+    if (state.hasError && !state.isLoading) {
+      ref.invalidateSelf();
+      return future.then((_) {}, onError: (Object _) {});
+    }
+    final pending = _inFlight;
+    if (pending != null) return pending;
+    late final Future<void> request;
+    request = _loadNextPage().whenComplete(() {
+      // A request from before a rebuild must not clear a newer one.
+      if (identical(_inFlight, request)) _inFlight = null;
+    });
+    return _inFlight = request;
+  }
 
   Future<void> _loadNextPage() async {
+    // While page 1 reloads the old rows are still shown, but a page counted
+    // from them could bring back a circle the new page 1 dropped.
+    if (state.isLoading) return;
     final current = state.value;
     if (current == null || !current.hasMore) return;
     state = AsyncData(
       current.copyWith(isLoadingMore: true, loadMoreError: null),
     );
     final next = _pageIndex + 1;
+    final generation = _generation;
     try {
       final page = await ref
           .read(learningCirclesRepositoryProvider)
           .getCircles(pageIndex: next, filter: filter);
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
       _pageIndex = next;
       state = AsyncData(
         PagedState(
@@ -118,12 +142,24 @@ class CirclesListController extends _$CirclesListController {
       );
     } on Object catch (e, st) {
       appLogger.w('Loading more circles failed', error: e, stackTrace: st);
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
       state = AsyncData(
         current.copyWith(isLoadingMore: false, loadMoreError: e),
       );
     }
   }
+}
+
+/// What the catalogue shows for [state]. When page 1 failed to reload, the
+/// rows kept from before stay, but their footer shows that error with a
+/// retry (see [CirclesListController.loadMore]) instead of a spinner left
+/// over from a page that was asked for before the reload.
+PagedState<LearningCircle>? shownCircles(
+  AsyncValue<PagedState<LearningCircle>> state,
+) {
+  final kept = state.value;
+  if (kept == null || !state.hasError || state.isLoading) return kept;
+  return kept.copyWith(isLoadingMore: false, loadMoreError: state.error);
 }
 
 /// Every mutating circle action (create/edit/delete/join/membership/
@@ -182,13 +218,25 @@ class CircleActionsController extends _$CircleActionsController {
     link.close();
   }
 
+  /// Deletes [id]; true on success. "Your circles" and the catalogue drop it
+  /// even if the screen closes meanwhile. The circle's own detail is not
+  /// refetched: it no longer exists, and its screen is about to close.
   Future<bool> deleteCircle(String id) async {
+    final repository = ref.read(learningCirclesRepositoryProvider);
+    final link = ref.keepAlive();
     state = const AsyncLoading();
-    final result = await AsyncValue.guard(
-      () => ref.read(learningCirclesRepositoryProvider).deleteCircle(id),
-    );
-    if (ref.mounted) state = result;
-    return !result.hasError;
+    try {
+      final result = await AsyncValue.guard(() => repository.deleteCircle(id));
+      if (!result.hasError) {
+        ref
+          ..invalidate(myCirclesProvider)
+          ..invalidate(circlesListControllerProvider);
+      }
+      if (ref.mounted) state = result;
+      return !result.hasError;
+    } finally {
+      link.close();
+    }
   }
 
   Future<void> requestToJoin(String id) async {

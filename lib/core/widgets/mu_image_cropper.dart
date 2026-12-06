@@ -13,6 +13,9 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 /// a cover, 1 for a profile photo; [round] shows a circle guide). Returns
 /// the framed image as JPEG bytes no wider than [maxWidth], or null when
 /// cancelled.
+///
+/// It opens on the root navigator, above the tab shell, so the bottom nav
+/// can't be seen or tapped while framing (#208).
 Future<Uint8List?> showMuImageCropper(
   BuildContext context, {
   required Uint8List bytes,
@@ -21,7 +24,7 @@ Future<Uint8List?> showMuImageCropper(
   bool round = false,
   int maxWidth = 1600,
 }) {
-  return Navigator.of(context).push<Uint8List>(
+  return Navigator.of(context, rootNavigator: true).push<Uint8List>(
     MaterialPageRoute(
       fullscreenDialog: true,
       builder: (_) => _CropScreen(

@@ -24,6 +24,10 @@ class FakeHttpAdapter implements HttpClientAdapter {
   final Map<String, FakeResponse Function(RequestOptions options)> routes;
   final List<RequestOptions> requests = [];
 
+  /// Replies held back until their future completes, by route key, to test
+  /// what happens while a request is still in flight.
+  final Map<String, Future<void>> holds = {};
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
@@ -36,6 +40,8 @@ class FakeHttpAdapter implements HttpClientAdapter {
     if (handler == null) {
       throw StateError('No fake route for $key');
     }
+    final hold = holds[key];
+    if (hold != null) await hold;
     final reply = handler(options);
     if (reply.statusCode == -1) {
       throw DioException.connectionError(
@@ -58,4 +64,5 @@ class FakeHttpAdapter implements HttpClientAdapter {
 
 /// A Dio wired to [adapter], with the dev base URL the app uses.
 Dio fakeDio(FakeHttpAdapter adapter) =>
-    Dio(BaseOptions(baseUrl: 'https://dev.mulearn.org'))..httpClientAdapter = adapter;
+    Dio(BaseOptions(baseUrl: 'https://dev.mulearn.org'))
+      ..httpClientAdapter = adapter;

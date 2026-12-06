@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +13,7 @@ import 'package:mulearn_app/core/widgets/mu_logo.dart';
 import 'package:mulearn_app/features/auth/domain/entities/social_sign_in_outcome.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/auth_controller.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/register_wizard_controller.dart';
+import 'package:mulearn_app/features/auth/presentation/widgets/auth_switch_prompt.dart';
 
 /// Sign in (artifact Screen patterns → Authentication): one column on
 /// `chalk`, "Welcome to μLearn", social sign-in first (Google in ink, Apple
@@ -41,8 +44,22 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _otpEmailOrMuidController = TextEditingController();
   final _otpController = TextEditingController();
 
+  /// How long "Send a new code" waits after sending one.
+  static const _resendCooldown = 30;
+
+  /// A new code is on its way (only the resend button shows it).
+  bool _resending = false;
+
+  /// Seconds until another code can be sent; 0 when it can.
+  int _cooldownLeft = 0;
+  Timer? _cooldownTimer;
+
+  /// Why the last "Send a new code" failed, shown under the code cells.
+  String? _otpError;
+
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
     _emailOrMuidController.dispose();
     _passwordController.dispose();
     _otpEmailOrMuidController.dispose();
@@ -78,6 +95,49 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     }
   }
 
+  /// "Send a new code" on the code screen. The request form isn't on screen
+  /// any more, so this sends to the address already entered without
+  /// validating it again.
+  Future<void> _resendOtp() async {
+    if (_resending || _cooldownLeft > 0) return;
+    setState(() {
+      _resending = true;
+      _otpError = null;
+    });
+    try {
+      await ref
+          .read(authControllerProvider.notifier)
+          .requestOtp(emailOrMuid: _otpEmailOrMuidController.text.trim());
+      if (!mounted) return;
+      _otpController.clear();
+      MuToast.show(
+        context,
+        message: 'New code sent',
+        type: MuToastType.success,
+      );
+      _startCooldown();
+    } on Object catch (e) {
+      // The toast comes from the ref.listen below; the field says it too.
+      if (mounted) setState(() => _otpError = ApiException.messageFor(e));
+    } finally {
+      if (mounted) setState(() => _resending = false);
+    }
+  }
+
+  /// Counts the resend button down, a second at a time (UI only).
+  void _startCooldown() {
+    _cooldownTimer?.cancel();
+    setState(() => _cooldownLeft = _resendCooldown);
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() => _cooldownLeft -= 1);
+      if (_cooldownLeft <= 0) timer.cancel();
+    });
+  }
+
   Future<void> _submitOtpVerify(String code) async {
     if (code.trim().length < 6) return;
     FocusScope.of(context).unfocus();
@@ -102,7 +162,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       _otpEmailOrMuidController.text = _emailOrMuidController.text;
     }
     if (mode == _AuthMode.otpVerify) _otpController.clear();
-    setState(() => _mode = mode);
+    setState(() {
+      _mode = mode;
+      _otpError = null;
+    });
   }
 
   Future<void> _signInWithGoogle() async {
@@ -357,7 +420,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     ],
                   ),
                   const SizedBox(height: MuSpacing.space6),
-                  _NewHere(onSignUp: loading ? null : _startSignUp),
+                  AuthSwitchPrompt(
+                    question: 'New to μLearn?',
+                    action: 'Create an account',
+                    onPressed: loading ? null : _startSignUp,
+                  ),
                 ],
                 _AuthMode.otpRequest => [
                   Form(
@@ -402,10 +469,14 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         'Code sent to ${_otpEmailOrMuidController.text.trim()}',
                     controller: _otpController,
                     enabled: !loading,
+                    error: _otpError,
+                    onChanged: (_) {
+                      if (_otpError != null) setState(() => _otpError = null);
+                    },
                     onCompleted: _submitOtpVerify,
                   ),
                   const SizedBox(height: MuSpacing.space5),
-                  if (loading)
+                  if (loading && !_resending)
                     const Center(
                       child: MuDotsLoader(label: 'Checking your code…'),
                     )
@@ -413,15 +484,23 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     MuButton(
                       label: 'Verify and sign in',
                       block: true,
-                      onPressed: () => _submitOtpVerify(_otpController.text),
+                      onPressed: _resending
+                          ? null
+                          : () => _submitOtpVerify(_otpController.text),
                     ),
                   const SizedBox(height: MuSpacing.space2),
                   Center(
                     child: MuButton(
-                      label: 'Send a new code',
+                      label: _cooldownLeft > 0
+                          ? 'Send a new code in ${_cooldownLeft}s'
+                          : 'Send a new code',
                       variant: MuButtonVariant.ghost,
                       size: MuButtonSize.small,
-                      onPressed: loading ? null : _submitOtpRequest,
+                      loading: _resending,
+                      loadingLabel: 'Sending a new code…',
+                      onPressed: (loading && !_resending) || _cooldownLeft > 0
+                          ? null
+                          : _resendOtp,
                     ),
                   ),
                 ],
@@ -453,34 +532,6 @@ class _OrDivider extends StatelessWidget {
           ),
         ),
         Expanded(child: Container(height: 1, color: c.line)),
-      ],
-    );
-  }
-}
-
-/// "New to μLearn? Create an account".
-class _NewHere extends StatelessWidget {
-  const _NewHere({required this.onSignUp});
-
-  final VoidCallback? onSignUp;
-
-  @override
-  Widget build(BuildContext context) {
-    final mu = context.mu;
-    return Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          'New to μLearn?',
-          style: mu.text.body.copyWith(color: mu.colors.ink2),
-        ),
-        MuButton(
-          label: 'Create an account',
-          variant: MuButtonVariant.ghost,
-          size: MuButtonSize.small,
-          onPressed: onSignUp,
-        ),
       ],
     );
   }
