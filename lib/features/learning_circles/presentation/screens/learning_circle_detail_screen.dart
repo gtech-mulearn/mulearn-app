@@ -50,7 +50,10 @@ class LearningCircleDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detailState = ref.watch(circleDetailProvider(circleId));
-    final detail = detailState.value;
+    // A 404 wins over details loaded before it: the circle is gone, even if
+    // an earlier load still has its rows. Other failures keep those rows.
+    final gone = detailState.hasError && _isNotFound(detailState.error!);
+    final detail = gone ? null : detailState.value;
     final myMuid = ref.watch(currentUserMuidProvider).value;
     final members =
         ref.watch(circleMembersProvider(circleId)).value?.members ??
@@ -85,41 +88,27 @@ class LearningCircleDetailScreen extends ConsumerWidget {
                   : null,
             ),
             Expanded(
-              child: detailState.when(
-                skipError: true,
-                loading: () => const Center(
-                  child: MuDotsLoader(label: 'Loading the circle…'),
-                ),
-                error: (error, _) => _isNotFound(error)
-                    ? Center(
-                        child: SingleChildScrollView(
-                          child: MuStateDisplay(
-                            variant: MuStateVariant.notFound,
-                            title: 'This circle no longer exists',
-                            description:
-                                'It may have been deleted by its creator.',
-                            action: MuButton(
-                              label: 'Go back',
-                              variant: MuButtonVariant.ghost,
-                              onPressed: () => _leave(context),
-                            ),
-                          ),
-                        ),
-                      )
-                    : ErrorRetryView(
+              child: gone
+                  ? _gone(context)
+                  : detailState.when(
+                      skipError: true,
+                      loading: () => const Center(
+                        child: MuDotsLoader(label: 'Loading the circle…'),
+                      ),
+                      error: (error, _) => ErrorRetryView(
                         error: error,
                         onRetry: () =>
                             ref.invalidate(circleDetailProvider(circleId)),
                       ),
-                data: (d) => _Body(
-                  circleId: circleId,
-                  detail: d,
-                  members: members,
-                  role: role,
-                  isLead: isLead,
-                  myMuid: myMuid,
-                ),
-              ),
+                      data: (d) => _Body(
+                        circleId: circleId,
+                        detail: d,
+                        members: members,
+                        role: role,
+                        isLead: isLead,
+                        myMuid: myMuid,
+                      ),
+                    ),
             ),
             // Members load first, so the bar doesn't flash for people already in.
             if (detail != null &&
@@ -145,6 +134,22 @@ class LearningCircleDetailScreen extends ConsumerWidget {
     );
     if ((deleted ?? false) && context.mounted) _leave(context);
   }
+
+  /// The circle was deleted (a 404): say so, with a way back.
+  Widget _gone(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      child: MuStateDisplay(
+        variant: MuStateVariant.notFound,
+        title: 'This circle no longer exists',
+        description: 'It may have been deleted by its creator.',
+        action: MuButton(
+          label: 'Go back',
+          variant: MuButtonVariant.ghost,
+          onPressed: () => _leave(context),
+        ),
+      ),
+    ),
+  );
 
   /// Back to wherever the circle was opened from, or to the circles list
   /// when it was opened straight from a link (a notification).

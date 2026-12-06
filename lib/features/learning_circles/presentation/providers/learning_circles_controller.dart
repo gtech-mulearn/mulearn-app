@@ -80,9 +80,15 @@ class CirclesListController extends _$CirclesListController {
   int _pageIndex = 1;
   Future<void>? _inFlight;
 
+  /// Bumped on every rebuild (a refresh, or a delete elsewhere). A page
+  /// asked for before it counted from the old list and is dropped, so it
+  /// can't bring back a circle the fresh page 1 no longer has.
+  int _generation = 0;
+
   @override
   Future<PagedState<LearningCircle>> build(CircleFilter filter) async {
     ref.keepRecent();
+    _generation++;
     _pageIndex = 1;
     _inFlight = null;
     final page = await ref
@@ -104,11 +110,12 @@ class CirclesListController extends _$CirclesListController {
       current.copyWith(isLoadingMore: true, loadMoreError: null),
     );
     final next = _pageIndex + 1;
+    final generation = _generation;
     try {
       final page = await ref
           .read(learningCirclesRepositoryProvider)
           .getCircles(pageIndex: next, filter: filter);
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
       _pageIndex = next;
       state = AsyncData(
         PagedState(
@@ -118,7 +125,7 @@ class CirclesListController extends _$CirclesListController {
       );
     } on Object catch (e, st) {
       appLogger.w('Loading more circles failed', error: e, stackTrace: st);
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
       state = AsyncData(
         current.copyWith(isLoadingMore: false, loadMoreError: e),
       );
