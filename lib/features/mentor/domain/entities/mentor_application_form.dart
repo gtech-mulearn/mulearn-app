@@ -9,6 +9,19 @@ const mentorHoursChoices = ['0-1', '1-2', '2-5', '5-10', '10+'];
 /// The most Interest Groups one application may name (`MAX_PREFERRED_IGS`).
 const maxPreferredIgs = 5;
 
+/// An application's saved Interest Group ids, spelt as [list] spells them,
+/// each group once. The backend matches ids ignoring letter case, so a saved
+/// id can differ from the list's (#274); ids the list doesn't have are kept
+/// as they are.
+List<String> matchIgIds(Iterable<String> saved, List<MentorChoice> list) {
+  final byKey = {for (final g in list) g.id.toLowerCase(): g.id};
+  final seen = <String>{};
+  return [
+    for (final id in saved)
+      if (seen.add(id.toLowerCase())) byKey[id.toLowerCase()] ?? id,
+  ];
+}
+
 /// What the form sends to `POST/PATCH /dashboard/mentor/register/`, with the
 /// dashboard's rules (`OnboardingFormSchema`) and the backend's
 /// (`MentorRegisterSerializer`).
