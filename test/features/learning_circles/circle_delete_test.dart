@@ -99,6 +99,41 @@ void main() {
       verifyNever(() => repo.getCircleDetail(any()));
     });
 
+    test('a deleted circle stays hidden when the refresh fails', () async {
+      when(() => repo.deleteCircle(_id)).thenAnswer((_) async {});
+      final c = await container();
+      // The delete lands, but both lists fail to refetch.
+      when(
+        () => repo.getMyCircles(),
+      ).thenThrow(const ApiException(message: 'Server error', statusCode: 500));
+      when(
+        () => repo.getCircles(pageIndex: 1),
+      ).thenThrow(const ApiException(message: 'Server error', statusCode: 500));
+
+      final ok = await c
+          .read(circleActionsControllerProvider.notifier)
+          .deleteCircle(_id);
+      await expectLater(c.read(myCirclesProvider.future), throwsA(anything));
+      await expectLater(
+        c.read(circlesListControllerProvider(const CircleFilter()).future),
+        throwsA(anything),
+      );
+
+      expect(ok, isTrue);
+      final deleted = c.read(deletedCirclesProvider);
+      final mine = c.read(myCirclesProvider);
+      // The old rows are kept, deleted circle included...
+      expect(mine.value, [_circle]);
+      // ...but what the screen shows leaves it out.
+      expect(withoutDeleted(mine.value!, deleted), isEmpty);
+      final shown = shownCircles(
+        c.read(circlesListControllerProvider(const CircleFilter())),
+        deleted: deleted,
+      );
+      expect(shown?.items, isEmpty);
+      expect(shown?.loadMoreError, isNotNull, reason: 'with a retry');
+    });
+
     test('a failed delete refreshes nothing', () async {
       when(
         () => repo.deleteCircle(_id),
