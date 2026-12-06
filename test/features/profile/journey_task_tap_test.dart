@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/app/journey_task_route.dart';
+import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
@@ -221,7 +222,12 @@ void main() {
       tester,
       loadCatalogue: () async {
         loads++;
-        if (loads == 1) throw Exception('offline');
+        if (loads == 1) {
+          throw const ApiException(
+            message: 'offline',
+            kind: ApiErrorKind.network,
+          );
+        }
         return catalogue;
       },
     );
@@ -231,6 +237,52 @@ void main() {
 
     expect(loads, 2);
     expect(find.text('task page t1'), findsOneWidget);
+  });
+
+  testWidgets('a refused load is not tried again: the sheet opens', (
+    tester,
+  ) async {
+    var loads = 0;
+    await pump(
+      tester,
+      loadCatalogue: () async {
+        loads++;
+        throw const ApiException(message: 'Slow down', statusCode: 429);
+      },
+    );
+
+    await tester.tap(find.text('Introduce yourself'));
+    await tester.pumpAndSettle();
+
+    expect(loads, 1);
+    expect(find.byType(LevelTaskSheet), findsOneWidget);
+  });
+
+  testWidgets('a sheet closed before the retry asks nothing more', (
+    tester,
+  ) async {
+    var loads = 0;
+    final first = Completer<List<TaskCatalogItem>>();
+    await pump(
+      tester,
+      loadCatalogue: () {
+        loads++;
+        return loads == 1 ? first.future : Future.value(catalogue);
+      },
+    );
+
+    await tester.tap(find.text('Introduce yourself'));
+    await tester.pump();
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pump();
+    first.completeError(
+      const ApiException(message: 'offline', kind: ApiErrorKind.network),
+    );
+    await tester.pumpAndSettle();
+
+    expect(loads, 1);
+    expect(find.textContaining('task page'), findsNothing);
+    expect(find.byType(LevelTaskSheet), findsNothing);
   });
 
   testWidgets('every task shows it opens', (tester) async {

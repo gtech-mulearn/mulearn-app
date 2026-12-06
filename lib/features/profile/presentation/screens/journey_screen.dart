@@ -19,8 +19,14 @@ import 'package:mulearn_app/features/profile/presentation/providers/user_levels_
 import 'package:mulearn_app/features/profile/presentation/widgets/level_task_sheet.dart';
 
 /// The page for the task with a hashtag, or null when there is none. It may
-/// wait for the task catalogue to load.
-typedef TaskRouteFor = Future<String?> Function(WidgetRef ref, String hashtag);
+/// wait for the task catalogue to load; [stillWanted] says whether the tap
+/// still counts (its sheet is still open) before it tries again.
+typedef TaskRouteFor =
+    Future<String?> Function(
+      WidgetRef ref,
+      String hashtag, {
+      bool Function()? stillWanted,
+    });
 
 /// The seven levels as a route (artifact: LevelPath, Screen patterns →
 /// Learning journey). The karma card on top shows the current level and how
@@ -301,7 +307,11 @@ class _LevelSheetState extends ConsumerState<_LevelSheet> {
     if (routeFor != null) {
       setState(() => _opening = task);
       try {
-        route = await routeFor(ref, task.hashtag ?? '');
+        route = await routeFor(
+          ref,
+          task.hashtag ?? '',
+          stillWanted: () => mounted && (sheet?.isCurrent ?? true),
+        );
       } finally {
         if (mounted) setState(() => _opening = null);
       }
