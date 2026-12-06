@@ -12,6 +12,7 @@ import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/mu_load_more_footer.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
+import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/learning_circles/domain/entities/circle_member.dart';
 import 'package:mulearn_app/features/learning_circles/domain/entities/learning_circle_detail.dart';
 import 'package:mulearn_app/features/learning_circles/domain/entities/meeting.dart';
@@ -49,7 +50,10 @@ class LearningCircleDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detailState = ref.watch(circleDetailProvider(circleId));
-    final detail = detailState.value;
+    // A 404 wins over details loaded before it: the circle is gone, even if
+    // an earlier load still has its rows. Other failures keep those rows.
+    final gone = detailState.hasError && _isNotFound(detailState.error!);
+    final detail = gone ? null : detailState.value;
     final myMuid = ref.watch(currentUserMuidProvider).value;
     final members =
         ref.watch(circleMembersProvider(circleId)).value?.members ??
@@ -73,10 +77,10 @@ class LearningCircleDetailScreen extends ConsumerWidget {
                   ? MuIconButton(
                       icon: LucideIcons.pencil,
                       tooltip: 'Edit circle',
-                      onPressed: () => showMuSheet<void>(
-                        context,
-                        builder: (_) => _EditCircleSheet(
-                          detail: detail,
+                      onPressed: () => unawaited(
+                        _edit(
+                          context,
+                          detail,
                           canDelete: role == CircleRole.creator,
                         ),
                       ),
@@ -84,24 +88,27 @@ class LearningCircleDetailScreen extends ConsumerWidget {
                   : null,
             ),
             Expanded(
-              child: detailState.when(
-                skipError: true,
-                loading: () => const Center(
-                  child: MuDotsLoader(label: 'Loading the circle…'),
-                ),
-                error: (error, _) => ErrorRetryView(
-                  error: error,
-                  onRetry: () => ref.invalidate(circleDetailProvider(circleId)),
-                ),
-                data: (d) => _Body(
-                  circleId: circleId,
-                  detail: d,
-                  members: members,
-                  role: role,
-                  isLead: isLead,
-                  myMuid: myMuid,
-                ),
-              ),
+              child: gone
+                  ? _gone(context)
+                  : detailState.when(
+                      skipError: true,
+                      loading: () => const Center(
+                        child: MuDotsLoader(label: 'Loading the circle…'),
+                      ),
+                      error: (error, _) => ErrorRetryView(
+                        error: error,
+                        onRetry: () =>
+                            ref.invalidate(circleDetailProvider(circleId)),
+                      ),
+                      data: (d) => _Body(
+                        circleId: circleId,
+                        detail: d,
+                        members: members,
+                        role: role,
+                        isLead: isLead,
+                        myMuid: myMuid,
+                      ),
+                    ),
             ),
             // Members load first, so the bar doesn't flash for people already in.
             if (detail != null &&
@@ -113,6 +120,52 @@ class LearningCircleDetailScreen extends ConsumerWidget {
       ),
     );
   }
+
+  /// Opens the edit sheet; once the circle is deleted from it, leaves the
+  /// circle's screen, which has nothing left to show.
+  Future<void> _edit(
+    BuildContext context,
+    LearningCircleDetail detail, {
+    required bool canDelete,
+  }) async {
+    final deleted = await showMuSheet<bool>(
+      context,
+      builder: (_) => _EditCircleSheet(detail: detail, canDelete: canDelete),
+    );
+    if ((deleted ?? false) && context.mounted) _leave(context);
+  }
+
+  /// The circle was deleted (a 404): say so, with a way back.
+  Widget _gone(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      child: MuStateDisplay(
+        variant: MuStateVariant.notFound,
+        title: 'This circle no longer exists',
+        description: 'It may have been deleted by its creator.',
+        action: MuButton(
+          label: 'Go back',
+          variant: MuButtonVariant.ghost,
+          onPressed: () => _leave(context),
+        ),
+      ),
+    ),
+  );
+
+  /// Back to wherever the circle was opened from, or to the circles list
+  /// when it was opened straight from a link (a notification).
+  void _leave(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(RoutePaths.learningCircles);
+    }
+  }
+
+  /// Only a 404 means the circle is gone. The backend answers some deleted
+  /// circles with a 500 instead, which can't be told apart from a real
+  /// server failure, so that one keeps the retry view.
+  static bool _isNotFound(Object error) =>
+      error is ApiException && error.kind == ApiErrorKind.notFound;
 }
 
 class _Body extends ConsumerWidget {
@@ -1039,10 +1092,8 @@ class _EditCircleSheetState extends ConsumerState<_EditCircleSheet> {
         .deleteCircle(widget.detail.id);
     if (!mounted) return;
     _report(context, ref, 'Circle deleted');
-    if (deleted) {
-      Navigator.of(context).pop(); // the sheet
-      if (context.mounted) context.pop(); // the circle
-    }
+    // The circle's screen closes itself once the sheet reports the delete.
+    if (deleted) Navigator.of(context).pop(true);
   }
 
   @override

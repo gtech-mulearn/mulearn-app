@@ -309,6 +309,309 @@ void main() {
 
       expect(ids(), ['a2', 'a3']);
     });
+
+    // #228: after a refill that didn't land, the next load reloads the list
+    // from page 1, and only a page 1 that replaces the rows clears that.
+    group('reload from page 1 after a failed refill', () {
+      AnnouncementsState shown() =>
+          container.read(announcementsControllerProvider).value!;
+
+      /// Deletes [id] and fails the refill of [page] that follows.
+      Future<void> failRefill(
+        AnnouncementsController c,
+        String id, {
+        int page = 1,
+      }) async {
+        final refill = repo.hold<AnnouncementPage>('announcements $page');
+        final delete = c.delete(id);
+        await pumpEventQueue();
+        refill.completeError(StateError('offline'));
+        await delete;
+      }
+
+      /// Runs one loadMore answered with [reply]; returns the page it asked
+      /// for.
+      Future<String> loadMoreAnswering(
+        AnnouncementsController c,
+        int page,
+        AnnouncementPage reply,
+      ) async {
+        repo.hold<AnnouncementPage>('announcements $page').complete(reply);
+        final asked = repo.calls.length;
+        await c.loadMore();
+        return repo.calls[asked];
+      }
+
+      test('a failed refill of page 2: the next load asks for page 1 and '
+          'replaces the rows', () async {
+        final c = await loaded();
+        await loadMoreAnswering(c, 2, annPage([3, 4]));
+        await failRefill(c, 'a3', page: 2);
+        expect(ids(), ['a1', 'a2', 'a4']);
+
+        final asked = await loadMoreAnswering(c, 1, annPage([1, 2]));
+
+        expect(asked, 'announcements 1');
+        expect(ids(), ['a1', 'a2'], reason: 'page 1 replaced every row');
+        // The list now counts from page 1 again.
+        expect(
+          await loadMoreAnswering(c, 2, annPage([4, 5])),
+          'announcements 2',
+        );
+        expect(ids(), ['a1', 'a2', 'a4', 'a5']);
+      });
+
+      test('a failed reload keeps it owed: the next load asks for page 1 '
+          'again', () async {
+        final c = await loaded();
+        await failRefill(c, 'a1');
+
+        final failed = repo.hold<AnnouncementPage>('announcements 1');
+        final more = c.loadMore();
+        failed.completeError(StateError('offline'));
+        await more;
+        expect(shown().page.loadMoreError, isA<StateError>());
+        expect(shown().page.isLoadingMore, isFalse);
+        expect(ids(), ['a2'], reason: 'the rows shown stay');
+
+        expect(
+          await loadMoreAnswering(c, 1, annPage([2, 3])),
+          'announcements 1',
+        );
+        expect(ids(), ['a2', 'a3']);
+        expect(shown().page.loadMoreError, isNull);
+      });
+
+      test("a later refill that succeeds doesn't clear it", () async {
+        final c = await loaded();
+        await failRefill(c, 'a1');
+        final refill = repo.hold<AnnouncementPage>('announcements 1');
+        final delete = c.delete('a2');
+        refill.complete(annPage([3, 4]));
+        await delete;
+        expect(ids(), ['a3', 'a4']);
+
+        expect(
+          await loadMoreAnswering(c, 1, annPage([3, 4, 5])),
+          'announcements 1',
+        );
+        expect(ids(), ['a3', 'a4', 'a5']);
+      });
+
+      test('a refresh that succeeds clears it: the next load asks for '
+          'page 2', () async {
+        final c = await loaded();
+        await failRefill(c, 'a1');
+        repo.hold<AnnouncementPage>('announcements 1').complete(annPage([2]));
+        await c.refresh();
+
+        expect(
+          await loadMoreAnswering(c, 2, annPage([3, 4])),
+          'announcements 2',
+        );
+        expect(ids(), ['a2', 'a3', 'a4']);
+      });
+
+      test('a delete made while the reload is on its way stays gone', () async {
+        final c = await loaded();
+        await failRefill(c, 'a1');
+        expect(ids(), ['a2']);
+
+        final reload = repo.hold<AnnouncementPage>('announcements 1');
+        final more = c.loadMore();
+        final refill = repo.hold<AnnouncementPage>('announcements 1');
+        final delete = c.delete('a2');
+        await pumpEventQueue();
+        // Served before the delete: it still has a2, so it can't replace
+        // the rows.
+        reload.complete(annPage([2, 3]));
+        await more;
+        expect(ids(), isEmpty);
+        expect(shown().page.isLoadingMore, isFalse);
+        refill.complete(annPage([3, 4]));
+        await delete;
+
+        expect(ids(), ['a3', 'a4']);
+        // Still owed, so the next load reloads from page 1.
+        expect(
+          await loadMoreAnswering(c, 1, annPage([3, 4])),
+          'announcements 1',
+        );
+        expect(ids(), ['a3', 'a4']);
+      });
+
+      test('a refill from before the reload is dropped when it lands after '
+          'it', () async {
+        final c = await loaded();
+        await failRefill(c, 'a1');
+        final staleRefill = repo.hold<AnnouncementPage>('announcements 1');
+        final delete = c.delete('a2');
+        await pumpEventQueue();
+        final reload = repo.hold<AnnouncementPage>('announcements 1');
+        final more = c.loadMore();
+        reload.complete(annPage([3, 4]));
+        await more;
+        expect(ids(), ['a3', 'a4']);
+
+        staleRefill.complete(annPage([2, 3, 9]));
+        await delete;
+
+        expect(ids(), ['a3', 'a4']);
+        // Fresh rows replaced the list after that refill started, so no
+        // reload is owed for it.
+        expect(await loadMoreAnswering(c, 2, annPage([5])), 'announcements 2');
+      });
+
+      test('a rebuild clears it', () async {
+        final c = await loaded();
+        await failRefill(c, 'a1');
+
+        repo.hold<AnnouncementPage>('announcements 1').complete(annPage([1]));
+        container.invalidate(announcementsControllerProvider);
+        await container.read(announcementsControllerProvider.future);
+        final rebuilt = container.read(
+          announcementsControllerProvider.notifier,
+        );
+
+        expect(
+          await loadMoreAnswering(rebuilt, 2, annPage([2])),
+          'announcements 2',
+        );
+      });
+
+      test('Delete all clears it, and a refill from before it that fails '
+          "doesn't reopen the list", () async {
+        final c = await loaded();
+        await failRefill(c, 'a1');
+        final refill = repo.hold<AnnouncementPage>('announcements 1');
+        final delete = c.delete('a2');
+        await pumpEventQueue();
+        final refresh = repo.hold<AnnouncementPage>('announcements 1');
+        final all = c.deleteAll();
+        await pumpEventQueue();
+        refresh.completeError(StateError('offline'));
+        await all;
+        refill.completeError(StateError('offline'));
+        await delete;
+
+        expect(shown().page.items, isEmpty);
+        expect(shown().page.hasMore, isFalse);
+        final asked = repo.calls.length;
+        await c.loadMore();
+        expect(repo.calls, hasLength(asked), reason: 'nothing to load');
+      });
+
+      test('after a failed refill the list stays open past the last page until '
+          'the reload succeeds', () async {
+        final c = await loaded();
+        final page2 = repo.hold<AnnouncementPage>('announcements 2');
+        final more = c.loadMore();
+        await failRefill(c, 'a1');
+        page2.complete(annPage([3], more: false));
+        await more;
+        expect(shown().page.hasMore, isTrue);
+
+        final failed = repo.hold<AnnouncementPage>('announcements 1');
+        final reload = c.loadMore();
+        failed.completeError(StateError('offline'));
+        await reload;
+        expect(shown().page.hasMore, isTrue);
+
+        expect(
+          await loadMoreAnswering(c, 1, annPage([2, 3], more: false)),
+          'announcements 1',
+        );
+        expect(ids(), ['a2', 'a3']);
+        expect(shown().page.hasMore, isFalse);
+      });
+
+      group('the three sequences from #228', () {
+        test('1. two deletes refill the same page; the older reply lands '
+            'after the newer one failed', () async {
+          final c = await loaded();
+          final older = repo.hold<AnnouncementPage>('announcements 1');
+          final first = c.delete('a1');
+          await pumpEventQueue();
+          final newer = repo.hold<AnnouncementPage>('announcements 1');
+          final second = c.delete('a2');
+          await pumpEventQueue();
+          newer.completeError(StateError('offline'));
+          await second;
+          older.complete(annPage([2, 3]));
+          await first;
+
+          expect(
+            await loadMoreAnswering(c, 1, annPage([3, 4])),
+            'announcements 1',
+          );
+          expect(ids(), ['a3', 'a4']);
+        });
+
+        test('2. a refill fails while a refresh runs, and the refresh fails '
+            'too', () async {
+          final c = await loaded();
+          final refill = repo.hold<AnnouncementPage>('announcements 1');
+          final delete = c.delete('a1');
+          await pumpEventQueue();
+          final pull = repo.hold<AnnouncementPage>('announcements 1');
+          final refresh = c.refresh();
+          refill.completeError(StateError('offline'));
+          await delete;
+          pull.completeError(StateError('offline'));
+          await expectLater(refresh, throwsStateError);
+
+          expect(
+            await loadMoreAnswering(c, 1, annPage([2, 3])),
+            'announcements 1',
+          );
+          expect(ids(), ['a2', 'a3']);
+        });
+
+        test(
+          '2b. a refill dropped by a running refresh, which then fails',
+          () async {
+            final c = await loaded();
+            final refill = repo.hold<AnnouncementPage>('announcements 1');
+            final delete = c.delete('a1');
+            await pumpEventQueue();
+            final pull = repo.hold<AnnouncementPage>('announcements 1');
+            final refresh = c.refresh();
+            refill.complete(annPage([2, 3]));
+            await delete;
+            pull.completeError(StateError('offline'));
+            await expectLater(refresh, throwsStateError);
+
+            expect(
+              await loadMoreAnswering(c, 1, annPage([2, 3])),
+              'announcements 1',
+            );
+            expect(ids(), ['a2', 'a3']);
+          },
+        );
+
+        test('3. refills fail on two different pages', () async {
+          final c = await loaded();
+          final page2 = repo.hold<AnnouncementPage>('announcements 2');
+          final more = c.loadMore();
+          await failRefill(c, 'a1');
+          page2.complete(annPage([3, 4]));
+          await more;
+          await failRefill(c, 'a3', page: 2);
+          expect(ids(), ['a2', 'a4']);
+
+          expect(
+            await loadMoreAnswering(c, 1, annPage([2, 4])),
+            'announcements 1',
+          );
+          expect(ids(), ['a2', 'a4']);
+          expect(
+            await loadMoreAnswering(c, 2, annPage([5, 6])),
+            'announcements 2',
+          );
+          expect(ids(), ['a2', 'a4', 'a5', 'a6']);
+        });
+      });
+    });
   });
 
   test('activity: a page that lands after a refresh is dropped', () async {
@@ -426,6 +729,9 @@ const _draft = CampaignDraft(
 /// order each call was held for.
 class _HeldRepository implements TeamRepository {
   final _held = <String, List<Completer<Object?>>>{};
+
+  /// Every announcements page asked for, in order.
+  final calls = <String>[];
   Announcement? saved;
   PushCampaign? created;
 
@@ -444,8 +750,10 @@ class _HeldRepository implements TeamRepository {
   }
 
   @override
-  Future<AnnouncementPage> announcements(int page) =>
-      _next('announcements $page');
+  Future<AnnouncementPage> announcements(int page) {
+    calls.add('announcements $page');
+    return _next('announcements $page');
+  }
 
   @override
   Future<ActivityPage> activity(int pageIndex, {String? action}) =>

@@ -15,7 +15,8 @@ typedef AnnouncementsState = ({PagedState<Announcement> page, int total});
 /// Announcements, page by page. Loads on open, on pull-to-refresh and on
 /// scroll-to-end; nothing polls. An edit or a delete changes the loaded rows
 /// in place, so later pages stay loaded; a send or a delete-all is followed
-/// by a refresh of the first page.
+/// by a refresh of the first page. When the page refetched after a delete
+/// doesn't make it onto the list, the next scroll reloads from page 1.
 @Riverpod(retry: noRetry)
 class AnnouncementsController extends _$AnnouncementsController {
   int _page = 1;
@@ -35,15 +36,21 @@ class AnnouncementsController extends _$AnnouncementsController {
   /// on its way must not bring them back.
   final _deleted = <String>{};
 
-  /// The page whose refill after a delete failed: the next page load fetches
-  /// it again first (whatever loaded meanwhile), or the row that moved onto
-  /// it would be skipped.
-  int? _refillPage;
+  /// Set when the page refetched after a delete didn't make it onto the
+  /// list (it failed, or a newer load dropped it), so a row that moved up a
+  /// page may be missing. The next page load then reloads the list from
+  /// page 1 instead, and only a page 1 that replaces the rows clears it.
+  bool _reloadFromStart = false;
+
+  /// Bumped whenever the rows are replaced by a fresh page 1. A refill that
+  /// didn't land only matters if this hasn't moved since it started.
+  int _replacements = 0;
 
   @override
   Future<AnnouncementsState> build() async {
     _page = 1;
-    _refillPage = null;
+    _reloadFromStart = false;
+    _replacements++;
     _inFlight = null;
     _generation++;
     _deleted.clear();
@@ -65,16 +72,27 @@ class AnnouncementsController extends _$AnnouncementsController {
     if (!ref.mounted || generation != _generation || token != _refreshToken) {
       return;
     }
-    // A page asked for while this ran counted from the old list: drop it.
+    _replaceWith(page);
+  }
+
+  /// Puts [page] (a fresh page 1) in place of every loaded row.
+  void _replaceWith(AnnouncementPage page) {
+    // A page asked for while page 1 loaded counted from the old list: drop
+    // it.
     _generation++;
+    _replacements++;
     _page = 1;
-    _refillPage = null;
+    _reloadFromStart = false;
+    // The server had applied every delete confirmed before page 1 was asked
+    // for, and one confirmed since would have dropped this reply (the
+    // refresh token).
     _deleted.clear();
     state = AsyncData(_fromPage(page));
   }
 
-  /// Loads the next page, or retries it after a failure. Calls made while a
-  /// page is in flight share that request.
+  /// Loads the next page, or retries it after a failure. After a refill
+  /// that didn't land, reloads from page 1 instead. Calls made while a page
+  /// is in flight share that request.
   Future<void> loadMore() =>
       _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
 
@@ -85,17 +103,13 @@ class AnnouncementsController extends _$AnnouncementsController {
       page: current.page.copyWith(isLoadingMore: true, loadMoreError: null),
       total: current.total,
     ));
+    if (_reloadFromStart) return _reloadFirstPage();
     final generation = _generation;
-    final refill = _refillPage;
-    final next = refill ?? _page + 1;
+    final next = _page + 1;
     try {
       final page = await ref.read(teamRepositoryProvider).announcements(next);
       if (!_stillCurrent(generation)) return;
-      if (refill == null) {
-        _page = next;
-      } else if (_refillPage == refill) {
-        _refillPage = null;
-      }
+      _page = next;
       _mergePage(page);
     } on Object catch (e, st) {
       appLogger.w(
@@ -103,15 +117,54 @@ class AnnouncementsController extends _$AnnouncementsController {
         error: e,
         stackTrace: st,
       );
-      if (!_stillCurrent(generation)) return;
-      // The latest rows, not the ones from before the request: an edit or
-      // delete made meanwhile stays.
-      final latest = state.value!;
-      state = AsyncData((
-        page: latest.page.copyWith(isLoadingMore: false, loadMoreError: e),
-        total: latest.total,
-      ));
+      _showLoadMoreError(generation, e);
     }
+  }
+
+  /// Reloads the list from page 1 after a refill that didn't land, the way
+  /// [refresh] does: a page or refill already on its way is dropped, and an
+  /// edit or delete made meanwhile drops this reply instead (the list stays
+  /// open, so the next scroll reloads again). Only a reply that replaces the
+  /// rows clears [_reloadFromStart]; a failure shows the footer's retry.
+  Future<void> _reloadFirstPage() async {
+    final generation = ++_generation;
+    final token = _refreshToken;
+    try {
+      final page = await ref.read(teamRepositoryProvider).announcements(1);
+      if (!_stillCurrent(generation)) return;
+      if (token != _refreshToken) {
+        _stopLoadingMore();
+        return;
+      }
+      _replaceWith(page);
+    } on Object catch (e, st) {
+      appLogger.w(
+        'Reloading announcements from the first page failed',
+        error: e,
+        stackTrace: st,
+      );
+      _showLoadMoreError(generation, e);
+    }
+  }
+
+  void _showLoadMoreError(int generation, Object error) {
+    if (!_stillCurrent(generation)) return;
+    // The latest rows, not the ones from before the request: an edit or
+    // delete made meanwhile stays.
+    final latest = state.value!;
+    state = AsyncData((
+      page: latest.page.copyWith(isLoadingMore: false, loadMoreError: error),
+      total: latest.total,
+    ));
+  }
+
+  void _stopLoadingMore() {
+    final latest = state.value;
+    if (latest == null || !latest.page.isLoadingMore) return;
+    state = AsyncData((
+      page: latest.page.copyWith(isLoadingMore: false),
+      total: latest.total,
+    ));
   }
 
   /// Whether a reply started in [generation] may still be applied. When not,
@@ -121,12 +174,7 @@ class AnnouncementsController extends _$AnnouncementsController {
     final latest = state.value;
     if (latest == null) return false;
     if (generation == _generation) return true;
-    if (latest.page.isLoadingMore) {
-      state = AsyncData((
-        page: latest.page.copyWith(isLoadingMore: false),
-        total: latest.total,
-      ));
-    }
+    _stopLoadingMore();
     return false;
   }
 
@@ -140,9 +188,9 @@ class AnnouncementsController extends _$AnnouncementsController {
           for (final a in page.items)
             if (!_deleted.contains(a.id)) a,
         ], (a) => a.id),
-        // A pending refill keeps the list open, so the next scroll retries
-        // it even after the last page has loaded.
-        hasMore: page.hasNext || _refillPage != null,
+        // An owed reload keeps the list open, so the next scroll reloads
+        // even after the last page has loaded.
+        hasMore: page.hasNext || _reloadFromStart,
       ),
       total: page.total,
     ));
@@ -201,7 +249,8 @@ class AnnouncementsController extends _$AnnouncementsController {
   /// Deletes one announcement and drops its row and one from the total
   /// locally; the loaded pages stay as they are. The server's numbered
   /// pages shift up by one, so the last loaded page is fetched again: the
-  /// row that moved onto it would otherwise never be shown.
+  /// row that moved onto it would otherwise never be shown. If that refill
+  /// doesn't make it onto the list, the next scroll reloads from page 1.
   Future<void> delete(String id) async {
     final link = ref.keepAlive();
     try {
@@ -227,36 +276,37 @@ class AnnouncementsController extends _$AnnouncementsController {
     final current = state.value;
     if (current == null || !current.page.hasMore) return;
     final generation = _generation;
-    final refilling = _page;
+    final replacements = _replacements;
     try {
-      final page = await ref
-          .read(teamRepositoryProvider)
-          .announcements(refilling);
-      if (!_stillCurrent(generation)) return;
-      if (_refillPage == refilling) _refillPage = null;
-      _mergePage(page);
-    } on Object catch (e, st) {
-      // The delete went through; the next scroll fetches this page again.
-      if (generation == _generation) {
-        final pending = _refillPage;
-        _refillPage = pending == null || refilling < pending
-            ? refilling
-            : pending;
-        // The last page may have landed meanwhile: reopen the list so the
-        // next scroll retries the refill.
-        final latest = ref.mounted ? state.value : null;
-        if (latest != null && !latest.page.hasMore) {
-          state = AsyncData((
-            page: latest.page.copyWith(hasMore: true),
-            total: latest.total,
-          ));
-        }
+      final page = await ref.read(teamRepositoryProvider).announcements(_page);
+      if (_stillCurrent(generation)) {
+        // Leaves a reload owed for an earlier refill in place.
+        _mergePage(page);
+        return;
       }
+    } on Object catch (e, st) {
       appLogger.w(
         'Refilling announcements after a delete failed',
         error: e,
         stackTrace: st,
       );
+    }
+    // The refill didn't land: it failed, or a refresh or reload started
+    // meanwhile dropped it (and may fail too). Unless fresh rows replaced
+    // the list since it started, a row that moved up a page may be missing.
+    if (replacements == _replacements) _reloadNextTime();
+  }
+
+  /// Makes the next page load reload the list from page 1, reopening the
+  /// list if the last page had already loaded.
+  void _reloadNextTime() {
+    _reloadFromStart = true;
+    final latest = ref.mounted ? state.value : null;
+    if (latest != null && !latest.page.hasMore) {
+      state = AsyncData((
+        page: latest.page.copyWith(hasMore: true),
+        total: latest.total,
+      ));
     }
   }
 
@@ -267,9 +317,10 @@ class AnnouncementsController extends _$AnnouncementsController {
     await repository.deleteAllAnnouncements();
     if (!ref.mounted) return null;
     _generation++;
+    _replacements++;
     _refreshToken++;
     _page = 1;
-    _refillPage = null;
+    _reloadFromStart = false;
     _deleted.clear();
     state = const AsyncData((
       page: PagedState(items: <Announcement>[], hasMore: false),

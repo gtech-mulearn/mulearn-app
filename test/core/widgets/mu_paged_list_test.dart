@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/paging.dart';
+import 'package:mulearn_app/core/widgets/mu_load_more_footer.dart';
 import 'package:mulearn_app/core/widgets/mu_paged_list.dart';
 
 /// Production lists run to thousands of rows: only what's on screen may be
@@ -12,6 +13,7 @@ void main() {
     PagedState<int> state, {
     List<int>? built,
     bool grouped = false,
+    Widget? empty,
   }) async {
     var loads = 0;
     await tester.pumpWidget(
@@ -21,6 +23,7 @@ void main() {
           body: MuPagedListView<int>(
             state: state,
             grouped: grouped,
+            empty: empty,
             onLoadMore: () async => loads++,
             itemBuilder: (_, item, _) {
               built?.add(item);
@@ -105,6 +108,36 @@ void main() {
     );
     await tester.pump();
     expect(loads, 0);
+  });
+
+  testWidgets('no rows but more owed: it loads them, not "empty"', (
+    tester,
+  ) async {
+    const empty = Text('Nothing here');
+    var loads = await pump(
+      tester,
+      const PagedState<int>(items: [], hasMore: true),
+      empty: empty,
+    );
+    await tester.pump();
+    expect(find.text('Nothing here'), findsNothing);
+    expect(loads, 1);
+
+    // A failed load shows its retry instead of "empty".
+    loads = await pump(
+      tester,
+      const PagedState<int>(items: [], hasMore: true, loadMoreError: 'down'),
+      empty: empty,
+    );
+    expect(find.text('Nothing here'), findsNothing);
+    expect(find.byType(MuLoadMoreFooter), findsOneWidget);
+
+    await pump(
+      tester,
+      const PagedState<int>(items: [], hasMore: false),
+      empty: empty,
+    );
+    expect(find.text('Nothing here'), findsOneWidget);
   });
 
   testWidgets('grouped rows sit on one card, built row by row', (tester) async {
