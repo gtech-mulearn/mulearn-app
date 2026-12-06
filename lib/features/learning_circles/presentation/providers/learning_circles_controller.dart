@@ -101,6 +101,12 @@ class CirclesListController extends _$CirclesListController {
   /// page is in flight (a scroll listener firing every frame, for example
   /// when "Circles near you" filters the list short) share that one request.
   Future<void> loadMore() {
+    // Page 1 failed to reload: the retry is page 1 again, never a page
+    // counted from the rows kept from before.
+    if (state.hasError && !state.isLoading) {
+      ref.invalidateSelf();
+      return future.then((_) {}, onError: (Object _) {});
+    }
     final pending = _inFlight;
     if (pending != null) return pending;
     late final Future<void> request;
@@ -142,6 +148,18 @@ class CirclesListController extends _$CirclesListController {
       );
     }
   }
+}
+
+/// What the catalogue shows for [state]. When page 1 failed to reload, the
+/// rows kept from before stay, but their footer shows that error with a
+/// retry (see [CirclesListController.loadMore]) instead of a spinner left
+/// over from a page that was asked for before the reload.
+PagedState<LearningCircle>? shownCircles(
+  AsyncValue<PagedState<LearningCircle>> state,
+) {
+  final kept = state.value;
+  if (kept == null || !state.hasError || state.isLoading) return kept;
+  return kept.copyWith(isLoadingMore: false, loadMoreError: state.error);
 }
 
 /// Every mutating circle action (create/edit/delete/join/membership/

@@ -219,6 +219,50 @@ void main() {
       },
     );
 
+    test(
+      'a failed reload after a delete leaves a retry, not a spinner',
+      () async {
+        when(() => repo.getCircles(pageIndex: 1)).thenAnswer((_) async {
+          catalogueCalls++;
+          if (catalogueCalls == 2) throw const ApiException(message: 'Down');
+          return const LearningCirclePage(circles: [_other], hasNext: true);
+        });
+        final page2 = Completer<LearningCirclePage>();
+        when(
+          () => repo.getCircles(pageIndex: 2),
+        ).thenAnswer((_) => page2.future);
+        when(() => repo.deleteCircle(_id)).thenAnswer((_) async {});
+        final c = await container();
+        final list = circlesListControllerProvider(const CircleFilter());
+
+        // Page 2 is on its way when the delete reloads page 1, which fails.
+        final paging = c.read(list.notifier).loadMore();
+        expect(c.read(list).value!.isLoadingMore, isTrue);
+        await c
+            .read(circleActionsControllerProvider.notifier)
+            .deleteCircle(_id);
+        await expectLater(c.read(list.future), throwsA(isA<ApiException>()));
+        page2.complete(
+          const LearningCirclePage(circles: [_circle], hasNext: false),
+        );
+        await paging;
+
+        final shown = shownCircles(c.read(list))!;
+        expect(shown.isLoadingMore, isFalse);
+        expect(shown.loadMoreError, isA<ApiException>());
+        expect(shown.items.map((x) => x.id), isNot(contains(_circle.id)));
+
+        // The footer's retry loads page 1 again.
+        await c.read(list.notifier).loadMore();
+        expect(catalogueCalls, 3);
+        verify(() => repo.getCircles(pageIndex: 2)).called(1);
+        final state = c.read(list);
+        expect(state.hasError, isFalse);
+        expect(shownCircles(state)!.loadMoreError, isNull);
+        expect(state.value!.items.map((x) => x.id), [_other.id]);
+      },
+    );
+
     test('the lists still refresh when the screen closes mid-delete', () async {
       final reply = Completer<void>();
       when(() => repo.deleteCircle(_id)).thenAnswer((_) => reply.future);
