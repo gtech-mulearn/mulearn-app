@@ -150,15 +150,40 @@ class CirclesListController extends _$CirclesListController {
   }
 }
 
-/// What the catalogue shows for [state]. When page 1 failed to reload, the
-/// rows kept from before stay, but their footer shows that error with a
-/// retry (see [CirclesListController.loadMore]) instead of a spinner left
-/// over from a page that was asked for before the reload.
+/// Circles deleted in this session. The lists refetch after a delete, but
+/// if that fails they keep their old rows; these are hidden from them
+/// either way, so a deleted circle can't be opened again.
+@Riverpod(keepAlive: true)
+class DeletedCircles extends _$DeletedCircles {
+  @override
+  Set<String> build() => const {};
+
+  void add(String id) => state = {...state, id};
+}
+
+/// [circles] without the ones in [deleted].
+List<LearningCircle> withoutDeleted(
+  List<LearningCircle> circles,
+  Set<String> deleted,
+) => deleted.isEmpty
+    ? circles
+    : circles.where((c) => !deleted.contains(c.id)).toList();
+
+/// What the catalogue shows for [state], less any circle in [deleted]. When
+/// page 1 failed to reload, the rows kept from before stay, but their footer
+/// shows that error with a retry (see [CirclesListController.loadMore])
+/// instead of a spinner left over from a page that was asked for before the
+/// reload.
 PagedState<LearningCircle>? shownCircles(
-  AsyncValue<PagedState<LearningCircle>> state,
-) {
-  final kept = state.value;
-  if (kept == null || !state.hasError || state.isLoading) return kept;
+  AsyncValue<PagedState<LearningCircle>> state, {
+  Set<String> deleted = const {},
+}) {
+  var kept = state.value;
+  if (kept == null) return null;
+  if (deleted.isNotEmpty) {
+    kept = kept.copyWith(items: withoutDeleted(kept.items, deleted));
+  }
+  if (!state.hasError || state.isLoading) return kept;
   return kept.copyWith(isLoadingMore: false, loadMoreError: state.error);
 }
 
@@ -219,8 +244,9 @@ class CircleActionsController extends _$CircleActionsController {
   }
 
   /// Deletes [id]; true on success. "Your circles" and the catalogue drop it
-  /// even if the screen closes meanwhile. The circle's own detail is not
-  /// refetched: it no longer exists, and its screen is about to close.
+  /// even if the screen closes meanwhile, and even if their refresh fails
+  /// (see [DeletedCircles]). The circle's own detail is not refetched: it no
+  /// longer exists, and its screen is about to close.
   Future<bool> deleteCircle(String id) async {
     final repository = ref.read(learningCirclesRepositoryProvider);
     final link = ref.keepAlive();
@@ -228,6 +254,7 @@ class CircleActionsController extends _$CircleActionsController {
     try {
       final result = await AsyncValue.guard(() => repository.deleteCircle(id));
       if (!result.hasError) {
+        ref.read(deletedCirclesProvider.notifier).add(id);
         ref
           ..invalidate(myCirclesProvider)
           ..invalidate(circlesListControllerProvider);

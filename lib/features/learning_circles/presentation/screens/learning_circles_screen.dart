@@ -147,9 +147,13 @@ class _LearningCirclesScreenState extends ConsumerState<LearningCirclesScreen> {
         const <ReceivedCircleInvite>[];
     final actionBusy = ref.watch(circleActionsControllerProvider).isLoading;
 
-    final paged = shownCircles(circlesState);
+    final deleted = ref.watch(deletedCirclesProvider);
+    final paged = shownCircles(circlesState, deleted: deleted);
     final discover = paged?.items ?? const <LearningCircle>[];
-    final mine = myCirclesState.value ?? const <LearningCircle>[];
+    final mine = withoutDeleted(
+      myCirclesState.value ?? const <LearningCircle>[],
+      deleted,
+    );
     final igLabel = _filter.igId == null
         ? 'Interest group'
         : ref
@@ -173,16 +177,23 @@ class _LearningCirclesScreenState extends ConsumerState<LearningCirclesScreen> {
           ),
         ),
       );
-    } else if (paged == null) {
+    } else if (paged == null || (discover.isEmpty && circlesState.isLoading)) {
+      // Also while page 1 reloads with no row left to show (say, the only
+      // one was just deleted): the reload decides between rows and the
+      // empty state.
       results = const SliverToBoxAdapter(
         child: Padding(
           padding: EdgeInsets.symmetric(vertical: MuSpacing.space6),
           child: Center(child: MuDotsLoader(label: 'Finding circles…')),
         ),
       );
-    } else if (discover.isEmpty) {
+    } else if (discover.isEmpty &&
+        !paged.hasMore &&
+        paged.loadMoreError == null) {
       // The dashboard's circle-list: StateDisplay "no-results"; its own copy
-      // when nothing is filtered.
+      // when nothing is filtered. Not while rows are still owed or a reload
+      // failed (say, a deleted circle was the only row): the list below
+      // shows that footer, with its retry, even with no rows.
       results = SliverToBoxAdapter(
         child: MuStateDisplay(
           variant: MuStateVariant.noResults,

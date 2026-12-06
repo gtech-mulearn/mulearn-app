@@ -614,7 +614,7 @@ final class CirclesListControllerProvider
 }
 
 String _$circlesListControllerHash() =>
-    r'c561c18d865f156800a8281bea69f54aaa66bf56';
+    r'b90ea736f412a5e7c1f5fd1cd3b2a756be5b6d36';
 
 /// Accumulates circle catalog pages across "load more", one list per
 /// [CircleFilter] (a new filter starts again at page 1). A failed page keeps
@@ -683,6 +683,72 @@ abstract class _$CirclesListController
   }
 }
 
+/// Circles deleted in this session. The lists refetch after a delete, but
+/// if that fails they keep their old rows; these are hidden from them
+/// either way, so a deleted circle can't be opened again.
+
+@ProviderFor(DeletedCircles)
+final deletedCirclesProvider = DeletedCirclesProvider._();
+
+/// Circles deleted in this session. The lists refetch after a delete, but
+/// if that fails they keep their old rows; these are hidden from them
+/// either way, so a deleted circle can't be opened again.
+final class DeletedCirclesProvider
+    extends $NotifierProvider<DeletedCircles, Set<String>> {
+  /// Circles deleted in this session. The lists refetch after a delete, but
+  /// if that fails they keep their old rows; these are hidden from them
+  /// either way, so a deleted circle can't be opened again.
+  DeletedCirclesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'deletedCirclesProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$deletedCirclesHash();
+
+  @$internal
+  @override
+  DeletedCircles create() => DeletedCircles();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Set<String> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Set<String>>(value),
+    );
+  }
+}
+
+String _$deletedCirclesHash() => r'ca72f013152219b1cab8f1c3e107fb38ce3fd72e';
+
+/// Circles deleted in this session. The lists refetch after a delete, but
+/// if that fails they keep their old rows; these are hidden from them
+/// either way, so a deleted circle can't be opened again.
+
+abstract class _$DeletedCircles extends $Notifier<Set<String>> {
+  Set<String> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<Set<String>, Set<String>>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<Set<String>, Set<String>>,
+              Set<String>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// Every mutating circle action (create/edit/delete/join/membership/
 /// invites) — a single notifier so screens show one consistent busy/error
 /// state, mirroring [InterestGroupMembershipController]'s pattern.
@@ -718,7 +784,7 @@ final class CircleActionsControllerProvider
 }
 
 String _$circleActionsControllerHash() =>
-    r'2bd3bda31a44fdb8700110ac52906fc14031fdb2';
+    r'356e333e2e055f4f9553bb106dbe2d6afca5fdb9';
 
 /// Every mutating circle action (create/edit/delete/join/membership/
 /// invites) — a single notifier so screens show one consistent busy/error
