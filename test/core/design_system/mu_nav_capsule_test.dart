@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/navigation/mu_nav_capsule.dart';
+import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
 const _items = [
   MuNavItem(icon: LucideIcons.home, label: 'Home'),
@@ -91,5 +92,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('Journey'), findsOneWidget);
+  });
+
+  group('clearanceOf (#207)', () {
+    /// A tab page under the shell's `Scaffold(extendBody: true)`, on a
+    /// phone whose system bottom inset is [inset] dp.
+    Future<double> clearanceIn(WidgetTester tester, double inset) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = FakeViewPadding(bottom: inset * 3);
+      tester.view.viewPadding = FakeViewPadding(bottom: inset * 3);
+      addTearDown(tester.view.reset);
+      late double clearance;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            extendBody: true,
+            body: Builder(
+              builder: (context) {
+                clearance = MuNavCapsule.clearanceOf(context);
+                return const SizedBox();
+              },
+            ),
+            bottomNavigationBar: MuNavCapsule(
+              items: _items,
+              currentIndex: 0,
+              onSelect: (_) {},
+            ),
+          ),
+        ),
+      );
+      return clearance;
+    }
+
+    for (final (phone, inset) in [
+      ('no inset', 0.0),
+      ('an iPhone home indicator', 34.0),
+      ("Android's 3-button bar", 48.0),
+    ]) {
+      testWidgets('clears the capsule with $phone', (tester) async {
+        final clearance = await clearanceIn(tester, inset);
+        final capsule = tester.getSize(find.byType(MuNavCapsule)).height;
+
+        expect(capsule, MuSizes.navH + MuSpacing.space4 + inset);
+        expect(clearance, capsule + MuSpacing.space6);
+        expect(clearance, greaterThanOrEqualTo(MuSpacing.navClearance));
+      });
+    }
   });
 }
