@@ -41,6 +41,37 @@ void main() {
     expect(picked, DateTime(2026, 11, 13));
   });
 
+  testWidgets('dark: the selected day has an ink-2 outline', (tester) async {
+    final mu = MuTheme.dark();
+    final thu = DateTime(2026, 11, 12);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(extensions: [mu]),
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 340,
+              child: MuDateStrip(selected: thu, onSelect: (_) {}),
+            ),
+          ),
+        ),
+      ),
+    );
+    BoxDecoration day(String weekday) =>
+        tester
+                .widget<AnimatedContainer>(
+                  find.ancestor(
+                    of: find.text(weekday),
+                    matching: find.byType(AnimatedContainer),
+                  ),
+                )
+                .decoration!
+            as BoxDecoration;
+    expect(day('Thu').color, mu.colors.night);
+    expect(day('Thu').border, Border.all(color: mu.colors.ink2, width: 1.5));
+    expect(day('Fri').border, Border.all(color: mu.colors.lineStrong));
+  });
+
   testWidgets('swiping moves a week and reports its Monday', (tester) async {
     DateTime? week;
     await tester.pumpWidget(
