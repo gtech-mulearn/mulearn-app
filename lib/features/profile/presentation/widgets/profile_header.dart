@@ -204,6 +204,7 @@ class ProfileHeader extends ConsumerWidget {
           : CachedNetworkImage(
               imageUrl: profile.profilePicUrl!,
               fit: BoxFit.cover,
+              alignment: MuAvatar.photoAlignment,
               errorWidget: (_, _, _) => _Initials(name: name),
             ),
     );
