@@ -116,19 +116,19 @@ class MuPalette {
     glass: Color(0xBD15171D),
   );
 
-  /// Brand and interaction fill: primary buttons, the selected segment, focus, links drawn as fills, the one hero slab per screen. White ('on-cobalt') text on it is 5.2:1. Never a page background, never decoration.
+  /// Brand and interaction fill: primary buttons, focus, links drawn as fills, the one hero slab per screen. White ('on-cobalt') text on it is 5.2:1. Never a page background, never decoration.
   final Color cobalt;
   /// Pressed state of every 'cobalt' fill. White text on it is 8.6:1.
   final Color cobaltPress;
   /// Cobalt as text or icon: inline links, 'See all', active tab labels. Reads on 'surface', 'chalk' and 'cobalt-tint' in both themes (≥5.3:1).
   final Color cobaltText;
-  /// Selected rows, the active filter chip, info banners. Pair with 'cobalt-text'.
+  /// Selected rows, info banners. Pair with 'cobalt-text'.
   final Color cobaltTint;
   /// Text and icons on 'cobalt' and 'cobalt-press' only.
   final Color onCobalt;
   /// Primary text and headlines on 'chalk', 'surface', 'surface-sunk' (≥15:1 light, ≥13:1 dark). Also the stroke of hairline-ruled structures in poster moments.
   final Color ink;
-  /// Secondary text: card metadata, bios, descriptions. On 'surface' and 'chalk' ≥7.9:1 in both themes.
+  /// Secondary text: card metadata, bios, descriptions. On 'surface' and 'chalk' ≥7.9:1 in both themes. Also the 1.5px outline that marks a selected filter chip, segment or date-strip day (≥7.5:1 on 'chalk', 'surface' and 'surface-sunk').
   final Color ink2;
   /// Tertiary text: timestamps, placeholders, captions, inactive icons, checkbox outlines. On 'surface' and 'chalk' ≥4.5:1 in both themes; never on 'surface-sunk' for text under 15px.
   final Color ink3;
@@ -142,7 +142,7 @@ class MuPalette {
   final Color line;
   /// Borders that must be seen: outline buttons, the dashed ticket perforation, unchecked controls (≥3:1 on 'surface').
   final Color lineStrong;
-  /// The always-dark layer: navigation capsule, toasts, ticket stubs, the active day in date strips. Stays dark in both themes; in dark it lifts one step above 'surface' so it still floats.
+  /// The always-dark layer: navigation capsule, toasts, ticket stubs, the selected filter chip and the active day in date strips (both with an 'ink-2' outline, because in dark 'night' alone barely lifts off the page). Stays dark in both themes; in dark it lifts one step above 'surface' so it still floats.
   final Color night;
   /// Text and active icons on 'night' (≥13:1).
   final Color onNight;

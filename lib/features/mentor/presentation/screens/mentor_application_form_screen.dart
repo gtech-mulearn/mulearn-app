@@ -574,19 +574,27 @@ class _IgPicker extends ConsumerWidget {
               runSpacing: MuSpacing.space2,
               children: [
                 for (final g in list)
-                  MuFilterChip(
-                    label: g.name,
-                    selected: selected.contains(g.id),
-                    onTap: !selected.contains(g.id) && full
-                        ? () => MuToast.show(
-                            context,
-                            message:
-                                'Pick at most $maxPreferredIgs. Tap one to drop it first.',
-                          )
-                        : () {
-                            HapticFeedback.selectionClick();
-                            onToggle(g.id);
-                          },
+                  // Once the limit is reached the rest fade, so it's clear
+                  // they can't be added; a tap still explains why.
+                  AnimatedOpacity(
+                    duration: const Duration(milliseconds: 150),
+                    opacity: !selected.contains(g.id) && full
+                        ? MuOpacity.disabled
+                        : 1,
+                    child: MuFilterChip(
+                      label: g.name,
+                      selected: selected.contains(g.id),
+                      onTap: !selected.contains(g.id) && full
+                          ? () => MuToast.show(
+                              context,
+                              message:
+                                  'Pick at most $maxPreferredIgs. Tap one to drop it first.',
+                            )
+                          : () {
+                              HapticFeedback.selectionClick();
+                              onToggle(g.id);
+                            },
+                    ),
                   ),
               ],
             ),

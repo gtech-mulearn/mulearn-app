@@ -36,7 +36,8 @@ DateTime muWeekStart(DateTime d) =>
 
 /// Seven days as tall stadium cells (artifact DateStrip): weekday over the
 /// date, a dot under it for days with something on ([counts]); the selected day in
-/// `night` with a volt dot; past days faded. Swipe sideways a week at a
+/// `night` with a 1.5px `ink-2` outline (in dark, `night` alone barely lifts
+/// off the page) and a volt dot; past days faded. Swipe sideways a week at a
 /// time; [onWeekChanged] reports the Monday now showing.
 class MuDateStrip extends StatefulWidget {
   /// A strip around [selected].
@@ -152,7 +153,9 @@ class _MuDateStripState extends State<MuDateStrip> {
             decoration: BoxDecoration(
               color: on ? c.night : null,
               borderRadius: BorderRadius.circular(MuRadii.round),
-              border: on ? null : Border.all(color: c.lineStrong),
+              border: on
+                  ? Border.all(color: c.ink2, width: 1.5)
+                  : Border.all(color: c.lineStrong),
             ),
             child: Stack(
               alignment: Alignment.center,

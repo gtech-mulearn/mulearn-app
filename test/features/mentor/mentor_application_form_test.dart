@@ -11,6 +11,14 @@ import 'package:mulearn_app/features/mentor/presentation/providers/mentor_applic
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_application_form_screen.dart';
 
 class _FakeRepo implements MentorApplicationsRepository {
+  _FakeRepo({
+    this.igs = const [
+      (id: 'ig1', name: 'Web Development'),
+      (id: 'ig2', name: 'Robotics'),
+    ],
+  });
+
+  final List<MentorChoice> igs;
   final sent = <MentorApplicationDraft>[];
 
   @override
@@ -29,10 +37,7 @@ class _FakeRepo implements MentorApplicationsRepository {
   Future<MentorProfileSnapshot?> snapshot() async => null;
 
   @override
-  Future<List<MentorChoice>> interestGroups() async => const [
-    (id: 'ig1', name: 'Web Development'),
-    (id: 'ig2', name: 'Robotics'),
-  ];
+  Future<List<MentorChoice>> interestGroups() async => igs;
 
   @override
   Future<List<MentorChoice>> companies() async => const [
@@ -49,8 +54,9 @@ void main() {
     List<MentorApplication> apps = const [],
     MentorProfileSnapshot? snapshot,
     String? editId,
+    List<MentorChoice>? igs,
   }) async {
-    final repo = _FakeRepo();
+    final repo = igs == null ? _FakeRepo() : _FakeRepo(igs: igs);
     final router = GoRouter(
       routes: [
         GoRoute(
@@ -92,6 +98,37 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('with $maxPreferredIgs groups picked, the rest fade', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      igs: [for (var i = 1; i <= 7; i++) (id: 'ig$i', name: 'Group $i')],
+    );
+    double opacityOf(String name) => tester
+        .widget<AnimatedOpacity>(
+          find.ancestor(
+            of: find.text(name),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        )
+        .opacity;
+
+    for (var i = 1; i <= maxPreferredIgs; i++) {
+      await tester.tap(find.text('Group $i'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('$maxPreferredIgs of $maxPreferredIgs'), findsOneWidget);
+    expect(opacityOf('Group 1'), 1);
+    expect(opacityOf('Group 6'), MuOpacity.disabled);
+    expect(opacityOf('Group 7'), MuOpacity.disabled);
+
+    // Dropping one makes room again.
+    await tester.tap(find.text('Group 1'));
+    await tester.pumpAndSettle();
+    expect(opacityOf('Group 6'), 1);
   });
 
   testWidgets('with an IG Mentor application open, that tier is locked', (
