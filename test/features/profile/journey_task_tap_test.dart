@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/app/journey_task_route.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
+import 'package:mulearn_app/core/utils/external_links.dart';
 import 'package:mulearn_app/features/profile/presentation/screens/journey_screen.dart';
+import 'package:mulearn_app/features/profile/presentation/widgets/level_task_sheet.dart';
 import 'package:mulearn_app/features/tasks/domain/entities/task_catalog_item.dart';
 import 'package:mulearn_app/features/tasks/presentation/providers/tasks_controller.dart';
 
@@ -14,13 +18,21 @@ import '../../support/fake_secure_storage.dart';
 import '../../support/fixtures.dart';
 
 /// "Pick any task and start": a task in a level opens its page, found in the
-/// task catalogue by hashtag (the levels list carries no task id).
+/// task catalogue by hashtag (the levels list carries no task id). A task the
+/// catalogue doesn't list, or one already done, opens a read-only sheet from
+/// the level's own data (#249).
 void main() {
+  late List<Uri> opened;
+
   Future<void> pump(WidgetTester tester) async {
-    Map<String, dynamic> task(String name, String hashtag) => {
+    Map<String, dynamic> task(
+      String name,
+      String hashtag, {
+      bool completed = false,
+    }) => {
       'task_name': name,
       'active': true,
-      'completed': false,
+      'completed': completed,
       'karma': 100,
       'hashtag': hashtag,
     };
@@ -42,10 +54,21 @@ void main() {
               'tasks': [
                 task('Introduce yourself', '#MY-INTRO'),
                 task('Unlisted task', '#not-in-catalogue'),
+                {
+                  ...task('Finished task', '#done-one', completed: true),
+                  'task_description': 'Post a **screenshot** of your work.',
+                  'interest_group': {'id': 'ig1', 'name': 'Web Development'},
+                  'submission_channel': {
+                    'id': 'c1',
+                    'name': 'web-dev',
+                    'discord_id': '1234',
+                  },
+                },
               ],
             },
           ],
         });
+    opened = [];
     final tokens = TokenStorage(FakeSecureStorage());
     await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
     final container = ProviderContainer(
@@ -53,6 +76,10 @@ void main() {
       overrides: [
         dioProvider.overrideWithValue(fakeDio(adapter)),
         tokenStorageProvider.overrideWithValue(tokens),
+        openExternalProvider.overrideWithValue((uri) async {
+          opened.add(uri);
+          return true;
+        }),
         tasksControllerProvider.overrideWith(
           (_) async => [
             TaskCatalogItem(
@@ -117,14 +144,93 @@ void main() {
     expect(find.text('task page t1'), findsOneWidget);
   });
 
-  testWidgets('one that is not listed there stays put', (tester) async {
+  testWidgets('every task shows it opens', (tester) async {
+    await pump(tester);
+
+    for (final name in [
+      'Introduce yourself',
+      'Unlisted task',
+      'Finished task',
+    ]) {
+      final row = find.ancestor(
+        of: find.text(name),
+        matching: find.byType(Row),
+      );
+      expect(
+        find.descendant(
+          of: row,
+          matching: find.byIcon(LucideIcons.chevronRight),
+        ),
+        findsOneWidget,
+        reason: name,
+      );
+    }
+  });
+
+  testWidgets('one that is not listed there opens its own sheet', (
+    tester,
+  ) async {
     await pump(tester);
 
     await tester.tap(find.text('Unlisted task'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('task page'), findsNothing);
-    expect(find.text('Unlisted task'), findsOneWidget);
+    expect(find.byType(LevelTaskSheet), findsOneWidget);
+    expect(find.text('Pending'), findsOneWidget);
+    expect(find.text('#not-in-catalogue'), findsOneWidget);
+    // Nowhere to post it: no Discord button.
+    expect(find.text('Open Discord'), findsNothing);
+
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await tester.tap(find.byTooltip('Copy hashtag'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(copied, ['#not-in-catalogue']);
+    expect(find.text('Copied #not-in-catalogue'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a completed one opens, with its brief and its channel', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    await tester.tap(find.text('Finished task'));
+    await tester.pumpAndSettle();
+
+    final sheet = find.byType(LevelTaskSheet);
+    expect(sheet, findsOneWidget);
+    Finder inSheet(Finder f) => find.descendant(of: sheet, matching: f);
+    expect(inSheet(find.text('Done')), findsOneWidget);
+    expect(inSheet(find.text('+100 karma')), findsOneWidget);
+    expect(inSheet(find.text('Web Development')), findsOneWidget);
+    expect(
+      inSheet(find.textContaining('screenshot', findRichText: true)),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Open Discord'));
+    await tester.pump();
+    expect(opened, [
+      Uri.parse('https://discord.com/channels/771670169691881483/1234'),
+    ]);
   });
 }
 

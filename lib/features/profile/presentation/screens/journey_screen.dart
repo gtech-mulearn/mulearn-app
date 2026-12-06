@@ -16,6 +16,7 @@ import 'package:mulearn_app/features/profile/domain/level_progress.dart';
 import 'package:mulearn_app/features/profile/domain/level_status.dart';
 import 'package:mulearn_app/features/profile/presentation/providers/profile_controller.dart';
 import 'package:mulearn_app/features/profile/presentation/providers/user_levels_controller.dart';
+import 'package:mulearn_app/features/profile/presentation/widgets/level_task_sheet.dart';
 
 /// The page for the task with a hashtag, or null when there is none.
 typedef TaskRouteFor = String? Function(WidgetRef ref, String hashtag);
@@ -275,7 +276,9 @@ class _JourneyBody extends StatelessWidget {
   }
 }
 
-/// A task in a level's sheet. It opens the task's page when there is one.
+/// A task in a level's sheet. Every row opens: the task's page when the
+/// Tasks catalogue lists it, otherwise a read-only sheet built from the
+/// level's own data (completed and unlisted tasks too, #249).
 class _TaskLine extends ConsumerWidget {
   const _TaskLine({
     required this.task,
@@ -320,19 +323,18 @@ class _TaskLine extends ConsumerWidget {
               fontWeight: FontWeight.w700,
             ),
           ),
-          if (route != null) ...[
-            const SizedBox(width: MuSpacing.space2),
-            Icon(LucideIcons.chevronRight, size: MuSizes.iconSm, color: c.ink3),
-          ],
+          const SizedBox(width: MuSpacing.space2),
+          Icon(LucideIcons.chevronRight, size: MuSizes.iconSm, color: c.ink3),
         ],
       ),
     );
-    if (route == null) return row;
     return Semantics(
       button: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => onOpen(route),
+        onTap: () => route == null
+            ? unawaited(LevelTaskSheet.show(context, t))
+            : onOpen(route),
         child: row,
       ),
     );
