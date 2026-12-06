@@ -32,8 +32,10 @@ on:
         type: string
         default: ''
 
+# One promote or rollback at a time. Not the patch workflows' group: a
+# rollback must never wait behind a patch that is still building.
 concurrency:
-  group: shorebird-patch
+  group: shorebird-patch-control
   cancel-in-progress: false
 
 permissions:
