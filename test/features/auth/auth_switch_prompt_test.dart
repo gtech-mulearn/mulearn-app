@@ -53,6 +53,16 @@ void main() {
   final question = find.textContaining('New to μLearn?', findRichText: true);
   final link = find.text('Create an account');
 
+  /// Where the line holding the question's words ends on screen.
+  double questionLineBottom(WidgetTester tester) {
+    final p = tester.renderObject<RenderParagraph>(question);
+    final boxes = p.getBoxesForSelection(
+      const TextSelection(baseOffset: 0, extentOffset: 'New to μLearn?'.length),
+    );
+    final bottom = boxes.map((b) => b.bottom).reduce((a, b) => a > b ? a : b);
+    return p.localToGlobal(Offset(0, bottom)).dy;
+  }
+
   testWidgets('the question and the link share a baseline', (tester) async {
     // Wide enough for one line in the test font.
     await pump(tester, width: 720);
@@ -73,10 +83,12 @@ void main() {
       expect(tester.takeException(), isNull);
       final prompt = tester.getRect(find.byType(AuthSwitchPrompt));
       expect(prompt.width, lessThanOrEqualTo(360 - 2 * MuSpacing.space5));
-      // The link moved under the question instead of running off.
+      // The link moved under the question instead of running off: it starts
+      // below the bottom of the question's own line, not just lower than
+      // the paragraph's top (which the taller button would also give).
       expect(
         tester.getRect(link).top,
-        greaterThan(tester.getRect(question).top),
+        greaterThanOrEqualTo(questionLineBottom(tester)),
       );
       expect(
         tester.getSize(find.byType(MuButton)).height,
