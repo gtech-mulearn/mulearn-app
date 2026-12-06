@@ -31,6 +31,27 @@ void main() {
     );
   });
 
+  test('a web link to anywhere but Discord is dropped', () {
+    for (final link in [
+      'https://example.com/discord',
+      'https://discord.com.example.com/x',
+      'https://notdiscord.gg/x',
+      'ftp://discord.com/x',
+    ]) {
+      expect(
+        levelTaskDiscordUri(base.copyWith(discordLink: link)),
+        isNull,
+        reason: link,
+      );
+    }
+    expect(
+      levelTaskDiscordUri(
+        base.copyWith(discordLink: 'https://ptb.discord.com/channels/1/2'),
+      ),
+      Uri.parse('https://ptb.discord.com/channels/1/2'),
+    );
+  });
+
   test('nothing usable: no link', () {
     expect(levelTaskDiscordUri(base), isNull);
     expect(levelTaskDiscordUri(base.copyWith(discordLink: '  ')), isNull);

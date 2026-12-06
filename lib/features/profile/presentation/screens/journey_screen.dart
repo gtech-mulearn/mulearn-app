@@ -18,8 +18,9 @@ import 'package:mulearn_app/features/profile/presentation/providers/profile_cont
 import 'package:mulearn_app/features/profile/presentation/providers/user_levels_controller.dart';
 import 'package:mulearn_app/features/profile/presentation/widgets/level_task_sheet.dart';
 
-/// The page for the task with a hashtag, or null when there is none.
-typedef TaskRouteFor = String? Function(WidgetRef ref, String hashtag);
+/// The page for the task with a hashtag, or null when there is none. It may
+/// wait for the task catalogue to load.
+typedef TaskRouteFor = Future<String?> Function(WidgetRef ref, String hashtag);
 
 /// The seven levels as a route (artifact: LevelPath, Screen patterns →
 /// Learning journey). The karma card on top shows the current level and how
@@ -270,12 +271,18 @@ class _LevelSheet extends StatefulWidget {
   /// the page still shows above it.
   static const maxHeightFactor = 0.85;
 
+  /// Below this height a long level's controls scroll with its tasks
+  /// instead of staying fixed above them: the header, search and chips take
+  /// about 180dp, and the list needs room for a few rows.
+  static const compactBelow = 320.0;
+
   @override
   State<_LevelSheet> createState() => _LevelSheetState();
 }
 
 class _LevelSheetState extends State<_LevelSheet> {
   final _scroll = ScrollController();
+  final _searchKey = GlobalKey();
   String _query = '';
   _TaskFilter _filter = _TaskFilter.all;
 
@@ -367,51 +374,98 @@ class _LevelSheetState extends State<_LevelSheet> {
       );
     } else {
       final shown = _shown;
+      final controls = <Widget>[
+        ...header,
+        // Keyed so the field keeps its text and focus (and the keyboard
+        // stays up) when the layout below switches between its two forms.
+        KeyedSubtree(
+          key: _searchKey,
+          child: MuSearchField(
+            hint: 'Search tasks or hashtags',
+            onChanged: (q) => _update(() => _query = q),
+          ),
+        ),
+        const SizedBox(height: MuSpacing.space2),
+        Wrap(
+          spacing: MuSpacing.space2,
+          children: [
+            for (final f in _TaskFilter.values)
+              MuFilterChip(
+                label: switch (f) {
+                  _TaskFilter.all => 'All',
+                  _TaskFilter.pending => 'Pending',
+                  _TaskFilter.done => 'Done',
+                },
+                selected: _filter == f,
+                onTap: () => _update(() => _filter = f),
+              ),
+          ],
+        ),
+        const SizedBox(height: MuSpacing.space2),
+      ];
+      final none = Text(
+        'No tasks match',
+        style: mu.text.body.copyWith(color: c.ink2),
+      );
       content = ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight:
               MediaQuery.sizeOf(context).height * _LevelSheet.maxHeightFactor,
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ...header,
-            MuSearchField(
-              hint: 'Search tasks or hashtags',
-              onChanged: (q) => _update(() => _query = q),
-            ),
-            const SizedBox(height: MuSpacing.space2),
-            Wrap(
-              spacing: MuSpacing.space2,
-              children: [
-                for (final f in _TaskFilter.values)
-                  MuFilterChip(
-                    label: switch (f) {
-                      _TaskFilter.all => 'All',
-                      _TaskFilter.pending => 'Pending',
-                      _TaskFilter.done => 'Done',
-                    },
-                    selected: _filter == f,
-                    onTap: () => _update(() => _filter = f),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            if (box.maxHeight >= _LevelSheet.compactBelow) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ...controls,
+                  // A steady height while filtering, shrinking for the
+                  // keyboard.
+                  Expanded(
+                    child: shown.isEmpty
+                        ? none
+                        : Scrollbar(
+                            controller: _scroll,
+                            thumbVisibility: true,
+                            child: _list(shown, lazy: true),
+                          ),
                   ),
-              ],
-            ),
-            const SizedBox(height: MuSpacing.space2),
-            // A steady height while filtering, shrinking for the keyboard.
-            Expanded(
-              child: shown.isEmpty
-                  ? Text(
-                      'No tasks match',
-                      style: mu.text.body.copyWith(color: c.ink2),
-                    )
-                  : Scrollbar(
-                      controller: _scroll,
-                      thumbVisibility: true,
-                      child: _list(shown, lazy: true),
+                ],
+              );
+            }
+            // Too short for fixed controls above a list (landscape with the
+            // keyboard up): everything scrolls together, so the header and
+            // controls stay reachable and the list still gets the room.
+            return Scrollbar(
+              controller: _scroll,
+              thumbVisibility: true,
+              child: CustomScrollView(
+                controller: _scroll,
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: controls,
                     ),
-            ),
-          ],
+                  ),
+                  if (shown.isEmpty)
+                    SliverToBoxAdapter(child: none)
+                  else
+                    SliverList.separated(
+                      itemCount: shown.length,
+                      separatorBuilder: (_, _) =>
+                          Divider(color: c.line, height: 1),
+                      itemBuilder: (_, i) => _TaskLine(
+                        task: shown[i],
+                        taskRouteFor: widget.taskRouteFor,
+                        onOpen: widget.onOpen,
+                      ),
+                    ),
+                ],
+              ),
+            );
+          },
         ),
       );
     }
@@ -426,8 +480,9 @@ class _LevelSheetState extends State<_LevelSheet> {
 
 /// A task in a level's sheet. Every row opens: the task's page when the
 /// Tasks catalogue lists it, otherwise a read-only sheet built from the
-/// level's own data (completed and unlisted tasks too, #249).
-class _TaskLine extends ConsumerWidget {
+/// level's own data (completed and unlisted tasks too, #249). The choice is
+/// made once the catalogue has loaded; until then the row shows it is busy.
+class _TaskLine extends ConsumerStatefulWidget {
   const _TaskLine({
     required this.task,
     required this.taskRouteFor,
@@ -439,11 +494,38 @@ class _TaskLine extends ConsumerWidget {
   final ValueChanged<String> onOpen;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_TaskLine> createState() => _TaskLineState();
+}
+
+class _TaskLineState extends ConsumerState<_TaskLine> {
+  bool _opening = false;
+
+  Future<void> _open() async {
+    if (_opening) return;
+    final t = widget.task;
+    final routeFor = widget.taskRouteFor;
+    String? route;
+    if (routeFor != null) {
+      setState(() => _opening = true);
+      try {
+        route = await routeFor(ref, t.hashtag ?? '');
+      } finally {
+        if (mounted) setState(() => _opening = false);
+      }
+    }
+    if (!mounted) return;
+    if (route == null) {
+      unawaited(LevelTaskSheet.show(context, t));
+    } else {
+      widget.onOpen(route);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final mu = context.mu;
     final c = mu.colors;
-    final t = task;
-    final route = taskRouteFor?.call(ref, t.hashtag ?? '');
+    final t = widget.task;
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: MuSpacing.space3),
       child: Row(
@@ -472,7 +554,16 @@ class _TaskLine extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: MuSpacing.space2),
-          Icon(LucideIcons.chevronRight, size: MuSizes.iconSm, color: c.ink3),
+          SizedBox.square(
+            dimension: MuSizes.iconSm,
+            child: _opening
+                ? CircularProgressIndicator(strokeWidth: 2, color: c.ink3)
+                : Icon(
+                    LucideIcons.chevronRight,
+                    size: MuSizes.iconSm,
+                    color: c.ink3,
+                  ),
+          ),
         ],
       ),
     );
@@ -480,9 +571,7 @@ class _TaskLine extends ConsumerWidget {
       button: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => route == null
-            ? unawaited(LevelTaskSheet.show(context, t))
-            : onOpen(route),
+        onTap: () => unawaited(_open()),
         child: row,
       ),
     );

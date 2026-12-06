@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,7 +26,21 @@ import '../../support/fixtures.dart';
 void main() {
   late List<Uri> opened;
 
-  Future<void> pump(WidgetTester tester) async {
+  const catalogue = [
+    TaskCatalogItem(
+      id: 't1',
+      title: 'Introduce yourself',
+      karma: 100,
+      completed: false,
+      category: TaskCategory.startJourney,
+      hashtag: '#my-intro',
+    ),
+  ];
+
+  Future<void> pump(
+    WidgetTester tester, {
+    Future<List<TaskCatalogItem>> Function()? loadCatalogue,
+  }) async {
     Map<String, dynamic> task(
       String name,
       String hashtag, {
@@ -81,16 +97,7 @@ void main() {
           return true;
         }),
         tasksControllerProvider.overrideWith(
-          (_) async => [
-            TaskCatalogItem(
-              id: 't1',
-              title: 'Introduce yourself',
-              karma: 100,
-              completed: false,
-              category: TaskCategory.values.first,
-              hashtag: '#my-intro',
-            ),
-          ],
+          (_) => loadCatalogue?.call() ?? Future.value(catalogue),
         ),
       ],
     );
@@ -141,6 +148,43 @@ void main() {
     await tester.tap(find.text('Introduce yourself'));
     await tester.pumpAndSettle();
 
+    expect(find.text('task page t1'), findsOneWidget);
+  });
+
+  testWidgets('a listed task tapped while the catalogue loads waits for it', (
+    tester,
+  ) async {
+    final loading = Completer<List<TaskCatalogItem>>();
+    await pump(tester, loadCatalogue: () => loading.future);
+
+    await tester.tap(find.text('Introduce yourself'));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(LevelTaskSheet), findsNothing);
+
+    loading.complete(catalogue);
+    await tester.pumpAndSettle();
+    expect(find.text('task page t1'), findsOneWidget);
+    expect(find.byType(LevelTaskSheet), findsNothing);
+  });
+
+  testWidgets('a failed first load is tried again before the sheet', (
+    tester,
+  ) async {
+    var loads = 0;
+    await pump(
+      tester,
+      loadCatalogue: () async {
+        loads++;
+        if (loads == 1) throw Exception('offline');
+        return catalogue;
+      },
+    );
+
+    await tester.tap(find.text('Introduce yourself'));
+    await tester.pumpAndSettle();
+
+    expect(loads, 2);
     expect(find.text('task page t1'), findsOneWidget);
   });
 

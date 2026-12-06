@@ -23,8 +23,12 @@ void main() {
     'hashtag': '#tag-$i',
   };
 
-  Future<void> pump(WidgetTester tester, {int count = 60}) async {
-    tester.view.physicalSize = const Size(1080, 2340);
+  Future<void> pump(
+    WidgetTester tester, {
+    int count = 60,
+    Size size = const Size(1080, 2340),
+  }) async {
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     final adapter = FakeHttpAdapter({
@@ -79,6 +83,8 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
+    await tester.ensureVisible(find.text('Level 1').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Level 1').last);
     await tester.pumpAndSettle();
   }
@@ -172,6 +178,37 @@ void main() {
     );
     expect(tester.getBottomLeft(list).dy, lessThanOrEqualTo(780 - 300));
     expect(rows(), greaterThan(0));
+  });
+
+  testWidgets('landscape with the keyboard up: everything scrolls, uncut', (
+    tester,
+  ) async {
+    // 780 x 360dp, then a 220dp keyboard.
+    await pump(tester, size: const Size(2340, 1080));
+    await tester.tap(find.byType(TextField));
+    tester.view.viewInsets = const FakeViewPadding(bottom: 220 * 3);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'task');
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    // The field kept its focus, so the keyboard stays up.
+    final field = tester.widget<EditableText>(find.byType(EditableText));
+    expect(field.focusNode.hasFocus, isTrue);
+    // The controls fill the little room left; the tasks scroll up under
+    // them, all in one scroll.
+    final sheet = find.byType(CustomScrollView);
+    await tester.drag(sheet, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(rows(), greaterThan(0));
+    expect(field.focusNode.hasFocus, isTrue);
+
+    // And the header comes back at the top.
+    await tester.drag(sheet, const Offset(0, 2000));
+    await tester.pumpAndSettle();
+    final header = tester.getRect(find.text('60 TASKS · 20 DONE'));
+    expect(header.top, greaterThanOrEqualTo(0));
+    expect(header.bottom, lessThanOrEqualTo(360 - 220));
   });
 
   testWidgets('a short level stays a plain list', (tester) async {
