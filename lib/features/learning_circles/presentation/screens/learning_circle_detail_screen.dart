@@ -123,12 +123,14 @@ class LearningCircleDetailScreen extends ConsumerWidget {
 
   /// Opens the edit sheet; once the circle is deleted from it, leaves the
   /// circle's screen, which has nothing left to show. That happens even if
-  /// the sheet was closed while the delete was still running.
+  /// the sheet was closed while the delete was still running, or another
+  /// page (a member's profile) was opened over the circle meanwhile.
   Future<void> _edit(
     BuildContext context,
     LearningCircleDetail detail, {
     required bool canDelete,
   }) async {
+    final circleRoute = ModalRoute.of(context);
     await showMuSheet<void>(
       context,
       builder: (_) => _EditCircleSheet(
@@ -141,6 +143,13 @@ class LearningCircleDetailScreen extends ConsumerWidget {
             message: 'Circle deleted',
             type: MuToastType.success,
           );
+          // Close whatever sits on the circle (the sheet, if it is still
+          // open, or a page opened since), so the pop below leaves the
+          // circle itself and not that page.
+          if (circleRoute != null) {
+            if (!circleRoute.isActive) return;
+            Navigator.of(context).popUntil((route) => route == circleRoute);
+          }
           _leave(context);
         },
       ),
@@ -1115,8 +1124,8 @@ class _EditCircleSheetState extends ConsumerState<_EditCircleSheet> {
       if (mounted) _report(context, ref, 'Circle deleted');
       return;
     }
-    if (mounted) Navigator.of(context).pop();
-    // Not tied to this sheet: it may have been closed meanwhile.
+    // Closes this sheet too if it is still open. Not tied to the sheet: it
+    // may have been closed meanwhile.
     widget.onDeleted();
   }
 

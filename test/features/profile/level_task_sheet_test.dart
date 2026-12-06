@@ -23,7 +23,9 @@ void main() {
       completed: false,
       karma: 100,
       hashtag: '#long-intro',
-      taskDescription: 'Post a **screenshot** of your work.\n\n' * 6,
+      taskDescription:
+          '${'Post a **screenshot** of your work.\n\n' * 6}'
+          'Tag the mentor when done.',
       submissionChannel: const TaskSubmissionChannel(discordId: '42'),
     );
     await tester.pumpWidget(
@@ -31,18 +33,19 @@ void main() {
         overrides: [openExternalProvider.overrideWithValue((_) async => true)],
         child: MaterialApp(
           theme: MuThemeData.light(),
-          home: MediaQuery(
-            data: const MediaQueryData(
-              size: Size(360, 480),
-              textScaler: TextScaler.linear(2),
-            ),
-            child: Builder(
-              builder: (context) => Scaffold(
-                body: Center(
-                  child: TextButton(
-                    onPressed: () => LevelTaskSheet.show(context, task),
-                    child: const Text('open'),
-                  ),
+          // Above the navigator, so the sheet's route gets it too.
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => LevelTaskSheet.show(context, task),
+                  child: const Text('open'),
                 ),
               ),
             ),
@@ -54,6 +57,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
+    expect(
+      MediaQuery.textScalerOf(
+        tester.element(find.byType(LevelTaskSheet)),
+      ).scale(10),
+      20,
+      reason: 'the sheet itself is drawn at 2x text',
+    );
     // The button stays on screen.
     final button = tester.getRect(
       find.widgetWithText(MuButton, 'Open Discord'),
@@ -72,5 +82,21 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    expect(
+      find
+          .textContaining('Tag the mentor when done.', findRichText: true)
+          .hitTestable(),
+      findsOneWidget,
+    );
+    // Still above the pinned button, not under it.
+    final lastLine = tester.getRect(
+      find.textContaining('Tag the mentor when done.', findRichText: true),
+    );
+    expect(
+      lastLine.bottom,
+      lessThanOrEqualTo(
+        tester.getRect(find.widgetWithText(MuButton, 'Open Discord')).top,
+      ),
+    );
   });
 }
