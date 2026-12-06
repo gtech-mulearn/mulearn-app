@@ -3,8 +3,10 @@ import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
-/// A 36dp filter pill: `surface` with a hairline ring, `night` when
-/// selected. Rows of these scroll sideways, first chip "All".
+/// A 36dp filter pill: `surface` with a hairline ring; when selected,
+/// `night` with a 1.5px `ink-2` outline. In dark mode `night` is only one
+/// step above `surface`, so the outline is what shows the chip is on.
+/// Rows of these scroll sideways, first chip "All".
 class MuFilterChip extends StatelessWidget {
   /// A chip reading [label].
   const MuFilterChip({
@@ -52,7 +54,9 @@ class MuFilterChip extends StatelessWidget {
               decoration: BoxDecoration(
                 color: selected ? c.night : c.surface,
                 borderRadius: BorderRadius.circular(MuRadii.round),
-                border: selected ? null : Border.all(color: c.line),
+                border: selected
+                    ? Border.all(color: c.ink2, width: 1.5)
+                    : Border.all(color: c.line),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

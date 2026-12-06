@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/navigation/mu_segmented.dart';
+import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 
 void main() {
   testWidgets('segments are selectable buttons and report the tapped option', (
@@ -38,4 +39,42 @@ void main() {
       isSemantics(isSelected: true, isButton: true),
     );
   });
+
+  for (final (name, mu) in [
+    ('light', MuTheme.light()),
+    ('dark', MuTheme.dark()),
+  ]) {
+    testWidgets('$name: the selected pill has an ink-2 outline', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(extensions: [mu]),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 320,
+                child: MuSegmented<String>(
+                  values: const ['Karma', 'Achievements'],
+                  selected: 'Karma',
+                  label: (v) => v,
+                  onChanged: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final pill = tester.widget<DecoratedBox>(
+        find.descendant(
+          of: find.byType(FractionallySizedBox),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      final d = pill.decoration as BoxDecoration;
+      expect(d.color, mu.colors.surface);
+      expect(d.border, Border.all(color: mu.colors.ink2, width: 1.5));
+      expect(d.boxShadow, isNull);
+    });
+  }
 }
