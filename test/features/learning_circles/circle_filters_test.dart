@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/core/design_system/feedback/mu_loading.dart';
 import 'package:mulearn_app/core/design_system/input/mu_filter_chip.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
@@ -210,8 +213,18 @@ void main() {
       },
       'response': <String, dynamic>{},
     });
+    final reload = Completer<void>();
+    adapter.holds['GET $_list'] = reload.future;
     c.read(deletedCirclesProvider.notifier).add(only['id'] as String);
     c.invalidate(circlesListControllerProvider);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    // While the reload runs: neither the deleted row nor the empty state.
+    expect(find.text(only['title'] as String), findsNothing);
+    expect(find.text('No Learning Circles Yet'), findsNothing);
+    expect(find.byType(MuDotsLoader), findsOneWidget);
+
+    reload.complete();
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }

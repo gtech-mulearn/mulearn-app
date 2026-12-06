@@ -177,7 +177,10 @@ class _LearningCirclesScreenState extends ConsumerState<LearningCirclesScreen> {
           ),
         ),
       );
-    } else if (paged == null) {
+    } else if (paged == null || (discover.isEmpty && circlesState.isLoading)) {
+      // Also while page 1 reloads with no row left to show (say, the only
+      // one was just deleted): the reload decides between rows and the
+      // empty state.
       results = const SliverToBoxAdapter(
         child: Padding(
           padding: EdgeInsets.symmetric(vertical: MuSpacing.space6),
