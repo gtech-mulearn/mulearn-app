@@ -12,6 +12,10 @@
 # `pull_request` run can read the token only for a PR from a branch of this
 # repository, so PRs from forks and Dependabot are skipped and get added to
 # the board by hand.
+#
+# `pull_request` doesn't run while a PR has merge conflicts, so a PR opened
+# with conflicts is added on its next push (`synchronize`). Adding a PR that
+# is already on the board just returns its existing item.
 
 name: Add to Delivery board
 
@@ -19,7 +23,7 @@ on:
   issues:
     types: [opened, reopened]
   pull_request:
-    types: [opened, reopened]
+    types: [opened, reopened, synchronize]
 
 permissions: {}
 
