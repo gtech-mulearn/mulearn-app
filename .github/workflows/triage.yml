@@ -14,8 +14,9 @@
 # the board by hand.
 #
 # `pull_request` doesn't run while a PR has merge conflicts, so a PR opened
-# with conflicts is added on its next push (`synchronize`). Adding a PR that
-# is already on the board just returns its existing item.
+# with conflicts is added on its next push (`synchronize`); one whose
+# conflicts clear without a push is left for triage. Adding a PR that is
+# already on the board just returns its existing item.
 
 name: Add to Delivery board
 

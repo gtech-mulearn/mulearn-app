@@ -158,9 +158,10 @@ Every new issue, and every pull request from a branch of this repository, is
 added to the
 [µLearn Delivery board](https://github.com/orgs/gtech-mulearn/projects/16)
 automatically (`.github/workflows/triage.yml`). Pull requests from forks and
-from Dependabot can't read the token that automation uses, so the team adds
-those to the board during triage. Issues from the templates carry `type:bug`
-or `type:feature`, plus `beta` for beta-tester reports.
+from Dependabot can't read the token that automation uses, and one opened with
+merge conflicts is only added on its next push, so during triage the team adds
+any pull request that isn't on the board yet. Issues from the templates carry
+`type:bug` or `type:feature`, plus `beta` for beta-tester reports.
 
 | Board status | What happens | Who |
 |---|---|---|
