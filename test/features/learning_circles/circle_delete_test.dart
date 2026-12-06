@@ -388,6 +388,38 @@ void main() {
       await drainToast(tester);
     });
 
+    testWidgets('closing the sheet mid-delete still leaves the circle', (
+      tester,
+    ) async {
+      final router = await pump(tester, initialLocation: '/');
+      unawaited(router.push('/circles/$_id'));
+      await settle(tester);
+      final reply = Completer<void>();
+      adapter.holds['DELETE $_base/delete/$_id/'] = reply.future;
+
+      await tester.tap(find.byTooltip('Edit circle'));
+      await settle(tester);
+      await tester.tap(find.text('Delete circle'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(MuButton, 'Delete'));
+      await settle(tester);
+      // The delete is running; the user drags the sheet away.
+      expect(adapter.requests.where((r) => r.method == 'DELETE'), hasLength(1));
+      await tester.tapAt(const Offset(10, 10));
+      await settle(tester);
+      expect(find.text('Delete circle'), findsNothing);
+      expect(find.byType(LearningCircleDetailScreen), findsOneWidget);
+
+      reply.complete();
+      await settle(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LearningCircleDetailScreen), findsNothing);
+      expect(find.text('home'), findsOneWidget);
+      expect(find.text('Circle deleted'), findsOneWidget);
+      await drainToast(tester);
+    });
+
     testWidgets('opened from a link, it goes to the circles list', (
       tester,
     ) async {

@@ -55,60 +55,71 @@ class LevelTaskSheet extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: MuSpacing.space2,
-            runSpacing: MuSpacing.space2,
-            children: [
-              if (task.completed)
-                const MuPill(
-                  'Done',
-                  tone: MuPillTone.success,
-                  icon: LucideIcons.checkCircle2,
-                )
-              else
-                const MuPill('Pending', icon: LucideIcons.circle),
-              MuPill(
-                '+${muGrouped(task.karma.toInt())} karma',
-                tone: MuPillTone.volt,
-                mono: true,
-              ),
-              if (group.isNotEmpty) MuPill(group, tone: MuPillTone.cobalt),
-            ],
-          ),
-          const SizedBox(height: MuSpacing.space3),
-          Semantics(
-            header: true,
-            child: Text(task.taskName, style: mu.text.title2),
-          ),
-          if (hashtag.isNotEmpty) ...[
-            const SizedBox(height: MuSpacing.space2),
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    hashtag,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: mu.text.code.copyWith(color: c.cobaltText),
+          // Everything but the button scrolls, so a long title or brief, or
+          // large text in a short window, is never cut off; the button
+          // stays put.
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Wrap(
+                    spacing: MuSpacing.space2,
+                    runSpacing: MuSpacing.space2,
+                    children: [
+                      if (task.completed)
+                        const MuPill(
+                          'Done',
+                          tone: MuPillTone.success,
+                          icon: LucideIcons.checkCircle2,
+                        )
+                      else
+                        const MuPill('Pending', icon: LucideIcons.circle),
+                      MuPill(
+                        '+${muGrouped(task.karma.toInt())} karma',
+                        tone: MuPillTone.volt,
+                        mono: true,
+                      ),
+                      if (group.isNotEmpty)
+                        MuPill(group, tone: MuPillTone.cobalt),
+                    ],
                   ),
-                ),
-                const SizedBox(width: MuSpacing.space2),
-                MuIconButton(
-                  icon: LucideIcons.copy,
-                  tooltip: 'Copy hashtag',
-                  variant: MuIconButtonVariant.sunk,
-                  onPressed: () => unawaited(_copy(context, hashtag)),
-                ),
-              ],
+                  const SizedBox(height: MuSpacing.space3),
+                  Semantics(
+                    header: true,
+                    child: Text(task.taskName, style: mu.text.title2),
+                  ),
+                  if (hashtag.isNotEmpty) ...[
+                    const SizedBox(height: MuSpacing.space2),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            hashtag,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: mu.text.code.copyWith(color: c.cobaltText),
+                          ),
+                        ),
+                        const SizedBox(width: MuSpacing.space2),
+                        MuIconButton(
+                          icon: LucideIcons.copy,
+                          tooltip: 'Copy hashtag',
+                          variant: MuIconButtonVariant.sunk,
+                          onPressed: () => unawaited(_copy(context, hashtag)),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (description.isNotEmpty) ...[
+                    const SizedBox(height: MuSpacing.space3),
+                    MuMarkdown(description),
+                  ],
+                ],
+              ),
             ),
-          ],
-          if (description.isNotEmpty) ...[
-            const SizedBox(height: MuSpacing.space3),
-            // A long brief scrolls inside the sheet; the button stays put.
-            Flexible(
-              child: SingleChildScrollView(child: MuMarkdown(description)),
-            ),
-          ],
+          ),
           if (discord != null) ...[
             const SizedBox(height: MuSpacing.space5),
             MuButton(
