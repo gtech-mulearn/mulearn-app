@@ -101,6 +101,28 @@ void main() {
     });
   }
 
+  for (final scale in [0.85, 0.7]) {
+    testWidgets('at ${scale}x text the link keeps a 48dp hit area on screen', (
+      tester,
+    ) async {
+      var taps = 0;
+      await pump(tester, width: 720, textScale: scale, onPressed: () => taps++);
+
+      // As drawn: the inline button is scaled with the text around it.
+      final drawn = tester.getRect(find.byType(MuButton));
+      expect(drawn.height, greaterThanOrEqualTo(MuSizes.touchMin - 0.01));
+      // Still on the question's line, on its baseline.
+      expect(
+        baselineOf(tester, link),
+        moreOrLessEquals(baselineOf(tester, question), epsilon: 0.01),
+      );
+
+      // The edge of the 48dp area still taps.
+      await tester.tapAt(drawn.bottomCenter - const Offset(0, 2));
+      expect(taps, 1);
+    });
+  }
+
   testWidgets('the link is still a button to screen readers', (tester) async {
     final handle = tester.ensureSemantics();
     await pump(tester, width: 720);

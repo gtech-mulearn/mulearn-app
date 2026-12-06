@@ -7,8 +7,8 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 ///
 /// The button sits in the question's line on the text baseline, so the two
 /// read as one sentence, and drops to its own centred line when they don't
-/// fit (a narrow phone, large text). The button keeps its 48dp hit area,
-/// focus ring and button semantics.
+/// fit (a narrow phone, large text). The button keeps its 48dp hit area at
+/// every text size, its focus ring and its button semantics.
 class AuthSwitchPrompt extends StatelessWidget {
   const AuthSwitchPrompt({
     required this.question,
@@ -29,6 +29,13 @@ class AuthSwitchPrompt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mu = context.mu;
+    final style = mu.text.body.copyWith(color: mu.colors.ink2);
+    // An inline widget is drawn scaled by the text scale, so below 1x the
+    // 48dp hit area would shrink with it; ask for that much more height so
+    // it still comes out at 48dp on screen.
+    final fontSize = style.fontSize ?? 14;
+    final scale = MediaQuery.textScalerOf(context).scale(fontSize) / fontSize;
+    final minHeight = scale < 1 && scale > 0 ? MuSizes.touchMin / scale : 0.0;
     return Text.rich(
       TextSpan(
         children: [
@@ -44,11 +51,14 @@ class AuthSwitchPrompt extends StatelessWidget {
               // the button.
               child: Semantics(
                 container: true,
-                child: MuButton(
-                  label: action,
-                  variant: MuButtonVariant.ghost,
-                  size: MuButtonSize.small,
-                  onPressed: onPressed,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: minHeight),
+                  child: MuButton(
+                    label: action,
+                    variant: MuButtonVariant.ghost,
+                    size: MuButtonSize.small,
+                    onPressed: onPressed,
+                  ),
                 ),
               ),
             ),
@@ -56,7 +66,7 @@ class AuthSwitchPrompt extends StatelessWidget {
         ],
       ),
       textAlign: TextAlign.center,
-      style: mu.text.body.copyWith(color: mu.colors.ink2),
+      style: style,
     );
   }
 }
