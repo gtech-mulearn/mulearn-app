@@ -13,6 +13,7 @@ import 'package:mulearn_app/core/widgets/mu_logo.dart';
 import 'package:mulearn_app/features/auth/domain/entities/social_sign_in_outcome.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/auth_controller.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/register_wizard_controller.dart';
+import 'package:mulearn_app/features/auth/presentation/widgets/auth_switch_prompt.dart';
 
 /// Sign in (artifact Screen patterns → Authentication): one column on
 /// `chalk`, "Welcome to μLearn", social sign-in first (Google in ink, Apple
@@ -419,7 +420,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     ],
                   ),
                   const SizedBox(height: MuSpacing.space6),
-                  _NewHere(onSignUp: loading ? null : _startSignUp),
+                  AuthSwitchPrompt(
+                    question: 'New to μLearn?',
+                    action: 'Create an account',
+                    onPressed: loading ? null : _startSignUp,
+                  ),
                 ],
                 _AuthMode.otpRequest => [
                   Form(
@@ -527,34 +532,6 @@ class _OrDivider extends StatelessWidget {
           ),
         ),
         Expanded(child: Container(height: 1, color: c.line)),
-      ],
-    );
-  }
-}
-
-/// "New to μLearn? Create an account".
-class _NewHere extends StatelessWidget {
-  const _NewHere({required this.onSignUp});
-
-  final VoidCallback? onSignUp;
-
-  @override
-  Widget build(BuildContext context) {
-    final mu = context.mu;
-    return Wrap(
-      alignment: WrapAlignment.center,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text(
-          'New to μLearn?',
-          style: mu.text.body.copyWith(color: mu.colors.ink2),
-        ),
-        MuButton(
-          label: 'Create an account',
-          variant: MuButtonVariant.ghost,
-          size: MuButtonSize.small,
-          onPressed: onSignUp,
-        ),
       ],
     );
   }

@@ -1,0 +1,104 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/features/auth/presentation/widgets/auth_switch_prompt.dart';
+
+/// #195: "New to μLearn?" and "Create an account" were centred on each
+/// other, not set on one baseline, so the link sat higher than the question.
+/// (The test font hides most of the old offset; the real fonts showed it.)
+void main() {
+  Future<void> pump(
+    WidgetTester tester, {
+    required double width,
+    double textScale = 1,
+    VoidCallback? onPressed,
+  }) async {
+    await tester.binding.setSurfaceSize(Size(width, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MuThemeData.light(),
+        home: MediaQuery(
+          data: MediaQueryData(
+            size: Size(width, 800),
+            textScaler: TextScaler.linear(textScale),
+          ),
+          child: Scaffold(
+            body: Padding(
+              // The sign-in screen's gutter.
+              padding: const EdgeInsets.symmetric(horizontal: MuSpacing.space5),
+              child: Center(
+                child: AuthSwitchPrompt(
+                  question: 'New to μLearn?',
+                  action: 'Create an account',
+                  onPressed: onPressed ?? () {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  /// Where [text]'s first line sits on screen.
+  double baselineOf(WidgetTester tester, Finder text) {
+    final p = tester.renderObject<RenderParagraph>(text);
+    final baseline = p.getDryBaseline(p.constraints, TextBaseline.alphabetic)!;
+    return p.localToGlobal(Offset(0, baseline)).dy;
+  }
+
+  final question = find.textContaining('New to μLearn?', findRichText: true);
+  final link = find.text('Create an account');
+
+  testWidgets('the question and the link share a baseline', (tester) async {
+    // Wide enough for one line in the test font.
+    await pump(tester, width: 720);
+
+    expect(
+      baselineOf(tester, link),
+      moreOrLessEquals(baselineOf(tester, question), epsilon: 0.01),
+    );
+  });
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('at 360dp and ${scale}x text it wraps without overflow', (
+      tester,
+    ) async {
+      var taps = 0;
+      await pump(tester, width: 360, textScale: scale, onPressed: () => taps++);
+
+      expect(tester.takeException(), isNull);
+      final prompt = tester.getRect(find.byType(AuthSwitchPrompt));
+      expect(prompt.width, lessThanOrEqualTo(360 - 2 * MuSpacing.space5));
+      // The link moved under the question instead of running off.
+      expect(
+        tester.getRect(link).top,
+        greaterThan(tester.getRect(question).top),
+      );
+      expect(
+        tester.getSize(find.byType(MuButton)).height,
+        greaterThanOrEqualTo(MuSizes.touchMin),
+      );
+
+      await tester.tap(link);
+      await tester.pumpAndSettle();
+      expect(taps, 1);
+    });
+  }
+
+  testWidgets('the link is still a button to screen readers', (tester) async {
+    final handle = tester.ensureSemantics();
+    await pump(tester, width: 720);
+
+    // Its own node, not folded into the question.
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Create an account')),
+      isSemantics(label: 'Create an account', isButton: true, isEnabled: true),
+    );
+    expect(find.bySemanticsLabel('New to μLearn?'), findsOneWidget);
+    handle.dispose();
+  });
+}
