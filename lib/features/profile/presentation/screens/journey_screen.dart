@@ -249,7 +249,7 @@ enum _TaskFilter { all, pending, done }
 /// was; a long one (some have 60+ tasks, #250) adds a search over names and
 /// hashtags, All / Pending / Done chips and a visible scrollbar, and lists
 /// lazily in a bounded height.
-class _LevelSheet extends StatefulWidget {
+class _LevelSheet extends ConsumerStatefulWidget {
   const _LevelSheet({
     required this.level,
     required this.meta,
@@ -277,11 +277,41 @@ class _LevelSheet extends StatefulWidget {
   static const compactBelow = 320.0;
 
   @override
-  State<_LevelSheet> createState() => _LevelSheetState();
+  ConsumerState<_LevelSheet> createState() => _LevelSheetState();
 }
 
-class _LevelSheetState extends State<_LevelSheet> {
+class _LevelSheetState extends ConsumerState<_LevelSheet> {
   final _scroll = ScrollController();
+
+  /// The task being opened, while its page is looked up. One at a time for
+  /// the whole sheet, so a second tap can't open a second page.
+  LevelTask? _opening;
+
+  /// Set once a task's page opens (and this sheet closes): later taps and
+  /// lookups do nothing.
+  bool _left = false;
+
+  Future<void> _open(LevelTask task) async {
+    if (_opening != null || _left) return;
+    final routeFor = widget.taskRouteFor;
+    String? route;
+    if (routeFor != null) {
+      setState(() => _opening = task);
+      try {
+        route = await routeFor(ref, task.hashtag ?? '');
+      } finally {
+        if (mounted) setState(() => _opening = null);
+      }
+    }
+    if (!mounted || _left) return;
+    if (route == null) {
+      unawaited(LevelTaskSheet.show(context, task));
+    } else {
+      _left = true;
+      widget.onOpen(route);
+    }
+  }
+
   final _searchKey = GlobalKey();
   String _query = '';
   _TaskFilter _filter = _TaskFilter.all;
@@ -330,8 +360,8 @@ class _LevelSheetState extends State<_LevelSheet> {
       separatorBuilder: (_, _) => Divider(color: c.line, height: 1),
       itemBuilder: (_, i) => _TaskLine(
         task: tasks[i],
-        taskRouteFor: widget.taskRouteFor,
-        onOpen: widget.onOpen,
+        opening: identical(_opening, tasks[i]),
+        onTap: () => unawaited(_open(tasks[i])),
       ),
     );
   }
@@ -458,8 +488,8 @@ class _LevelSheetState extends State<_LevelSheet> {
                           Divider(color: c.line, height: 1),
                       itemBuilder: (_, i) => _TaskLine(
                         task: shown[i],
-                        taskRouteFor: widget.taskRouteFor,
-                        onOpen: widget.onOpen,
+                        opening: identical(_opening, shown[i]),
+                        onTap: () => unawaited(_open(shown[i])),
                       ),
                     ),
                 ],
@@ -480,52 +510,25 @@ class _LevelSheetState extends State<_LevelSheet> {
 
 /// A task in a level's sheet. Every row opens: the task's page when the
 /// Tasks catalogue lists it, otherwise a read-only sheet built from the
-/// level's own data (completed and unlisted tasks too, #249). The choice is
-/// made once the catalogue has loaded; until then the row shows it is busy.
-class _TaskLine extends ConsumerStatefulWidget {
+/// level's own data (completed and unlisted tasks too, #249). The sheet
+/// decides which once the catalogue has loaded; meanwhile the tapped row
+/// shows a spinner.
+class _TaskLine extends StatelessWidget {
   const _TaskLine({
     required this.task,
-    required this.taskRouteFor,
-    required this.onOpen,
+    required this.opening,
+    required this.onTap,
   });
 
   final LevelTask task;
-  final TaskRouteFor? taskRouteFor;
-  final ValueChanged<String> onOpen;
-
-  @override
-  ConsumerState<_TaskLine> createState() => _TaskLineState();
-}
-
-class _TaskLineState extends ConsumerState<_TaskLine> {
-  bool _opening = false;
-
-  Future<void> _open() async {
-    if (_opening) return;
-    final t = widget.task;
-    final routeFor = widget.taskRouteFor;
-    String? route;
-    if (routeFor != null) {
-      setState(() => _opening = true);
-      try {
-        route = await routeFor(ref, t.hashtag ?? '');
-      } finally {
-        if (mounted) setState(() => _opening = false);
-      }
-    }
-    if (!mounted) return;
-    if (route == null) {
-      unawaited(LevelTaskSheet.show(context, t));
-    } else {
-      widget.onOpen(route);
-    }
-  }
+  final bool opening;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final mu = context.mu;
     final c = mu.colors;
-    final t = widget.task;
+    final t = task;
     final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: MuSpacing.space3),
       child: Row(
@@ -556,7 +559,7 @@ class _TaskLineState extends ConsumerState<_TaskLine> {
           const SizedBox(width: MuSpacing.space2),
           SizedBox.square(
             dimension: MuSizes.iconSm,
-            child: _opening
+            child: opening
                 ? CircularProgressIndicator(strokeWidth: 2, color: c.ink3)
                 : Icon(
                     LucideIcons.chevronRight,
@@ -571,7 +574,7 @@ class _TaskLineState extends ConsumerState<_TaskLine> {
       button: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => unawaited(_open()),
+        onTap: onTap,
         child: row,
       ),
     );

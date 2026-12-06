@@ -168,6 +168,30 @@ void main() {
     expect(find.byType(LevelTaskSheet), findsNothing);
   });
 
+  testWidgets('a second tap while the catalogue loads is ignored', (
+    tester,
+  ) async {
+    final loading = Completer<List<TaskCatalogItem>>();
+    await pump(tester, loadCatalogue: () => loading.future);
+
+    await tester.tap(find.text('Introduce yourself'));
+    await tester.pump();
+    await tester.tap(find.text('Unlisted task'));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    loading.complete(catalogue);
+    await tester.pumpAndSettle();
+    expect(find.text('task page t1'), findsOneWidget);
+    expect(find.byType(LevelTaskSheet), findsNothing);
+    // Back goes to Journey, not to another task page.
+    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+    nav.pop();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('task page'), findsNothing);
+    expect(find.byType(JourneyScreen), findsOneWidget);
+  });
+
   testWidgets('a failed first load is tried again before the sheet', (
     tester,
   ) async {
