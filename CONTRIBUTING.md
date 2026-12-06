@@ -154,10 +154,13 @@ never a public issue.
 
 ## Issue lifecycle
 
-Every new issue and pull request is added to the
+Every new issue, and every pull request from a branch of this repository, is
+added to the
 [µLearn Delivery board](https://github.com/orgs/gtech-mulearn/projects/16)
-automatically (`.github/workflows/triage.yml`). Issues from the templates
-carry `type:bug` or `type:feature`, plus `beta` for beta-tester reports.
+automatically (`.github/workflows/triage.yml`). Pull requests from forks and
+from Dependabot can't read the token that automation uses, so the team adds
+those to the board during triage. Issues from the templates carry `type:bug`
+or `type:feature`, plus `beta` for beta-tester reports.
 
 | Board status | What happens | Who |
 |---|---|---|

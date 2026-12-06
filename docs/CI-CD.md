@@ -55,7 +55,7 @@ release.yml / release-ios.yml ──► ios-build.yml (reusable, Xcode runner): 
 | [`workflows/patch-ios.yml`](../.github/workflows/patch-ios.yml) | Manual: builds an iOS Shorebird patch from `master` for a release built by CI and sends it to `staging`. |
 | [`workflows/patch.yml`](../.github/workflows/patch.yml) | Manual: builds an Android [Shorebird patch](#over-the-air-updates-shorebird) from `master` and sends it to `staging`. |
 | [`workflows/patch-control.yml`](../.github/workflows/patch-control.yml) | Manual: promotes a patch to all users, or rolls it back (Android, iOS or both). |
-| [`workflows/triage.yml`](../.github/workflows/triage.yml) | Adds new issues/PRs to the Delivery board (unrelated to builds). |
+| [`workflows/triage.yml`](../.github/workflows/triage.yml) | Adds new issues/PRs to the Delivery board (unrelated to builds). Skips PRs from forks and Dependabot, which can't read its token. |
 | [`workflows/leaderboard.yml`](../.github/workflows/leaderboard.yml) | Daily, on every push to `dev`, or manual: redraws the README's contributor leaderboard and force-pushes it to the generated `leaderboard` branch (unrelated to builds). |
 | [`scripts/version.sh`](../.github/scripts/version.sh) | versionName, versionCode and artifact name per channel. |
 | [`scripts/format_check.sh`](../.github/scripts/format_check.sh) | `dart format` gate (changed files) / report (whole repo). |

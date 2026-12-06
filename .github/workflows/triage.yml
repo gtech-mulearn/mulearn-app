@@ -5,19 +5,30 @@
 #
 # Token: ADD_TO_PROJECT_TOKEN — PAT with org `Projects: read-write` scope
 # (GITHUB_TOKEN cannot write to org-level Projects).
+#
+# PRs come in through `pull_request`, not `pull_request_target`: since
+# 2 December 2026 GitHub blocks `pull_request_target` in public repositories
+# unless an Actions policy allows it, so those runs never started. A
+# `pull_request` run can read the token only for a PR from a branch of this
+# repository, so PRs from forks and Dependabot are skipped and get added to
+# the board by hand.
 
 name: Add to Delivery board
 
 on:
   issues:
     types: [opened, reopened]
-  pull_request_target:
+  pull_request:
     types: [opened, reopened]
 
 permissions: {}
 
 jobs:
   add-to-project:
+    if: >-
+      github.event_name == 'issues' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
