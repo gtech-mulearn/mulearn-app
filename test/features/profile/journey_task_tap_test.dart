@@ -185,8 +185,7 @@ void main() {
     expect(find.text('task page t1'), findsOneWidget);
     expect(find.byType(LevelTaskSheet), findsNothing);
     // Back goes to Journey, not to another task page.
-    final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-    nav.pop();
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await tester.pumpAndSettle();
     expect(find.textContaining('task page'), findsNothing);
     expect(find.byType(JourneyScreen), findsOneWidget);
