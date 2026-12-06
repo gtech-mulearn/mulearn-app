@@ -182,13 +182,25 @@ class CircleActionsController extends _$CircleActionsController {
     link.close();
   }
 
+  /// Deletes [id]; true on success. "Your circles" and the catalogue drop it
+  /// even if the screen closes meanwhile. The circle's own detail is not
+  /// refetched: it no longer exists, and its screen is about to close.
   Future<bool> deleteCircle(String id) async {
+    final repository = ref.read(learningCirclesRepositoryProvider);
+    final link = ref.keepAlive();
     state = const AsyncLoading();
-    final result = await AsyncValue.guard(
-      () => ref.read(learningCirclesRepositoryProvider).deleteCircle(id),
-    );
-    if (ref.mounted) state = result;
-    return !result.hasError;
+    try {
+      final result = await AsyncValue.guard(() => repository.deleteCircle(id));
+      if (!result.hasError) {
+        ref
+          ..invalidate(myCirclesProvider)
+          ..invalidate(circlesListControllerProvider);
+      }
+      if (ref.mounted) state = result;
+      return !result.hasError;
+    } finally {
+      link.close();
+    }
   }
 
   Future<void> requestToJoin(String id) async {
