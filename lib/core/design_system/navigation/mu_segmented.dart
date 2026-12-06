@@ -4,8 +4,10 @@ import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
 /// Two or three equal views of the same data (Students / Colleges): a
-/// `surface-sunk` pill track where the selected segment is a raised
-/// `surface` pill that slides between positions.
+/// `surface-sunk` pill track where the selected segment is a `surface` pill
+/// with a 1.5px `ink-2` outline that slides between positions. The fills
+/// alone are too close to tell apart (and in dark the pill is the darker
+/// one), so the outline marks the selection.
 class MuSegmented<T> extends StatelessWidget {
   /// A control over [values], showing [label] for each.
   const MuSegmented({
@@ -62,13 +64,7 @@ class MuSegmented<T> extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: c.surface,
                   borderRadius: BorderRadius.circular(MuRadii.round),
-                  boxShadow: [
-                    BoxShadow(
-                      color: c.ink.withValues(alpha: 0.12),
-                      blurRadius: 3,
-                      offset: const Offset(0, 1),
-                    ),
-                  ],
+                  border: Border.all(color: c.ink2, width: 1.5),
                 ),
               ),
             ),
