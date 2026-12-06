@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
@@ -44,6 +46,20 @@ class MuNavCapsule extends StatefulWidget {
 
   /// Tabs showing the volt "something to claim" dot.
   final Set<int> badges;
+
+  /// Bottom space a tab page leaves under its last row so it scrolls clear
+  /// of the capsule, plus a [MuSpacing.space6] gap.
+  ///
+  /// The capsule is [MuSizes.navH] + [MuSpacing.space4] + the system bottom
+  /// inset (home indicator, gesture bar or Android's 3-button bar), so a
+  /// fixed [MuSpacing.navClearance] falls short on phones with an inset.
+  /// Inside the tab shell (`Scaffold(extendBody: true)`) the page's bottom
+  /// padding already is the capsule's full height, inset included; outside
+  /// it, it is the inset alone. Never less than [MuSpacing.navClearance].
+  static double clearanceOf(BuildContext context) => math.max(
+    MuSpacing.navClearance,
+    MediaQuery.paddingOf(context).bottom + MuSpacing.space6,
+  );
 
   @override
   State<MuNavCapsule> createState() => _MuNavCapsuleState();

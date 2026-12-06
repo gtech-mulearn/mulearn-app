@@ -29,6 +29,10 @@ class MuAvatar extends StatelessWidget {
   /// A 2dp ring in the surface colour (for stacks over other avatars).
   final bool ring;
 
+  /// Where a photo sits in its circle: centred across, biased up, so a
+  /// portrait that isn't square keeps the head instead of the chest (#207).
+  static const Alignment photoAlignment = Alignment(0, -0.4);
+
   /// "Aysha Rahman" → "AR", "nikhil" → "N".
   static String initialsOf(String name) {
     final words = name
@@ -66,6 +70,7 @@ class MuAvatar extends StatelessWidget {
             child: CachedNetworkImage(
               imageUrl: url!,
               fit: BoxFit.cover,
+              alignment: MuAvatar.photoAlignment,
               width: size,
               height: size,
               placeholder: (_, _) => initials,

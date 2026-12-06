@@ -40,6 +40,7 @@ class MuTaskCard extends StatelessWidget {
     this.pills = const [],
     this.footer,
     this.onTap,
+    this.onDark = false,
     super.key,
   });
 
@@ -72,6 +73,11 @@ class MuTaskCard extends StatelessWidget {
 
   /// Opens the task.
   final VoidCallback? onTap;
+
+  /// The card sits on `night` (an onboarding panel). The open task's tab is
+  /// `night` too, so its top half, above the card, would vanish into the
+  /// background; this gives that tab a faint `on-night` outline.
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
@@ -180,6 +186,12 @@ class MuTaskCard extends StatelessWidget {
       ),
     );
 
+    // On `night`, only the open (night) tab needs an edge; the others are
+    // coloured. The bottom edge sits on the card, so it has none.
+    final tabEdge = onDark && state == MuTaskState.open
+        ? BorderSide(color: c.onNight2.withValues(alpha: 0.5))
+        : null;
+
     // The tab is stamped onto the card: 28 tall, its lower half over the
     // body's flattened top-left corner, 20 in from the left edge.
     final card = Stack(
@@ -198,6 +210,9 @@ class MuTaskCard extends StatelessWidget {
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(MuRadii.tag),
               ),
+              border: tabEdge == null
+                  ? null
+                  : Border(top: tabEdge, left: tabEdge, right: tabEdge),
             ),
             child: Text(
               tag,

@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/config/feature_flags.dart';
 import 'package:mulearn_app/core/data/location_remote_datasource.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart'
-    show MuSpacing;
+    show MuNavCapsule, MuNavItem, MuSpacing;
 import 'package:mulearn_app/core/design_system/input/mu_button.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
@@ -335,7 +335,22 @@ void main() {
 
     /// The profile page's layout: the tab inside the page's own scroll, with
     /// the floating nav over the bottom of the screen.
-    Future<void> pumpInPage(WidgetTester tester, {bool own = true}) async {
+    ///
+    /// With a [bottomInset] (dp), the page sits in the real shell layout:
+    /// `Scaffold(extendBody: true)` with the [MuNavCapsule] on a phone whose
+    /// system bar is that tall.
+    Future<void> pumpInPage(
+      WidgetTester tester, {
+      bool own = true,
+      double bottomInset = 0,
+    }) async {
+      if (bottomInset > 0) {
+        tester.view.physicalSize = const Size(1080, 2340);
+        tester.view.devicePixelRatio = 3;
+        tester.view.padding = FakeViewPadding(bottom: bottomInset * 3);
+        tester.view.viewPadding = FakeViewPadding(bottom: bottomInset * 3);
+        addTearDown(tester.view.reset);
+      }
       final tokens = TokenStorage(FakeSecureStorage());
       await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
       final container = ProviderContainer(
@@ -351,6 +366,7 @@ void main() {
           container: container,
           child: MaterialApp(
             home: Scaffold(
+              extendBody: bottomInset > 0,
               body: SingleChildScrollView(
                 child: AchievementsTab(
                   muid: _muid,
@@ -359,6 +375,16 @@ void main() {
                   scrollable: false,
                 ),
               ),
+              bottomNavigationBar: bottomInset > 0
+                  ? MuNavCapsule(
+                      items: const [
+                        MuNavItem(icon: Icons.home, label: 'Home'),
+                        MuNavItem(icon: Icons.person, label: 'You'),
+                      ],
+                      currentIndex: 1,
+                      onSelect: (_) {},
+                    )
+                  : null,
             ),
           ),
         ),
@@ -430,6 +456,33 @@ void main() {
         expect(find.text('STILL TO UNLOCK'), findsNothing, reason: tab);
       }
     });
+
+    testWidgets(
+      "empty messages clear the taller nav over Android's 3-button bar",
+      (tester) async {
+        adapter.routes['GET $_eligible'] = (_) => nothing;
+        adapter.routes['GET $_progress'] = (_) => nothing;
+        await pumpInPage(tester, bottomInset: 48);
+
+        // The capsule is 64 + 16 + the 48dp bar: taller than the old
+        // fixed 104dp clearance.
+        final nav = tester.getSize(find.byType(MuNavCapsule)).height;
+        expect(nav, greaterThan(MuSpacing.navClearance));
+        for (final (tab, message) in [
+          ('Earned', 'No achievements yet.'),
+          ('Eligible', 'Nothing to claim yet. Keep earning karma.'),
+          ('In Progress', 'Nothing in progress right now.'),
+        ]) {
+          await tester.tap(find.text(tab));
+          await settle(tester);
+          expect(
+            roomUnder(tester, find.text(message)),
+            greaterThanOrEqualTo(nav + MuSpacing.space4),
+            reason: tab,
+          );
+        }
+      },
+    );
 
     testWidgets('a failed load keeps Retry clear of the floating nav', (
       tester,

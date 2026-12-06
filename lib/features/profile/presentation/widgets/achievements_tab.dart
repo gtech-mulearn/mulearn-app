@@ -90,11 +90,13 @@ class _AchievementsTabState extends State<AchievementsTab> {
   }
 }
 
-const _listPadding = EdgeInsets.fromLTRB(
+/// The lists' padding: the last row scrolls clear of the floating nav,
+/// however tall the phone's bottom inset makes it.
+EdgeInsets _listPadding(BuildContext context) => EdgeInsets.fromLTRB(
   MuSpacing.space5,
   MuSpacing.space4,
   MuSpacing.space5,
-  MuSpacing.navClearance,
+  MuNavCapsule.clearanceOf(context),
 );
 
 String? _resolveMediaUrl(WidgetRef ref, String? rawPath) {
@@ -130,7 +132,7 @@ class _AboveNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: MuSpacing.navClearance),
+    padding: EdgeInsets.only(bottom: MuNavCapsule.clearanceOf(context)),
     child: child,
   );
 }
@@ -182,7 +184,7 @@ class _EmptyWithLocked extends ConsumerWidget {
     return ListView(
       shrinkWrap: shrink,
       physics: shrink ? const NeverScrollableScrollPhysics() : null,
-      padding: _listPadding,
+      padding: _listPadding(context),
       children: [
         _Empty(message),
         Semantics(
@@ -243,7 +245,7 @@ class _EarnedList extends ConsumerWidget {
               physics: widget.scrollable
                   ? null
                   : const NeverScrollableScrollPhysics(),
-              padding: _listPadding,
+              padding: _listPadding(context),
               itemCount: achievements.length + 1,
               itemBuilder: (context, index) {
                 if (index == 0) {
@@ -405,7 +407,7 @@ class _EligibleList extends ConsumerWidget {
             return ListView(
               shrinkWrap: shrink,
               physics: shrink ? const NeverScrollableScrollPhysics() : null,
-              padding: _listPadding,
+              padding: _listPadding(context),
               children: [
                 Padding(
                   padding: const EdgeInsets.only(bottom: MuSpacing.space3),
@@ -505,7 +507,7 @@ class _InProgressList extends ConsumerWidget {
             return ListView(
               shrinkWrap: shrink,
               physics: shrink ? const NeverScrollableScrollPhysics() : null,
-              padding: _listPadding,
+              padding: _listPadding(context),
               children: [
                 Padding(
                   padding: const EdgeInsets.only(bottom: MuSpacing.space3),

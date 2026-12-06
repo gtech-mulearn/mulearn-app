@@ -9,7 +9,12 @@ import 'package:mulearn_app/core/utils/unescape_literal_unicode.dart';
 
 /// Markdown written on the dashboard (descriptions, briefs), in the design
 /// system's type: body text in ink-2, links in cobalt that open in the
-/// browser.
+/// browser. Only web links open: any other scheme a description carries
+/// (an app handoff, a file, a phone number) is ignored.
+/// An http(s) link with a host: the only kind [MuMarkdown] opens.
+bool isWebLink(Uri uri) =>
+    (uri.isScheme('https') || uri.isScheme('http')) && uri.host.isNotEmpty;
+
 class MuMarkdown extends ConsumerWidget {
   const MuMarkdown(this.text, {super.key});
 
@@ -24,7 +29,9 @@ class MuMarkdown extends ConsumerWidget {
       data: unescapeLiteralUnicode(text),
       onTapLink: (_, href, _) {
         final uri = href == null ? null : Uri.tryParse(href);
-        if (uri != null) unawaited(ref.read(openExternalProvider)(uri));
+        if (uri != null && isWebLink(uri)) {
+          unawaited(ref.read(openExternalProvider)(uri));
+        }
       },
       styleSheet: MarkdownStyleSheet(
         p: body,
