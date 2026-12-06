@@ -328,6 +328,10 @@ void main() {
           GoRoute(path: '/', builder: (_, _) => const Text('home')),
           GoRoute(path: '/circles', builder: (_, _) => const Text('circles')),
           GoRoute(
+            path: '/profile',
+            builder: (_, _) => const Text('member profile'),
+          ),
+          GoRoute(
             path: '/circles/:id',
             builder: (_, state) => LearningCircleDetailScreen(
               circleId: state.pathParameters['id']!,
@@ -385,6 +389,103 @@ void main() {
         hasLength(1),
         reason: "the deleted circle isn't refetched",
       );
+      await drainToast(tester);
+    });
+
+    testWidgets('closing the sheet mid-delete still leaves the circle', (
+      tester,
+    ) async {
+      final router = await pump(tester, initialLocation: '/');
+      unawaited(router.push('/circles/$_id'));
+      await settle(tester);
+      final reply = Completer<void>();
+      adapter.holds['DELETE $_base/delete/$_id/'] = reply.future;
+
+      await tester.tap(find.byTooltip('Edit circle'));
+      await settle(tester);
+      await tester.tap(find.text('Delete circle'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(MuButton, 'Delete'));
+      await settle(tester);
+      // The delete is running; the user drags the sheet away.
+      expect(adapter.requests.where((r) => r.method == 'DELETE'), hasLength(1));
+      await tester.tapAt(const Offset(10, 10));
+      await settle(tester);
+      expect(find.text('Delete circle'), findsNothing);
+      expect(find.byType(LearningCircleDetailScreen), findsOneWidget);
+
+      reply.complete();
+      await settle(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LearningCircleDetailScreen), findsNothing);
+      expect(find.text('home'), findsOneWidget);
+      expect(find.text('Circle deleted'), findsOneWidget);
+      await drainToast(tester);
+    });
+
+    testWidgets('a page opened over the circle mid-delete closes with it', (
+      tester,
+    ) async {
+      final router = await pump(tester, initialLocation: '/');
+      unawaited(router.push('/circles/$_id'));
+      await settle(tester);
+      final reply = Completer<void>();
+      adapter.holds['DELETE $_base/delete/$_id/'] = reply.future;
+
+      await tester.tap(find.byTooltip('Edit circle'));
+      await settle(tester);
+      await tester.tap(find.text('Delete circle'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(MuButton, 'Delete'));
+      await settle(tester);
+      // The delete is running; the user closes the sheet and opens a
+      // member's profile.
+      await tester.tapAt(const Offset(10, 10));
+      await settle(tester);
+      unawaited(router.push('/profile'));
+      await settle(tester);
+      expect(find.text('member profile'), findsOneWidget);
+
+      reply.complete();
+      await settle(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LearningCircleDetailScreen), findsNothing);
+      expect(find.text('member profile'), findsNothing);
+      expect(find.text('home'), findsOneWidget);
+      await drainToast(tester);
+    });
+
+    testWidgets('a sheet still closing when the delete ends closes once', (
+      tester,
+    ) async {
+      final router = await pump(tester, initialLocation: '/');
+      unawaited(router.push('/circles/$_id'));
+      await settle(tester);
+      final reply = Completer<void>();
+      adapter.holds['DELETE $_base/delete/$_id/'] = reply.future;
+
+      await tester.tap(find.byTooltip('Edit circle'));
+      await settle(tester);
+      await tester.tap(find.text('Delete circle'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(MuButton, 'Delete'));
+      await settle(tester);
+      // The user dismisses the sheet; the delete ends while it slides away.
+      await tester.tapAt(const Offset(10, 10));
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(find.text('Delete circle'), findsOneWidget);
+      reply.complete();
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 1));
+      }
+      await settle(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LearningCircleDetailScreen), findsNothing);
+      expect(find.text('home'), findsOneWidget);
+      expect(find.text('circles'), findsNothing);
       await drainToast(tester);
     });
 

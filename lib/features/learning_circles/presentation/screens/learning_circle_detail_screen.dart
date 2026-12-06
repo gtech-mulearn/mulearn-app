@@ -122,17 +122,38 @@ class LearningCircleDetailScreen extends ConsumerWidget {
   }
 
   /// Opens the edit sheet; once the circle is deleted from it, leaves the
-  /// circle's screen, which has nothing left to show.
+  /// circle's screen, which has nothing left to show. That happens even if
+  /// the sheet was closed while the delete was still running, or another
+  /// page (a member's profile) was opened over the circle meanwhile.
   Future<void> _edit(
     BuildContext context,
     LearningCircleDetail detail, {
     required bool canDelete,
   }) async {
-    final deleted = await showMuSheet<bool>(
+    final circleRoute = ModalRoute.of(context);
+    await showMuSheet<void>(
       context,
-      builder: (_) => _EditCircleSheet(detail: detail, canDelete: canDelete),
+      builder: (_) => _EditCircleSheet(
+        detail: detail,
+        canDelete: canDelete,
+        onDeleted: () {
+          if (!context.mounted) return;
+          MuToast.show(
+            context,
+            message: 'Circle deleted',
+            type: MuToastType.success,
+          );
+          // Close whatever sits on the circle (the sheet, if it is still
+          // open, or a page opened since), so the pop below leaves the
+          // circle itself and not that page.
+          if (circleRoute != null) {
+            if (!circleRoute.isActive) return;
+            Navigator.of(context).popUntil((route) => route == circleRoute);
+          }
+          _leave(context);
+        },
+      ),
     );
-    if ((deleted ?? false) && context.mounted) _leave(context);
   }
 
   /// The circle was deleted (a 404): say so, with a way back.
@@ -1042,10 +1063,18 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
 
 /// Rename or describe the circle; the creator can delete it from here.
 class _EditCircleSheet extends ConsumerStatefulWidget {
-  const _EditCircleSheet({required this.detail, required this.canDelete});
+  const _EditCircleSheet({
+    required this.detail,
+    required this.canDelete,
+    required this.onDeleted,
+  });
 
   final LearningCircleDetail detail;
   final bool canDelete;
+
+  /// Called once the server confirms the delete, whether or not this sheet
+  /// is still open, so the circle's screen can close itself.
+  final VoidCallback onDeleted;
 
   @override
   ConsumerState<_EditCircleSheet> createState() => _EditCircleSheetState();
@@ -1090,10 +1119,14 @@ class _EditCircleSheetState extends ConsumerState<_EditCircleSheet> {
     final deleted = await ref
         .read(circleActionsControllerProvider.notifier)
         .deleteCircle(widget.detail.id);
-    if (!mounted) return;
-    _report(context, ref, 'Circle deleted');
-    // The circle's screen closes itself once the sheet reports the delete.
-    if (deleted) Navigator.of(context).pop(true);
+    if (!deleted) {
+      // The error, under the sheet the user is still on.
+      if (mounted) _report(context, ref, 'Circle deleted');
+      return;
+    }
+    // Closes this sheet too if it is still open. Not tied to the sheet: it
+    // may have been closed meanwhile.
+    widget.onDeleted();
   }
 
   @override
