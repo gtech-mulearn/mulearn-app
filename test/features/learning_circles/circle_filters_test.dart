@@ -101,7 +101,7 @@ void main() {
     expect(listQueries().single.containsKey('search'), isFalse);
   });
 
-  Future<void> pumpScreen(WidgetTester tester) async {
+  Future<ProviderContainer> pumpScreen(WidgetTester tester) async {
     final c = await container();
     tester.view.physicalSize = const Size(1080, 5000);
     addTearDown(tester.view.resetPhysicalSize);
@@ -121,6 +121,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump();
+    return c;
   }
 
   testWidgets('discovery starts on circles the user has not joined', (
@@ -178,6 +179,57 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a deleted only circle with a failed reload keeps the retry', (
+    tester,
+  ) async {
+    // One circle to discover; the user deletes it.
+    final page = loadFixture('dev/circles_page1');
+    final response = page['response'] as Map<String, dynamic>;
+    final only = (response['data'] as List).first as Map<String, dynamic>;
+    adapter.routes['GET $_list'] = (_) => FakeResponse(200, {
+      ...page,
+      'response': {
+        'data': [only],
+        'pagination': {
+          ...response['pagination'] as Map<String, dynamic>,
+          'isNext': false,
+        },
+      },
+    });
+    final c = await pumpScreen(tester);
+    expect(find.text(only['title'] as String), findsWidgets);
+
+    // The delete went through, but the catalogue's reload fails.
+    adapter.routes['GET $_list'] = (_) => const FakeResponse(500, {
+      'hasError': true,
+      'statusCode': 500,
+      'message': {
+        'general': ['Server error'],
+      },
+      'response': <String, dynamic>{},
+    });
+    c.read(deletedCirclesProvider.notifier).add(only['id'] as String);
+    c.invalidate(circlesListControllerProvider);
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(find.text(only['title'] as String), findsNothing);
+    expect(find.text('No Learning Circles Yet'), findsNothing);
+    final retry = find.text('Try again');
+    await tester.ensureVisible(retry);
+    await tester.pump();
+    expect(retry, findsOneWidget);
+
+    // The retry reloads page 1; with nothing left, the empty copy shows.
+    adapter.routes['GET $_list'] = (_) => empty();
+    await tester.tap(retry);
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('No Learning Circles Yet'), findsOneWidget);
   });
 
   testWidgets('no match says so and offers to clear the filters', (

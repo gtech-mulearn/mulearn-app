@@ -184,9 +184,13 @@ class _LearningCirclesScreenState extends ConsumerState<LearningCirclesScreen> {
           child: Center(child: MuDotsLoader(label: 'Finding circles…')),
         ),
       );
-    } else if (discover.isEmpty) {
+    } else if (discover.isEmpty &&
+        !paged.hasMore &&
+        paged.loadMoreError == null) {
       // The dashboard's circle-list: StateDisplay "no-results"; its own copy
-      // when nothing is filtered.
+      // when nothing is filtered. Not while rows are still owed or a reload
+      // failed (say, a deleted circle was the only row): the list below
+      // shows that footer, with its retry, even with no rows.
       results = SliverToBoxAdapter(
         child: MuStateDisplay(
           variant: MuStateVariant.noResults,
