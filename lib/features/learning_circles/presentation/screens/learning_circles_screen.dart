@@ -147,9 +147,13 @@ class _LearningCirclesScreenState extends ConsumerState<LearningCirclesScreen> {
         const <ReceivedCircleInvite>[];
     final actionBusy = ref.watch(circleActionsControllerProvider).isLoading;
 
-    final paged = shownCircles(circlesState);
+    final deleted = ref.watch(deletedCirclesProvider);
+    final paged = shownCircles(circlesState, deleted: deleted);
     final discover = paged?.items ?? const <LearningCircle>[];
-    final mine = myCirclesState.value ?? const <LearningCircle>[];
+    final mine = withoutDeleted(
+      myCirclesState.value ?? const <LearningCircle>[],
+      deleted,
+    );
     final igLabel = _filter.igId == null
         ? 'Interest group'
         : ref
