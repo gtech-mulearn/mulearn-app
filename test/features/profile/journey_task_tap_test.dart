@@ -191,6 +191,28 @@ void main() {
     expect(find.byType(JourneyScreen), findsOneWidget);
   });
 
+  for (final name in ['Introduce yourself', 'Unlisted task']) {
+    testWidgets('closing the sheet while "$name" loads opens nothing', (
+      tester,
+    ) async {
+      final loading = Completer<List<TaskCatalogItem>>();
+      await pump(tester, loadCatalogue: () => loading.future);
+
+      await tester.tap(find.text(name));
+      await tester.pump();
+      // Closed with the lookup still running, its closing animation too.
+      tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+      await tester.pump();
+      loading.complete(catalogue);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('task page'), findsNothing);
+      expect(find.byType(LevelTaskSheet), findsNothing);
+      expect(find.text(name), findsNothing);
+      expect(find.byType(JourneyScreen), findsOneWidget);
+    });
+  }
+
   testWidgets('a failed first load is tried again before the sheet', (
     tester,
   ) async {

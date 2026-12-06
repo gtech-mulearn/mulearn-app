@@ -294,6 +294,9 @@ class _LevelSheetState extends ConsumerState<_LevelSheet> {
   Future<void> _open(LevelTask task) async {
     if (_opening != null || _left) return;
     final routeFor = widget.taskRouteFor;
+    // This sheet's own route: if it is dismissed while the page is looked
+    // up, the lookup's answer opens nothing.
+    final sheet = ModalRoute.of(context);
     String? route;
     if (routeFor != null) {
       setState(() => _opening = task);
@@ -303,7 +306,7 @@ class _LevelSheetState extends ConsumerState<_LevelSheet> {
         if (mounted) setState(() => _opening = null);
       }
     }
-    if (!mounted || _left) return;
+    if (!mounted || _left || !(sheet?.isCurrent ?? true)) return;
     if (route == null) {
       unawaited(LevelTaskSheet.show(context, task));
     } else {
