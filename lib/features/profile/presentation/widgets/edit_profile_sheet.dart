@@ -28,6 +28,11 @@ const _months = [
 /// Personal info plus an optional college change: two backend calls
 /// (`PATCH .../profile/` and `PATCH .../college/change-college/`) behind one
 /// Save, matching the reference dashboard's single modal. A form sheet.
+///
+/// Someone who signed up at a school, company or community has no college
+/// yet and can add one here; change-college links it when there is none.
+/// The college and department save together, so Save asks for the missing
+/// half instead of dropping the other.
 class EditProfileSheet extends ConsumerStatefulWidget {
   const EditProfileSheet({required this.profile, super.key});
 
@@ -59,6 +64,16 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
   String? _districtId;
   String? _orgId;
   String? _departmentId;
+
+  /// Set when Save finds only one of the college and department picked.
+  bool _collegeIncomplete = false;
+
+  /// What's missing when only one of the college and department is picked.
+  String? get _collegeGap => switch ((_orgId, _departmentId)) {
+    (null, null) || (String(), String()) => null,
+    (null, _) => 'Pick the college for this department.',
+    (_, null) => 'Pick your department to save the college.',
+  };
 
   @override
   void dispose() {
@@ -122,6 +137,12 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
   }
 
   Future<void> _save() async {
+    final gap = _collegeGap;
+    if (gap != null) {
+      setState(() => _collegeIncomplete = true);
+      MuToast.show(context, message: gap, type: MuToastType.error);
+      return;
+    }
     setState(() => _saving = true);
     try {
       // The backend rejects an empty `dob` ("Date has wrong format"), unlike
@@ -172,6 +193,8 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
     final editableState = ref.watch(editableProfileControllerProvider)
       ..whenData(_prefill);
     final department = editableState.value?.department?.title;
+    final code = widget.profile.collegeCode;
+    final collegeCode = (code ?? '').isEmpty ? null : code;
     final dob = DateTime.tryParse(_dob);
 
     if (editableState.isLoading && !_prefilled) {
@@ -238,17 +261,25 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
             ),
           ),
         ),
-        MuFormSection(
-          'College',
-          note: [
-            'Now: ${widget.profile.collegeCode ?? 'not set'}',
-            if (department != null) department,
-          ].join(' · '),
-        ),
-        Text(
-          'Moved? Pick your new college and department. Leave these alone to keep the current one.',
-          style: mu.text.caption.copyWith(color: c.ink2),
-        ),
+        if (collegeCode == null) ...[
+          const MuFormSection('College', note: 'Not added'),
+          Text(
+            'Studying at a college, or studied at one? Add it with your department, or leave these empty.',
+            style: mu.text.caption.copyWith(color: c.ink2),
+          ),
+        ] else ...[
+          MuFormSection(
+            'College',
+            note: [
+              'Now: $collegeCode',
+              if (department != null) department,
+            ].join(' · '),
+          ),
+          Text(
+            'Moved? Pick your new college and department. Leave these alone to keep the current one.',
+            style: mu.text.caption.copyWith(color: c.ink2),
+          ),
+        ],
         ..._collegeFields(),
       ],
     );
@@ -268,6 +299,8 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
     final orgs = _districtId == null
         ? null
         : ref.watch(organizationsAndDepartmentsProvider(_districtId!));
+    // Shown once Save has been tried, until the pair is whole (or empty).
+    final gap = _collegeIncomplete ? _collegeGap : null;
 
     List<MuOption> places(List<LocationOption>? list) => [
       for (final o in list ?? const <LocationOption>[]) MuOption(o.id, o.name),
@@ -311,11 +344,12 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
         }),
       ),
       MuSelectField(
-        label: 'College or school',
+        label: 'College',
         value: _orgId,
         enabled: _districtId != null,
         loading: orgs?.isLoading ?? false,
         options: refs(orgs?.value?.organizations),
+        error: gap != null && _orgId == null ? gap : null,
         onChanged: (id) => setState(() => _orgId = id),
       ),
       MuSelectField(
@@ -324,6 +358,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
         enabled: _districtId != null,
         loading: orgs?.isLoading ?? false,
         options: refs(orgs?.value?.departments),
+        error: gap != null && _departmentId == null ? gap : null,
         onChanged: (id) => setState(() => _departmentId = id),
       ),
     ];
