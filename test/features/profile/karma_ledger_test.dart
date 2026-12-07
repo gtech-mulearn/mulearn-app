@@ -104,6 +104,22 @@ void main() {
     expect(find.text('Task 14'), findsOneWidget);
   });
 
+  testWidgets('the pager stays put, above the rows, on a short last page', (
+    tester,
+  ) async {
+    await pump(tester, history(25));
+    Offset pager() => tester.getTopLeft(find.widgetWithText(MuButton, 'Older'));
+    final first = pager();
+    expect(first.dy, lessThan(tester.getTopLeft(find.text('Task 24')).dy));
+
+    await tap(tester, 'Older');
+    expect(pager(), first);
+
+    await tap(tester, 'Older'); // five rows
+    expect(rows(), 5);
+    expect(pager(), first);
+  });
+
   testWidgets('a long history still builds one page', (tester) async {
     await pump(tester, history(1000));
 

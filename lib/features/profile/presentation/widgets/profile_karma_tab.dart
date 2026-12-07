@@ -406,9 +406,10 @@ class _Badges extends StatelessWidget {
 
 /// Every karma change, newest first, as people say the time. A long-time
 /// learner has thousands, all in one response (the endpoint isn't paged),
-/// so they come [_pageSize] to a page and Newer and Older step through them.
-/// A page keeps its height, so the history doesn't grow into an endless
-/// scroll under the heatmap (#237).
+/// so they come [_pageSize] to a page and Newer and Older step through them,
+/// and the history doesn't grow into an endless scroll under the heatmap
+/// (#237). The pager sits above the rows: a short last page or a wrapped
+/// task name can't move it, and a new page starts right under it.
 class _Ledger extends StatefulWidget {
   const _Ledger({required this.entries});
 
@@ -450,6 +451,42 @@ class _LedgerState extends State<_Ledger> {
         : sorted.length;
     return Column(
       children: [
+        if (_pages > 1) ...[
+          Row(
+            children: [
+              MuButton(
+                label: 'Newer',
+                variant: MuButtonVariant.ghost,
+                size: MuButtonSize.small,
+                onPressed: _page == 0 ? null : () => setState(() => _page--),
+              ),
+              Expanded(
+                child: Semantics(
+                  label:
+                      'Entries ${start + 1} to $end of ${sorted.length}, '
+                      'newest first',
+                  excludeSemantics: true,
+                  child: Text(
+                    '${muGrouped(start + 1)}–${muGrouped(end)} of '
+                    '${muGrouped(sorted.length)}',
+                    textAlign: TextAlign.center,
+                    style: mu.text.caption,
+                  ),
+                ),
+              ),
+              MuButton(
+                label: 'Older',
+                variant: MuButtonVariant.ghost,
+                size: MuButtonSize.small,
+                onPressed: _page >= _pages - 1
+                    ? null
+                    : () => setState(() => _page++),
+              ),
+            ],
+          ),
+          const SizedBox(height: MuSpacing.space2),
+          Divider(color: c.line, height: 1),
+        ],
         for (var i = start; i < end; i++) ...[
           if (i > start) Divider(color: c.line, height: 1),
           Builder(
@@ -509,42 +546,6 @@ class _LedgerState extends State<_Ledger> {
                 ),
               );
             },
-          ),
-        ],
-        if (_pages > 1) ...[
-          Divider(color: c.line, height: 1),
-          const SizedBox(height: MuSpacing.space2),
-          Row(
-            children: [
-              MuButton(
-                label: 'Newer',
-                variant: MuButtonVariant.ghost,
-                size: MuButtonSize.small,
-                onPressed: _page == 0 ? null : () => setState(() => _page--),
-              ),
-              Expanded(
-                child: Semantics(
-                  label:
-                      'Entries ${start + 1} to $end of ${sorted.length}, '
-                      'newest first',
-                  excludeSemantics: true,
-                  child: Text(
-                    '${muGrouped(start + 1)}–${muGrouped(end)} of '
-                    '${muGrouped(sorted.length)}',
-                    textAlign: TextAlign.center,
-                    style: mu.text.caption,
-                  ),
-                ),
-              ),
-              MuButton(
-                label: 'Older',
-                variant: MuButtonVariant.ghost,
-                size: MuButtonSize.small,
-                onPressed: _page >= _pages - 1
-                    ? null
-                    : () => setState(() => _page++),
-              ),
-            ],
           ),
         ],
       ],
