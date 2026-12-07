@@ -9,6 +9,7 @@ import 'package:mulearn_app/features/auth/domain/entities/auth_session.dart';
 import 'package:mulearn_app/features/auth/domain/repositories/register_repository.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/register_providers.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/register_wizard_controller.dart';
+import 'package:mulearn_app/features/auth/presentation/widgets/graduation_year_field.dart';
 import 'package:mulearn_app/features/auth/presentation/widgets/student_details_form.dart';
 
 class _MockRepo extends Mock implements RegisterRepository {}
@@ -198,6 +199,55 @@ void main() {
     verify(
       () => repo.selectOrganization(organization: 'co1', isStudent: false),
     ).called(1);
+  });
+
+  testWidgets('a college learner who passed out in 2015 joins as alumni', (
+    tester,
+  ) async {
+    when(() => repo.fetchDepartments()).thenAnswer(
+      (_) async => const [ReferenceOption(id: 'dep1', title: 'Mechanical')],
+    );
+    when(() => repo.searchColleges('engin')).thenAnswer(
+      (_) async => const [
+        ReferenceOption(id: 'col1', title: 'Govt Engineering College'),
+      ],
+    );
+    await pump(tester);
+
+    await tapAndSettle(tester, find.text('Search your college'));
+    await tester.enterText(find.byType(TextField).last, 'engin');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, find.text('Govt Engineering College'));
+    await tapAndSettle(tester, find.text('Select'));
+    await tapAndSettle(tester, find.text('Mechanical'));
+
+    final year = find.descendant(
+      of: find.byType(GraduationYearField),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(year, '1999');
+    await finish(tester);
+    expect(find.text('Enter a year from 2000 to 2040.'), findsOneWidget);
+    expect(submitted, 0);
+
+    await tester.enterText(year, '2015');
+    await tester.pump();
+    expect(
+      find.text("This year has passed, so you'll be listed as alumni."),
+      findsOneWidget,
+    );
+    await finish(tester);
+
+    verify(
+      () => repo.selectOrganization(
+        organization: 'col1',
+        isStudent: true,
+        department: 'dep1',
+        graduationYear: 2015,
+      ),
+    ).called(1);
+    expect(submitted, 1);
   });
 
   /// School → pick the district in the search sheet.

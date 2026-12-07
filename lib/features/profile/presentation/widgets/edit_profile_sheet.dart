@@ -28,6 +28,14 @@ const _months = [
 /// Personal info plus an optional college change: two backend calls
 /// (`PATCH .../profile/` and `PATCH .../college/change-college/`) behind one
 /// Save, matching the reference dashboard's single modal. A form sheet.
+///
+/// Someone who signed up at a school, company or community has no college
+/// yet and can add one here; change-college links it when there is none.
+/// The college and department save together: Save asks for the missing half
+/// instead of dropping the other, and a button clears the pick so the rest
+/// of the form can save without it. If the details save but the college
+/// doesn't, the sheet says whether it was refused or may have landed, and
+/// closes so the details aren't sent twice.
 class EditProfileSheet extends ConsumerStatefulWidget {
   const EditProfileSheet({required this.profile, super.key});
 
@@ -59,6 +67,22 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
   String? _districtId;
   String? _orgId;
   String? _departmentId;
+
+  /// Set when Save finds only one of the college and department picked.
+  bool _collegeIncomplete = false;
+
+  /// What's missing when only one of the college and department is picked.
+  String? get _collegeGap => switch ((_orgId, _departmentId)) {
+    (null, null) || (String(), String()) => null,
+    (null, _) => 'Pick the college for this department.',
+    (_, null) => 'Pick your department to save the college.',
+  };
+
+  /// The college on the profile now, if any.
+  String? get _collegeCode {
+    final code = widget.profile.collegeCode;
+    return (code ?? '').isEmpty ? null : code;
+  }
 
   @override
   void dispose() {
@@ -122,7 +146,18 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
   }
 
   Future<void> _save() async {
+    final gap = _collegeGap;
+    if (gap != null) {
+      setState(() => _collegeIncomplete = true);
+      MuToast.show(context, message: gap, type: MuToastType.error);
+      return;
+    }
+    // Send the pair just checked. The pickers are locked while saving, and
+    // this keeps the college change to what was picked when Save was tapped.
+    final (orgId, departmentId) = (_orgId, _departmentId);
     setState(() => _saving = true);
+    // Set once the personal details are in, so a refused college says so.
+    var detailsSaved = false;
     try {
       // The backend rejects an empty `dob` ("Date has wrong format"), unlike
       // mobile/gender which accept "" — so an unset DOB is omitted, not blank.
@@ -137,11 +172,12 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
             dob: dob.isEmpty ? null : dob,
             communities: _communities.toList(),
           );
+      detailsSaved = true;
 
-      if (_orgId != null && _departmentId != null) {
+      if (orgId != null && departmentId != null) {
         await ref
             .read(changeCollegeControllerProvider.notifier)
-            .submit(orgId: _orgId!, departmentId: _departmentId!);
+            .submit(orgId: orgId, departmentId: departmentId);
       }
 
       if (mounted) {
@@ -154,16 +190,53 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
       }
     } on Object catch (e) {
       if (mounted) {
-        MuToast.show(
-          context,
-          message: ApiException.messageFor(e),
-          type: MuToastType.error,
-        );
+        if (detailsSaved) {
+          _collegeFailed(e);
+        } else {
+          MuToast.show(
+            context,
+            message: ApiException.messageFor(e),
+            type: MuToastType.error,
+          );
+        }
       }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
+
+  /// The details saved, but the college didn't come back saved. Closes as a
+  /// full save would: staying open would send the details again on the next
+  /// Save. Only a refusal from the backend means the college wasn't saved;
+  /// after a timeout it may have been, and the refreshed profile shows which.
+  void _collegeFailed(Object error) {
+    final college = _collegeCode == null ? 'added' : 'changed';
+    MuToast.show(
+      context,
+      message: _refused(error)
+          ? "Your details are saved, but the college wasn't $college: "
+                '${ApiException.messageFor(error)}'
+          : 'Your details are saved, but the college may not have been '
+                '$college. Check your profile before trying again.',
+      type: MuToastType.error,
+    );
+    Navigator.of(context).pop();
+  }
+
+  /// Whether the backend answered and turned the request down. A timeout, a
+  /// dropped connection or a server error leaves the outcome unknown.
+  static bool _refused(Object error) =>
+      error is ApiException &&
+      switch (error.kind) {
+        ApiErrorKind.validation ||
+        ApiErrorKind.forbidden ||
+        ApiErrorKind.notFound ||
+        ApiErrorKind.unauthorized => true,
+        ApiErrorKind.network ||
+        ApiErrorKind.timeout ||
+        ApiErrorKind.server ||
+        ApiErrorKind.unknown => false,
+      };
 
   @override
   Widget build(BuildContext context) {
@@ -172,6 +245,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
     final editableState = ref.watch(editableProfileControllerProvider)
       ..whenData(_prefill);
     final department = editableState.value?.department?.title;
+    final collegeCode = _collegeCode;
     final dob = DateTime.tryParse(_dob);
 
     if (editableState.isLoading && !_prefilled) {
@@ -238,17 +312,25 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
             ),
           ),
         ),
-        MuFormSection(
-          'College',
-          note: [
-            'Now: ${widget.profile.collegeCode ?? 'not set'}',
-            if (department != null) department,
-          ].join(' · '),
-        ),
-        Text(
-          'Moved? Pick your new college and department. Leave these alone to keep the current one.',
-          style: mu.text.caption.copyWith(color: c.ink2),
-        ),
+        if (collegeCode == null) ...[
+          const MuFormSection('College', note: 'Not added'),
+          Text(
+            'Studying at a college, or studied at one? Add it with your department, or leave these empty.',
+            style: mu.text.caption.copyWith(color: c.ink2),
+          ),
+        ] else ...[
+          MuFormSection(
+            'College',
+            note: [
+              'Now: $collegeCode',
+              if (department != null) department,
+            ].join(' · '),
+          ),
+          Text(
+            'Moved? Pick your new college and department. Leave these alone to keep the current one.',
+            style: mu.text.caption.copyWith(color: c.ink2),
+          ),
+        ],
         ..._collegeFields(),
       ],
     );
@@ -268,6 +350,8 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
     final orgs = _districtId == null
         ? null
         : ref.watch(organizationsAndDepartmentsProvider(_districtId!));
+    // Shown once Save has been tried, until the pair is whole (or empty).
+    final gap = _collegeIncomplete ? _collegeGap : null;
 
     List<MuOption> places(List<LocationOption>? list) => [
       for (final o in list ?? const <LocationOption>[]) MuOption(o.id, o.name),
@@ -277,10 +361,14 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
         MuOption(o.id, o.title),
     ];
 
+    // Locked while saving, so what's on screen is what's being saved.
+    final open = !_saving;
+
     return [
       MuSelectField(
         label: 'Country',
         value: _countryId,
+        enabled: open,
         loading: countries.isLoading,
         options: places(countries.value),
         onChanged: (id) => setState(() {
@@ -291,7 +379,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
       MuSelectField(
         label: 'State',
         value: _stateId,
-        enabled: _countryId != null,
+        enabled: open && _countryId != null,
         loading: states?.isLoading ?? false,
         options: places(states?.value),
         onChanged: (id) => setState(() {
@@ -302,7 +390,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
       MuSelectField(
         label: 'District',
         value: _districtId,
-        enabled: _stateId != null,
+        enabled: open && _stateId != null,
         loading: districts?.isLoading ?? false,
         options: places(districts?.value),
         onChanged: (id) => setState(() {
@@ -311,21 +399,42 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
         }),
       ),
       MuSelectField(
-        label: 'College or school',
+        label: 'College',
         value: _orgId,
-        enabled: _districtId != null,
+        enabled: open && _districtId != null,
         loading: orgs?.isLoading ?? false,
         options: refs(orgs?.value?.organizations),
+        error: gap != null && _orgId == null ? gap : null,
         onChanged: (id) => setState(() => _orgId = id),
       ),
       MuSelectField(
         label: 'Department',
         value: _departmentId,
-        enabled: _districtId != null,
+        enabled: open && _districtId != null,
         loading: orgs?.isLoading ?? false,
         options: refs(orgs?.value?.departments),
+        error: gap != null && _departmentId == null ? gap : null,
         onChanged: (id) => setState(() => _departmentId = id),
       ),
+      // The pickers can't be emptied one by one, so this drops the pick and
+      // lets the rest of the form save on its own.
+      if (_orgId != null || _departmentId != null)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: MuButton(
+            label: _collegeCode == null
+                ? "Don't add a college"
+                : 'Keep my current college',
+            variant: MuButtonVariant.ghost,
+            size: MuButtonSize.small,
+            onPressed: open
+                ? () => setState(() {
+                    _orgId = _departmentId = null;
+                    _collegeIncomplete = false;
+                  })
+                : null,
+          ),
+        ),
     ];
   }
 }
