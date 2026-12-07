@@ -25,8 +25,12 @@ void main() {
       ),
   ];
 
-  Future<void> pump(WidgetTester tester, List<UserLogEntry> log) async {
-    await tester.binding.setSurfaceSize(const Size(420, 20000));
+  Future<void> pump(
+    WidgetTester tester,
+    List<UserLogEntry> log, {
+    Size size = const Size(420, 20000),
+  }) async {
+    await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
@@ -117,6 +121,31 @@ void main() {
 
     await tap(tester, 'Older'); // five rows
     expect(rows(), 5);
+    expect(pager(), first);
+  });
+
+  testWidgets('on a phone scrolled to the end, a short last page keeps the '
+      'pager put', (tester) async {
+    // The history is the last thing on the profile's one scroll. A shorter
+    // page there would pull the scroll position back and move the pager.
+    await pump(tester, history(25), size: const Size(390, 844));
+    await tester.drag(
+      find.byType(SingleChildScrollView),
+      const Offset(0, -20000),
+    );
+    await tester.pumpAndSettle();
+    Offset pager() => tester.getTopLeft(find.widgetWithText(MuButton, 'Older'));
+    final first = pager();
+    expect(first.dy, inInclusiveRange(0, 844 - 48), reason: 'on screen');
+
+    await tap(tester, 'Older');
+    expect(pager(), first);
+
+    await tap(tester, 'Older'); // five rows
+    expect(rows(), 5);
+    expect(pager(), first);
+
+    await tap(tester, 'Newer');
     expect(pager(), first);
   });
 
