@@ -33,7 +33,8 @@ const _months = [
 /// yet and can add one here; change-college links it when there is none.
 /// The college and department save together: Save asks for the missing half
 /// instead of dropping the other, and a button clears the pick so the rest
-/// of the form can save without it.
+/// of the form can save without it. If the backend refuses the college after
+/// the details are saved, the sheet says so and stays open on the pick.
 class EditProfileSheet extends ConsumerStatefulWidget {
   const EditProfileSheet({required this.profile, super.key});
 
@@ -154,6 +155,8 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
     // this keeps the college change to what was picked when Save was tapped.
     final (orgId, departmentId) = (_orgId, _departmentId);
     setState(() => _saving = true);
+    // Set once the personal details are in, so a refused college says so.
+    var detailsSaved = false;
     try {
       // The backend rejects an empty `dob` ("Date has wrong format"), unlike
       // mobile/gender which accept "" — so an unset DOB is omitted, not blank.
@@ -168,6 +171,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
             dob: dob.isEmpty ? null : dob,
             communities: _communities.toList(),
           );
+      detailsSaved = true;
 
       if (orgId != null && departmentId != null) {
         await ref
@@ -185,9 +189,16 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
       }
     } on Object catch (e) {
       if (mounted) {
+        final reason = ApiException.messageFor(e);
+        // Only the college was refused: say the rest went through, and stay
+        // open on the pick so it can be tried again or dropped.
+        final college = _collegeCode == null ? 'added' : 'changed';
         MuToast.show(
           context,
-          message: ApiException.messageFor(e),
+          message: detailsSaved
+              ? "Your details are saved, but the college wasn't $college: "
+                    '$reason'
+              : reason,
           type: MuToastType.error,
         );
       }

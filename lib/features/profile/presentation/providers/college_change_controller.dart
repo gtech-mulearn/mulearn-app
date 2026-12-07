@@ -40,6 +40,8 @@ class ChangeCollegeController extends _$ChangeCollegeController {
   @override
   Future<void> build() async {}
 
+  /// Throws what the backend refused with, after putting it in [state], so
+  /// the caller can say the college wasn't saved.
   Future<void> submit({
     required String orgId,
     required String departmentId,
@@ -55,5 +57,8 @@ class ChangeCollegeController extends _$ChangeCollegeController {
     });
     if (ref.mounted) state = result;
     link.close();
+    if (result case AsyncError(:final error, :final stackTrace)) {
+      Error.throwWithStackTrace(error, stackTrace);
+    }
   }
 }
