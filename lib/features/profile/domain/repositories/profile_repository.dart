@@ -152,8 +152,10 @@ abstract interface class ProfileRepository {
   /// `POST /api/v1/register/district/list/` `{"state"}`.
   Future<List<LocationOption>> getDistricts(String stateId);
 
-  /// `POST /api/v1/register/college/list/` + `.../schools/list/` `{"district"}`
-  /// merged — colleges and schools share one dropdown in the reference UI.
+  /// `POST /api/v1/register/college/list/` `{"district"}`: the colleges and
+  /// departments for the college picker. Colleges only, though the reference
+  /// UI lists schools too: change-college refuses any other organisation
+  /// ("Invalid organization ID provided").
   Future<
     ({List<ReferenceOption> organizations, List<ReferenceOption> departments})
   >
