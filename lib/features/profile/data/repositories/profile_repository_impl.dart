@@ -348,14 +348,8 @@ class ProfileRepositoryImpl implements ProfileRepository {
     ({List<ReferenceOption> organizations, List<ReferenceOption> departments})
   >
   getOrganizationsAndDepartments(String districtId) => _guard(() async {
-    final collegesResult = await _locationRemote.fetchCollegesByDistrict(
-      districtId,
-    );
-    final schools = await _locationRemote.fetchSchoolsByDistrict(districtId);
-    return (
-      organizations: [...collegesResult.colleges, ...schools],
-      departments: collegesResult.departments,
-    );
+    final result = await _locationRemote.fetchCollegesByDistrict(districtId);
+    return (organizations: result.colleges, departments: result.departments);
   });
 
   @override

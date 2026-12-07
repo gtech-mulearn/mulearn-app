@@ -405,8 +405,13 @@ class _Badges extends StatelessWidget {
 }
 
 /// Every karma change, newest first, as people say the time. A long-time
-/// learner has thousands, all in one response (the endpoint isn't paged):
-/// only the newest [_page] are built, and "Show more" adds the next ones.
+/// learner has thousands, all in one response (the endpoint isn't paged),
+/// so they come [_pageSize] to a page and Newer and Older step through them,
+/// and the history doesn't grow into an endless scroll under the heatmap
+/// (#237). The pager sits above the rows, so a new page starts right under
+/// it, and a shorter page keeps the height of the tallest before it: the
+/// history ends the profile's one scroll, and on a phone scrolled to its end
+/// a page that shrank would pull the scroll back and move the pager.
 class _Ledger extends StatefulWidget {
   const _Ledger({required this.entries});
 
@@ -417,93 +422,155 @@ class _Ledger extends StatefulWidget {
 }
 
 class _LedgerState extends State<_Ledger> {
-  static const _page = 30;
-  int _shown = _page;
+  static const _pageSize = 10;
+  late List<UserLogEntry> _sorted = _newestFirst(widget.entries);
+  int _page = 0;
+
+  /// The rows of the page on screen, measured when the page turns.
+  final _rows = GlobalKey();
+
+  /// The tallest page shown so far, the least any page is given.
+  double _minRowsHeight = 0;
+
+  /// Turns [by] pages, keeping the height of the page being left if it's the
+  /// tallest yet.
+  void _turn(int by) => setState(() {
+    final height = _rows.currentContext?.size?.height ?? 0;
+    if (height > _minRowsHeight) _minRowsHeight = height;
+    _page += by;
+  });
+
+  static List<UserLogEntry> _newestFirst(List<UserLogEntry> entries) =>
+      [...entries]..sort((a, b) => b.createdDate.compareTo(a.createdDate));
+
+  int get _pages => (_sorted.length + _pageSize - 1) ~/ _pageSize;
+
+  @override
+  void didUpdateWidget(_Ledger oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.entries, widget.entries)) {
+      _sorted = _newestFirst(widget.entries);
+      _minRowsHeight = 0;
+      // A refresh can leave fewer pages; stay on one that exists.
+      if (_page >= _pages) _page = _pages == 0 ? 0 : _pages - 1;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final mu = context.mu;
     final c = mu.colors;
     final now = DateTime.now();
-    final sorted = [...widget.entries]
-      ..sort((a, b) => b.createdDate.compareTo(a.createdDate));
-    final count = sorted.length < _shown ? sorted.length : _shown;
-    final left = sorted.length - count;
+    final sorted = _sorted;
+    final start = _page * _pageSize;
+    final end = start + _pageSize < sorted.length
+        ? start + _pageSize
+        : sorted.length;
     return Column(
       children: [
-        for (var i = 0; i < count; i++) ...[
-          if (i > 0) Divider(color: c.line, height: 1),
-          Builder(
-            builder: (context) {
-              final e = sorted[i];
-              final negative = e.karma < 0;
-              final when = DateTime.tryParse(e.createdDate)?.toLocal();
-              final amount =
-                  '${negative ? '−' : '+'}${muGrouped(e.karma.abs().round())}';
-              return Semantics(
-                label:
-                    '${e.taskName}, $amount karma${when == null ? '' : ', ${formatAgo(when, now)}'}',
-                excludeSemantics: true,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: MuSpacing.space3,
+        if (_pages > 1) ...[
+          Row(
+            children: [
+              MuButton(
+                label: 'Newer',
+                variant: MuButtonVariant.ghost,
+                size: MuButtonSize.small,
+                onPressed: _page == 0 ? null : () => _turn(-1),
+              ),
+              Expanded(
+                child: Semantics(
+                  label:
+                      'Entries ${start + 1} to $end of ${sorted.length}, '
+                      'newest first',
+                  excludeSemantics: true,
+                  child: Text(
+                    '${muGrouped(start + 1)}–${muGrouped(end)} of '
+                    '${muGrouped(sorted.length)}',
+                    textAlign: TextAlign.center,
+                    style: mu.text.caption,
                   ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          color: negative ? c.dangerTint : c.volt,
-                          shape: BoxShape.circle,
+                ),
+              ),
+              MuButton(
+                label: 'Older',
+                variant: MuButtonVariant.ghost,
+                size: MuButtonSize.small,
+                onPressed: _page >= _pages - 1 ? null : () => _turn(1),
+              ),
+            ],
+          ),
+          const SizedBox(height: MuSpacing.space2),
+          Divider(color: c.line, height: 1),
+        ],
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: _minRowsHeight),
+          child: Column(
+            key: _rows,
+            children: [
+              for (var i = start; i < end; i++) ...[
+                if (i > start) Divider(color: c.line, height: 1),
+                Builder(
+                  builder: (context) {
+                    final e = sorted[i];
+                    final negative = e.karma < 0;
+                    final when = DateTime.tryParse(e.createdDate)?.toLocal();
+                    final amount =
+                        '${negative ? '−' : '+'}${muGrouped(e.karma.abs().round())}';
+                    return Semantics(
+                      label:
+                          '${e.taskName}, $amount karma${when == null ? '' : ', ${formatAgo(when, now)}'}',
+                      excludeSemantics: true,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: MuSpacing.space3,
                         ),
-                        child: Icon(
-                          LucideIcons.zap,
-                          size: MuSizes.iconSm,
-                          color: negative ? c.danger : c.onVolt,
-                        ),
-                      ),
-                      const SizedBox(width: MuSpacing.space3),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Row(
                           children: [
-                            Text(e.taskName, style: mu.text.bodyStrong),
-                            if (when != null)
-                              Text(
-                                formatAgo(when, now),
-                                style: mu.text.caption,
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: negative ? c.dangerTint : c.volt,
+                                shape: BoxShape.circle,
                               ),
+                              child: Icon(
+                                LucideIcons.zap,
+                                size: MuSizes.iconSm,
+                                color: negative ? c.danger : c.onVolt,
+                              ),
+                            ),
+                            const SizedBox(width: MuSpacing.space3),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(e.taskName, style: mu.text.bodyStrong),
+                                  if (when != null)
+                                    Text(
+                                      formatAgo(when, now),
+                                      style: mu.text.caption,
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: MuSpacing.space2),
+                            Text(
+                              amount,
+                              style: mu.text.code.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: negative ? c.danger : c.voltText,
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      const SizedBox(width: MuSpacing.space2),
-                      Text(
-                        amount,
-                        style: mu.text.code.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: negative ? c.danger : c.voltText,
-                        ),
-                      ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
-              );
-            },
+              ],
+            ],
           ),
-        ],
-        if (left > 0) ...[
-          Divider(color: c.line, height: 1),
-          const SizedBox(height: MuSpacing.space2),
-          MuButton(
-            label:
-                'Show ${left < _page ? left : _page} more of '
-                '${muGrouped(left)}',
-            variant: MuButtonVariant.ghost,
-            size: MuButtonSize.small,
-            onPressed: () => setState(() => _shown += _page),
-          ),
-        ],
+        ),
       ],
     );
   }

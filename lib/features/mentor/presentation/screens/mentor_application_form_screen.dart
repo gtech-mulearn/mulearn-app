@@ -100,12 +100,34 @@ class _FormState extends ConsumerState<_Form> {
   late final _linkedin = TextEditingController(text: widget.snapshot.linkedin);
   final _expertiseInput = TextEditingController();
   late final List<String> _expertise = [...widget.snapshot.expertise];
-  late final Set<String> _igs = {...?_earlier?.preferredIgIds};
+  late final Set<String> _igs = {
+    ...matchIgIds(_earlier?.preferredIgIds ?? const [], const []),
+  };
   late String? _hours = widget.snapshot.hours;
   Map<MentorField, String> _errors = const {};
   bool _busy = false;
 
   bool get _editing => widget.editId != null;
+
+  @override
+  void initState() {
+    super.initState();
+    // Once the list is in, saved groups take its spelling, so each one shows
+    // on its chip and counts once (#274).
+    ref.listenManual(mentorIgChoicesProvider, (_, next) {
+      final list = next.value;
+      if (list == null) return;
+      final matched = matchIgIds(_igs, list);
+      if (matched.length == _igs.length && matched.every(_igs.contains)) {
+        return;
+      }
+      setState(
+        () => _igs
+          ..clear()
+          ..addAll(matched),
+      );
+    }, fireImmediately: true);
+  }
 
   @override
   void dispose() {
@@ -533,6 +555,10 @@ class _CollegePickerState extends ConsumerState<_CollegePicker> {
 }
 
 /// The Interest Groups to mentor, as chips (1 to [maxPreferredIgs]).
+///
+/// Every selected group has a chip, so the count is what's on screen: a
+/// saved group the list no longer offers shows as its own chip, which a tap
+/// removes (#274).
 class _IgPicker extends ConsumerWidget {
   const _IgPicker({required this.selected, required this.onToggle, this.error});
 
@@ -545,6 +571,7 @@ class _IgPicker extends ConsumerWidget {
     final mu = context.mu;
     final igs = ref.watch(mentorIgChoicesProvider);
     final full = selected.length >= maxPreferredIgs;
+    final over = selected.length > maxPreferredIgs;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -555,7 +582,9 @@ class _IgPicker extends ConsumerWidget {
             ),
             Text(
               '${selected.length} of $maxPreferredIgs',
-              style: mu.text.caption,
+              style: over
+                  ? mu.text.caption.copyWith(color: mu.colors.danger)
+                  : mu.text.caption,
             ),
           ],
         ),
@@ -568,37 +597,65 @@ class _IgPicker extends ConsumerWidget {
               onRetry: () => ref.invalidate(mentorIgChoicesProvider),
             ),
           ],
-          data: (list) => [
-            Wrap(
-              spacing: MuSpacing.space2,
-              runSpacing: MuSpacing.space2,
-              children: [
-                for (final g in list)
-                  // Once the limit is reached the rest fade, so it's clear
-                  // they can't be added; a tap still explains why.
-                  AnimatedOpacity(
-                    duration: const Duration(milliseconds: 150),
-                    opacity: !selected.contains(g.id) && full
-                        ? MuOpacity.disabled
-                        : 1,
-                    child: MuFilterChip(
-                      label: g.name,
-                      selected: selected.contains(g.id),
-                      onTap: !selected.contains(g.id) && full
-                          ? () => MuToast.show(
-                              context,
-                              message:
-                                  'Pick at most $maxPreferredIgs. Tap one to drop it first.',
-                            )
-                          : () {
-                              HapticFeedback.selectionClick();
-                              onToggle(g.id);
-                            },
+          data: (list) {
+            final listed = {for (final g in list) g.id};
+            final unlisted = [
+              for (final id in selected)
+                if (!listed.contains(id)) id,
+            ];
+            return [
+              Wrap(
+                spacing: MuSpacing.space2,
+                runSpacing: MuSpacing.space2,
+                children: [
+                  for (final g in list)
+                    // Once the limit is reached the rest fade, so it's clear
+                    // they can't be added; a tap still explains why.
+                    AnimatedOpacity(
+                      duration: const Duration(milliseconds: 150),
+                      opacity: !selected.contains(g.id) && full
+                          ? MuOpacity.disabled
+                          : 1,
+                      child: MuFilterChip(
+                        label: g.name,
+                        selected: selected.contains(g.id),
+                        onTap: !selected.contains(g.id) && full
+                            ? () => MuToast.show(
+                                context,
+                                message:
+                                    'Pick at most $maxPreferredIgs. Tap one to drop it first.',
+                              )
+                            : () {
+                                HapticFeedback.selectionClick();
+                                onToggle(g.id);
+                              },
+                      ),
                     ),
-                  ),
+                  for (final id in unlisted)
+                    MuFilterChip(
+                      key: ValueKey(id),
+                      label: 'No longer offered',
+                      icon: LucideIcons.x,
+                      selected: true,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        onToggle(id);
+                      },
+                    ),
+                ],
+              ),
+              if (unlisted.isNotEmpty) ...[
+                const SizedBox(height: MuSpacing.space1),
+                Text(
+                  unlisted.length == 1
+                      ? 'A saved group is no longer offered. Tap it to remove it.'
+                      : '${unlisted.length} saved groups are no longer '
+                            'offered. Tap one to remove it.',
+                  style: mu.text.caption,
+                ),
               ],
-            ),
-          ],
+            ];
+          },
         ),
         if (error != null) ...[
           const SizedBox(height: MuSpacing.space1),

@@ -6,6 +6,7 @@ import 'package:mulearn_app/core/models/reference_option.dart';
 import 'package:mulearn_app/features/auth/domain/entities/registration_role.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/register_providers.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/register_submit_controller.dart';
+import 'package:mulearn_app/features/auth/presentation/widgets/graduation_year_field.dart';
 
 /// Where a learner learns, matching the dashboard's learner step
 /// (`register-role-details.tsx`, 2026-11-23): School, College, Company or
@@ -256,19 +257,9 @@ class _StudentDetailsFormState extends ConsumerState<StudentDetailsForm> {
             : null,
       ),
       const SizedBox(height: MuSpacing.space4),
-      MuTextField(
-        label: 'Year of passing',
-        hint: 'e.g. 2027',
+      GraduationYearField(
         controller: _graduationYearController,
         enabled: !loading,
-        keyboardType: TextInputType.number,
-        maxLength: 4,
-        validator: (value) {
-          final year = int.tryParse(value?.trim() ?? '');
-          return (year == null || year < 2020 || year > 2040)
-              ? 'Enter a year from 2020 to 2040.'
-              : null;
-        },
       ),
     ];
   }
