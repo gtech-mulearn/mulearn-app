@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
+import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/features/profile/domain/entities/user_profile.dart';
 import 'package:mulearn_app/features/profile/presentation/widgets/edit_profile_sheet.dart';
@@ -17,6 +18,7 @@ import '../../support/fixtures.dart';
 const _editable = '/api/v1/dashboard/profile/';
 const _changeCollege = '/api/v1/dashboard/college/change-college/';
 const _schools = '/api/v1/register/schools/list/';
+const _userProfile = '/api/v1/dashboard/profile/user-profile/';
 
 Map<String, dynamic> _ok(Object response) => {
   'hasError': false,
@@ -93,12 +95,15 @@ void main() {
       ),
       'PATCH $_changeCollege': (_) =>
           FakeResponse(200, _ok(<String, dynamic>{})),
-      'GET /api/v1/dashboard/profile/user-profile/': (_) =>
+      'GET $_userProfile': (_) =>
           FakeResponse(200, loadFixture('dev/user_profile')),
     });
   });
 
-  Future<void> pump(WidgetTester tester, {String? collegeCode}) async {
+  Future<ProviderContainer> pump(
+    WidgetTester tester, {
+    String? collegeCode,
+  }) async {
     final tokens = TokenStorage(FakeSecureStorage());
     await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
     final container = ProviderContainer(
@@ -142,6 +147,7 @@ void main() {
     );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
+    return container;
   }
 
   Finder field(String label) => find.widgetWithText(MuSelectField, label);
@@ -298,55 +304,67 @@ void main() {
     await tester.pump(const Duration(seconds: 5)); // the toast leaves
   });
 
-  testWidgets(
-    'a refused college keeps the sheet open, and says the rest saved',
-    (tester) async {
-      adapter.routes['PATCH $_changeCollege'] = (_) => const FakeResponse(400, {
-        'hasError': true,
-        'statusCode': 400,
-        'message': {
-          'general': ['Invalid organization ID provided'],
-        },
-        'response': <String, dynamic>{},
-      });
-      await pump(tester);
-      await pickDistrict(tester);
-      await pick(tester, 'College', 'College of Engineering Trivandrum');
-      await pick(tester, 'Department', 'Mechanical');
-      await save(tester);
+  testWidgets('a refused college says the rest saved, and closes', (
+    tester,
+  ) async {
+    adapter.routes['PATCH $_changeCollege'] = (_) => const FakeResponse(400, {
+      'hasError': true,
+      'statusCode': 400,
+      'message': {
+        'general': ['Invalid organization ID provided'],
+      },
+      'response': <String, dynamic>{},
+    });
+    await pump(tester);
+    await pickDistrict(tester);
+    await pick(tester, 'College', 'College of Engineering Trivandrum');
+    await pick(tester, 'Department', 'Mechanical');
+    await save(tester);
 
-      expect(
-        adapter.requests
-            .where((r) => r.method == 'PATCH')
-            .map((r) => r.uri.path),
-        [_editable, _changeCollege],
-      );
-      expect(
-        find.text(
-          "Your details are saved, but the college wasn't added: "
-          'Invalid organization ID provided',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Profile saved'), findsNothing);
-      // Still open on the pick, so it can be tried again or dropped.
-      expect(find.text('Edit profile'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: field('College'),
-          matching: find.text('College of Engineering Trivandrum'),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        tester
-            .widget<MuButton>(find.widgetWithText(MuButton, 'Save'))
-            .onPressed,
-        isNotNull,
-      );
-      await tester.pump(const Duration(seconds: 7)); // the toast leaves
-    },
-  );
+    expect(
+      adapter.requests.where((r) => r.method == 'PATCH').map((r) => r.uri.path),
+      [_editable, _changeCollege],
+    );
+    expect(
+      find.text(
+        "Your details are saved, but the college wasn't added: "
+        'Invalid organization ID provided',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Profile saved'), findsNothing);
+    // Closed, so trying again starts from what's saved, not from this form.
+    expect(find.text('Edit profile'), findsNothing);
+    await tester.pump(const Duration(seconds: 7)); // the toast leaves
+  });
+
+  testWidgets('a college change that may have landed says so, and the '
+      'profile is fetched again', (tester) async {
+    adapter.routes['PATCH $_changeCollege'] = (_) =>
+        const FakeResponse(504, 'Gateway Timeout');
+    final container = await pump(tester);
+    container.listen(myProfilePayloadProvider, (_, _) {});
+    await pickDistrict(tester);
+    await pick(tester, 'College', 'College of Engineering Trivandrum');
+    await pick(tester, 'Department', 'Mechanical');
+    await save(tester);
+
+    expect(
+      find.text(
+        'Your details are saved, but the college may not have been added. '
+        'Check your profile before trying again.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Edit profile'), findsNothing);
+    final paths = [for (final r in adapter.requests) r.uri.path];
+    expect(
+      paths.sublist(paths.lastIndexOf(_changeCollege)),
+      contains(_userProfile),
+      reason: 'the profile shows whether the college landed',
+    );
+    await tester.pump(const Duration(seconds: 7)); // the toast leaves
+  });
 
   testWidgets('someone with a college sees it and can move', (tester) async {
     await pump(tester, collegeCode: 'CET');

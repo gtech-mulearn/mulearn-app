@@ -33,8 +33,9 @@ const _months = [
 /// yet and can add one here; change-college links it when there is none.
 /// The college and department save together: Save asks for the missing half
 /// instead of dropping the other, and a button clears the pick so the rest
-/// of the form can save without it. If the backend refuses the college after
-/// the details are saved, the sheet says so and stays open on the pick.
+/// of the form can save without it. If the details save but the college
+/// doesn't, the sheet says whether it was refused or may have landed, and
+/// closes so the details aren't sent twice.
 class EditProfileSheet extends ConsumerStatefulWidget {
   const EditProfileSheet({required this.profile, super.key});
 
@@ -189,23 +190,53 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
       }
     } on Object catch (e) {
       if (mounted) {
-        final reason = ApiException.messageFor(e);
-        // Only the college was refused: say the rest went through, and stay
-        // open on the pick so it can be tried again or dropped.
-        final college = _collegeCode == null ? 'added' : 'changed';
-        MuToast.show(
-          context,
-          message: detailsSaved
-              ? "Your details are saved, but the college wasn't $college: "
-                    '$reason'
-              : reason,
-          type: MuToastType.error,
-        );
+        if (detailsSaved) {
+          _collegeFailed(e);
+        } else {
+          MuToast.show(
+            context,
+            message: ApiException.messageFor(e),
+            type: MuToastType.error,
+          );
+        }
       }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
+
+  /// The details saved, but the college didn't come back saved. Closes as a
+  /// full save would: staying open would send the details again on the next
+  /// Save. Only a refusal from the backend means the college wasn't saved;
+  /// after a timeout it may have been, and the refreshed profile shows which.
+  void _collegeFailed(Object error) {
+    final college = _collegeCode == null ? 'added' : 'changed';
+    MuToast.show(
+      context,
+      message: _refused(error)
+          ? "Your details are saved, but the college wasn't $college: "
+                '${ApiException.messageFor(error)}'
+          : 'Your details are saved, but the college may not have been '
+                '$college. Check your profile before trying again.',
+      type: MuToastType.error,
+    );
+    Navigator.of(context).pop();
+  }
+
+  /// Whether the backend answered and turned the request down. A timeout, a
+  /// dropped connection or a server error leaves the outcome unknown.
+  static bool _refused(Object error) =>
+      error is ApiException &&
+      switch (error.kind) {
+        ApiErrorKind.validation ||
+        ApiErrorKind.forbidden ||
+        ApiErrorKind.notFound ||
+        ApiErrorKind.unauthorized => true,
+        ApiErrorKind.network ||
+        ApiErrorKind.timeout ||
+        ApiErrorKind.server ||
+        ApiErrorKind.unknown => false,
+      };
 
   @override
   Widget build(BuildContext context) {

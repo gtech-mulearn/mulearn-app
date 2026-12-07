@@ -40,8 +40,9 @@ class ChangeCollegeController extends _$ChangeCollegeController {
   @override
   Future<void> build() async {}
 
-  /// Throws what the backend refused with, after putting it in [state], so
-  /// the caller can say the college wasn't saved.
+  /// Throws what went wrong, after putting it in [state], so the caller can
+  /// say the college wasn't saved. The profile is refreshed either way: a
+  /// timeout doesn't say whether the change landed, and the profile shows it.
   Future<void> submit({
     required String orgId,
     required String departmentId,
@@ -49,13 +50,15 @@ class ChangeCollegeController extends _$ChangeCollegeController {
     final link = ref
         .keepAlive(); // finish the follow-up refresh even if the screen closes
     state = const AsyncLoading();
-    final result = await AsyncValue.guard(() async {
-      await ref
+    final result = await AsyncValue.guard(
+      () => ref
           .read(profileRepositoryProvider)
-          .changeCollege(orgId: orgId, departmentId: departmentId);
+          .changeCollege(orgId: orgId, departmentId: departmentId),
+    );
+    if (ref.mounted) {
       ref.invalidate(myProfilePayloadProvider);
-    });
-    if (ref.mounted) state = result;
+      state = result;
+    }
     link.close();
     if (result case AsyncError(:final error, :final stackTrace)) {
       Error.throwWithStackTrace(error, stackTrace);
