@@ -9,9 +9,9 @@
 # PRs come in through `pull_request`, not `pull_request_target`: since
 # 2 December 2026 GitHub blocks `pull_request_target` in public repositories
 # unless an Actions policy allows it, so those runs never started. A
-# `pull_request` run can read the token only for a PR from a branch of this
-# repository, so PRs from forks and Dependabot are skipped and get added to
-# the board by hand.
+# `pull_request` run can't read the token for a PR from a fork, or when
+# Dependabot started the run, so those runs are skipped and triage adds the
+# PR by hand.
 #
 # `pull_request` doesn't run while a PR has merge conflicts, so a PR opened
 # with conflicts is added on its next push (`synchronize`); one whose

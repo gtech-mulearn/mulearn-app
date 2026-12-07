@@ -157,11 +157,14 @@ never a public issue.
 Every new issue, and every pull request from a branch of this repository, is
 added to the
 [µLearn Delivery board](https://github.com/orgs/gtech-mulearn/projects/16)
-automatically (`.github/workflows/triage.yml`). Pull requests from forks and
-from Dependabot can't read the token that automation uses, and one opened with
-merge conflicts is only added on its next push, so during triage the team adds
-any pull request that isn't on the board yet. Issues from the templates carry
-`type:bug` or `type:feature`, plus `beta` for beta-tester reports.
+automatically (`.github/workflows/triage.yml`), with three gaps. A pull
+request from a fork is never added, because its runs can't read the token
+that automation uses. A Dependabot pull request isn't added when Dependabot
+opens or updates it, for the same reason. And one from this repository that's
+opened with merge conflicts isn't added until a later push. During triage the
+team adds any pull request that isn't on the board yet. Issues from the
+templates carry `type:bug` or `type:feature`, plus `beta` for beta-tester
+reports.
 
 | Board status | What happens | Who |
 |---|---|---|
