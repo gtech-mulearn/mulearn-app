@@ -405,8 +405,10 @@ class _Badges extends StatelessWidget {
 }
 
 /// Every karma change, newest first, as people say the time. A long-time
-/// learner has thousands, all in one response (the endpoint isn't paged):
-/// only the newest [_page] are built, and "Show more" adds the next ones.
+/// learner has thousands, all in one response (the endpoint isn't paged),
+/// so they come [_pageSize] to a page and Newer and Older step through them.
+/// A page keeps its height, so the history doesn't grow into an endless
+/// scroll under the heatmap (#237).
 class _Ledger extends StatefulWidget {
   const _Ledger({required this.entries});
 
@@ -417,22 +419,39 @@ class _Ledger extends StatefulWidget {
 }
 
 class _LedgerState extends State<_Ledger> {
-  static const _page = 30;
-  int _shown = _page;
+  static const _pageSize = 10;
+  late List<UserLogEntry> _sorted = _newestFirst(widget.entries);
+  int _page = 0;
+
+  static List<UserLogEntry> _newestFirst(List<UserLogEntry> entries) =>
+      [...entries]..sort((a, b) => b.createdDate.compareTo(a.createdDate));
+
+  int get _pages => (_sorted.length + _pageSize - 1) ~/ _pageSize;
+
+  @override
+  void didUpdateWidget(_Ledger oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.entries, widget.entries)) {
+      _sorted = _newestFirst(widget.entries);
+      // A refresh can leave fewer pages; stay on one that exists.
+      if (_page >= _pages) _page = _pages == 0 ? 0 : _pages - 1;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final mu = context.mu;
     final c = mu.colors;
     final now = DateTime.now();
-    final sorted = [...widget.entries]
-      ..sort((a, b) => b.createdDate.compareTo(a.createdDate));
-    final count = sorted.length < _shown ? sorted.length : _shown;
-    final left = sorted.length - count;
+    final sorted = _sorted;
+    final start = _page * _pageSize;
+    final end = start + _pageSize < sorted.length
+        ? start + _pageSize
+        : sorted.length;
     return Column(
       children: [
-        for (var i = 0; i < count; i++) ...[
-          if (i > 0) Divider(color: c.line, height: 1),
+        for (var i = start; i < end; i++) ...[
+          if (i > start) Divider(color: c.line, height: 1),
           Builder(
             builder: (context) {
               final e = sorted[i];
@@ -492,16 +511,40 @@ class _LedgerState extends State<_Ledger> {
             },
           ),
         ],
-        if (left > 0) ...[
+        if (_pages > 1) ...[
           Divider(color: c.line, height: 1),
           const SizedBox(height: MuSpacing.space2),
-          MuButton(
-            label:
-                'Show ${left < _page ? left : _page} more of '
-                '${muGrouped(left)}',
-            variant: MuButtonVariant.ghost,
-            size: MuButtonSize.small,
-            onPressed: () => setState(() => _shown += _page),
+          Row(
+            children: [
+              MuButton(
+                label: 'Newer',
+                variant: MuButtonVariant.ghost,
+                size: MuButtonSize.small,
+                onPressed: _page == 0 ? null : () => setState(() => _page--),
+              ),
+              Expanded(
+                child: Semantics(
+                  label:
+                      'Entries ${start + 1} to $end of ${sorted.length}, '
+                      'newest first',
+                  excludeSemantics: true,
+                  child: Text(
+                    '${muGrouped(start + 1)}–${muGrouped(end)} of '
+                    '${muGrouped(sorted.length)}',
+                    textAlign: TextAlign.center,
+                    style: mu.text.caption,
+                  ),
+                ),
+              ),
+              MuButton(
+                label: 'Older',
+                variant: MuButtonVariant.ghost,
+                size: MuButtonSize.small,
+                onPressed: _page >= _pages - 1
+                    ? null
+                    : () => setState(() => _page++),
+              ),
+            ],
           ),
         ],
       ],

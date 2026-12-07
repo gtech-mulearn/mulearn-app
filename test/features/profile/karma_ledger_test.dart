@@ -10,28 +10,28 @@ import 'package:mulearn_app/features/profile/presentation/providers/user_log_con
 import 'package:mulearn_app/features/profile/presentation/widgets/profile_karma_tab.dart';
 
 /// The karma history comes in one response (the endpoint isn't paged) and
-/// runs to thousands for a long-time learner: only the newest are built,
-/// "Show more" adds the next ones.
+/// runs to thousands for a long-time learner. It shows ten to a page, newest
+/// first, and Newer and Older step through the pages (#237).
 void main() {
-  testWidgets('the ledger builds the newest 30 and offers the rest', (
-    tester,
-  ) async {
-    final entries = [
-      for (var i = 0; i < 100; i++)
-        UserLogEntry(
-          taskName: 'Task $i',
-          karma: 10,
-          createdDate: DateTime.utc(
-            2026,
-          ).add(Duration(days: i)).toIso8601String(),
-        ),
-    ];
+  /// [n] entries, one a day; Task 0 is the oldest.
+  List<UserLogEntry> history(int n) => [
+    for (var i = 0; i < n; i++)
+      UserLogEntry(
+        taskName: 'Task $i',
+        karma: 10,
+        createdDate: DateTime.utc(
+          2026,
+        ).add(Duration(days: i)).toIso8601String(),
+      ),
+  ];
+
+  Future<void> pump(WidgetTester tester, List<UserLogEntry> log) async {
     await tester.binding.setSurfaceSize(const Size(420, 20000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          userLogProvider.overrideWith((ref) async => entries),
+          userLogProvider.overrideWith((ref) async => log),
           badgesProvider.overrideWith(
             (ref, muid) async => const BadgesData(fullName: 'Asha'),
           ),
@@ -56,16 +56,67 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+  }
 
-    // Newest first: Task 99 down to Task 70.
-    expect(find.text('Task 99'), findsOneWidget);
-    expect(find.text('Task 70'), findsOneWidget);
-    expect(find.text('Task 69'), findsNothing);
-    expect(find.text('Show 30 more of 70'), findsOneWidget);
+  /// How many ledger rows are built.
+  int rows() => find.textContaining(RegExp(r'^Task \d+$')).evaluate().length;
 
-    await tester.tap(find.text('Show 30 more of 70'));
+  bool enabled(WidgetTester tester, String label) =>
+      tester.widget<MuButton>(find.widgetWithText(MuButton, label)).onPressed !=
+      null;
+
+  Future<void> tap(WidgetTester tester, String label) async {
+    await tester.tap(find.widgetWithText(MuButton, label));
     await tester.pumpAndSettle();
-    expect(find.text('Task 40'), findsOneWidget);
-    expect(find.text('Show 30 more of 40'), findsOneWidget);
+  }
+
+  testWidgets('ten to a page, newest first; Newer and Older step through', (
+    tester,
+  ) async {
+    await pump(tester, history(25));
+
+    expect(rows(), 10);
+    expect(find.text('Task 24'), findsOneWidget);
+    expect(find.text('Task 15'), findsOneWidget);
+    expect(find.text('Task 14'), findsNothing);
+    expect(find.text('1–10 of 25'), findsOneWidget);
+    expect(enabled(tester, 'Newer'), isFalse);
+    expect(enabled(tester, 'Older'), isTrue);
+
+    await tap(tester, 'Older');
+    expect(rows(), 10);
+    expect(find.text('Task 15'), findsNothing);
+    expect(find.text('Task 14'), findsOneWidget);
+    expect(find.text('Task 5'), findsOneWidget);
+    expect(find.text('11–20 of 25'), findsOneWidget);
+    expect(enabled(tester, 'Newer'), isTrue);
+
+    // The last page holds what's left.
+    await tap(tester, 'Older');
+    expect(rows(), 5);
+    expect(find.text('Task 4'), findsOneWidget);
+    expect(find.text('Task 0'), findsOneWidget);
+    expect(find.text('21–25 of 25'), findsOneWidget);
+    expect(enabled(tester, 'Older'), isFalse);
+
+    await tap(tester, 'Newer');
+    expect(find.text('11–20 of 25'), findsOneWidget);
+    expect(find.text('Task 14'), findsOneWidget);
+  });
+
+  testWidgets('a long history still builds one page', (tester) async {
+    await pump(tester, history(1000));
+
+    expect(rows(), 10);
+    expect(find.text('Task 999'), findsOneWidget);
+    expect(find.text('1–10 of 1,000'), findsOneWidget);
+  });
+
+  testWidgets('ten or fewer entries need no pager', (tester) async {
+    await pump(tester, history(10));
+
+    expect(rows(), 10);
+    expect(find.widgetWithText(MuButton, 'Newer'), findsNothing);
+    expect(find.widgetWithText(MuButton, 'Older'), findsNothing);
   });
 }
