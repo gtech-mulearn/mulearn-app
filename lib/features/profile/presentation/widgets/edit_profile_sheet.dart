@@ -31,8 +31,9 @@ const _months = [
 ///
 /// Someone who signed up at a school, company or community has no college
 /// yet and can add one here; change-college links it when there is none.
-/// The college and department save together, so Save asks for the missing
-/// half instead of dropping the other.
+/// The college and department save together: Save asks for the missing half
+/// instead of dropping the other, and a button clears the pick so the rest
+/// of the form can save without it.
 class EditProfileSheet extends ConsumerStatefulWidget {
   const EditProfileSheet({required this.profile, super.key});
 
@@ -74,6 +75,12 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
     (null, _) => 'Pick the college for this department.',
     (_, null) => 'Pick your department to save the college.',
   };
+
+  /// The college on the profile now, if any.
+  String? get _collegeCode {
+    final code = widget.profile.collegeCode;
+    return (code ?? '').isEmpty ? null : code;
+  }
 
   @override
   void dispose() {
@@ -143,6 +150,9 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
       MuToast.show(context, message: gap, type: MuToastType.error);
       return;
     }
+    // Send the pair just checked. The pickers are locked while saving, and
+    // this keeps the college change to what was picked when Save was tapped.
+    final (orgId, departmentId) = (_orgId, _departmentId);
     setState(() => _saving = true);
     try {
       // The backend rejects an empty `dob` ("Date has wrong format"), unlike
@@ -159,10 +169,10 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
             communities: _communities.toList(),
           );
 
-      if (_orgId != null && _departmentId != null) {
+      if (orgId != null && departmentId != null) {
         await ref
             .read(changeCollegeControllerProvider.notifier)
-            .submit(orgId: _orgId!, departmentId: _departmentId!);
+            .submit(orgId: orgId, departmentId: departmentId);
       }
 
       if (mounted) {
@@ -193,8 +203,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
     final editableState = ref.watch(editableProfileControllerProvider)
       ..whenData(_prefill);
     final department = editableState.value?.department?.title;
-    final code = widget.profile.collegeCode;
-    final collegeCode = (code ?? '').isEmpty ? null : code;
+    final collegeCode = _collegeCode;
     final dob = DateTime.tryParse(_dob);
 
     if (editableState.isLoading && !_prefilled) {
@@ -310,10 +319,14 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
         MuOption(o.id, o.title),
     ];
 
+    // Locked while saving, so what's on screen is what's being saved.
+    final open = !_saving;
+
     return [
       MuSelectField(
         label: 'Country',
         value: _countryId,
+        enabled: open,
         loading: countries.isLoading,
         options: places(countries.value),
         onChanged: (id) => setState(() {
@@ -324,7 +337,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
       MuSelectField(
         label: 'State',
         value: _stateId,
-        enabled: _countryId != null,
+        enabled: open && _countryId != null,
         loading: states?.isLoading ?? false,
         options: places(states?.value),
         onChanged: (id) => setState(() {
@@ -335,7 +348,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
       MuSelectField(
         label: 'District',
         value: _districtId,
-        enabled: _stateId != null,
+        enabled: open && _stateId != null,
         loading: districts?.isLoading ?? false,
         options: places(districts?.value),
         onChanged: (id) => setState(() {
@@ -346,7 +359,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
       MuSelectField(
         label: 'College',
         value: _orgId,
-        enabled: _districtId != null,
+        enabled: open && _districtId != null,
         loading: orgs?.isLoading ?? false,
         options: refs(orgs?.value?.organizations),
         error: gap != null && _orgId == null ? gap : null,
@@ -355,12 +368,31 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
       MuSelectField(
         label: 'Department',
         value: _departmentId,
-        enabled: _districtId != null,
+        enabled: open && _districtId != null,
         loading: orgs?.isLoading ?? false,
         options: refs(orgs?.value?.departments),
         error: gap != null && _departmentId == null ? gap : null,
         onChanged: (id) => setState(() => _departmentId = id),
       ),
+      // The pickers can't be emptied one by one, so this drops the pick and
+      // lets the rest of the form save on its own.
+      if (_orgId != null || _departmentId != null)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: MuButton(
+            label: _collegeCode == null
+                ? "Don't add a college"
+                : 'Keep my current college',
+            variant: MuButtonVariant.ghost,
+            size: MuButtonSize.small,
+            onPressed: open
+                ? () => setState(() {
+                    _orgId = _departmentId = null;
+                    _collegeIncomplete = false;
+                  })
+                : null,
+          ),
+        ),
     ];
   }
 }

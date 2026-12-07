@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -215,6 +217,85 @@ void main() {
       findsNothing,
     );
     await tester.pump(const Duration(seconds: 7)); // the toast leaves
+  });
+
+  testWidgets('a half pick can be dropped, and the rest still saves', (
+    tester,
+  ) async {
+    await pump(tester);
+    await pickDistrict(tester);
+    await pick(tester, 'College', 'College of Engineering Trivandrum');
+    await save(tester);
+    const missing = 'Pick your department to save the college.';
+    final onField = find.descendant(
+      of: field('Department'),
+      matching: find.text(missing),
+    );
+    expect(onField, findsOneWidget);
+    await tester.pump(const Duration(seconds: 7)); // the toast times out
+    await tester.pumpAndSettle(); // and slides away
+
+    final drop = find.widgetWithText(MuButton, "Don't add a college");
+    await tester.ensureVisible(drop);
+    await tester.tap(drop);
+    await tester.pumpAndSettle();
+    expect(onField, findsNothing);
+    expect(drop, findsNothing);
+    expect(
+      find.descendant(of: field('College'), matching: find.text('Select')),
+      findsOneWidget,
+    );
+
+    await save(tester);
+    expect(
+      adapter.requests.where((r) => r.method == 'PATCH').map((r) => r.uri.path),
+      [_editable],
+    );
+    expect(find.text('Profile saved'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5)); // the toast leaves
+  });
+
+  testWidgets('it sends the pair Save checked, with the pickers locked', (
+    tester,
+  ) async {
+    await pump(tester);
+    await pickDistrict(tester);
+    await pick(tester, 'College', 'College of Engineering Trivandrum');
+    await pick(tester, 'Department', 'Mechanical');
+
+    final release = Completer<void>();
+    adapter.holds['PATCH $_editable'] = release.future;
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    for (final label in [
+      'Country',
+      'State',
+      'District',
+      'College',
+      'Department',
+    ]) {
+      expect(
+        tester.widget<MuSelectField>(field(label)).enabled,
+        isFalse,
+        reason: label,
+      );
+    }
+    expect(
+      tester
+          .widget<MuButton>(
+            find.widgetWithText(MuButton, "Don't add a college"),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    release.complete();
+    await tester.pumpAndSettle();
+    final change = adapter.requests.singleWhere(
+      (RequestOptions r) => r.uri.path == _changeCollege,
+    );
+    expect(change.data, {'org_id': 'cet', 'department_id': 'me'});
+    await tester.pump(const Duration(seconds: 5)); // the toast leaves
   });
 
   testWidgets('someone with a college sees it and can move', (tester) async {
