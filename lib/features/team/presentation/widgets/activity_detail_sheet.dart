@@ -1,23 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
-import 'package:mulearn_app/features/team/domain/entities/activity_campaign.dart';
 import 'package:mulearn_app/features/team/domain/entities/activity_entry.dart';
 import 'package:mulearn_app/features/team/presentation/activity_labels.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_labels.dart';
-import 'package:mulearn_app/features/team/presentation/widgets/campaign_status_pill.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/fact_row.dart';
 
-/// What one activity-log row was: a summary (title, who, when, audience), for
-/// a push campaign its live status and counts with a way to open it, and
-/// what changed. The counts are as of the page load; pull-to-refresh on the
-/// log updates them.
+/// What one Sent history row was: a summary (title, who, when, audience)
+/// and what changed. A push campaign that still exists opens as itself
+/// instead, so here a campaign row is one that no longer exists.
 class ActivityDetailSheet extends StatelessWidget {
   const ActivityDetailSheet({
     required this.entry,
     required this.now,
-    required this.onOpenCampaign,
     super.key,
   });
 
@@ -26,17 +21,12 @@ class ActivityDetailSheet extends StatelessWidget {
   /// The local time the log was last shown at, for "3h ago".
   final DateTime now;
 
-  /// Called with the campaign's id when "Open campaign" is tapped.
-  final ValueChanged<String> onOpenCampaign;
-
   @override
   Widget build(BuildContext context) {
     final mu = context.mu;
     final c = mu.colors;
     final e = entry;
-    final campaign = e.campaign;
-    final isCampaign = e.entityName == kCampaignEntity;
-    final campaignId = e.entityId;
+    final gone = e.entityName == kCampaignEntity && e.campaign == null;
     final changes = activityChangeLines(e);
     final audience = activityAudience(e);
     final at = e.createdAt.toLocal();
@@ -69,16 +59,7 @@ class ActivityDetailSheet extends StatelessWidget {
               if (audience != null) FactRow('Audience', audience, last: true),
             ],
           ),
-          if (isCampaign && campaign != null) ...[
-            const SizedBox(height: MuSpacing.space4),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: CampaignStatusPill(campaign.status),
-            ),
-            const SizedBox(height: MuSpacing.space2),
-            _CampaignCounts(campaign),
-          ],
-          if (isCampaign && campaign == null) ...[
+          if (gone) ...[
             const SizedBox(height: MuSpacing.space4),
             Text(
               'This campaign no longer exists',
@@ -95,34 +76,10 @@ class ActivityDetailSheet extends StatelessWidget {
                 child: Text(line, style: mu.text.body.copyWith(color: c.ink)),
               ),
           ],
-          if (isCampaign && campaign != null && campaignId != null) ...[
-            const SizedBox(height: MuSpacing.space5),
-            MuButton(
-              label: 'Open campaign',
-              block: true,
-              onPressed: () => onOpenCampaign(campaignId),
-            ),
-          ],
         ],
       ),
     );
   }
-}
-
-class _CampaignCounts extends StatelessWidget {
-  const _CampaignCounts(this.campaign);
-
-  final ActivityCampaign campaign;
-
-  @override
-  Widget build(BuildContext context) => _Card(
-    children: [
-      FactRow('Phones', formatCount(campaign.targetCount)),
-      FactRow('Delivered', formatCount(campaign.sentCount)),
-      FactRow('Skipped', formatCount(campaign.skippedCount)),
-      FactRow('Failed', formatCount(campaign.failedCount), last: true),
-    ],
-  );
 }
 
 class _Card extends StatelessWidget {

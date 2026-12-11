@@ -7,6 +7,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_paths.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/features/team/data/outreach_paths.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fixtures.dart';
@@ -74,6 +75,107 @@ Future<void> _fillBasics(WidgetTester tester) async {
   await tester.enterText(find.byType(TextField).at(1), 'A short message.');
   await _settle(tester, 2);
 }
+
+FakeResponse _colleges(RequestOptions _) => FakeResponse(
+  200,
+  okEnvelope({
+    'data': [
+      {'id': 'col1', 'title': 'Amrita School'},
+    ],
+  }),
+);
+
+/// Sends to Colleges and adds Amrita School (`col1`) through the search.
+Future<void> _pickCollege(WidgetTester tester) async {
+  await tester.tap(find.text('Colleges'));
+  await _settle(tester);
+  await tester.tap(find.text('Search colleges'));
+  await _settle(tester, 12);
+  await tester.enterText(
+    find.descendant(
+      of: find.byType(MuSearchField),
+      matching: find.byType(TextField),
+    ),
+    'am',
+  );
+  await tester.pump(const Duration(milliseconds: 600));
+  await _settle(tester, 4);
+  await tester.tap(find.text('Amrita School'));
+  await _settle(tester, 12);
+}
+
+/// Picks [label] in the Opens field.
+Future<void> _opens(WidgetTester tester, String label) async {
+  await tester.tap(find.text('Just open the app'));
+  await _settle(tester);
+  await tester.tap(find.text(label).last);
+  await _settle(tester, 12);
+}
+
+/// The test push endpoint's success reply.
+FakeResponse _testSent(int sent) => FakeResponse(
+  200,
+  okEnvelope({
+    'sent': sent,
+    'failed': 0,
+    'skipped': <String, int>{},
+    'deferred': 0,
+    'retry_after': 0,
+  }, message: 'Test push sent to your devices.'),
+);
+
+/// `GET /push/admin/stats/` for [days]: 4,100 people on 5,230 phones, a
+/// campaign, an activity type and a test push that found no phone.
+FakeResponse _stats(RequestOptions req) => FakeResponse(
+  200,
+  okEnvelope({
+    'days': int.parse('${req.queryParameters['days'] ?? 14}'),
+    'devices': {'devices': 5230, 'users': 4100},
+    'rows': [
+      {
+        'source': 'campaign',
+        'kind': 'CAMPAIGN',
+        'status': 'sent',
+        'n': 3900,
+        'opened': 780,
+      },
+      {
+        'source': 'campaign',
+        'kind': 'CAMPAIGN',
+        'status': 'skipped_quiet',
+        'n': 150,
+        'opened': 0,
+      },
+      {
+        'source': 'campaign',
+        'kind': 'CAMPAIGN',
+        'status': 'failed',
+        'n': 70,
+        'opened': 0,
+      },
+      {
+        'source': 'activity',
+        'kind': 'KARMA_AWARDED',
+        'status': 'sent',
+        'n': 1200,
+        'opened': 300,
+      },
+      {
+        'source': 'test',
+        'kind': 'TEST',
+        'status': 'no_device',
+        'n': 1,
+        'opened': 0,
+      },
+    ],
+    'variants': <Object>[],
+  }),
+);
+
+List<String?> _statsDays(FakeHttpAdapter adapter) => [
+  for (final r in callsTo(adapter, 'GET', OutreachPaths.pushStats))
+    r.uri.queryParameters['days'],
+];
 
 void main() {
   testWidgets('the list shows status pills, the audience and phone counts', (
@@ -174,7 +276,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Mentor'));
     await tester.pump();
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save draft'));
     await _settle(tester, 14);
 
     final sent =
@@ -191,17 +293,88 @@ void main() {
     expect(find.text('Send now'), findsOneWidget);
   });
 
+  testWidgets('Everyone is sent with no ids and saves a draft', (tester) async {
+    final adapter = teamAdapter({
+      ..._options(),
+      'POST ${TeamPaths.campaigns}': (_) =>
+          FakeResponse(200, okEnvelope(_campaign())),
+      'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
+
+    await _fillBasics(tester);
+    await tester.tap(find.text('Save draft'));
+    await _settle(tester, 14);
+
+    final sent =
+        callsTo(adapter, 'POST', TeamPaths.campaigns).single.data as Map;
+    expect(sent['audience'], {'type': 'all', 'ids': <String>[]});
+    expect(sent.containsKey('scheduled_at'), isFalse);
+    expect(find.text('Draft saved'), findsOneWidget);
+    expect(find.text('Send now'), findsOneWidget);
+  });
+
+  testWidgets('interest groups are sent by id', (tester) async {
+    const audience = {
+      'type': 'igs',
+      'ids': ['ig1'],
+    };
+    final adapter = teamAdapter({
+      ..._options(),
+      'POST ${TeamPaths.campaigns}': (_) =>
+          FakeResponse(200, okEnvelope(_campaign(audience: audience))),
+      'GET ${TeamPaths.campaigns}': (_) =>
+          _list([_campaign(audience: audience)]),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
+
+    await _fillBasics(tester);
+    await tester.tap(find.text('Interest groups'));
+    await _settle(tester);
+    await tester.tap(find.text('Save draft'));
+    await _settle(tester);
+    expect(find.text('Pick at least one interest group.'), findsOneWidget);
+    expect(callsTo(adapter, 'POST', TeamPaths.campaigns), isEmpty);
+
+    await tester.tap(find.text('Web'));
+    await tester.pump();
+    await tester.tap(find.text('Save draft'));
+    await _settle(tester, 14);
+
+    final sent =
+        callsTo(adapter, 'POST', TeamPaths.campaigns).single.data as Map;
+    expect(sent['audience'], audience);
+  });
+
+  testWidgets('colleges are sent by id', (tester) async {
+    const audience = {
+      'type': 'colleges',
+      'ids': ['col1'],
+    };
+    final adapter = teamAdapter({
+      ..._options(),
+      'GET ${TeamPaths.colleges}': _colleges,
+      'POST ${TeamPaths.campaigns}': (_) =>
+          FakeResponse(200, okEnvelope(_campaign(audience: audience))),
+      'GET ${TeamPaths.campaigns}': (_) =>
+          _list([_campaign(audience: audience)]),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
+
+    await _fillBasics(tester);
+    await _pickCollege(tester);
+    await tester.tap(find.text('Save draft'));
+    await _settle(tester, 14);
+
+    final sent =
+        callsTo(adapter, 'POST', TeamPaths.campaigns).single.data as Map;
+    expect(sent['audience'], audience);
+  });
+
   testWidgets('college search asks only from 2 characters', (tester) async {
     final adapter = teamAdapter({
       ..._options(),
-      'GET ${TeamPaths.colleges}': (_) => FakeResponse(
-        200,
-        okEnvelope({
-          'data': [
-            {'id': 'col1', 'title': 'Amrita School'},
-          ],
-        }),
-      ),
+      'GET ${TeamPaths.colleges}': _colleges,
     });
     await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
 
@@ -347,7 +520,7 @@ void main() {
     await tester.tap(find.text('Another app path…').last);
     await _settle(tester, 12);
     await tester.enterText(find.byType(TextField).at(2), '//evil.example');
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save draft'));
     await _settle(tester);
 
     expect(
@@ -407,7 +580,7 @@ void main() {
     await _settle(tester);
     // No free-text box for μIDs: only title and message take typing.
     expect(find.byType(TextField), findsNWidgets(2));
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save draft'));
     await _settle(tester);
     expect(find.text('Pick at least one person.'), findsOneWidget);
     expect(callsTo(adapter, 'POST', TeamPaths.campaigns), isEmpty);
@@ -445,7 +618,7 @@ void main() {
     expect(find.text('Ravi K (ravi@mulearn)'), findsOneWidget);
     expect(find.text('Meera S (meera@mulearn)'), findsOneWidget);
 
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save draft'));
     await _settle(tester, 14);
     final sent =
         callsTo(adapter, 'POST', TeamPaths.campaigns).single.data as Map;
@@ -465,15 +638,19 @@ void main() {
     await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
 
     await _fillBasics(tester);
+    expect(find.text('Schedule campaign'), findsNothing);
     await tester.tap(find.text('Schedule'));
     await _settle(tester);
     expect(find.byIcon(LucideIcons.calendarDays), findsOneWidget);
-    await tester.tap(find.text('Save'));
+    // The save button says what it does.
+    expect(find.text('Save draft'), findsNothing);
+    await tester.tap(find.text('Schedule campaign'));
     await _settle(tester, 14);
 
     final sent =
         callsTo(adapter, 'POST', TeamPaths.campaigns).single.data as Map;
     expect(sent['scheduled_at'], '2026-11-18T10:00:00.000Z');
+    expect(find.text('Campaign scheduled'), findsOneWidget);
   });
 
   testWidgets('a backend error shows as a toast', (tester) async {
@@ -485,7 +662,7 @@ void main() {
     await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
 
     await _fillBasics(tester);
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save draft'));
     await _settle(tester, 12);
 
     expect(find.text('Pick a time in the future.'), findsOneWidget);
@@ -548,7 +725,7 @@ void main() {
     await _settle(tester, 12);
 
     await _fillBasics(tester);
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save draft'));
     await _settle(tester, 14);
 
     // The list, the refresh after saving, and the detail's refresh on open
@@ -570,5 +747,391 @@ void main() {
     await tester.pump(const Duration(seconds: 30));
     await _settle(tester, 2);
     expect(gets, 1);
+  });
+
+  testWidgets('a status the app does not know offers no Send or Cancel', (
+    tester,
+  ) async {
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) =>
+          _list([_campaign(status: 'archived')]),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('c-new'));
+
+    expect(find.text('Hello'), findsOneWidget);
+    expect(find.text('Send now'), findsNothing);
+    expect(find.text('Cancel campaign'), findsNothing);
+  });
+
+  testWidgets('a campaign not among the newest 100 reads as not found', (
+    tester,
+  ) async {
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('old'));
+
+    expect(find.text('Campaign not found'), findsOneWidget);
+    expect(
+      find.text(
+        'The app shows the newest 100 campaigns. This one may be older.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  group('Send test to me', () {
+    testWidgets('pushes the title, message and link, and saves nothing', (
+      tester,
+    ) async {
+      final adapter = teamAdapter({
+        ..._options(),
+        'POST ${TeamPaths.testPush}': (_) => _testSent(2),
+      });
+      await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
+
+      await _fillBasics(tester);
+      await _opens(tester, 'Events');
+      await tester.tap(find.text('Send test to me'));
+      await _settle(tester, 12);
+
+      expect(callsTo(adapter, 'POST', TeamPaths.testPush).single.data, {
+        'title': 'Hello',
+        'body': 'A short message.',
+        'route': RoutePaths.events,
+      });
+      expect(find.text('Test push sent to 2 phones.'), findsOneWidget);
+      // The composer stays open: a test is not a campaign.
+      expect(callsTo(adapter, 'POST', TeamPaths.campaigns), isEmpty);
+      expect(find.text('New push'), findsOneWidget);
+    });
+
+    testWidgets('sends no route when the push only opens the app', (
+      tester,
+    ) async {
+      final adapter = teamAdapter({
+        ..._options(),
+        'POST ${TeamPaths.testPush}': (_) => _testSent(1),
+      });
+      await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
+
+      await _fillBasics(tester);
+      await tester.tap(find.text('Send test to me'));
+      await _settle(tester, 12);
+
+      final sent =
+          callsTo(adapter, 'POST', TeamPaths.testPush).single.data as Map;
+      expect(sent['route'], isNull);
+      expect(find.text('Test push sent to 1 phone.'), findsOneWidget);
+    });
+
+    testWidgets('needs a title, a message and a valid path; not an audience', (
+      tester,
+    ) async {
+      final adapter = teamAdapter({
+        ..._options(),
+        'POST ${TeamPaths.testPush}': (_) => _testSent(1),
+      });
+      await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
+
+      await tester.tap(find.text('Send test to me'));
+      await _settle(tester);
+      expect(find.text('Add a title.'), findsOneWidget);
+      expect(find.text('Add a message.'), findsOneWidget);
+
+      await _fillBasics(tester);
+      await _opens(tester, 'Another app path…');
+      await tester.enterText(find.byType(TextField).at(2), 'events');
+      await tester.tap(find.text('Send test to me'));
+      await _settle(tester);
+      expect(
+        find.text('Start the path with a single /, like /events.'),
+        findsOneWidget,
+      );
+      expect(callsTo(adapter, 'POST', TeamPaths.testPush), isEmpty);
+
+      // An audience with nothing picked does not stop a test.
+      await tester.enterText(find.byType(TextField).at(2), '/events/42');
+      await tester.tap(find.text('μIDs'));
+      await _settle(tester);
+      await tester.tap(find.text('Send test to me'));
+      await _settle(tester, 12);
+      expect(
+        (callsTo(adapter, 'POST', TeamPaths.testPush).single.data
+            as Map)['route'],
+        '/events/42',
+      );
+      expect(find.text('Pick at least one person.'), findsNothing);
+    });
+
+    testWidgets('a push that reached no phone says why, without raw data', (
+      tester,
+    ) async {
+      final adapter = teamAdapter({
+        ..._options(),
+        'POST ${TeamPaths.testPush}': (_) => FakeResponse(
+          400,
+          failure(
+            'No push was sent: register this account on a phone first '
+            "({'sent': 0, 'failed': 0, 'skipped': {'no_device': 1}, "
+            "'deferred': 0, 'retry_after': 0}).",
+          ),
+        ),
+      });
+      await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
+
+      await _fillBasics(tester);
+      await tester.tap(find.text('Send test to me'));
+      await _settle(tester, 12);
+
+      expect(
+        find.text('No push was sent: register this account on a phone first.'),
+        findsOneWidget,
+      );
+      expect(_rich("'sent'"), findsNothing);
+    });
+
+    testWidgets('while it sends, neither button can be pressed again', (
+      tester,
+    ) async {
+      final release = Completer<void>();
+      final adapter = teamAdapter({
+        ..._options(),
+        'POST ${TeamPaths.testPush}': (_) => _testSent(1),
+      })..holds['POST ${TeamPaths.testPush}'] = release.future;
+      await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
+
+      await _fillBasics(tester);
+      await tester.tap(find.text('Send test to me'));
+      await _settle(tester, 2);
+
+      final test = tester.widget<MuButton>(
+        find.widgetWithText(MuButton, 'Sending'),
+      );
+      expect(test.loading, isTrue);
+      expect(test.onPressed, isNull);
+      expect(
+        tester
+            .widget<MuButton>(find.widgetWithText(MuButton, 'Save draft'))
+            .onPressed,
+        isNull,
+      );
+
+      release.complete();
+      await _settle(tester, 12);
+      expect(find.text('Test push sent to 1 phone.'), findsOneWidget);
+      expect(
+        tester
+            .widget<MuButton>(find.widgetWithText(MuButton, 'Save draft'))
+            .onPressed,
+        isNotNull,
+      );
+    });
+  });
+
+  testWidgets('while a campaign saves, nothing opens a picker', (tester) async {
+    // A picker opened during the save would sit over the page the save
+    // replaces.
+    final release = Completer<void>();
+    final adapter = teamAdapter({
+      ..._options(),
+      'GET ${TeamPaths.colleges}': _colleges,
+      'POST ${TeamPaths.campaigns}': (_) =>
+          FakeResponse(200, okEnvelope(_campaign(status: 'scheduled'))),
+      'GET ${TeamPaths.campaigns}': (_) =>
+          _list([_campaign(status: 'scheduled')]),
+    })..holds['POST ${TeamPaths.campaigns}'] = release.future;
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
+
+    await _fillBasics(tester);
+    await _pickCollege(tester);
+    await tester.tap(find.text('Schedule'));
+    await _settle(tester);
+    await tester.tap(find.text('Schedule campaign'));
+    await _settle(tester, 2);
+
+    // Opens and Add a college.
+    final selects = tester.widgetList<MuSelectField>(
+      find.byType(MuSelectField),
+    );
+    expect(selects, hasLength(2));
+    expect(selects.where((s) => s.enabled), isEmpty);
+    expect(
+      tester
+          .widget<MuSwitchTile>(find.widgetWithText(MuSwitchTile, 'Schedule'))
+          .onChanged,
+      isNull,
+    );
+    for (final icon in [LucideIcons.calendarDays, LucideIcons.clock]) {
+      expect(
+        tester.widget<MuButton>(find.widgetWithIcon(MuButton, icon)).onPressed,
+        isNull,
+      );
+    }
+    expect(
+      tester
+          .widget<MuButton>(find.widgetWithText(MuButton, 'Send test to me'))
+          .onPressed,
+      isNull,
+    );
+
+    release.complete();
+    await _settle(tester, 14);
+    expect(find.text('Send now'), findsOneWidget);
+  });
+
+  group('Delivery', () {
+    testWidgets('shows reach and what was sent, by kind, for 14 days', (
+      tester,
+    ) async {
+      final adapter = teamAdapter({
+        'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+        'GET ${OutreachPaths.pushStats}': _stats,
+      });
+      await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
+      // Nothing is asked until Delivery is open.
+      expect(_statsDays(adapter), isEmpty);
+
+      await tester.tap(find.text('Delivery'));
+      await _settle(tester);
+
+      expect(_statsDays(adapter), ['14']);
+      expect(find.text('REACHABLE PEOPLE'), findsOneWidget);
+      expect(find.text('4,100'), findsOneWidget);
+      expect(find.text('ACTIVE PHONES'), findsOneWidget);
+      expect(find.text('5,230'), findsOneWidget);
+      expect(find.text('SENT IN THE LAST 14 DAYS'), findsOneWidget);
+      // Largest volume first, each with what became of it.
+      expect(find.text('3,900'), findsOneWidget);
+      expect(
+        find.text('20% opened · 70 failed · 150 in quiet hours'),
+        findsOneWidget,
+      );
+      expect(find.text('Karma awarded'), findsOneWidget);
+      expect(find.text('25% opened'), findsOneWidget);
+      expect(find.text('Test pushes'), findsOneWidget);
+      expect(find.text('1 without a phone'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('3,900')).dy,
+        lessThan(tester.getTopLeft(find.text('Karma awarded')).dy),
+      );
+
+      // Nothing polls.
+      await tester.pump(const Duration(seconds: 30));
+      await _settle(tester, 2);
+      expect(_statsDays(adapter), ['14']);
+    });
+
+    testWidgets('picking a period asks for that many days', (tester) async {
+      final adapter = teamAdapter({
+        'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+        'GET ${OutreachPaths.pushStats}': _stats,
+      });
+      await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
+      await tester.tap(find.text('Delivery'));
+      await _settle(tester);
+
+      await tester.tap(find.text('30 days'));
+      await _settle(tester);
+      expect(_statsDays(adapter), ['14', '30']);
+      expect(find.text('SENT IN THE LAST 30 DAYS'), findsOneWidget);
+
+      // Going back shows the kept numbers without asking again.
+      await tester.tap(find.text('14 days'));
+      await _settle(tester);
+      expect(_statsDays(adapter), ['14', '30']);
+      expect(find.text('SENT IN THE LAST 14 DAYS'), findsOneWidget);
+    });
+
+    testWidgets('no pushes in the period says so', (tester) async {
+      final adapter = teamAdapter({
+        'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+        'GET ${OutreachPaths.pushStats}': (_) => FakeResponse(
+          200,
+          okEnvelope({
+            'days': 14,
+            'devices': {'devices': 0, 'users': 0},
+            'rows': <Object>[],
+            'variants': <Object>[],
+          }),
+        ),
+      });
+      await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
+      await tester.tap(find.text('Delivery'));
+      await _settle(tester);
+
+      expect(find.text('No pushes in the last 14 days.'), findsOneWidget);
+    });
+
+    testWidgets('a failure offers Retry, which asks again', (tester) async {
+      var calls = 0;
+      final adapter = teamAdapter({
+        'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+        'GET ${OutreachPaths.pushStats}': (req) =>
+            ++calls == 1 ? FakeResponse(500, failure('Down.')) : _stats(req),
+      });
+      await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
+      await tester.tap(find.text('Delivery'));
+      await _settle(tester);
+      expect(find.text('Retry'), findsOneWidget);
+
+      await tester.tap(find.text('Retry'));
+      await _settle(tester);
+      expect(find.text('5,230'), findsOneWidget);
+    });
+
+    testWidgets('Send now refreshes the numbers', (tester) async {
+      final adapter = teamAdapter({
+        'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+        'GET ${OutreachPaths.pushStats}': _stats,
+        'POST ${TeamPaths.campaignAction('c-new', 'send')}': (_) =>
+            FakeResponse(200, okEnvelope(null, message: 'Sending started.')),
+      });
+      final router = await pumpTeam(
+        tester,
+        adapter,
+        RoutePaths.adminPushCampaigns,
+      );
+      await tester.tap(find.text('Delivery'));
+      await _settle(tester);
+      expect(_statsDays(adapter), ['14']);
+
+      unawaited(router.push(RoutePaths.adminPushCampaignPath('c-new')));
+      await _settle(tester, 12);
+      await tester.tap(find.text('Send now'));
+      await _settle(tester, 12);
+      await tester.tap(find.text('Send'));
+      await _settle(tester, 12);
+      router.pop();
+      await _settle(tester, 12);
+
+      expect(_statsDays(adapter), ['14', '14']);
+    });
+
+    testWidgets('a test push refreshes the numbers', (tester) async {
+      final adapter = teamAdapter({
+        ..._options(),
+        'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+        'GET ${OutreachPaths.pushStats}': _stats,
+        'POST ${TeamPaths.testPush}': (_) => _testSent(1),
+      });
+      final router = await pumpTeam(
+        tester,
+        adapter,
+        RoutePaths.adminPushCampaigns,
+      );
+      await tester.tap(find.text('Delivery'));
+      await _settle(tester);
+
+      await tester.tap(find.byTooltip('New push'));
+      await _settle(tester, 12);
+      await _fillBasics(tester);
+      await tester.tap(find.text('Send test to me'));
+      await _settle(tester, 12);
+      router.pop();
+      await _settle(tester, 12);
+
+      expect(_statsDays(adapter), ['14', '14']);
+    });
   });
 }

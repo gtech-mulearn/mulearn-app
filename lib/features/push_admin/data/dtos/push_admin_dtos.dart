@@ -5,106 +5,6 @@ part 'push_admin_dtos.freezed.dart';
 part 'push_admin_dtos.g.dart';
 
 @freezed
-abstract class PushAudienceDto with _$PushAudienceDto {
-  const factory PushAudienceDto({
-    required String type,
-    @Default(<String>[]) List<String> ids,
-  }) = _PushAudienceDto;
-
-  const PushAudienceDto._();
-
-  factory PushAudienceDto.fromJson(Map<String, dynamic> json) =>
-      _$PushAudienceDtoFromJson(json);
-
-  PushAudience toDomain() => PushAudience(
-    type: switch (type) {
-      'roles' => PushAudienceType.roles,
-      'igs' => PushAudienceType.igs,
-      'colleges' => PushAudienceType.colleges,
-      'muids' => PushAudienceType.muids,
-      'all' => PushAudienceType.all,
-      // Unknown: never shown as "Everyone".
-      _ => PushAudienceType.custom,
-    },
-    ids: ids,
-  );
-}
-
-@freezed
-abstract class PushCampaignDto with _$PushCampaignDto {
-  const factory PushCampaignDto({
-    required String id,
-    required String title,
-    required String body,
-    required PushAudienceDto audience,
-    required String status,
-    required bool respectQuietHours,
-    required String createdAt,
-    @Default(0) int targetCount,
-    @Default(0) int sentCount,
-    @Default(0) int skippedCount,
-    @Default(0) int failedCount,
-    String? route,
-    String? scheduledAt,
-    String? sentAt,
-    String? createdBy,
-  }) = _PushCampaignDto;
-
-  const PushCampaignDto._();
-
-  factory PushCampaignDto.fromJson(Map<String, dynamic> json) =>
-      _$PushCampaignDtoFromJson(json);
-
-  PushCampaign toDomain() => PushCampaign(
-    id: id,
-    title: title,
-    body: body,
-    route: route,
-    audience: audience.toDomain(),
-    status: switch (status) {
-      'scheduled' => PushCampaignStatus.scheduled,
-      'sending' => PushCampaignStatus.sending,
-      'sent' => PushCampaignStatus.sent,
-      'cancelled' => PushCampaignStatus.cancelled,
-      'draft' => PushCampaignStatus.draft,
-      // Unknown (like the team parser): no Send or Cancel offered.
-      _ => PushCampaignStatus.failed,
-    },
-    scheduledAt: scheduledAt == null ? null : DateTime.tryParse(scheduledAt!),
-    respectQuietHours: respectQuietHours,
-    targetCount: targetCount,
-    sentCount: sentCount,
-    skippedCount: skippedCount,
-    failedCount: failedCount,
-    createdAt: DateTime.tryParse(createdAt) ?? DateTime.now(),
-    sentAt: sentAt == null ? null : DateTime.tryParse(sentAt!),
-    createdBy: createdBy,
-  );
-}
-
-@freezed
-abstract class PushTestResultDto with _$PushTestResultDto {
-  const factory PushTestResultDto({
-    @Default(0) int sent,
-    @Default(0) int failed,
-    @Default(0) int deferred,
-    @Default(0) int retryAfter,
-  }) = _PushTestResultDto;
-
-  const PushTestResultDto._();
-
-  factory PushTestResultDto.fromJson(Map<String, dynamic> json) =>
-      _$PushTestResultDtoFromJson(json);
-
-  PushTestResult toDomain() => PushTestResult(
-    sent: sent,
-    failed: failed,
-    deferred: deferred,
-    retryAfter: retryAfter,
-  );
-}
-
-@freezed
 abstract class PushGlobalConfigDto with _$PushGlobalConfigDto {
   const factory PushGlobalConfigDto({
     @Default(false) bool killSwitch,
@@ -133,30 +33,6 @@ abstract class PushGlobalConfigDto with _$PushGlobalConfigDto {
     defaultTimezone: defaultTimezone,
     nudgeWindowStart: nudgeWindowStart,
     nudgeWindowEnd: nudgeWindowEnd,
-  );
-}
-
-@freezed
-abstract class PushStatsRowDto with _$PushStatsRowDto {
-  const factory PushStatsRowDto({
-    required String source,
-    required String kind,
-    required String status,
-    @Default(0) int n,
-    @Default(0) int opened,
-  }) = _PushStatsRowDto;
-
-  const PushStatsRowDto._();
-
-  factory PushStatsRowDto.fromJson(Map<String, dynamic> json) =>
-      _$PushStatsRowDtoFromJson(json);
-
-  PushStatsRow toDomain() => PushStatsRow(
-    source: source,
-    kind: kind,
-    status: status,
-    count: n,
-    opened: opened,
   );
 }
 
@@ -191,21 +67,5 @@ PushAdminConfig parsePushAdminConfig(Map<String, dynamic> json) {
     global: PushGlobalConfigDto.fromJson(globalJson).toDomain(),
     rules: rules,
     types: types,
-  );
-}
-
-/// Parses `/api/v1/push/admin/stats/` into [PushStats].
-PushStats parsePushStats(Map<String, dynamic> json) {
-  final devicesMap = json['devices'] as Map<String, dynamic>? ?? const {};
-  final rowsList = json['rows'] as List<dynamic>? ?? const [];
-  return PushStats(
-    days: (json['days'] as num?)?.toInt() ?? 14,
-    devices: (devicesMap['devices'] as num?)?.toInt() ?? 0,
-    users: (devicesMap['users'] as num?)?.toInt() ?? 0,
-    rows: [
-      for (final row in rowsList)
-        if (row is Map<String, dynamic>)
-          PushStatsRowDto.fromJson(row).toDomain(),
-    ],
   );
 }

@@ -21,6 +21,7 @@ class AudiencePicker extends ConsumerWidget {
     required this.selected,
     required this.onChanged,
     this.error,
+    this.enabled = true,
     super.key,
   });
 
@@ -30,6 +31,10 @@ class AudiencePicker extends ConsumerWidget {
 
   /// Shown on the people field; the form shows it below the other pickers.
   final String? error;
+
+  /// False while the form saves: the college and people searches don't
+  /// open.
+  final bool enabled;
 
   void _toggle(ReferenceOption option) {
     final has = selected.any((o) => o.id == option.id);
@@ -57,6 +62,7 @@ class AudiencePicker extends ConsumerWidget {
     ),
     AudienceType.colleges => _Colleges(
       selected: selected,
+      enabled: enabled,
       onAdd: (o) {
         if (!selected.any((s) => s.id == o.id)) onChanged([...selected, o]);
       },
@@ -72,6 +78,7 @@ class AudiencePicker extends ConsumerWidget {
       searchHint: 'Name or μID',
       help: 'Up to $kMaxAudienceMuids people.',
       error: error,
+      enabled: enabled,
       selected: [for (final o in selected) MuOption(o.id, o.title)],
       onChanged: (picked) => onChanged([
         for (final o in picked) ReferenceOption(id: o.id, title: o.label),
@@ -146,12 +153,14 @@ class _Options extends StatelessWidget {
 class _Colleges extends StatelessWidget {
   const _Colleges({
     required this.selected,
+    required this.enabled,
     required this.onAdd,
     required this.onRemove,
     required this.search,
   });
 
   final List<ReferenceOption> selected;
+  final bool enabled;
   final ValueChanged<ReferenceOption> onAdd;
   final ValueChanged<ReferenceOption> onRemove;
   final Future<List<MuOption>> Function(String query) search;
@@ -167,6 +176,7 @@ class _Colleges extends StatelessWidget {
           label: 'Add a college',
           hint: 'Search colleges',
           options: const [],
+          enabled: enabled,
           search: search,
           onChanged: (_) {},
           onPicked: (o) => onAdd(ReferenceOption(id: o.id, title: o.label)),

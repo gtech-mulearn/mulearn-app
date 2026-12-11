@@ -20,7 +20,9 @@ import 'package:mulearn_app/features/team/presentation/widgets/fact_row.dart';
 /// One push campaign in full, with Send now and Cancel where they apply. It
 /// reads the campaign from the loaded list, which updates on pull-to-refresh
 /// and after the user's own send or cancel; one that isn't there reads as
-/// not found.
+/// not found. The backend lists only the newest 100 campaigns and has no
+/// way to fetch one by id, so an older one (opened from Sent history) is
+/// not found too.
 class CampaignDetailScreen extends ConsumerStatefulWidget {
   const CampaignDetailScreen({required this.campaignId, super.key});
 
@@ -122,7 +124,13 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
             title: 'Push campaign',
             body: Center(
               child: SingleChildScrollView(
-                child: MuStateDisplay(variant: MuStateVariant.notFound),
+                child: MuStateDisplay(
+                  variant: MuStateVariant.notFound,
+                  title: 'Campaign not found',
+                  description:
+                      'The app shows the newest 100 campaigns. This one may '
+                      'be older.',
+                ),
               ),
             ),
           );
