@@ -127,7 +127,7 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
         now: now,
         onOpenCampaign: (id) {
           Navigator.of(sheet).pop();
-          unawaited(router.push(RoutePaths.teamCampaignPath(id)));
+          unawaited(router.push(RoutePaths.adminPushCampaignPath(id)));
         },
       ),
     );

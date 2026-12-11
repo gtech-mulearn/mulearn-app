@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/admin/approvals_count.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
@@ -21,18 +22,12 @@ class WorkspaceCards extends ConsumerWidget {
     final campus = access.campus == WorkspaceState.open;
     final zone = access.zonal == WorkspaceState.open;
     final district = access.district == WorkspaceState.open;
-    final platform = access.platform == WorkspaceState.open;
+    final admin = access.admin == WorkspaceState.open;
     final cards = [
       if (mentor) const _MentorCard(),
       if (campus) const _CampusCard(),
-      if (platform)
-        WorkspaceCard(
-          icon: LucideIcons.shield,
-          tone: IgCategory.manager,
-          title: 'Platform workspace',
-          subtitle: 'Notifications and platform tools',
-          onTap: () => context.push(RoutePaths.platform),
-        ),
+      if (admin)
+        _AdminCard(approvals: access.adminTools.contains(AdminTool.approvals)),
       if (zone)
         WorkspaceCard(
           icon: LucideIcons.map,
@@ -61,6 +56,33 @@ class WorkspaceCards extends ConsumerWidget {
           cards[i],
         ],
       ],
+    );
+  }
+}
+
+/// The Admin workspace door. With Approvals it says how many requests wait
+/// (the same count as the Admin home's Approvals row); otherwise, or while
+/// that count is unknown, what the workspace holds.
+class _AdminCard extends ConsumerWidget {
+  const _AdminCard({required this.approvals});
+
+  /// Whether the user can use Approvals, so the count is theirs to see.
+  final bool approvals;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = approvals ? ref.watch(approvalsWaitingProvider).value : null;
+    final subtitle = switch (count) {
+      null => 'Admin tools for your role',
+      0 => 'Nothing waiting for approval',
+      final n => '$n waiting for approval',
+    };
+    return WorkspaceCard(
+      icon: LucideIcons.shield,
+      tone: IgCategory.manager,
+      title: 'Admin workspace',
+      subtitle: subtitle,
+      onTap: () => context.push(RoutePaths.admin),
     );
   }
 }

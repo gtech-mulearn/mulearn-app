@@ -149,7 +149,7 @@ class _AnnouncementFormState extends ConsumerState<_AnnouncementForm> {
     if (context.canPop()) {
       context.pop();
     } else {
-      context.go(RoutePaths.teamAnnouncements);
+      context.go(RoutePaths.adminAnnouncements);
     }
   }
 

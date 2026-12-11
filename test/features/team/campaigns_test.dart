@@ -83,7 +83,7 @@ void main() {
       'GET ${TeamPaths.campaigns}': (_) =>
           FakeResponse(200, loadFixture('serializer/team_campaigns')),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamCampaigns);
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
 
     expect(find.text('Push campaigns'), findsOneWidget);
     expect(_rich('Streak week'), findsOneWidget);
@@ -109,12 +109,16 @@ void main() {
         ),
       ]),
     });
-    final router = await pumpTeam(tester, adapter, RoutePaths.teamCampaigns);
+    final router = await pumpTeam(
+      tester,
+      adapter,
+      RoutePaths.adminPushCampaigns,
+    );
 
     expect(find.text('Tomorrow · 6:00 PM'), findsOneWidget);
     expect(find.text('Just now'), findsNothing);
 
-    unawaited(router.push(RoutePaths.teamCampaignPath('c-new')));
+    unawaited(router.push(RoutePaths.adminPushCampaignPath('c-new')));
     await _settle(tester, 12);
     expect(find.text('Tomorrow · 6:00 PM'), findsWidgets);
   });
@@ -132,7 +136,7 @@ void main() {
         ),
       ]),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamCampaigns);
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
 
     expect(_rich('Custom audience · ~4,120 phones'), findsOneWidget);
     expect(_rich('Everyone'), findsNothing);
@@ -143,7 +147,7 @@ void main() {
       'GET ${TeamPaths.campaigns}': (_) =>
           FakeResponse(200, loadFixture('serializer/team_campaigns')),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamCampaigns);
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
 
     await tester.tap(_rich('Streak week'));
     await _settle(tester, 12);
@@ -161,7 +165,7 @@ void main() {
       ),
       'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamCampaignNew);
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
 
     await _fillBasics(tester);
     await tester.tap(find.text('Roles'));
@@ -199,7 +203,7 @@ void main() {
         }),
       ),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamCampaignNew);
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
 
     await tester.tap(find.text('Colleges'));
     await _settle(tester);
@@ -243,7 +247,7 @@ void main() {
     final router = await pumpTeam(
       tester,
       adapter,
-      RoutePaths.teamCampaignPath('c-new'),
+      RoutePaths.adminPushCampaignPath('c-new'),
     );
 
     await tester.tap(find.text('Send now'));
@@ -262,7 +266,7 @@ void main() {
       callsTo(adapter, 'POST', TeamPaths.campaignAction('c-new', 'send')),
       hasLength(1),
     );
-    router.go(RoutePaths.team);
+    router.go(RoutePaths.admin);
     await _settle(tester);
   });
 
@@ -274,7 +278,11 @@ void main() {
           _campaign(status: 'scheduled', scheduledAt: '2026-11-25T10:00:00Z'),
         ]),
       });
-      await pumpTeam(tester, adapter, RoutePaths.teamCampaignPath('c-new'));
+      await pumpTeam(
+        tester,
+        adapter,
+        RoutePaths.adminPushCampaignPath('c-new'),
+      );
 
       await tester.tap(find.text('Send now'));
       await _settle(tester, 12);
@@ -290,7 +298,7 @@ void main() {
     final adapter = teamAdapter({
       'GET ${TeamPaths.campaigns}': (_) => _list([_campaign(targetCount: 1)]),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamCampaignPath('c-new'));
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('c-new'));
 
     await tester.tap(find.text('Send now'));
     await _settle(tester, 12);
@@ -308,7 +316,7 @@ void main() {
     final router = await pumpTeam(
       tester,
       adapter,
-      RoutePaths.teamCampaignPath('c-new'),
+      RoutePaths.adminPushCampaignPath('c-new'),
     );
     expect(find.text('Send now'), findsNothing);
 
@@ -325,13 +333,13 @@ void main() {
       callsTo(adapter, 'POST', TeamPaths.campaignAction('c-new', 'cancel')),
       hasLength(1),
     );
-    router.go(RoutePaths.team);
+    router.go(RoutePaths.admin);
     await _settle(tester);
   });
 
   testWidgets('a path starting with // is not an app path', (tester) async {
     final adapter = teamAdapter({..._options()});
-    await pumpTeam(tester, adapter, RoutePaths.teamCampaignNew);
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
 
     await _fillBasics(tester);
     await tester.tap(find.text('Just open the app'));
@@ -386,7 +394,7 @@ void main() {
       'GET ${TeamPaths.campaigns}': (_) =>
           _list([_campaign(audience: audience)]),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamCampaignNew);
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
 
     Future<void> search(String text) async {
       await tester.enterText(find.byType(TextField).last, text);
@@ -454,7 +462,7 @@ void main() {
       'GET ${TeamPaths.campaigns}': (_) =>
           _list([_campaign(status: 'scheduled')]),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamCampaignNew);
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
 
     await _fillBasics(tester);
     await tester.tap(find.text('Schedule'));
@@ -474,7 +482,7 @@ void main() {
       'POST ${TeamPaths.campaigns}': (_) =>
           FakeResponse(400, failure('Pick a time in the future.')),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamCampaignNew);
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
 
     await _fillBasics(tester);
     await tester.tap(find.text('Save'));
@@ -491,7 +499,7 @@ void main() {
       'GET ${TeamPaths.campaigns}': (_) =>
           _list([_campaign(status: 'sending')]),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamCampaignPath('c-new'));
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('c-new'));
 
     expect(
       find.text('Sending now. Pull down for the latest numbers.'),
@@ -507,7 +515,7 @@ void main() {
       'GET ${TeamPaths.campaigns}': (_) =>
           _list([_campaign(status: 'sending')]),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamCampaignPath('c-new'));
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('c-new'));
     expect(callsTo(adapter, 'GET', TeamPaths.campaigns), hasLength(1));
 
     await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
@@ -531,8 +539,12 @@ void main() {
             : FakeResponse(500, failure('Down.'));
       },
     });
-    final router = await pumpTeam(tester, adapter, RoutePaths.teamCampaigns);
-    unawaited(router.push(RoutePaths.teamCampaignNew));
+    final router = await pumpTeam(
+      tester,
+      adapter,
+      RoutePaths.adminPushCampaigns,
+    );
+    unawaited(router.push(RoutePaths.adminPushCampaignNew));
     await _settle(tester, 12);
 
     await _fillBasics(tester);
@@ -554,7 +566,7 @@ void main() {
         return _list([_campaign(status: 'sent')]);
       },
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamCampaigns);
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
     await tester.pump(const Duration(seconds: 30));
     await _settle(tester, 2);
     expect(gets, 1);

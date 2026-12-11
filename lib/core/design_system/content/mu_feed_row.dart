@@ -65,6 +65,7 @@ class MuFeedRow extends StatelessWidget {
     this.body,
     this.time,
     this.trailing,
+    this.trailingLabel,
     this.actions = const [],
     this.unread = false,
     this.divider = true,
@@ -81,6 +82,11 @@ class MuFeedRow extends StatelessWidget {
 
   /// A karma amount (use [MuFeedAmount]) or nothing.
   final Widget? trailing;
+
+  /// What [trailing] says, for screen readers ("3 waiting"): the row's
+  /// semantics replace its children's, so a count in [trailing] is otherwise
+  /// not read.
+  final String? trailingLabel;
 
   /// Inline buttons, only for invites and approvals.
   final List<Widget> actions;
@@ -170,12 +176,21 @@ class MuFeedRow extends StatelessWidget {
       ),
     );
 
-    final label = [if (unread) 'Unread', subject, ?body, ?time].join(', ');
+    final label = [
+      if (unread) 'Unread',
+      subject,
+      ?body,
+      ?time,
+      ?trailingLabel,
+    ].join(', ');
     return Semantics(
       container: true,
       button: onTap != null,
       label: label,
       excludeSemantics: actions.isEmpty,
+      // The InkWell's tap is excluded with the rest of the row's semantics,
+      // so screen readers need it here to open the row.
+      onTap: actions.isEmpty ? onTap : null,
       child: onTap == null ? row : InkWell(onTap: onTap, child: row),
     );
   }

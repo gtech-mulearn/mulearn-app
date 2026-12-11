@@ -59,7 +59,11 @@ class _PushAdminScreenState extends ConsumerState<PushAdminScreen> {
   @override
   Widget build(BuildContext context) {
     final canEditSettings =
-        ref.watch(workspaceAccessProvider).value?.pushConfigEdit ?? false;
+        ref
+            .watch(workspaceAccessProvider)
+            .value
+            ?.tool(AdminTool.pushSettings) ==
+        WorkspaceState.open;
 
     return MuWorkspacePage(
       title: 'Push notifications',

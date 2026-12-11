@@ -204,7 +204,7 @@ void main() {
         ),
       ]),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamLog);
+    await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
     await _settle(tester);
 
     expect(find.text('Activity log'), findsWidgets);
@@ -230,7 +230,7 @@ void main() {
         ),
       ]),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamLog);
+    await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
     await _settle(tester);
 
     expect(_rich('Asha Nair · —'), findsOneWidget);
@@ -243,7 +243,7 @@ void main() {
         _entry('l1', 'PUSH_TEST_SEND', 'Sent test push', title: 'Test push'),
       ]),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamLog);
+    await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
     await _settle(tester);
 
     expect(_rich('Asha Nair (Admin) · Test push'), findsOneWidget);
@@ -264,7 +264,7 @@ void main() {
           ),
         ]),
       });
-      await pumpTeam(tester, adapter, RoutePaths.teamLog);
+      await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
       await _settle(tester);
 
       expect(_rich('· 1 person'), findsOneWidget);
@@ -280,7 +280,7 @@ void main() {
         _entry('l1', 'PUSH_CAMPAIGN_SEND', 'Sent push campaign'),
       ]),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamLog);
+    await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
     await _settle(tester);
 
     final chip = find.text('Sent push campaign').first;
@@ -316,7 +316,7 @@ void main() {
         ),
       ]),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamLog);
+    await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
     await _settle(tester);
 
     await tester.tap(_rich('Asha Nair'));
@@ -333,7 +333,7 @@ void main() {
         _sendRow(campaign: _liveCampaign()),
       ]),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamLog);
+    await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
     await _settle(tester);
 
     await tester.tap(_rich('Asha Nair'));
@@ -364,7 +364,7 @@ void main() {
       'GET ${TeamPaths.campaigns}': (_) =>
           FakeResponse(200, okEnvelope({'campaigns': <Object>[]})),
     });
-    final router = await pumpTeam(tester, adapter, RoutePaths.teamLog);
+    final router = await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
     await _settle(tester);
     await tester.tap(_rich('Asha Nair'));
     await _settle(tester);
@@ -374,7 +374,7 @@ void main() {
 
     expect(
       router.routerDelegate.currentConfiguration.last.matchedLocation,
-      RoutePaths.teamCampaignPath('c1'),
+      RoutePaths.adminPushCampaignPath('c1'),
     );
     expect(find.text('Open campaign'), findsNothing);
   });
@@ -385,7 +385,7 @@ void main() {
     final adapter = teamAdapter({
       'GET ${TeamPaths.activityLog}': _ok([_sendRow()]),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamLog);
+    await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
     await _settle(tester);
 
     await tester.tap(_rich('Asha Nair'));
@@ -419,7 +419,7 @@ void main() {
         ),
       ]),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamLog);
+    await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
     await _settle(tester);
 
     await tester.tap(_rich('Asha Nair'));
@@ -446,7 +446,7 @@ void main() {
             : _page([_entry('l99', 'PUSH_TEST_SEND', 'Sent test push')]),
       ),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamLog);
+    await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
     await _settle(tester);
 
     await tester.drag(find.byType(Scrollable).last, const Offset(0, -20000));
@@ -461,7 +461,7 @@ void main() {
 
   testWidgets('the empty state shows', (tester) async {
     final adapter = teamAdapter({'GET ${TeamPaths.activityLog}': _ok([])});
-    await pumpTeam(tester, adapter, RoutePaths.teamLog);
+    await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
     await _settle(tester);
 
     expect(find.text('Nothing logged yet'), findsOneWidget);

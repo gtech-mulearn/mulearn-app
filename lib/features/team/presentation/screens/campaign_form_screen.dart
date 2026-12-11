@@ -201,7 +201,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
           );
       if (!mounted) return;
       _toast('Campaign saved', MuToastType.success);
-      context.pushReplacement(RoutePaths.teamCampaignPath(created.id));
+      context.pushReplacement(RoutePaths.adminPushCampaignPath(created.id));
     } on Object catch (e) {
       _toast(ApiException.messageFor(e), MuToastType.error);
     } finally {

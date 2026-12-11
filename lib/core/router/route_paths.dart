@@ -71,23 +71,80 @@ abstract final class RoutePaths {
   static const String campusStudent = '/campus/students/:muid';
   static String campusStudentPath(String muid) =>
       '/campus/students/${Uri.encodeComponent(muid)}';
-  // Platform workspace: user-based capability services (Admin + granted users).
-  static const String platform = '/platform';
-  static const String platformNotifications = '/platform/notifications';
-  // Team workspace: announcements, push campaigns and the activity log.
-  static const String team = '/team';
-  static const String teamAnnouncements = '/team/announcements';
-  static const String teamAnnouncementNew = '/team/announcements/new';
-  static const String teamAnnouncement = '/team/announcements/:id';
-  static String teamAnnouncementPath(String id) => '/team/announcements/$id';
-  static const String teamAnnouncementEdit = '/team/announcements/:id/edit';
-  static String teamAnnouncementEditPath(String id) =>
-      '/team/announcements/$id/edit';
-  static const String teamCampaigns = '/team/campaigns';
-  static const String teamCampaignNew = '/team/campaigns/new';
-  static const String teamCampaign = '/team/campaigns/:id';
-  static String teamCampaignPath(String id) => '/team/campaigns/$id';
-  static const String teamLog = '/team/log';
+  // --- Admin workspace (docs/admin-workspace.md) -----------------------
+  // One block per tool, each owned by its feature. Add a tool's own routes
+  // inside its block only.
+
+  /// The Admin home: every tool the user can use, grouped.
+  static const String admin = '/admin';
+
+  // Admin: Approvals (admin_approvals)
+  static const String adminApprovals = '/admin/approvals';
+
+  // Admin: Members (admin_members)
+  static const String adminMembers = '/admin/members';
+  static const String adminMember = '/admin/members/:userId';
+  static String adminMemberPath(String userId) =>
+      '/admin/members/${Uri.encodeComponent(userId)}';
+
+  // Admin: Organisations (admin_organisations)
+  static const String adminOrganisations = '/admin/organisations';
+  static const String adminOrganisation = '/admin/organisations/:code';
+  static String adminOrganisationPath(String code) =>
+      '/admin/organisations/${Uri.encodeComponent(code)}';
+
+  // Admin: Interest Groups (admin_interest_groups)
+  static const String adminInterestGroups = '/admin/interest-groups';
+  static const String adminInterestGroup = '/admin/interest-groups/:id';
+  static String adminInterestGroupPath(String id) =>
+      '/admin/interest-groups/${Uri.encodeComponent(id)}';
+
+  // Admin: Tasks (admin_tasks)
+  static const String adminTasks = '/admin/tasks';
+  static const String adminTask = '/admin/tasks/:id';
+  static String adminTaskPath(String id) =>
+      '/admin/tasks/${Uri.encodeComponent(id)}';
+
+  // Admin: Karma vouchers (admin_karma_vouchers)
+  static const String adminKarmaVouchers = '/admin/karma-vouchers';
+
+  // Admin: Achievements (admin_achievements)
+  static const String adminAchievements = '/admin/achievements';
+
+  // Admin: Announcements (team)
+  static const String adminAnnouncements = '/admin/announcements';
+  static const String adminAnnouncementNew = '/admin/announcements/new';
+  static const String adminAnnouncement = '/admin/announcements/:id';
+  static String adminAnnouncementPath(String id) =>
+      '/admin/announcements/${Uri.encodeComponent(id)}';
+  static const String adminAnnouncementEdit = '/admin/announcements/:id/edit';
+  static String adminAnnouncementEditPath(String id) =>
+      '/admin/announcements/${Uri.encodeComponent(id)}/edit';
+
+  // Admin: Push campaigns (push_admin)
+  static const String adminPushCampaigns = '/admin/push-campaigns';
+  static const String adminPushCampaignNew = '/admin/push-campaigns/new';
+  static const String adminPushCampaign = '/admin/push-campaigns/:id';
+  static String adminPushCampaignPath(String id) =>
+      '/admin/push-campaigns/${Uri.encodeComponent(id)}';
+
+  // Admin: Short links (short_links)
+  static const String adminShortLinks = '/admin/short-links';
+  static const String adminShortLink = '/admin/short-links/:id';
+  static String adminShortLinkPath(String id) =>
+      '/admin/short-links/${Uri.encodeComponent(id)}';
+
+  // Admin: Sent history (team)
+  static const String adminSentHistory = '/admin/sent-history';
+
+  // Admin: Push settings (push_admin)
+  static const String adminPushSettings = '/admin/push-settings';
+
+  // Admin: Error log (error_log)
+  static const String adminErrorLog = '/admin/error-log';
+
+  // --- End of the Admin workspace --------------------------------------
+
   static const String mentorSessions = '/mentor/sessions';
   static const String mentorSessionNew = '/mentor/sessions/new';
   static const String mentorSessionEdit = '/mentor/sessions/:id/edit';

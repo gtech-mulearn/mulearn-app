@@ -32,7 +32,8 @@ class CampaignsScreen extends ConsumerWidget {
       action: MuIconButton(
         icon: LucideIcons.plus,
         tooltip: 'New push',
-        onPressed: () => unawaited(context.push(RoutePaths.teamCampaignNew)),
+        onPressed: () =>
+            unawaited(context.push(RoutePaths.adminPushCampaignNew)),
       ),
       body: async.when(
         skipError: true,
@@ -63,7 +64,7 @@ class CampaignsScreen extends ConsumerWidget {
             trailing: CampaignStatusPill(c.status),
             divider: i < campaigns.length - 1,
             onTap: () =>
-                unawaited(context.push(RoutePaths.teamCampaignPath(c.id))),
+                unawaited(context.push(RoutePaths.adminPushCampaignPath(c.id))),
           ),
         ),
       ),

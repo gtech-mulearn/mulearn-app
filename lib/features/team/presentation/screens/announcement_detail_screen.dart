@@ -55,7 +55,7 @@ class _AnnouncementDetailScreenState
       if (context.canPop()) {
         context.pop();
       } else {
-        context.go(RoutePaths.teamAnnouncements);
+        context.go(RoutePaths.adminAnnouncements);
       }
     } on Object catch (e) {
       if (mounted) {
@@ -153,7 +153,7 @@ class _AnnouncementDetailScreenState
                       ? null
                       : () => unawaited(
                           context.push(
-                            RoutePaths.teamAnnouncementEditPath(a.id),
+                            RoutePaths.adminAnnouncementEditPath(a.id),
                           ),
                         ),
                 ),

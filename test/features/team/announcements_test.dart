@@ -93,7 +93,7 @@ void main() {
   testWidgets('the list shows source labels, the creator and the target', (
     tester,
   ) async {
-    await pumpTeam(tester, _listAdapter(), RoutePaths.teamAnnouncements);
+    await pumpTeam(tester, _listAdapter(), RoutePaths.adminAnnouncements);
 
     expect(find.text('Announcements'), findsOneWidget);
     expect(_rich('Hack night on Friday'), findsOneWidget);
@@ -126,7 +126,7 @@ void main() {
         ),
       ),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamAnnouncements);
+    await pumpTeam(tester, adapter, RoutePaths.adminAnnouncements);
 
     expect(_rich('Learning circle · System · Everyone'), findsOneWidget);
   });
@@ -136,7 +136,7 @@ void main() {
       'GET ${TeamPaths.broadcasts}': (_) =>
           FakeResponse(200, _page(results: const [])),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamAnnouncements);
+    await pumpTeam(tester, adapter, RoutePaths.adminAnnouncements);
 
     expect(find.text('No announcements'), findsOneWidget);
     expect(find.text('Delete all'), findsNothing);
@@ -151,7 +151,7 @@ void main() {
             FakeResponse(200, okEnvelope(null)),
       },
     );
-    await pumpTeam(tester, adapter, RoutePaths.teamAnnouncements);
+    await pumpTeam(tester, adapter, RoutePaths.adminAnnouncements);
 
     await tester.tap(find.text('Delete all'));
     await _settle(tester);
@@ -187,7 +187,7 @@ void main() {
 
   testWidgets('cancelling delete all makes no request', (tester) async {
     final adapter = _listAdapter();
-    await pumpTeam(tester, adapter, RoutePaths.teamAnnouncements);
+    await pumpTeam(tester, adapter, RoutePaths.adminAnnouncements);
 
     await tester.tap(find.text('Delete all'));
     await _settle(tester);
@@ -205,7 +205,7 @@ void main() {
             FakeResponse(400, failure('Could not delete announcements.')),
       },
     );
-    await pumpTeam(tester, adapter, RoutePaths.teamAnnouncements);
+    await pumpTeam(tester, adapter, RoutePaths.adminAnnouncements);
 
     await tester.tap(find.text('Delete all'));
     await _settle(tester);
@@ -236,9 +236,9 @@ void main() {
     final router = await pumpTeam(
       tester,
       adapter,
-      RoutePaths.teamAnnouncements,
+      RoutePaths.adminAnnouncements,
     );
-    unawaited(router.push(RoutePaths.teamAnnouncementNew));
+    unawaited(router.push(RoutePaths.adminAnnouncementNew));
     await _settle(tester);
 
     await tester.enterText(find.byType(TextField).at(0), 'Hack night moved');
@@ -276,9 +276,9 @@ void main() {
     final router = await pumpTeam(
       tester,
       adapter,
-      RoutePaths.teamAnnouncements,
+      RoutePaths.adminAnnouncements,
     );
-    unawaited(router.push(RoutePaths.teamAnnouncementNew));
+    unawaited(router.push(RoutePaths.adminAnnouncementNew));
     await _settle(tester);
 
     await tester.tap(find.text('Send to everyone'));
@@ -300,9 +300,9 @@ void main() {
     final router = await pumpTeam(
       tester,
       adapter,
-      RoutePaths.teamAnnouncements,
+      RoutePaths.adminAnnouncements,
     );
-    unawaited(router.push(RoutePaths.teamAnnouncementEditPath(_firstId)));
+    unawaited(router.push(RoutePaths.adminAnnouncementEditPath(_firstId)));
     await _settle(tester);
 
     expect(find.text('Hack night on Friday'), findsOneWidget);
@@ -326,9 +326,9 @@ void main() {
     final router = await pumpTeam(
       tester,
       adapter,
-      RoutePaths.teamAnnouncements,
+      RoutePaths.adminAnnouncements,
     );
-    unawaited(router.push(RoutePaths.teamAnnouncementEditPath(_firstId)));
+    unawaited(router.push(RoutePaths.adminAnnouncementEditPath(_firstId)));
     await _settle(tester);
 
     await tester.tap(find.text('Save'));
@@ -346,7 +346,7 @@ void main() {
             FakeResponse(200, okEnvelope(null)),
       },
     );
-    await pumpTeam(tester, adapter, RoutePaths.teamAnnouncements);
+    await pumpTeam(tester, adapter, RoutePaths.adminAnnouncements);
 
     await tester.tap(_rich('Hack night on Friday'));
     await _settle(tester, 14);
@@ -411,7 +411,7 @@ void main() {
     final router = await pumpTeam(
       tester,
       adapter,
-      RoutePaths.teamAnnouncements,
+      RoutePaths.adminAnnouncements,
     );
     await tester.drag(find.byType(Scrollable).last, const Offset(0, -20000));
     await _settle(tester, 12);
@@ -424,7 +424,7 @@ void main() {
       hasLength(1),
     );
 
-    unawaited(router.push(RoutePaths.teamAnnouncementPath(rowId)));
+    unawaited(router.push(RoutePaths.adminAnnouncementPath(rowId)));
     await _settle(tester, 14);
     expect(find.text('Page 2 row 5'), findsOneWidget);
 
@@ -455,7 +455,7 @@ void main() {
       'GET ${TeamPaths.broadcasts}': (_) =>
           FakeResponse(200, _page(results: [_row('b1', 'Only one')])),
     });
-    await pumpTeam(tester, adapter, RoutePaths.teamAnnouncements);
+    await pumpTeam(tester, adapter, RoutePaths.adminAnnouncements);
 
     await tester.tap(find.text('Delete all'));
     await _settle(tester);
@@ -468,9 +468,9 @@ void main() {
     final router = await pumpTeam(
       tester,
       adapter,
-      RoutePaths.teamAnnouncements,
+      RoutePaths.adminAnnouncements,
     );
-    unawaited(router.push(RoutePaths.teamAnnouncementNew));
+    unawaited(router.push(RoutePaths.adminAnnouncementNew));
     await _settle(tester);
 
     await tester.enterText(find.byType(TextField).at(0), 'Hello');
@@ -492,7 +492,7 @@ void main() {
     await pumpTeam(
       tester,
       _listAdapter(),
-      RoutePaths.teamAnnouncementPath('missing'),
+      RoutePaths.adminAnnouncementPath('missing'),
     );
 
     expect(find.text('Looks like you wandered off the path.'), findsOneWidget);
@@ -521,7 +521,7 @@ void main() {
     tester,
   ) async {
     final adapter = twoPages();
-    await pumpTeam(tester, adapter, RoutePaths.teamAnnouncementEditPath('p2'));
+    await pumpTeam(tester, adapter, RoutePaths.adminAnnouncementEditPath('p2'));
     await _settle(tester, 14);
 
     expect(find.text('On the second page'), findsOneWidget);
@@ -533,7 +533,7 @@ void main() {
   ) async {
     // PR #222 review: the detail only looked through the rows loaded so far.
     final adapter = twoPages();
-    await pumpTeam(tester, adapter, RoutePaths.teamAnnouncementPath('p2'));
+    await pumpTeam(tester, adapter, RoutePaths.adminAnnouncementPath('p2'));
     await _settle(tester, 14);
 
     expect(find.text('On the second page'), findsOneWidget);
@@ -552,7 +552,7 @@ void main() {
         },
       ).routes,
     );
-    await pumpTeam(tester, adapter, RoutePaths.teamAnnouncementPath(_firstId));
+    await pumpTeam(tester, adapter, RoutePaths.adminAnnouncementPath(_firstId));
     await _settle(tester, 14);
     MuButton edit() =>
         tester.widget<MuButton>(find.widgetWithText(MuButton, 'Edit'));
@@ -575,7 +575,7 @@ void main() {
       await pumpTeam(
         tester,
         adapter,
-        RoutePaths.teamAnnouncementEditPath('missing'),
+        RoutePaths.adminAnnouncementEditPath('missing'),
       );
       await _settle(tester, 14);
 
