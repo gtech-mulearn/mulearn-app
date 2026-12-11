@@ -108,6 +108,11 @@ class MuFeedRow extends StatelessWidget {
       color: c.ink2,
     );
 
+    // A row with inline actions keeps its children's semantics so the actions
+    // stay reachable; the parts its label already says are left out of them,
+    // so screen readers don't read the row twice.
+    final said = actions.isNotEmpty;
+
     final row = Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
@@ -116,53 +121,62 @@ class MuFeedRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          leading,
+          ExcludeSemantics(excluding: said, child: leading),
           const SizedBox(width: MuSpacing.space3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text.rich(
-                  TextSpan(
-                    style: text,
-                    children: [
-                      TextSpan(
-                        text: subject,
-                        style: text.copyWith(
-                          color: c.ink,
-                          fontWeight: FontWeight.w600,
+                ExcludeSemantics(
+                  excluding: said,
+                  child: Text.rich(
+                    TextSpan(
+                      style: text,
+                      children: [
+                        TextSpan(
+                          text: subject,
+                          style: text.copyWith(
+                            color: c.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      if (body != null && body!.isNotEmpty)
-                        TextSpan(text: ' $body'),
-                      if (unread)
-                        WidgetSpan(
-                          alignment: PlaceholderAlignment.middle,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: c.cobalt,
-                                shape: BoxShape.circle,
+                        if (body != null && body!.isNotEmpty)
+                          TextSpan(text: ' $body'),
+                        if (unread)
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 6),
+                              child: Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: c.cobalt,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 if (time != null) ...[
                   const SizedBox(height: 2),
-                  Text(time!, style: mu.text.caption),
+                  ExcludeSemantics(
+                    excluding: said,
+                    child: Text(time!, style: mu.text.caption),
+                  ),
                 ],
                 if (actions.isNotEmpty) ...[
                   const SizedBox(height: MuSpacing.space2),
                   Wrap(
                     spacing: MuSpacing.space2,
                     runSpacing: MuSpacing.space2,
-                    children: actions,
+                    children: [
+                      for (final action in actions)
+                        Semantics(container: true, child: action),
+                    ],
                   ),
                 ],
               ],
@@ -170,7 +184,10 @@ class MuFeedRow extends StatelessWidget {
           ),
           if (trailing != null) ...[
             const SizedBox(width: MuSpacing.space2),
-            trailing!,
+            ExcludeSemantics(
+              excluding: said && trailingLabel != null,
+              child: trailing,
+            ),
           ],
         ],
       ),
@@ -183,15 +200,18 @@ class MuFeedRow extends StatelessWidget {
       ?time,
       ?trailingLabel,
     ].join(', ');
+    // The row is one node that says [label] and opens the row; its inline
+    // actions are nodes of their own, so a double tap on the row never
+    // triggers one of them.
     return Semantics(
       container: true,
       button: onTap != null,
       label: label,
-      excludeSemantics: actions.isEmpty,
-      // The InkWell's tap is excluded with the rest of the row's semantics,
-      // so screen readers need it here to open the row.
-      onTap: actions.isEmpty ? onTap : null,
-      child: onTap == null ? row : InkWell(onTap: onTap, child: row),
+      excludeSemantics: !said,
+      onTap: onTap,
+      child: onTap == null
+          ? row
+          : InkWell(onTap: onTap, excludeFromSemantics: true, child: row),
     );
   }
 }
