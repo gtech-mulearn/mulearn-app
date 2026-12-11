@@ -37,7 +37,7 @@ contents move under Outreach.
 | Directory | **Members** | Admin | Find anyone; the member page holds their roles (add or remove one at a time), karma history, organisations and IGs. Roles live on the member, not on a separate "Manage roles" page, because a role change is always about one person. |
 | Directory | **Organisations** | Admin | Colleges, companies and communities. Affiliation, departments and college level are fields on the organisation page, not separate pages: each is a property of one organisation. |
 | Learning | **Interest Groups** | Admin, IG Lead | The tracks members learn in. Edit details, activate or deactivate. |
-| Learning | **Tasks** | Admin, Fellow, Associate | What members do for karma. List, search, filter by IG and source, edit, activate or deactivate. Task types are a filter and a field here, not their own row: there are a handful and they change rarely. |
+| Learning | **Tasks** | Admin, Fellow, Associate | What members do for karma. List, search (title, hashtag or IG), filter by source and status, edit, activate or deactivate. Task types are a field here, not their own row: there are a handful and they change rarely. The backend's task lists can't filter by IG or type yet, so search covers them. |
 | Rewards | **Karma vouchers** | Admin, Fellow, Associate | Karma given by hand. Issue, edit or delete an unclaimed voucher. Separate from Learning because it is about what a member *gets*, not what is offered, and the permissions differ from Achievements. |
 | Rewards | **Achievements** | Admin, or granted Achievement Management | Badges. List, award one to a member, revoke with a reason. |
 | Outreach | **Announcements** | Admin, or granted Push Notifications | In-app announcements (moved from Team). |
