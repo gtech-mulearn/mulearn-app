@@ -41,7 +41,7 @@ contents move under Outreach.
 | Rewards | **Karma vouchers** | Admin, Fellow, Associate | Karma given by hand. Issue, edit or delete an unclaimed voucher. Separate from Learning because it is about what a member *gets*, not what is offered, and the permissions differ from Achievements. |
 | Rewards | **Achievements** | Admin, or granted Achievement Management | Badges. List, award one to a member, revoke with a reason. |
 | Outreach | **Announcements** | Admin, or granted Push Notifications | In-app announcements (moved from Team). |
-| Outreach | **Push campaigns** | Admin, or granted Push Notifications | One list of push campaigns. Today the app has two (Platform → Notifications and Team → Campaigns) calling the same endpoint; they merge here. The composer's "Send test to me" is the app's only test push: it tests the real draft, and everyone who sends campaigns can use it. Delivery stats (reach, phones, delivery by day) are on this screen too, where the people sending can see them. |
+| Outreach | **Push campaigns** | Admin, or granted Push Notifications | One list of push campaigns. Today the app has two (Platform → Notifications and Team → Campaigns) calling the same endpoint; they merge here. The composer's "Send test to me" is the app's only test push: it tests the real draft, and everyone who sends campaigns can use it. Delivery stats (reach, phones, and for each kind of push how many were sent, opened or failed over the last 7, 14 or 30 days) are on this screen too, where the people sending can see them. The backend gives totals for a period, not a day-by-day breakdown. |
 | Outreach | **Short links** | Admin, Fellow, Associate | `mulearn.org/r/…` links: create, edit, copy, share, click stats. Here because short links exist to be posted and sent, and their click counts measure outreach. |
 | Outreach | **Sent history** | Admin, or granted Push Notifications | Who sent which announcement or push, to whom (the Team activity log, renamed for what it shows). |
 | System | **Push settings** | Admin | Pause all pushes, daily limits, sending speed, quiet hours: the engine's settings only. In System, not Outreach, because it changes how every message is delivered rather than being a message; it is Admin-only like the rest of System. |
@@ -61,7 +61,7 @@ Filter chips, each with its own count. A chip with nothing pending is hidden.
 | Roles (Campus Lead, Enabler, Lead Enabler, Zonal and District Campus Lead) | `user/verification/` | `PATCH {verified:true}` | `DELETE` the request (confirm first: the request is removed) |
 | Mentors (new applications and tier changes) | `mentor/list/?status=PENDING`, `mentor/change-requests/` | `mentor/verify/<id>/ {status:APPROVED}` | same, `REJECTED` with a note (required) |
 | Tasks (from mentors and companies) | `task/pending/` | `task/<id>/review/ {action:approve}` | `reject` with a reason, or `request_changes` |
-| Organisations (added by members) | `organisation/verify/list/` | `organisation/verify/<id>/ {verified:true}`, optionally mapped to an existing org | `{verified:false}` |
+| Organisations (added by members) | `organisation/verify/list/` | `POST organisation/verify/<id>/ {verified:true, org_id}`: the request is mapped to the matching organisation in the directory, which the backend requires | `{verified:false}` |
 | IG requests (from companies) | `ig/request/?status=requested` | `ig/request/<id>/ {status:active}` | `{status:rejected}` |
 
 Not in Approvals, on purpose: **member → college links** (`user/unverified-org-links/`).
@@ -74,10 +74,10 @@ duplicate rule 3 forbids.
 - Platform workspace → **Admin**, laid out as above.
 - **Team workspace removed.** Announcements, Push campaigns and Sent history
   move under Outreach; existing screens are reused, not rewritten.
-- **Notifications screen split**: its campaign list and delivery stats merge
-  into Push campaigns; its engine settings become Push settings. The
-  standalone "Send me a test push" goes; the composer's "Send test to me"
-  stays.
+- **Notifications screen split**: its campaign list and delivery stats are
+  merged into Push campaigns, and its engine settings are now Push settings.
+  The standalone "Send me a test push" is gone; the composer's "Send test to
+  me" stays.
 - Home and Profile keep one entry: "Admin workspace".
 
 ## Kept on the web, and why
