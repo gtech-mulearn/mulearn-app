@@ -121,7 +121,7 @@ abstract final class RoutePaths {
   static String adminAnnouncementEditPath(String id) =>
       '/admin/announcements/${Uri.encodeComponent(id)}/edit';
 
-  // Admin: Push campaigns (push_admin)
+  // Admin: Push campaigns (team)
   static const String adminPushCampaigns = '/admin/push-campaigns';
   static const String adminPushCampaignNew = '/admin/push-campaigns/new';
   static const String adminPushCampaign = '/admin/push-campaigns/:id';
