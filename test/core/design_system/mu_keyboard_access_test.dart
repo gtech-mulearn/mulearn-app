@@ -79,6 +79,67 @@ final List<(String, Widget Function(VoidCallback press), Pattern)> _controls = [
         MuOpportunityRow(org: 'Acme', role: 'Design intern', onTap: press),
     RegExp('^Design intern, Acme'),
   ),
+  (
+    'MuDoorCard',
+    (press) => MuDoorCard(
+      icon: LucideIcons.users,
+      title: 'Mentor workspace',
+      subtitle: 'Sessions and requests',
+      onTap: press,
+    ),
+    'Mentor workspace, Sessions and requests',
+  ),
+  (
+    'MuTaskCard',
+    (press) => MuTaskCard(
+      title: 'Build a portfolio',
+      karma: 200,
+      hashtag: '#portfolio',
+      onTap: press,
+    ),
+    'Build a portfolio, #portfolio, 200 karma',
+  ),
+  (
+    'MuTaskCard with a footer',
+    (press) => MuTaskCard(
+      title: 'Build a portfolio',
+      karma: 200,
+      hashtag: '#portfolio',
+      footer: const Text('Due Friday'),
+      onTap: press,
+    ),
+    RegExp('^Build a portfolio, #portfolio, 200 karma'),
+  ),
+  (
+    'MuCircleCard',
+    (press) => MuCircleCard(title: 'Web Wizards', total: 8, onTap: press),
+    RegExp('^Web Wizards, 8 members'),
+  ),
+  (
+    'MuSlab',
+    (press) => MuSlab(
+      title: 'Karma week',
+      body: 'Double karma on every task',
+      onTap: press,
+    ),
+    RegExp('Karma week'),
+  ),
+  (
+    'MuTile',
+    (press) =>
+        MuTile(title: 'Design sprint', meta: 'Sat · Online', onTap: press),
+    RegExp('Design sprint'),
+  ),
+  (
+    'MuEventTicket',
+    (press) => MuEventTicket(
+      title: 'Hack night',
+      when: 'Sat 19 Dec · 6 PM',
+      stub: const SizedBox(height: 56),
+      onTap: press,
+    ),
+    RegExp(r'^Hack night\. Sat 19 Dec'),
+  ),
 ];
 
 void main() {
@@ -211,6 +272,72 @@ void main() {
     await _settle(tester);
     expect((opened, accepted), (0, 1));
   });
+
+  // A card that holds its own button: the card, then the button.
+  final cardsWithAButton =
+      <(String, Widget Function(VoidCallback open, VoidCallback act))>[
+        (
+          'MuCircleCard',
+          (open, act) => MuCircleCard(
+            title: 'Web Wizards',
+            total: 8,
+            action: MuButton(
+              label: 'Act',
+              size: MuButtonSize.small,
+              onPressed: act,
+            ),
+            onTap: open,
+          ),
+        ),
+        (
+          'MuTaskCard',
+          (open, act) => MuTaskCard(
+            title: 'Build a portfolio',
+            karma: 200,
+            footer: MuButton(
+              label: 'Act',
+              size: MuButtonSize.small,
+              onPressed: act,
+            ),
+            onTap: open,
+          ),
+        ),
+        (
+          'MuEventTicket',
+          (open, act) => MuEventTicket(
+            title: 'Hack night',
+            when: 'Sat 19 Dec',
+            stub: MuButton(label: 'Act', block: true, onPressed: act),
+            onTap: open,
+          ),
+        ),
+      ];
+  for (final (name, build) in cardsWithAButton) {
+    testWidgets("$name's own button is the next stop and a node of its own", (
+      tester,
+    ) async {
+      keyboardHighlights();
+      var opened = 0;
+      var acted = 0;
+      await tester.pumpWidget(_host(build(() => opened++, () => acted++)));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await focusMoved(tester);
+      expect(ringsShown(tester), hasLength(1));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await _settle(tester);
+      expect((opened, acted), (0, 1), reason: 'Enter presses the button');
+
+      tester.semantics.tap(find.semantics.byLabel('Act'));
+      await _settle(tester);
+      expect(
+        (opened, acted),
+        (0, 2),
+        reason: 'a screen reader finds the button on its own',
+      );
+    });
+  }
 
   testWidgets("an icon button's ring hugs its circle inside the 48dp target", (
     tester,

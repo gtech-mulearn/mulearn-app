@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -205,7 +206,21 @@ class MuEventTicket extends StatelessWidget {
             Semantics(
               button: true,
               label: '$title. $when',
-              child: MuPressable(onTap: onTap, pressedScale: 0.99, child: top),
+              // Tab reaches the ticket and Enter or Space opens it; the stub's
+              // action is the next stop. The ring runs round the part that
+              // opens, down to the perforation.
+              child: MuFocusRing(
+                onActivate: onTap,
+                outside: true,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(MuRadii.card),
+                ),
+                child: MuPressable(
+                  onTap: onTap,
+                  pressedScale: 0.99,
+                  child: top,
+                ),
+              ),
             ),
           SizedBox(
             height: _stubHeight,
