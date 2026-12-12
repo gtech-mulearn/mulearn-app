@@ -167,6 +167,9 @@ class MuButton extends StatelessWidget {
       button: true,
       enabled: enabled,
       label: shownLabel,
+      // excludeSemantics drops MuPressable's tap below, so the node a screen
+      // reader activates carries its own.
+      onTap: enabled ? onPressed : null,
       excludeSemantics: true,
       child: Opacity(
         opacity: onPressed == null ? MuOpacity.disabled : 1,

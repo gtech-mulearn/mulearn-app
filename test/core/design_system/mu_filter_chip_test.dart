@@ -60,4 +60,16 @@ void main() {
       isSemantics(isSelected: true, isButton: true),
     );
   });
+
+  testWidgets('a screen reader can toggle it', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _host(
+        MuTheme.light(),
+        MuFilterChip(label: 'Web', selected: false, onTap: () => taps++),
+      ),
+    );
+    tester.semantics.tap(find.semantics.byLabel('Web'));
+    expect(taps, 1);
+  });
 }

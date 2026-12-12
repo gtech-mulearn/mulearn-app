@@ -39,6 +39,12 @@ class MuSegmented<T> extends StatelessWidget {
     final c = mu.colors;
     final index = values.indexOf(selected).clamp(0, values.length - 1);
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    void select(T v) {
+      if (v == selected) return;
+      HapticFeedback.selectionClick();
+      onChanged(v);
+    }
+
     return Container(
       height: MuSizes.touchMin,
       padding: const EdgeInsets.all(4),
@@ -78,14 +84,13 @@ class MuSegmented<T> extends StatelessWidget {
                     button: true,
                     selected: v == selected,
                     label: label(v),
+                    // excludeSemantics drops the GestureDetector's tap, so a
+                    // screen reader selects through this one.
+                    onTap: () => select(v),
                     excludeSemantics: true,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        if (v == selected) return;
-                        HapticFeedback.selectionClick();
-                        onChanged(v);
-                      },
+                      onTap: () => select(v),
                       child: Center(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),

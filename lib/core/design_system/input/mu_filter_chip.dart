@@ -39,6 +39,9 @@ class MuFilterChip extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
+      // excludeSemantics drops MuPressable's tap, so a screen reader
+      // toggles through this one.
+      onTap: onTap,
       excludeSemantics: true,
       child: MuPressable(
         onTap: onTap,
