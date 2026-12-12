@@ -213,9 +213,8 @@ class MuFeedRow extends StatelessWidget {
     // The row is one node that says [label] and opens the row; its inline
     // actions are nodes of their own, so a double tap on the row never
     // triggers one of them. Tab reaches the row, then its actions, and Enter
-    // or Space opens it. The ring is the kit's, not the ink's: ink paints on
-    // the material under the group's card, where a focus highlight can't
-    // show.
+    // or Space opens it, with the kit's ring. The row brings its own
+    // material, so the ripple paints over the group's card, not under it.
     return Semantics(
       container: true,
       button: onTap != null,
@@ -228,11 +227,15 @@ class MuFeedRow extends StatelessWidget {
               onActivate: onTap,
               outside: true,
               radius: MuRadii.control,
-              child: InkWell(
-                onTap: onTap,
-                canRequestFocus: false,
-                excludeFromSemantics: true,
-                child: row,
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: onTap,
+                  canRequestFocus: false,
+                  excludeFromSemantics: true,
+                  borderRadius: BorderRadius.circular(MuRadii.control),
+                  child: row,
+                ),
               ),
             ),
     );
