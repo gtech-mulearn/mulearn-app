@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/mentor/data/dtos/availability_slot_dto.dart';
 import 'package:mulearn_app/features/mentor/domain/availability_rules.dart';
@@ -21,19 +21,29 @@ void main() {
 
   setUp(() {
     adapter = mentorAdapter();
-    adapter.routes['GET $_list'] = (_) => FakeResponse(200, loadFixture('dev/mentor_availability_list'));
+    adapter.routes['GET $_list'] = (_) =>
+        FakeResponse(200, loadFixture('dev/mentor_availability_list'));
   });
 
   Map<String, dynamic> bodyOf(String method, String path) {
-    final r = adapter.requests.lastWhere((RequestOptions r) => r.method == method && r.uri.path == path);
-    return (r.data is String ? jsonDecode(r.data as String) : r.data) as Map<String, dynamic>;
+    final r = adapter.requests.lastWhere(
+      (RequestOptions r) => r.method == method && r.uri.path == path,
+    );
+    return (r.data is String ? jsonDecode(r.data as String) : r.data)
+        as Map<String, dynamic>;
   }
 
-  Future<void> drainToast(WidgetTester tester) => tester.pump(const Duration(seconds: 4));
+  Future<void> drainToast(WidgetTester tester) =>
+      tester.pump(const Duration(seconds: 4));
 
   test('a recorded slot parses', () {
-    final row = ((loadFixtureResponse('dev/mentor_availability_list')! as Map)['data'] as List).first;
-    final s = AvailabilitySlotDto.fromJson(row as Map<String, dynamic>).toDomain();
+    final row =
+        ((loadFixtureResponse('dev/mentor_availability_list')! as Map)['data']
+                as List)
+            .first;
+    final s = AvailabilitySlotDto.fromJson(
+      row as Map<String, dynamic>,
+    ).toDomain();
     expect(s.id, _slotId);
     expect(s.weekday, 3);
     expect((s.startMinutes, s.endMinutes), (18 * 60, 19 * 60));
@@ -52,32 +62,62 @@ void main() {
   });
 
   group('SlotInput', () {
-    const base = SlotInput(weekday: 3, startMinutes: 600, endMinutes: 660, timezone: 'Asia/Kolkata');
+    const base = SlotInput(
+      weekday: 3,
+      startMinutes: 600,
+      endMinutes: 660,
+      timezone: 'Asia/Kolkata',
+    );
 
     test('sends HH:MM, the zone and the group only when chosen', () {
-      expect(base.toJson(), {'weekday': 3, 'start_time': '10:00', 'end_time': '11:00', 'timezone': 'Asia/Kolkata', 'is_active': true});
+      expect(base.toJson(), {
+        'weekday': 3,
+        'start_time': '10:00',
+        'end_time': '11:00',
+        'timezone': 'Asia/Kolkata',
+        'is_active': true,
+      });
       expect(base.copyWith(igId: 'ig1').toJson()['ig'], 'ig1');
     });
 
     test('end at or before start is refused in the backend words', () {
-      expect(base.copyWith(endMinutes: 600).problem(), 'Start time must be before end time.');
+      expect(
+        base.copyWith(endMinutes: 600).problem(),
+        'Start time must be before end time.',
+      );
       expect(base.problem(), isNull);
     });
 
     test('an overlapping slot on the same day is pointed out', () {
       final existing = AvailabilitySlotDto.fromJson(
-        ((loadFixtureResponse('dev/mentor_availability_list')! as Map)['data'] as List).first as Map<String, dynamic>,
+        ((loadFixtureResponse('dev/mentor_availability_list')! as Map)['data']
+                    as List)
+                .first
+            as Map<String, dynamic>,
       ).toDomain();
-      final overlapping = base.copyWith(startMinutes: 18 * 60 + 30, endMinutes: 19 * 60 + 30);
+      final overlapping = base.copyWith(
+        startMinutes: 18 * 60 + 30,
+        endMinutes: 19 * 60 + 30,
+      );
       expect(overlapping.overlapWith([existing]), existing);
       expect(overlapping.copyWith(weekday: 4).overlapWith([existing]), isNull);
-      expect(overlapping.overlapWith([existing], editingId: existing.id), isNull);
-      expect(base.copyWith(startMinutes: 19 * 60, endMinutes: 20 * 60).overlapWith([existing]), isNull,
-          reason: 'touching ends do not overlap');
+      expect(
+        overlapping.overlapWith([existing], editingId: existing.id),
+        isNull,
+      );
+      expect(
+        base.copyWith(startMinutes: 19 * 60, endMinutes: 20 * 60).overlapWith([
+          existing,
+        ]),
+        isNull,
+        reason: 'touching ends do not overlap',
+      );
     });
   });
 
-  testWidgets('slots group under their weekday with the time, group and zone', (tester) async {
+  testWidgets('slots group under their weekday with the time, group and zone', (
+    tester,
+  ) async {
     await pumpMentor(tester, adapter, '/mentor/availability');
 
     expect(find.text('WEDNESDAY'), findsOneWidget);
@@ -85,26 +125,47 @@ void main() {
     expect(find.text('Web Development · Asia/Kolkata'), findsOneWidget);
   });
 
-  testWidgets('the switch pauses a slot at once and keeps it if refused', (tester) async {
+  testWidgets('the switch pauses a slot at once and keeps it if refused', (
+    tester,
+  ) async {
     adapter.routes['PATCH $_slot'] = (_) => const FakeResponse(403, {
-          'hasError': true,
-          'statusCode': 403,
-          'message': {'general': ['Your mentor account is deactivated. Please contact an administrator.']},
-          'response': <String, dynamic>{},
-        });
+      'hasError': true,
+      'statusCode': 403,
+      'message': {
+        'general': [
+          'Your mentor account is deactivated. Please contact an administrator.',
+        ],
+      },
+      'response': <String, dynamic>{},
+    });
     await pumpMentor(tester, adapter, '/mentor/availability');
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.byType(MuSwitch));
     await settleMentor(tester);
 
     expect(bodyOf('PATCH', _slot), {'is_active': false});
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue, reason: 'rolled back');
-    expect(find.text('Your mentor account is deactivated. Please contact an administrator.'), findsOneWidget);
+    expect(
+      tester.widget<MuSwitch>(find.byType(MuSwitch)).value,
+      isTrue,
+      reason: 'rolled back',
+    );
+    expect(
+      find.text(
+        'Your mentor account is deactivated. Please contact an administrator.',
+      ),
+      findsOneWidget,
+    );
     await drainToast(tester);
   });
 
   testWidgets('add a slot: pick the day, save', (tester) async {
-    adapter.routes['POST $_list'] = (_) => FakeResponse(200, okEnvelope(<String, dynamic>{}, message: 'Availability slot created successfully.'));
+    adapter.routes['POST $_list'] = (_) => FakeResponse(
+      200,
+      okEnvelope(
+        <String, dynamic>{},
+        message: 'Availability slot created successfully.',
+      ),
+    );
     await pumpMentor(tester, adapter, '/mentor/availability');
 
     await tester.tap(find.text('Add slot'));
@@ -125,7 +186,8 @@ void main() {
   });
 
   testWidgets("the backend's zone error shows under the zone", (tester) async {
-    adapter.routes['POST $_list'] = (_) => FakeResponse(400, loadFixture('dev/mentor_availability_bad_tz'));
+    adapter.routes['POST $_list'] = (_) =>
+        FakeResponse(400, loadFixture('dev/mentor_availability_bad_tz'));
     await pumpMentor(tester, adapter, '/mentor/availability');
 
     await tester.tap(find.text('Add slot'));
@@ -133,11 +195,22 @@ void main() {
     await tester.tap(find.text('Save'));
     await settleMentor(tester);
 
-    expect(find.text('Enter a valid IANA timezone name (e.g. Asia/Kolkata).'), findsOneWidget);
+    expect(
+      find.text('Enter a valid IANA timezone name (e.g. Asia/Kolkata).'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('a slot opens to edit, and can be deleted after a confirm', (tester) async {
-    adapter.routes['DELETE $_slot'] = (_) => FakeResponse(200, okEnvelope(<String, dynamic>{}, message: 'Availability slot deleted successfully.'));
+  testWidgets('a slot opens to edit, and can be deleted after a confirm', (
+    tester,
+  ) async {
+    adapter.routes['DELETE $_slot'] = (_) => FakeResponse(
+      200,
+      okEnvelope(
+        <String, dynamic>{},
+        message: 'Availability slot deleted successfully.',
+      ),
+    );
     await pumpMentor(tester, adapter, '/mentor/availability');
 
     await tester.tap(find.text('6:00 PM – 7:00 PM'));
@@ -146,15 +219,21 @@ void main() {
     await tester.tap(find.text('Delete slot'));
     await settleMentor(tester);
     expect(find.text('Delete this slot?'), findsOneWidget);
-    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.widgetWithText(TextButton, 'Delete')));
+    await tester.tap(find.widgetWithText(MuButton, 'Delete'));
     await settleMentor(tester);
 
-    expect(adapter.requests.where((RequestOptions r) => r.method == 'DELETE'), hasLength(1));
+    expect(
+      adapter.requests.where((RequestOptions r) => r.method == 'DELETE'),
+      hasLength(1),
+    );
     await drainToast(tester);
   });
 
-  testWidgets('no slots shows the dashboard copy with the illustration', (tester) async {
-    adapter.routes['GET $_list'] = (_) => FakeResponse(200, pagedEnvelope(const []));
+  testWidgets('no slots shows the dashboard copy with the illustration', (
+    tester,
+  ) async {
+    adapter.routes['GET $_list'] = (_) =>
+        FakeResponse(200, pagedEnvelope(const []));
     await pumpMentor(tester, adapter, '/mentor/availability');
 
     expect(find.byType(MuStateDisplay), findsOneWidget);
