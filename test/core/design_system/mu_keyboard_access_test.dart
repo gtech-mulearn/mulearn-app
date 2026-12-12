@@ -396,7 +396,7 @@ void main() {
 
     expect(
       find.semantics.byLabel('Show password').evaluate().single,
-      containsSemantics(
+      isSemantics(
         isButton: true,
         hasEnabledState: true,
         isEnabled: false,
