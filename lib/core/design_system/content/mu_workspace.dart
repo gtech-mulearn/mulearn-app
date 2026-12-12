@@ -269,6 +269,27 @@ class MuEmptyLine extends StatelessWidget {
   );
 }
 
+/// A muted line saying what couldn't load, with Retry.
+class MuRetryLine extends StatelessWidget {
+  const MuRetryLine(this.text, {required this.onRetry, super.key});
+
+  final String text;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: MuEmptyLine(text)),
+      MuButton(
+        label: 'Retry',
+        variant: MuButtonVariant.ghost,
+        size: MuButtonSize.small,
+        onPressed: onRetry,
+      ),
+    ],
+  );
+}
+
 /// A rank badge for a feed row's leading slot ("#3").
 class MuRankDisc extends StatelessWidget {
   const MuRankDisc(this.rank, {super.key});

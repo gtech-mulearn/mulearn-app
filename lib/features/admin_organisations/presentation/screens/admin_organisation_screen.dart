@@ -97,43 +97,14 @@ class AdminOrganisationScreen extends ConsumerWidget {
     return switch (ref.watch(lookup)) {
       AsyncValue(value: final AdminOrgRow found) => edit(found.type),
       AsyncValue(isLoading: true) => edit(null),
-      AsyncValue(hasError: true) => _RetryLine(
-        message: "Couldn't find its type, so it can't be edited yet.",
+      AsyncValue(hasError: true) => MuRetryLine(
+        "Couldn't find its type, so it can't be edited yet.",
         onRetry: () => ref.invalidate(lookup),
       ),
       _ => const MuEmptyLine(
         "Its type wasn't found in any list, so it can't be edited here.",
       ),
     };
-  }
-}
-
-/// A line saying what couldn't load, with Retry.
-class _RetryLine extends StatelessWidget {
-  const _RetryLine({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final mu = context.mu;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            message,
-            style: mu.text.body.copyWith(color: mu.colors.ink3),
-          ),
-        ),
-        MuButton(
-          label: 'Retry',
-          variant: MuButtonVariant.ghost,
-          size: MuButtonSize.small,
-          onPressed: onRetry,
-        ),
-      ],
-    );
   }
 }
 

@@ -173,35 +173,6 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// A line saying what couldn't load, with Retry.
-class _RetryLine extends StatelessWidget {
-  const _RetryLine({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final mu = context.mu;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            message,
-            style: mu.text.body.copyWith(color: mu.colors.ink3),
-          ),
-        ),
-        MuButton(
-          label: 'Retry',
-          variant: MuButtonVariant.ghost,
-          size: MuButtonSize.small,
-          onPressed: onRetry,
-        ),
-      ],
-    );
-  }
-}
-
 /// What removing a role does besides the role itself, from the backend's
 /// clean-up for each (`UserRole.delete`).
 String _removeNote(String title) => switch (title) {
@@ -298,8 +269,8 @@ class _RolesSection extends ConsumerWidget {
         // The catalogue names the roles and fills Add role, so without it
         // there is only a way to ask again.
         if (all == null && catalogue.hasError)
-          _RetryLine(
-            message: "The list of roles couldn't load.",
+          MuRetryLine(
+            "The list of roles couldn't load.",
             onRetry: () => ref.invalidate(adminRolesProvider),
           )
         else if (member.roles.isEmpty)
@@ -399,8 +370,8 @@ class _LinksSection extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const MuSectionEyebrow('Organisations'),
-              _RetryLine(
-                message: ApiException.messageFor(e),
+              MuRetryLine(
+                ApiException.messageFor(e),
                 onRetry: () => ref.invalidate(provider),
               ),
             ],
