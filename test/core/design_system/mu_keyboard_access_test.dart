@@ -33,6 +33,28 @@ final List<(String, Widget Function(VoidCallback press), Pattern)> _controls = [
     ),
     'Notifications',
   ),
+  (
+    'MuRadioCard',
+    (press) => MuRadioCard<String>(
+      value: 'mentor',
+      groupValue: 'student',
+      title: 'Mentor',
+      subtitle: 'Guide learners',
+      onChanged: (_) => press(),
+    ),
+    'Mentor, Guide learners',
+  ),
+  (
+    'MuChoiceTile',
+    (press) => MuChoiceTile<String>(
+      value: 'college',
+      groupValue: null,
+      title: 'College',
+      icon: LucideIcons.school,
+      onChanged: (_) => press(),
+    ),
+    'College',
+  ),
 ];
 
 void main() {
