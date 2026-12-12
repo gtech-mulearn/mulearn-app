@@ -7,6 +7,7 @@ import 'package:mulearn_app/core/network/paged_reload.dart';
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/admin_approvals/data/admin_approvals_repository_provider.dart';
 import 'package:mulearn_app/features/admin_approvals/domain/entities/approval_request.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -29,7 +30,7 @@ class ApprovalListController extends _$ApprovalListController {
   final _decided = <String>{};
   int _lastPage = 1;
   bool _stalled = false;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   /// Bumped by every load from page 1, so a page asked for before it can't
   /// land on the fresh list.
@@ -46,7 +47,7 @@ class ApprovalListController extends _$ApprovalListController {
     _decided.clear();
     _lastPage = 1;
     _stalled = false;
-    _inFlight = null;
+    _inFlight.reset();
     _generation++;
     stopWaitingForDroppedPage(state, (rows) => state = rows);
     final page = await ref
@@ -65,15 +66,7 @@ class ApprovalListController extends _$ApprovalListController {
     );
   }
 
-  Future<void> loadMore() {
-    if (_inFlight case final loading?) return loading;
-    late final Future<void> run;
-    run = _loadNextPage().whenComplete(() {
-      // A reload may have started another page since; that one stays.
-      if (identical(_inFlight, run)) _inFlight = null;
-    });
-    return _inFlight = run;
-  }
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final start = state.value;
@@ -179,7 +172,9 @@ class ApprovalListController extends _$ApprovalListController {
   /// What a decision waits for, if anything: a page on its way, or page 1
   /// reloading. One that fails doesn't stop the decision.
   Future<void>? _landing() {
-    if (_inFlight case final page?) return page.catchError((Object _) {});
+    if (_inFlight.current case final page?) {
+      return page.catchError((Object _) {});
+    }
     if (!ref.mounted || !state.isLoading) return null;
     return future.then<void>((_) {}, onError: (Object _) {});
   }

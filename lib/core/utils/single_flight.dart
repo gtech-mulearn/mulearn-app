@@ -7,6 +7,9 @@
 final class SingleFlight {
   Future<void>? _current;
 
+  /// The request on its way, if any.
+  Future<void>? get current => _current;
+
   /// The request on its way, or [request]'s if none is.
   Future<void> run(Future<void> Function() request) {
     if (_current case final running?) return running;
