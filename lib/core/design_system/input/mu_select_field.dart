@@ -161,38 +161,72 @@ class MuSelectField extends StatelessWidget {
           label: '$label, ${chosen ?? hint}',
           excludeSemantics: true,
           onTap: canOpen ? open : null,
-          child: MuFieldChrome(
-            label: label,
-            help: help,
-            error: error ?? field.errorText,
-            enabled: enabled,
-            onTap: canOpen ? open : null,
-            trailing: SizedBox.square(
-              dimension: MuSizes.touchMin,
-              child: Center(
-                child: loading
-                    ? SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: c.ink3,
-                        ),
-                      )
-                    : Icon(LucideIcons.chevronDown, size: 20, color: c.ink3),
+          child: _KeyboardFocus(
+            onActivate: canOpen ? open : null,
+            builder: (focused) => MuFieldChrome(
+              label: label,
+              focused: focused,
+              help: help,
+              error: error ?? field.errorText,
+              enabled: enabled,
+              onTap: canOpen ? open : null,
+              trailing: SizedBox.square(
+                dimension: MuSizes.touchMin,
+                child: Center(
+                  child: loading
+                      ? SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: c.ink3,
+                          ),
+                        )
+                      : Icon(LucideIcons.chevronDown, size: 20, color: c.ink3),
+                ),
               ),
-            ),
-            child: Text(
-              chosen ?? hint,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: mu.text.body.copyWith(
-                fontSize: 16,
-                color: chosen == null ? c.ink3 : c.ink,
+              child: Text(
+                chosen ?? hint,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: mu.text.body.copyWith(
+                  fontSize: 16,
+                  color: chosen == null ? c.ink3 : c.ink,
+                ),
               ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// Lets a keyboard reach a select field: Tab focuses it, Enter or Space
+/// opens it, and [builder] draws it focused while a keyboard is on it.
+class _KeyboardFocus extends StatefulWidget {
+  const _KeyboardFocus({required this.onActivate, required this.builder});
+
+  final VoidCallback? onActivate;
+  final Widget Function(bool focused) builder;
+
+  @override
+  State<_KeyboardFocus> createState() => _KeyboardFocusState();
+}
+
+class _KeyboardFocusState extends State<_KeyboardFocus> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return FocusableActionDetector(
+      enabled: widget.onActivate != null,
+      onShowFocusHighlight: (v) => setState(() => _focused = v),
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) => widget.onActivate?.call(),
+        ),
+      },
+      child: widget.builder(_focused),
     );
   }
 }
@@ -479,33 +513,37 @@ class MuMultiSelectField extends StatelessWidget {
           label: '$label, ${selected.length} selected',
           excludeSemantics: true,
           onTap: canOpen ? open : null,
-          child: MuFieldChrome(
-            label: label,
-            help: help,
-            error: error,
-            enabled: enabled,
-            onTap: canOpen ? open : null,
-            trailing: SizedBox.square(
-              dimension: MuSizes.touchMin,
-              child: Center(
-                child: loading
-                    ? SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: c.ink3,
-                        ),
-                      )
-                    : Icon(LucideIcons.chevronDown, size: 20, color: c.ink3),
+          child: _KeyboardFocus(
+            onActivate: canOpen ? open : null,
+            builder: (focused) => MuFieldChrome(
+              label: label,
+              focused: focused,
+              help: help,
+              error: error,
+              enabled: enabled,
+              onTap: canOpen ? open : null,
+              trailing: SizedBox.square(
+                dimension: MuSizes.touchMin,
+                child: Center(
+                  child: loading
+                      ? SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: c.ink3,
+                          ),
+                        )
+                      : Icon(LucideIcons.chevronDown, size: 20, color: c.ink3),
+                ),
               ),
-            ),
-            child: Text(
-              selected.isEmpty ? hint : '${selected.length} selected',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: mu.text.body.copyWith(
-                fontSize: 16,
-                color: selected.isEmpty ? c.ink3 : c.ink,
+              child: Text(
+                selected.isEmpty ? hint : '${selected.length} selected',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: mu.text.body.copyWith(
+                  fontSize: 16,
+                  color: selected.isEmpty ? c.ink3 : c.ink,
+                ),
               ),
             ),
           ),

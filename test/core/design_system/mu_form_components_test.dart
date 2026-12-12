@@ -19,6 +19,10 @@ void _keyboardHighlights() {
   addTearDown(() => FocusManager.instance.highlightStrategy = strategy);
 }
 
+/// Whether the field shows the kit's focused frame.
+bool _framed(WidgetTester tester) =>
+    tester.widget<MuFieldChrome>(find.byType(MuFieldChrome)).focused;
+
 void main() {
   group('MuTextField', () {
     testWidgets('validates on submit, then re-validates as the person types', (
@@ -132,6 +136,58 @@ void main() {
 
       expect(picked, 'gec');
       expect(find.text('GEC Thrissur'), findsOneWidget);
+    });
+
+    testWidgets('a keyboard reaches it, frames it and opens it with Enter', (
+      tester,
+    ) async {
+      _keyboardHighlights();
+      String? picked;
+      await tester.pumpWidget(
+        _host(
+          MuSelectField(
+            label: 'College',
+            options: colleges,
+            onChanged: (v) => picked = v,
+          ),
+        ),
+      );
+
+      Focus.of(tester.element(find.text('Select'))).requestFocus();
+      await tester.pump();
+      await tester.pump(); // the frame follows a frame after the focus
+      expect(_framed(tester), isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('GEC Thrissur'));
+      await tester.pumpAndSettle();
+      expect(picked, 'gec');
+    });
+
+    testWidgets('a keyboard opens a multi-select with Space', (tester) async {
+      _keyboardHighlights();
+      List<MuOption>? picked;
+      await tester.pumpWidget(
+        _host(
+          MuMultiSelectField(
+            label: 'Colleges',
+            options: colleges,
+            selected: const [],
+            onChanged: (v) => picked = v,
+          ),
+        ),
+      );
+
+      Focus.of(tester.element(find.text('Search and select'))).requestFocus();
+      await tester.pump();
+      await tester.pump();
+      expect(_framed(tester), isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(find.text('GEC Thrissur'), findsOneWidget);
+      expect(picked, isNull);
     });
 
     testWidgets('offers "not listed" when allowed', (tester) async {
