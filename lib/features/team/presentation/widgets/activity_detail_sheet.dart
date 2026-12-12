@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
+import 'package:mulearn_app/features/team/domain/entities/activity_campaign.dart';
 import 'package:mulearn_app/features/team/domain/entities/activity_entry.dart';
 import 'package:mulearn_app/features/team/presentation/activity_labels.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_labels.dart';
+import 'package:mulearn_app/features/team/presentation/widgets/campaign_status_pill.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/fact_row.dart';
 
 /// What one Sent history row was: a summary (title, who, when, audience)
@@ -21,7 +24,8 @@ class ActivityDetailSheet extends StatelessWidget {
   final ActivityEntry entry;
 
   /// The campaign exists but is older than the newest 100 the app lists, so
-  /// its counts, Send now and Cancel can't be shown.
+  /// Send now and Cancel can't be offered. Its status and counts are as Sent
+  /// history last loaded them.
   final bool unlisted;
 
   /// The local time the log was last shown at, for "3h ago".
@@ -32,7 +36,8 @@ class ActivityDetailSheet extends StatelessWidget {
     final mu = context.mu;
     final c = mu.colors;
     final e = entry;
-    final gone = e.entityName == kCampaignEntity && e.campaign == null;
+    final campaign = e.campaign;
+    final gone = e.entityName == kCampaignEntity && campaign == null;
     final changes = activityChangeLines(e);
     final audience = activityAudience(e);
     final at = e.createdAt.toLocal();
@@ -65,12 +70,23 @@ class ActivityDetailSheet extends StatelessWidget {
               if (audience != null) FactRow('Audience', audience, last: true),
             ],
           ),
+          if (unlisted && campaign != null) ...[
+            const SizedBox(height: MuSpacing.space4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CampaignStatusPill(campaign.status),
+            ),
+            const SizedBox(height: MuSpacing.space2),
+            _CampaignCounts(campaign),
+          ],
           if (gone || unlisted) ...[
             const SizedBox(height: MuSpacing.space4),
             Text(
               unlisted
-                  ? 'The app shows the newest 100 campaigns. This one is '
-                        'older, so here is what Sent history logged.'
+                  ? 'The app lists the newest 100 campaigns and this one is '
+                        "older, so it can't be sent or cancelled here. Its "
+                        'status and counts are as Sent history last loaded '
+                        'them.'
                   : 'This campaign no longer exists',
               style: mu.text.body.copyWith(color: c.ink2),
             ),
@@ -89,6 +105,22 @@ class ActivityDetailSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CampaignCounts extends StatelessWidget {
+  const _CampaignCounts(this.campaign);
+
+  final ActivityCampaign campaign;
+
+  @override
+  Widget build(BuildContext context) => _Card(
+    children: [
+      FactRow('Phones', formatCount(campaign.targetCount)),
+      FactRow('Delivered', formatCount(campaign.sentCount)),
+      FactRow('Skipped', formatCount(campaign.skippedCount)),
+      FactRow('Failed', formatCount(campaign.failedCount), last: true),
+    ],
+  );
 }
 
 class _Card extends StatelessWidget {

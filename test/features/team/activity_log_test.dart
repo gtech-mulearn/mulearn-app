@@ -377,9 +377,8 @@ void main() {
     expect(find.text('Delivered'), findsOneWidget);
   });
 
-  testWidgets('an older campaign opens what Sent history logged', (
-    tester,
-  ) async {
+  testWidgets('an older campaign opens what Sent history logged, with its '
+      'status and counts', (tester) async {
     final adapter = teamAdapter({
       'GET ${TeamPaths.activityLog}': _ok([
         _sendRow(campaign: _liveCampaign()),
@@ -399,9 +398,16 @@ void main() {
       RoutePaths.adminPushCampaignPath('c1'),
     );
     expect(find.text('Campaign not found'), findsNothing);
-    expect(find.textContaining('This one is older'), findsOneWidget);
+    expect(
+      find.textContaining("can't be sent or cancelled here"),
+      findsOneWidget,
+    );
     expect(find.text('Title'), findsOneWidget);
     expect(find.text('When'), findsOneWidget);
+    expect(find.widgetWithText(MuPill, 'Sent'), findsOneWidget);
+    expect(find.text('4,120'), findsOneWidget);
+    expect(find.text('3,900'), findsOneWidget);
+    expect(find.text('Failed'), findsOneWidget);
   });
 
   testWidgets('a send from the linked campaign reloads Sent history', (
