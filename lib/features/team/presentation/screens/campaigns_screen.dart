@@ -87,7 +87,8 @@ class _CampaignList extends ConsumerWidget {
     final now = ref.watch(clockProvider)().toLocal();
     return async.when(
       skipError: true,
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () =>
+          const Center(child: MuDotsLoader(label: 'Loading push campaigns…')),
       error: (error, _) => ErrorRetryView(
         error: error,
         onRetry: () => ref.invalidate(campaignsControllerProvider),

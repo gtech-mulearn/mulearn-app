@@ -77,7 +77,7 @@ class _AnnouncementDetailScreenState
       skipError: true,
       loading: () => const MuWorkspacePage(
         title: 'Announcement',
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: MuDotsLoader(label: 'Loading the announcement…')),
       ),
       error: (error, _) => MuWorkspacePage(
         title: 'Announcement',
@@ -91,7 +91,9 @@ class _AnnouncementDetailScreenState
         if (matches.isEmpty && _busy) {
           return const MuWorkspacePage(
             title: 'Announcement',
-            body: Center(child: CircularProgressIndicator()),
+            body: Center(
+              child: MuDotsLoader(label: 'Loading the announcement…'),
+            ),
           );
         }
         final page = data.page;
@@ -116,7 +118,9 @@ class _AnnouncementDetailScreenState
           }
           return const MuWorkspacePage(
             title: 'Announcement',
-            body: Center(child: CircularProgressIndicator()),
+            body: Center(
+              child: MuDotsLoader(label: 'Loading the announcement…'),
+            ),
           );
         }
         if (matches.isEmpty) {

@@ -116,7 +116,7 @@ class _Options extends StatelessWidget {
     return options.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(MuSpacing.space4),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: MuDotsLoader(label: 'Loading…')),
       ),
       error: (_, _) => Row(
         children: [

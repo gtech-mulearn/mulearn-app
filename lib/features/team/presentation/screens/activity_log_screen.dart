@@ -83,7 +83,9 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
             child: async.when(
               skipError: true,
               skipLoadingOnReload: true,
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(
+                child: MuDotsLoader(label: 'Loading sent history…'),
+              ),
               error: (error, _) => ErrorRetryView(
                 error: error,
                 onRetry: () => ref.invalidate(provider),

@@ -31,7 +31,9 @@ class AnnouncementFormScreen extends ConsumerWidget {
           skipError: true,
           loading: () => const MuWorkspacePage(
             title: 'Edit announcement',
-            body: Center(child: CircularProgressIndicator()),
+            body: Center(
+              child: MuDotsLoader(label: 'Loading the announcement…'),
+            ),
           ),
           error: (error, _) => MuWorkspacePage(
             title: 'Edit announcement',
@@ -66,7 +68,9 @@ class AnnouncementFormScreen extends ConsumerWidget {
               }
               return const MuWorkspacePage(
                 title: 'Edit announcement',
-                body: Center(child: CircularProgressIndicator()),
+                body: Center(
+                  child: MuDotsLoader(label: 'Loading the announcement…'),
+                ),
               );
             }
             if (matches.isEmpty) {

@@ -108,7 +108,7 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
       skipError: true,
       loading: () => const MuWorkspacePage(
         title: 'Push campaign',
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: MuDotsLoader(label: 'Loading the campaign…')),
       ),
       error: (error, _) => MuWorkspacePage(
         title: 'Push campaign',

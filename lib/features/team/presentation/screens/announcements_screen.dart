@@ -72,7 +72,8 @@ class AnnouncementsScreen extends ConsumerWidget {
       ),
       body: async.when(
         skipError: true,
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () =>
+            const Center(child: MuDotsLoader(label: 'Loading announcements…')),
         error: (error, _) => ErrorRetryView(
           error: error,
           onRetry: () => ref.invalidate(announcementsControllerProvider),
