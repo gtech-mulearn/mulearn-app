@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_spring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
@@ -478,36 +479,44 @@ class _Row extends StatelessWidget {
       enabled: onTap != null,
       excludeSemantics: true,
       onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: MuSizes.touchMin),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: MuSpacing.space3),
-            child: Row(
-              children: [
-                if (leading != null) ...[
-                  leading!,
-                  const SizedBox(width: MuSpacing.space3),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: titleStyle),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(subtitle!, style: mu.text.caption),
+      // Tab reaches the row and Enter or Space toggles it. The ring hugs the
+      // row, so lists of rows keep their spacing.
+      child: MuFocusRing(
+        onActivate: onTap,
+        enabled: onTap != null,
+        outside: true,
+        radius: MuRadii.control,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: MuSizes.touchMin),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: MuSpacing.space3),
+              child: Row(
+                children: [
+                  if (leading != null) ...[
+                    leading!,
+                    const SizedBox(width: MuSpacing.space3),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: titleStyle),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(subtitle!, style: mu.text.caption),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                if (trailing != null) ...[
-                  const SizedBox(width: MuSpacing.space3),
-                  trailing!,
+                  if (trailing != null) ...[
+                    const SizedBox(width: MuSpacing.space3),
+                    trailing!,
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

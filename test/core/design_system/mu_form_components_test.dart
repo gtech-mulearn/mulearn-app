@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 
@@ -9,6 +10,14 @@ Widget _host(Widget child) => MaterialApp(
     ),
   ),
 );
+
+/// Shows focus highlights as a hardware keyboard does, for this test only.
+void _keyboardHighlights() {
+  final strategy = FocusManager.instance.highlightStrategy;
+  FocusManager.instance.highlightStrategy =
+      FocusHighlightStrategy.alwaysTraditional;
+  addTearDown(() => FocusManager.instance.highlightStrategy = strategy);
+}
 
 void main() {
   group('MuTextField', () {
@@ -235,6 +244,41 @@ void main() {
         tester.getSemantics(find.bySemanticsLabel('Task reviews')),
         isSemantics(isToggled: true),
       );
+    });
+
+    testWidgets('a keyboard reaches a switch row, rings it and flips it', (
+      tester,
+    ) async {
+      _keyboardHighlights();
+      var on = false;
+      await tester.pumpWidget(
+        _host(
+          StatefulBuilder(
+            builder: (context, set) => MuSwitchTile(
+              label: 'Task reviews',
+              value: on,
+              onChanged: (v) => set(() => on = v),
+            ),
+          ),
+        ),
+      );
+
+      Focus.of(tester.element(find.text('Task reviews'))).requestFocus();
+      await tester.pump();
+      await tester.pump(); // the ring follows a frame after the focus
+      final ring = tester.widget<CustomPaint>(
+        find
+            .descendant(
+              of: find.byType(MuFocusRing),
+              matching: find.byType(CustomPaint),
+            )
+            .first,
+      );
+      expect(ring.foregroundPainter, isNotNull);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(on, isTrue);
     });
 
     testWidgets('radio cards pick one role', (tester) async {
