@@ -150,8 +150,12 @@ class _ApproveSheetState extends State<_ApproveSheet> {
           label: sessionModeLabel,
           onChanged: (m) => setState(() => _mode = m),
         ),
+        // Keyed: a MuTextField keeps the controller it was built with, so
+        // when a mode change puts one field where the other was, an unkeyed
+        // venue would still write into the link.
         if (_mode != SessionMode.offline)
           MuTextField(
+            key: const ValueKey('meeting-link'),
             label: 'Meeting link',
             controller: _link,
             hint: 'https://meet.google.com/...',
@@ -167,7 +171,12 @@ class _ApproveSheetState extends State<_ApproveSheet> {
             ),
           ),
         if (_mode != SessionMode.online)
-          MuTextField(label: 'Venue', controller: _venue, hint: 'e.g. Room 1'),
+          MuTextField(
+            key: const ValueKey('venue'),
+            label: 'Venue',
+            controller: _venue,
+            hint: 'e.g. Room 1',
+          ),
       ],
     );
   }

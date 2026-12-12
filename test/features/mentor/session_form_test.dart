@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/features/mentor/domain/entities/session_enums.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_session_detail_screen.dart';
 
 import '../../support/fake_http_adapter.dart';
@@ -93,6 +94,37 @@ void main() {
     await settleMentor(tester);
     expect(find.text('https://meet.example/pasted'), findsOneWidget);
     expect(copied, hasLength(1));
+  });
+
+  testWidgets('a venue typed after switching to In person is the one sent', (
+    tester,
+  ) async {
+    final router = await pumpMentor(tester, adapter, '/mentor/sessions');
+    unawaited(router.push('/mentor/sessions/new'));
+    await settleMentor(tester);
+
+    await tester.enterText(
+      find.widgetWithText(MuTextField, 'Title'),
+      'Career clinic',
+    );
+    // The link field leaves and the venue field takes its place.
+    final inPerson = find.descendant(
+      of: find.byType(MuSegmented<SessionMode>),
+      matching: find.text('In person'),
+    );
+    await tester.ensureVisible(inPerson);
+    await tester.tap(inPerson);
+    await settleMentor(tester);
+    await tester.enterText(find.widgetWithText(MuTextField, 'Venue'), 'Room 1');
+    await tester.tap(find.text('Create session'));
+    await settleMentor(tester);
+
+    final body = bodyOf('POST', _create);
+    expect(body['mode'], 'OFFLINE');
+    expect(body['venue'], 'Room 1');
+    expect(body['meeting_link'], '');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(seconds: 4)); // let the toast go
   });
 
   testWidgets("the backend's field error shows under its field", (

@@ -164,6 +164,35 @@ void main() {
     await drainToast(tester);
   });
 
+  testWidgets('a venue typed after switching to In person is sent with it', (
+    tester,
+  ) async {
+    adapter.routes['PATCH $_verify'] = (_) =>
+        FakeResponse(200, okEnvelope(<String, dynamic>{}));
+    await pumpMentor(tester, adapter, '/mentor/requests');
+
+    await tester.tap(find.text('Approve'));
+    await settleMentor(tester);
+    // The link field leaves and the venue field takes its place.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(MuSegmented<SessionMode>),
+        matching: find.text('In person'),
+      ),
+    );
+    await settleMentor(tester);
+    await tester.enterText(find.widgetWithText(MuTextField, 'Venue'), 'Room 1');
+    await tester.tap(find.text('Approve & Schedule'));
+    await settleMentor(tester);
+
+    expect(bodyOf('PATCH', _verify), {
+      'status': 'APPROVED',
+      'mode': 'OFFLINE',
+      'venue': 'Room 1',
+    });
+    await drainToast(tester);
+  });
+
   testWidgets('reject asks first', (tester) async {
     adapter.routes['PATCH $_verify'] = (_) => FakeResponse(
       200,

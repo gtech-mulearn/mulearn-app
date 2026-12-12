@@ -453,9 +453,13 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
             label: sessionModeLabel,
             onChanged: (m) => setState(() => _draft = _draft.copyWith(mode: m)),
           ),
+          // Keyed: a MuTextField keeps the controller it was built with, so
+          // when a mode change puts one field where the other was, an
+          // unkeyed venue would still write into the link.
           if (mode != SessionMode.offline) ...[
             const SizedBox(height: MuSpacing.space4),
             MuTextField(
+              key: const ValueKey('meeting-link'),
               label: 'Meeting link',
               controller: _link,
               error: _errorFor('meeting_link'),
@@ -472,6 +476,7 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
           if (mode != SessionMode.online) ...[
             const SizedBox(height: MuSpacing.space4),
             MuTextField(
+              key: const ValueKey('venue'),
               label: 'Venue',
               controller: _venue,
               error: _errorFor('venue'),
