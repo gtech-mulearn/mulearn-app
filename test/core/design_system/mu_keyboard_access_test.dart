@@ -610,6 +610,80 @@ void main() {
     expect(find.text('Left Web Development'), findsNothing);
   });
 
+  // The day the keyboard is on in a date strip, as it reads ("Mon 16").
+  String dayShown(WidgetTester tester) => [
+    for (final text in tester.widgetList<Text>(
+      find.descendant(
+        of: find.byWidget(ringsShown(tester).single),
+        matching: find.byType(Text),
+      ),
+    ))
+      text.data,
+  ].join(' ');
+
+  testWidgets("a date strip's Page Down and Page Up turn the week and keep "
+      'the weekday', (tester) async {
+    keyboardHighlights();
+    DateTime? week;
+    DateTime? picked;
+    await tester.pumpWidget(
+      _host(
+        MuDateStrip(
+          selected: DateTime(2026, 11, 12),
+          onSelect: (day) => picked = day,
+          onWeekChanged: (monday) => week = monday,
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(dayShown(tester), 'Mon 9');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+    await tester.pumpAndSettle();
+    expect((week, dayShown(tester)), (DateTime(2026, 11, 16), 'Mon 16'));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageUp);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageUp);
+    await tester.pumpAndSettle();
+    expect((week, dayShown(tester)), (DateTime(2026, 11, 2), 'Mon 2'));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(picked, DateTime(2026, 11, 2), reason: 'Enter picks the day');
+  });
+
+  testWidgets("a date strip's arrow keys step a day, into the next or last "
+      'week at its ends', (tester) async {
+    keyboardHighlights();
+    DateTime? week;
+    await tester.pumpWidget(
+      _host(
+        MuDateStrip(
+          selected: DateTime(2026, 11, 12),
+          onSelect: (_) {},
+          onWeekChanged: (monday) => week = monday,
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await focusMoved(tester);
+    expect(dayShown(tester), 'Tue 10');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await focusMoved(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect((week, dayShown(tester)), (DateTime(2026, 11, 2), 'Sun 8'));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect((week, dayShown(tester)), (DateTime(2026, 11, 9), 'Mon 9'));
+  });
+
   testWidgets("an icon button's ring hugs its circle inside the 48dp target", (
     tester,
   ) async {
