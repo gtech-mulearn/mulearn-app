@@ -515,6 +515,63 @@ void main() {
     });
   }
 
+  // What a screen reader hears from a row or card: its label once, then
+  // only what the label leaves out, with its own button a node apart.
+  final saidOnce = <(String, Widget, String, String?)>[
+    (
+      'MuOpportunityRow',
+      MuOpportunityRow(
+        org: 'Acme',
+        role: 'Design intern',
+        terms: 'Remote',
+        status: const MuPill('Applied'),
+        onTap: () {},
+      ),
+      'Design intern, Acme, Remote\nApplied',
+      null,
+    ),
+    (
+      'MuEventTicket',
+      MuEventTicket(
+        title: 'Hack night',
+        when: 'Sat 19 Dec · 6 PM',
+        pills: const [MuPill('Earn karma')],
+        going: const Text('3 going from your campus'),
+        stub: MuButton(label: 'Register', block: true, onPressed: () {}),
+        onTap: () {},
+      ),
+      'Hack night. Sat 19 Dec · 6 PM\nEarn karma\n3 going from your campus',
+      'Register',
+    ),
+    (
+      'MuTaskCard with a footer',
+      MuTaskCard(
+        title: 'Build a portfolio',
+        karma: 200,
+        hashtag: '#portfolio',
+        eyebrow: 'Level 3',
+        footer: MuButton(label: 'Post on Discord', onPressed: () {}),
+        onTap: () {},
+      ),
+      'Build a portfolio, #portfolio, 200 karma\nLEVEL 3',
+      'Post on Discord',
+    ),
+  ];
+  for (final (name, widget, says, button) in saidOnce) {
+    testWidgets('$name says each thing once', (tester) async {
+      await tester.pumpWidget(_host(widget));
+
+      expect(find.semantics.byLabel(says), findsOne);
+      if (button != null) {
+        expect(
+          find.semantics.byLabel(button),
+          findsOne,
+          reason: 'its button is a node of its own',
+        );
+      }
+    });
+  }
+
   // A Leave button that shows a toast with Undo, the way a screen does.
   Widget leaveWithUndo(VoidCallback undo) => Builder(
     builder: (context) => MuButton(

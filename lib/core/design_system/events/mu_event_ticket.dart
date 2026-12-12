@@ -149,15 +149,22 @@ class MuEventTicket extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: mu.text.title2.copyWith(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
+                // An opening ticket's label says these already.
+                ExcludeSemantics(
+                  excluding: onTap != null,
+                  child: Text(
+                    title,
+                    style: mu.text.title2.copyWith(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 const SizedBox(height: MuSpacing.space1),
-                Text(when, style: mu.text.caption),
+                ExcludeSemantics(
+                  excluding: onTap != null,
+                  child: Text(when, style: mu.text.caption),
+                ),
                 if (pills.isNotEmpty) ...[
                   const SizedBox(height: MuSpacing.space3),
                   Wrap(spacing: 6, runSpacing: 6, children: pills),
@@ -204,6 +211,7 @@ class MuEventTicket extends StatelessWidget {
             top
           else
             Semantics(
+              container: true,
               button: true,
               label: '$title. $when',
               // Tab reaches the ticket and Enter or Space opens it; the stub's
@@ -238,9 +246,11 @@ class MuEventTicket extends StatelessWidget {
                   ),
                 ),
                 // 18 + 56 (button with its focus-ring padding) + 18 = the 92dp stub.
+                // The stub's action is a node of its own, apart from the
+                // ticket.
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-                  child: stub,
+                  child: Semantics(container: true, child: stub),
                 ),
               ],
             ),

@@ -71,18 +71,27 @@ class MuOpportunityRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(org, style: mu.text.caption.copyWith(color: c.ink3)),
+                // The row's label says these; the status pill is all a screen
+                // reader hears after it.
+                ExcludeSemantics(
+                  child: Text(
+                    org,
+                    style: mu.text.caption.copyWith(color: c.ink3),
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(
-                  role,
-                  style: mu.text.title3.copyWith(
-                    fontSize: 16,
-                    color: closed ? c.ink3 : c.ink,
+                ExcludeSemantics(
+                  child: Text(
+                    role,
+                    style: mu.text.title3.copyWith(
+                      fontSize: 16,
+                      color: closed ? c.ink3 : c.ink,
+                    ),
                   ),
                 ),
                 if (terms != null && terms!.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text(terms!, style: mu.text.caption),
+                  ExcludeSemantics(child: Text(terms!, style: mu.text.caption)),
                 ],
                 if (status != null) ...[
                   const SizedBox(height: MuSpacing.space2),
