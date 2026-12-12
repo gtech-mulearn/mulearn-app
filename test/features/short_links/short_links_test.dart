@@ -8,6 +8,7 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/features/short_links/presentation/providers/short_links_providers.dart';
+import 'package:mulearn_app/features/short_links/presentation/widgets/short_link_form_sheet.dart';
 
 import '../../support/fake_http_adapter.dart';
 import 'short_links_test_support.dart';
@@ -300,6 +301,37 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('the page still closes if the form is swiped away mid-delete', (
+      tester,
+    ) async {
+      adapter.routes['DELETE ${shortLinkDelete('link-1')}'] = (_) {
+        rows.removeAt(0);
+        return FakeResponse(
+          200,
+          okEnvelope(null, message: 'Url deleted successfully..'),
+        );
+      };
+      final deleting = Completer<void>();
+      adapter.holds['DELETE ${shortLinkDelete('link-1')}'] = deleting.future;
+      await openEdit(tester);
+
+      await tester.tap(find.text('Delete link'));
+      await settle(tester);
+      await tester.tap(find.text('Delete'));
+      await settle(tester);
+      await tester.drag(find.byType(ShortLinkFormSheet), const Offset(0, 600));
+      await settle(tester);
+      expect(find.byType(ShortLinkFormSheet), findsNothing);
+
+      deleting.complete();
+      await settle(tester);
+      expect(find.text('Short link deleted'), findsOneWidget);
+      // Back on the list, without the deleted link.
+      expect(find.text('Short links'), findsOneWidget);
+      expect(find.text('IG launch form'), findsNothing);
+      await drainToasts(tester);
     });
 
     testWidgets('delete says what happens, and only deletes once confirmed', (

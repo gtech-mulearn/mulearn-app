@@ -24,17 +24,22 @@ String linkHost(String url) {
 /// Create a short link ([link] null) or edit one: its short code and the
 /// long link it opens. Editing can also delete it.
 class ShortLinkFormSheet extends ConsumerStatefulWidget {
-  const ShortLinkFormSheet({this.link, super.key});
+  const ShortLinkFormSheet({this.link, this.onDeleted, super.key});
 
   final ShortLink? link;
+
+  /// Runs when the link is deleted after the form was swiped away, which
+  /// the delete doesn't wait for: the result is null then.
+  final VoidCallback? onDeleted;
 
   /// Opens the form; resolves to what was done, or null when closed.
   static Future<ShortLinkFormResult?> show(
     BuildContext context, {
     ShortLink? link,
+    VoidCallback? onDeleted,
   }) => showMuSheet<ShortLinkFormResult>(
     context,
-    builder: (_) => ShortLinkFormSheet(link: link),
+    builder: (_) => ShortLinkFormSheet(link: link, onDeleted: onDeleted),
   );
 
   @override
@@ -151,10 +156,14 @@ class _ShortLinkFormSheetState extends ConsumerState<ShortLinkFormSheet> {
     );
     if (!sure || !mounted) return;
     setState(() => _busy = true);
+    final onDeleted = widget.onDeleted;
     final error = await ref
         .read(shortLinkActionsProvider.notifier)
         .delete(link.id);
-    if (!mounted) return;
+    if (!mounted) {
+      if (error == null) onDeleted?.call();
+      return;
+    }
     if (error == null) {
       Navigator.of(context).pop<ShortLinkFormResult>((
         outcome: ShortLinkFormOutcome.deleted,

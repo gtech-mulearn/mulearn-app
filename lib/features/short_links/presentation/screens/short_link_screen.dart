@@ -27,20 +27,16 @@ class ShortLinkScreen extends ConsumerWidget {
   final String linkId;
 
   Future<void> _edit(BuildContext context, ShortLink link) async {
-    final result = await ShortLinkFormSheet.show(context, link: link);
+    final result = await ShortLinkFormSheet.show(
+      context,
+      link: link,
+      // The form was swiped away before the delete was done.
+      onDeleted: () => _closeDeleted(context),
+    );
     if (result == null || !context.mounted) return;
     switch (result.outcome) {
       case ShortLinkFormOutcome.deleted:
-        MuToast.show(
-          context,
-          message: 'Short link deleted',
-          type: MuToastType.success,
-        );
-        if (context.canPop()) {
-          context.pop();
-        } else {
-          context.go(RoutePaths.adminShortLinks);
-        }
+        _closeDeleted(context);
       case ShortLinkFormOutcome.saved:
         MuToast.show(
           context,
@@ -49,6 +45,21 @@ class ShortLinkScreen extends ConsumerWidget {
         );
       case ShortLinkFormOutcome.created:
         break;
+    }
+  }
+
+  /// The link is gone, so its page closes.
+  static void _closeDeleted(BuildContext context) {
+    if (!context.mounted) return;
+    MuToast.show(
+      context,
+      message: 'Short link deleted',
+      type: MuToastType.success,
+    );
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(RoutePaths.adminShortLinks);
     }
   }
 
