@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_tones.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -111,11 +112,21 @@ class MuOpportunityRow extends StatelessWidget {
       ),
     );
 
+    // Tab reaches the row and Enter or Space opens it. The ring is the
+    // kit's, not the ink's: ink paints on the material under the group's
+    // card, where a focus highlight can't show.
     return Semantics(
       container: true,
       button: onTap != null,
       label: [role, org, ?terms, if (closed) 'closed'].join(', '),
-      child: onTap == null ? row : InkWell(onTap: onTap, child: row),
+      child: onTap == null
+          ? row
+          : MuFocusRing(
+              onActivate: onTap,
+              outside: true,
+              radius: MuRadii.control,
+              child: InkWell(onTap: onTap, canRequestFocus: false, child: row),
+            ),
     );
   }
 }

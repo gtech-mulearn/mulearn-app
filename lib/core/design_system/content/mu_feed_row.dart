@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
@@ -211,7 +212,10 @@ class MuFeedRow extends StatelessWidget {
     ].join(', ');
     // The row is one node that says [label] and opens the row; its inline
     // actions are nodes of their own, so a double tap on the row never
-    // triggers one of them.
+    // triggers one of them. Tab reaches the row, then its actions, and Enter
+    // or Space opens it. The ring is the kit's, not the ink's: ink paints on
+    // the material under the group's card, where a focus highlight can't
+    // show.
     return Semantics(
       container: true,
       button: onTap != null,
@@ -220,7 +224,17 @@ class MuFeedRow extends StatelessWidget {
       onTap: onTap,
       child: onTap == null
           ? row
-          : InkWell(onTap: onTap, excludeFromSemantics: true, child: row),
+          : MuFocusRing(
+              onActivate: onTap,
+              outside: true,
+              radius: MuRadii.control,
+              child: InkWell(
+                onTap: onTap,
+                canRequestFocus: false,
+                excludeFromSemantics: true,
+                child: row,
+              ),
+            ),
     );
   }
 }

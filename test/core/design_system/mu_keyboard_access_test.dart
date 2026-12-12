@@ -63,6 +63,22 @@ final List<(String, Widget Function(VoidCallback press), Pattern)> _controls = [
     ),
     'Slide to check in',
   ),
+  (
+    'MuFeedRow',
+    (press) => MuFeedRow(
+      leading: const MuFeedIcon(LucideIcons.bell),
+      subject: 'Aysha',
+      body: 'joined your circle',
+      onTap: press,
+    ),
+    'Aysha, joined your circle',
+  ),
+  (
+    'MuOpportunityRow',
+    (press) =>
+        MuOpportunityRow(org: 'Acme', role: 'Design intern', onTap: press),
+    RegExp('^Design intern, Acme'),
+  ),
 ];
 
 void main() {
@@ -76,6 +92,12 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await focusMoved(tester);
       expect(ringsShown(tester), hasLength(1), reason: 'Tab rings it');
+      final ring = ringsShown(tester).single;
+      expect(
+        ring.outside || ring.inside,
+        isTrue,
+        reason: 'the ring leaves the layout alone',
+      );
 
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await _settle(tester);
@@ -145,6 +167,49 @@ void main() {
     tester.semantics.tap(find.semantics.byLabel('Show password'));
     await tester.pump();
     expect(hidden(), isFalse, reason: 'a screen reader flips it');
+  });
+
+  testWidgets("a feed row's inline action is a stop of its own after the row", (
+    tester,
+  ) async {
+    keyboardHighlights();
+    var opened = 0;
+    var accepted = 0;
+    await tester.pumpWidget(
+      _host(
+        MuFeedRow(
+          leading: const MuFeedIcon(LucideIcons.users),
+          subject: 'Web Wizards',
+          body: 'invited you',
+          onTap: () => opened++,
+          actions: [
+            MuButton(
+              label: 'Accept',
+              size: MuButtonSize.small,
+              onPressed: () => accepted++,
+            ),
+          ],
+        ),
+      ),
+    );
+    MuFocusRing ringOf(String text) => tester.widget<MuFocusRing>(
+      find
+          .ancestor(of: find.text(text), matching: find.byType(MuFocusRing))
+          .first,
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(ringsShown(tester), [ringOf('Web Wizards invited you')]);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(ringsShown(tester), [
+      ringOf('Accept'),
+    ], reason: 'the row leaves the ring to its action');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect((opened, accepted), (0, 1));
   });
 
   testWidgets("an icon button's ring hugs its circle inside the 48dp target", (
