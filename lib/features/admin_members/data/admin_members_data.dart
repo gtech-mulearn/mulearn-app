@@ -91,6 +91,9 @@ class AdminMembersRepositoryImpl implements AdminMembersRepository {
   /// the one asked for.
   static const int _lookupPerPage = 50;
 
+  /// The most pages of such a search read, so a broad match can't run on.
+  static const int _maxLookupPages = 10;
+
   /// The role catalogue is set by Admins and stays small (some tens of
   /// roles plus a few per interest group), so it is read whole, this many a
   /// page. The page cap only stops a reply that never says it has ended.
@@ -110,6 +113,26 @@ class AdminMembersRepositoryImpl implements AdminMembersRepository {
 
   /// Ids compare without regard to case, as the database does.
   static bool _same(String a, String b) => a.toLowerCase() == b.toLowerCase();
+
+  /// The rows [fetch] finds for [search], page after page until [found]
+  /// holds for one of them (every page when null) or the pages run out.
+  Future<List<Map<String, dynamic>>> _lookup(
+    Future<Map<String, dynamic>> Function(Map<String, Object> query) fetch,
+    String search, {
+    bool Function(Map<String, dynamic> row)? found,
+  }) async {
+    final rows = <Map<String, dynamic>>[];
+    for (var pageIndex = 1; pageIndex <= _maxLookupPages; pageIndex++) {
+      final page = await fetch({
+        ...PageIndexPaging.query(pageIndex, perPage: _lookupPerPage),
+        'search': search,
+      });
+      final more = _rows(page);
+      rows.addAll(more);
+      if ((found != null && more.any(found)) || !_info(page).hasNext) break;
+    }
+    return rows;
+  }
 
   Future<T> _guard<T>(Future<T> Function() body) async {
     try {
@@ -149,21 +172,22 @@ class AdminMembersRepositoryImpl implements AdminMembersRepository {
     // id.
     final email = detail.email.trim();
     final key = email.isNotEmpty ? email : detail.fullName.trim();
-    final lookup = {
-      ...PageIndexPaging.query(1, perPage: _lookupPerPage),
-      'search': key,
-    };
     final [list, pending] = await Future.wait([
-      _remote.fetchMembers(lookup),
-      _remote.fetchPendingRoles(lookup),
+      _lookup(
+        _remote.fetchMembers,
+        key,
+        found: (r) => _same(AdminMemberRowDto.fromJson(r).id, detail.userId),
+      ),
+      // Every page: a role missing from them would read as verified.
+      _lookup(_remote.fetchPendingRoles, key),
     ]);
-    final row = _rows(list)
+    final row = list
         .map(AdminMemberRowDto.fromJson)
         .where((r) => _same(r.id, detail.userId))
         .firstOrNull
         ?.toDomain();
     final waiting = {
-      for (final link in _rows(pending).map(PendingRoleLinkDto.fromJson))
+      for (final link in pending.map(PendingRoleLinkDto.fromJson))
         if (_same(link.userId, detail.userId) && !link.verified) link.roleId,
     };
     return AdminMember(
@@ -185,11 +209,12 @@ class AdminMembersRepositoryImpl implements AdminMembersRepository {
   @override
   Future<MemberLinks?> links({required String userId, required String muid}) =>
       _guard(() async {
-        final page = await _remote.searchUsers({
-          ...PageIndexPaging.query(1, perPage: _lookupPerPage),
-          'search': muid,
-        });
-        return _rows(page)
+        final rows = await _lookup(
+          _remote.searchUsers,
+          muid,
+          found: (r) => _same(MemberSearchRowDto.fromJson(r).id, userId),
+        );
+        return rows
             .map(MemberSearchRowDto.fromJson)
             .where((r) => _same(r.id, userId))
             .firstOrNull

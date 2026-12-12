@@ -343,6 +343,50 @@ void main() {
     expect(find.text('profile test-member@mulearn'), findsOneWidget);
   });
 
+  testWidgets('a role waiting on a later page of the lookup reads as waiting', (
+    tester,
+  ) async {
+    // Fifty other people's links match the email search before the
+    // member's own.
+    adapter.routes['GET $_pending'] = (o) {
+      final first = o.uri.queryParameters['pageIndex'] == '1';
+      Map<String, dynamic> link(String id, String userId) => {
+        'id': id,
+        'user_id': userId,
+        'muid': '$userId@mulearn',
+        'email': 'test.member@example.com',
+        'verified': false,
+        'role_id': 'role-campus-lead',
+        'role_title': 'Campus Lead',
+      };
+      return _envelope({
+        'data': first
+            ? [for (var i = 0; i < 50; i++) link('other-link-$i', 'other-$i')]
+            : [link('link-1', _memberId)],
+        'pagination': {
+          'count': 51,
+          'totalPages': 2,
+          'isNext': first,
+          'isPrev': !first,
+          'nextPage': first ? 2 : null,
+        },
+      }).reply;
+    };
+    await pump(tester, RoutePaths.adminMembers);
+
+    await tester.tap(find.text('Test Member'));
+    await settle(tester);
+
+    expect(find.text('Waiting for approval'), findsOneWidget);
+    expect(
+      [
+        for (final r in adapter.requests)
+          if (r.uri.path == _pending) r.uri.queryParameters['pageIndex'],
+      ],
+      ['1', '2'],
+    );
+  });
+
   testWidgets('add role offers only roles that can be added here, sends '
       'one POST and reloads the member', (tester) async {
     adapter.routes['POST $_userRole'] = (_) =>
