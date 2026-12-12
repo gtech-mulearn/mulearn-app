@@ -3,31 +3,25 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:mulearn_app/core/design_system/feedback/mu_toast.dart';
-import 'package:mulearn_app/core/design_system/input/mu_filter_chip.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
-import 'package:mulearn_app/core/theme/mu_space.dart';
-import 'package:mulearn_app/core/theme/mulearn_colors.dart';
-import 'package:mulearn_app/core/theme/mulearn_typography.dart';
-import 'package:mulearn_app/core/widgets/mu_buttons.dart';
 import 'package:mulearn_app/features/mentor/domain/availability_rules.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/availability_slot.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/session_draft.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/availability_controller.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/mentor_sessions_controller.dart';
+import 'package:mulearn_app/features/mentor/presentation/widgets/pick_field.dart';
 
 /// Add a slot, or edit [slot] (with Delete). Saves itself and closes; the
 /// backend's field errors stay on the sheet.
 Future<void> showSlotSheet(BuildContext context, {AvailabilitySlot? slot}) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: MuColors.surface,
-      builder: (_) => _SlotSheet(slot: slot),
-    );
+    showMuSheet<void>(context, builder: (_) => _SlotSheet(slot: slot));
 
 const _dayShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/// The interest-group choice that leaves the slot open to all of them (no
+/// `ig` sent). Group ids are UUIDs, so this can't clash with one.
+const _anyIg = 'any';
 
 class _SlotSheet extends ConsumerStatefulWidget {
   const _SlotSheet({this.slot});
@@ -118,26 +112,15 @@ class _SlotSheetState extends ConsumerState<_SlotSheet> {
 
   Future<void> _delete() async {
     final slot = widget.slot!;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete this slot?'),
-        content: Text(
+    final ok = await showMuConfirm(
+      context,
+      title: 'Delete this slot?',
+      body:
           '${weekdayName(slot.weekday)}, ${clockLabel(slot.startMinutes)} – ${clockLabel(slot.endMinutes)}',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Delete',
+      destructive: true,
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     try {
       final message = await ref
           .read(availabilityControllerProvider.notifier)
@@ -156,8 +139,10 @@ class _SlotSheetState extends ConsumerState<_SlotSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final mu = context.mu;
+    final c = mu.colors;
     // The slot's own group stays a choice even before (or without) the
-    // mentor's list loading — a dropdown must contain its value.
+    // mentor's list loading, so the field can always name it.
     final loaded = ref.watch(mentorIgsProvider).value ?? const [];
     final ownId = _input.igId;
     final igs = [
@@ -173,148 +158,89 @@ class _SlotSheetState extends ConsumerState<_SlotSheet> {
     final slots = ref.watch(availabilityControllerProvider).value ?? const [];
     final overlap = _input.overlapWith(slots, editingId: widget.slot?.id);
     final zones = {...mentorTimezones, _input.timezone}.toList();
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        MuSpace.screenH,
-        0,
-        MuSpace.screenH,
-        MediaQuery.viewInsetsOf(context).bottom + MuSpace.l,
+    return MuFormSheet(
+      title: widget.slot == null ? 'Add slot' : 'Edit slot',
+      action: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_error != null) ...[
+            Text(_error!, style: mu.text.body.copyWith(color: c.danger)),
+            const SizedBox(height: MuSpacing.space3),
+          ],
+          MuButton(
+            label: 'Save',
+            loadingLabel: 'Please wait…',
+            block: true,
+            loading: _busy,
+            onPressed: _busy ? null : () => unawaited(_save()),
+          ),
+        ],
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: MuSpacing.space2,
+          runSpacing: MuSpacing.space2,
           children: [
-            Text(
-              widget.slot == null ? 'Add slot' : 'Edit slot',
-              style: MuType.title,
-            ),
-            const SizedBox(height: MuSpace.m),
-            Wrap(
-              spacing: MuSpace.s,
-              runSpacing: MuSpace.s,
-              children: [
-                for (var d = 1; d <= 7; d++)
-                  MuFilterChip(
-                    label: _dayShort[d - 1],
-                    selected: _input.weekday == d,
-                    onTap: () =>
-                        setState(() => _input = _input.copyWith(weekday: d)),
-                  ),
-              ],
-            ),
-            const SizedBox(height: MuSpace.s),
-            Row(
-              children: [
-                Expanded(
-                  child: _TimeTile(
-                    label: 'From',
-                    value: clockLabel(_input.startMinutes),
-                    onTap: () => _pickTime(start: true),
-                  ),
-                ),
-                const SizedBox(width: MuSpace.m),
-                Expanded(
-                  child: _TimeTile(
-                    label: 'To',
-                    value: clockLabel(_input.endMinutes),
-                    onTap: () => _pickTime(start: false),
-                  ),
-                ),
-              ],
-            ),
-            if (overlap != null)
-              Text(
-                'Overlaps ${clockLabel(overlap.startMinutes)} – ${clockLabel(overlap.endMinutes)} on ${weekdayName(overlap.weekday)}.',
-                style: MuType.caption.copyWith(color: MuColors.warning),
-              ),
-            const SizedBox(height: MuSpace.m),
-            DropdownButtonFormField<String?>(
-              initialValue: _input.igId,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: 'Interest group',
-                errorText: _fieldErrors['ig'],
-              ),
-              items: [
-                const DropdownMenuItem<String?>(
-                  child: Text('Any of my interest groups'),
-                ),
-                for (final ig in igs)
-                  DropdownMenuItem<String?>(
-                    value: ig.id,
-                    child: Text(ig.name, overflow: TextOverflow.ellipsis),
-                  ),
-              ],
-              onChanged: (v) =>
-                  setState(() => _input = _input.copyWith(igId: v)),
-            ),
-            const SizedBox(height: MuSpace.m),
-            DropdownButtonFormField<String>(
-              initialValue: _input.timezone,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: 'Time zone',
-                errorText: _fieldErrors['timezone'],
-              ),
-              items: [
-                for (final z in zones)
-                  DropdownMenuItem(value: z, child: Text(z)),
-              ],
-              onChanged: (v) => setState(
-                () => _input = _input.copyWith(timezone: v ?? defaultTimezone),
-              ),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: MuSpace.m),
-              Text(_error!, style: MuType.body.copyWith(color: MuColors.error)),
-            ],
-            const SizedBox(height: MuSpace.l),
-            MuPrimaryButton(
-              label: _busy ? 'Please wait…' : 'Save',
-              onPressed: _busy ? null : () => unawaited(_save()),
-            ),
-            if (widget.slot != null)
-              TextButton.icon(
-                onPressed: _busy ? null : () => unawaited(_delete()),
-                icon: const Icon(
-                  LucideIcons.trash2,
-                  size: 16,
-                  color: MuColors.error,
-                ),
-                label: Text(
-                  'Delete slot',
-                  style: MuType.bodyMed.copyWith(color: MuColors.error),
-                ),
+            for (var d = 1; d <= 7; d++)
+              MuFilterChip(
+                label: _dayShort[d - 1],
+                selected: _input.weekday == d,
+                onTap: () =>
+                    setState(() => _input = _input.copyWith(weekday: d)),
               ),
           ],
         ),
-      ),
+        PickField(
+          label: 'From',
+          value: clockLabel(_input.startMinutes),
+          icon: LucideIcons.clock,
+          onTap: () => unawaited(_pickTime(start: true)),
+        ),
+        PickField(
+          label: 'To',
+          value: clockLabel(_input.endMinutes),
+          icon: LucideIcons.clock,
+          onTap: () => unawaited(_pickTime(start: false)),
+        ),
+        if (overlap != null)
+          Text(
+            'Overlaps ${clockLabel(overlap.startMinutes)} – ${clockLabel(overlap.endMinutes)} on ${weekdayName(overlap.weekday)}.',
+            style: mu.text.caption.copyWith(color: c.warning),
+          ),
+        MuSelectField(
+          label: 'Interest group',
+          value: _input.igId ?? _anyIg,
+          error: _fieldErrors['ig'],
+          options: [
+            const MuOption(_anyIg, 'Any of my interest groups'),
+            for (final ig in igs) MuOption(ig.id, ig.name),
+          ],
+          onChanged: (v) => setState(
+            () => _input = _input.copyWith(igId: v == _anyIg ? null : v),
+          ),
+        ),
+        MuSelectField(
+          label: 'Time zone',
+          value: _input.timezone,
+          error: _fieldErrors['timezone'],
+          options: [for (final z in zones) MuOption(z, z)],
+          onChanged: (v) => setState(
+            () => _input = _input.copyWith(timezone: v ?? defaultTimezone),
+          ),
+        ),
+        if (widget.slot != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: MuButton(
+              label: 'Delete slot',
+              icon: LucideIcons.trash2,
+              variant: MuButtonVariant.danger,
+              size: MuButtonSize.small,
+              onPressed: _busy ? null : () => unawaited(_delete()),
+            ),
+          ),
+      ],
     );
   }
-}
-
-class _TimeTile extends StatelessWidget {
-  const _TimeTile({
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text(label, style: MuType.caption),
-    subtitle: Text(value, style: MuType.bodyMed),
-    trailing: const Icon(
-      LucideIcons.clock,
-      size: 18,
-      color: MuColors.inkSecondary,
-    ),
-    onTap: onTap,
-  );
 }

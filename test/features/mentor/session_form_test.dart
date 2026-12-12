@@ -2,10 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/core/widgets/mu_buttons.dart';
+import 'package:mulearn_app/features/mentor/domain/entities/session_enums.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_session_detail_screen.dart';
 
 import '../../support/fake_http_adapter.dart';
@@ -55,11 +56,11 @@ void main() {
       await settleMentor(tester);
 
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Title'),
+        find.widgetWithText(MuTextField, 'Title'),
         'Career clinic',
       );
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Meeting link'),
+        find.widgetWithText(MuTextField, 'Meeting link'),
         'https://meet.example/c',
       );
       await tester.tap(find.text('Create session'));
@@ -97,6 +98,61 @@ void main() {
     expect(copied, hasLength(1));
   });
 
+  testWidgets('a venue typed after switching to In person is the one sent', (
+    tester,
+  ) async {
+    final router = await pumpMentor(tester, adapter, '/mentor/sessions');
+    unawaited(router.push('/mentor/sessions/new'));
+    await settleMentor(tester);
+
+    await tester.enterText(
+      find.widgetWithText(MuTextField, 'Title'),
+      'Career clinic',
+    );
+    // The link field leaves and the venue field takes its place.
+    final inPerson = find.descendant(
+      of: find.byType(MuSegmented<SessionMode>),
+      matching: find.text('In person'),
+    );
+    await tester.ensureVisible(inPerson);
+    await tester.tap(inPerson);
+    await settleMentor(tester);
+    await tester.enterText(find.widgetWithText(MuTextField, 'Venue'), 'Room 1');
+    await tester.tap(find.text('Create session'));
+    await settleMentor(tester);
+
+    final body = bodyOf('POST', _create);
+    expect(body['mode'], 'OFFLINE');
+    expect(body['venue'], 'Room 1');
+    expect(body['meeting_link'], '');
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(seconds: 4)); // let the toast go
+  });
+
+  testWidgets('a date field opens its picker from the keyboard', (
+    tester,
+  ) async {
+    final strategy = FocusManager.instance.highlightStrategy;
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(() => FocusManager.instance.highlightStrategy = strategy);
+    await pumpMentor(tester, adapter, '/mentor/sessions/new');
+
+    Focus.of(tester.element(find.text('Starts'))).requestFocus();
+    await settleMentor(tester); // the ring follows a frame after the focus
+    expect(
+      tester.widget<MuFieldChrome>(
+        find.widgetWithText(MuFieldChrome, 'Starts'),
+      ),
+      isA<MuFieldChrome>().having((f) => f.focused, 'focused', isTrue),
+      reason: 'ringed like a focused field',
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settleMentor(tester);
+
+    expect(find.text('Select date'), findsOneWidget);
+  });
+
   testWidgets("the backend's field error shows under its field", (
     tester,
   ) async {
@@ -106,11 +162,11 @@ void main() {
     await pumpMentor(tester, adapter, '/mentor/sessions/new');
 
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Title'),
+      find.widgetWithText(MuTextField, 'Title'),
       'Career clinic',
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Meeting link'),
+      find.widgetWithText(MuTextField, 'Meeting link'),
       'https://meet.example/x',
     );
     await tester.tap(find.text('Create session'));
@@ -141,7 +197,7 @@ void main() {
     await pumpMentor(tester, adapter, '/mentor/sessions/new');
 
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Title'),
+      find.widgetWithText(MuTextField, 'Title'),
       'Career clinic',
     );
     await tester.tap(find.text('Create session'));
@@ -175,7 +231,7 @@ void main() {
       await pumpMentor(tester, adapter, '/mentor/sessions/new');
 
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Title'),
+        find.widgetWithText(MuTextField, 'Title'),
         'Career clinic',
       );
       await tester.tap(find.text('Create session'));
@@ -215,9 +271,7 @@ void main() {
     expect(find.text('No mentoring scope yet'), findsOneWidget);
     expect(
       tester
-          .widget<MuPrimaryButton>(
-            find.widgetWithText(MuPrimaryButton, 'Create session'),
-          )
+          .widget<MuButton>(find.widgetWithText(MuButton, 'Create session'))
           .onPressed,
       isNull,
     );
@@ -246,9 +300,9 @@ void main() {
       findsOneWidget,
       reason: 'the IG from tasks/ig-dropdown is the target',
     );
-    await tester.enterText(find.widgetWithText(TextFormField, 'Title'), 'AMA');
+    await tester.enterText(find.widgetWithText(MuTextField, 'Title'), 'AMA');
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Meeting link'),
+      find.widgetWithText(MuTextField, 'Meeting link'),
       'https://meet.example/a',
     );
     await tester.tap(find.text('Create session'));
@@ -277,7 +331,7 @@ void main() {
       findsOneWidget,
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Title'),
+      find.widgetWithText(MuTextField, 'Title'),
       'Office hours (moved)',
     );
     await tester.tap(find.text('Save changes'));
