@@ -741,6 +741,41 @@ void main() {
     expect((week, dayShown(tester)), (DateTime(2026, 11, 9), 'Mon 9'));
   });
 
+  testWidgets("a date strip doesn't take the keyboard back once it has moved "
+      'on', (tester) async {
+    keyboardHighlights();
+    await tester.pumpWidget(
+      _host(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MuDateStrip(selected: DateTime(2026, 11, 12), onSelect: (_) {}),
+            MuButton(label: 'After', onPressed: () {}),
+          ],
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+
+    // Page Down asks for next Monday, which isn't built yet; the keyboard
+    // moves on before it is.
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+    Focus.of(tester.element(find.text('After'))).requestFocus();
+    await tester.pumpAndSettle();
+
+    expect(ringsShown(tester), [
+      tester.widget<MuFocusRing>(
+        find
+            .ancestor(
+              of: find.text('After'),
+              matching: find.byType(MuFocusRing),
+            )
+            .first,
+      ),
+    ]);
+  });
+
   testWidgets("an icon button's ring hugs its circle inside the 48dp target", (
     tester,
   ) async {

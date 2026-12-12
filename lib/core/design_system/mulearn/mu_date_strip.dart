@@ -131,12 +131,26 @@ class _MuDateStripState extends State<MuDateStrip> {
     if (step == 0) return KeyEventResult.ignored;
     final to = DateTime(from.year, from.month, from.day + step);
     _showPage(_pageOf(to));
-    _focusWhenBuilt(to);
+    _focusWhenBuilt(to, ++_asked);
     return KeyEventResult.handled;
   }
 
-  // Puts the keyboard on [day] once its week has been built.
-  void _focusWhenBuilt(DateTime day, [int tries = 30]) {
+  // Counts the keyboard's requests, so a newer one replaces an older.
+  int _asked = 0;
+
+  // Whether the keyboard has gone on somewhere else. While its day is
+  // scrolled away it falls back to a scope, which isn't leaving.
+  bool get _movedOn {
+    final now = FocusManager.instance.primaryFocus;
+    return now != null &&
+        now is! FocusScopeNode &&
+        !now.ancestors.contains(_strip);
+  }
+
+  // Puts the keyboard on [day] once its week has been built, unless a newer
+  // request has replaced this one or the keyboard has moved on.
+  void _focusWhenBuilt(DateTime day, int ask, [int tries = 30]) {
+    if (ask != _asked || _movedOn) return;
     for (final node in _strip.descendants) {
       final shown = node.context?.findAncestorWidgetOfExactType<_Day>()?.day;
       if (shown == day && node.canRequestFocus) {
@@ -146,7 +160,7 @@ class _MuDateStripState extends State<MuDateStrip> {
     }
     if (tries == 0) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _focusWhenBuilt(day, tries - 1);
+      if (mounted) _focusWhenBuilt(day, ask, tries - 1);
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }
