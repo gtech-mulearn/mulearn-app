@@ -10,10 +10,12 @@ import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
+import 'package:mulearn_app/features/team/domain/entities/activity_entry.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_labels.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_links.dart';
 import 'package:mulearn_app/features/team/presentation/providers/campaigns_controller.dart';
+import 'package:mulearn_app/features/team/presentation/widgets/activity_detail_sheet.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/campaign_status_pill.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/fact_row.dart';
 
@@ -21,12 +23,19 @@ import 'package:mulearn_app/features/team/presentation/widgets/fact_row.dart';
 /// reads the campaign from the loaded list, which updates on pull-to-refresh
 /// and after the user's own send or cancel; one that isn't there reads as
 /// not found. The backend lists only the newest 100 campaigns and has no
-/// way to fetch one by id, so an older one (opened from Sent history) is
-/// not found too.
+/// way to fetch one by id, so an older one opened from Sent history shows
+/// what Sent history logged about it ([logged]) instead.
 class CampaignDetailScreen extends ConsumerStatefulWidget {
-  const CampaignDetailScreen({required this.campaignId, super.key});
+  const CampaignDetailScreen({
+    required this.campaignId,
+    this.logged,
+    super.key,
+  });
 
   final String campaignId;
+
+  /// The Sent history row this opened from, if it did.
+  final ActivityEntry? logged;
 
   @override
   ConsumerState<CampaignDetailScreen> createState() =>
@@ -119,6 +128,20 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
       ),
       data: (campaigns) {
         final matches = campaigns.where((c) => c.id == widget.campaignId);
+        final now = ref.watch(clockProvider)().toLocal();
+        if (matches.isEmpty && widget.logged != null) {
+          return MuWorkspacePage(
+            title: 'Push campaign',
+            body: Padding(
+              padding: const EdgeInsets.only(top: MuSpacing.space4),
+              child: ActivityDetailSheet(
+                entry: widget.logged!,
+                now: now,
+                unlisted: true,
+              ),
+            ),
+          );
+        }
         if (matches.isEmpty) {
           return const MuWorkspacePage(
             title: 'Push campaign',
@@ -136,7 +159,6 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
           );
         }
         final c = matches.first;
-        final now = ref.watch(clockProvider)().toLocal();
         final canSend =
             c.status == CampaignStatus.draft ||
             c.status == CampaignStatus.scheduled;

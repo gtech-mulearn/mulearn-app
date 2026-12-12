@@ -12,9 +12,9 @@ import 'package:mulearn_app/features/team/presentation/screens/activity_log_scre
 import 'package:mulearn_app/features/team/presentation/screens/announcement_detail_screen.dart';
 import 'package:mulearn_app/features/team/presentation/screens/announcement_form_screen.dart';
 import 'package:mulearn_app/features/team/presentation/screens/announcements_screen.dart';
-import 'package:mulearn_app/features/team/presentation/screens/campaign_detail_screen.dart';
 import 'package:mulearn_app/features/team/presentation/screens/campaign_form_screen.dart';
 import 'package:mulearn_app/features/team/presentation/screens/campaigns_screen.dart';
+import 'package:mulearn_app/features/team/presentation/team_routes.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fake_secure_storage.dart';
@@ -118,8 +118,7 @@ Future<GoRouter> pumpTeam(
       ),
       GoRoute(
         path: RoutePaths.adminPushCampaign,
-        builder: (_, state) =>
-            CampaignDetailScreen(campaignId: state.pathParameters['id']!),
+        builder: (_, state) => campaignDetailPage(state),
       ),
     ],
   );

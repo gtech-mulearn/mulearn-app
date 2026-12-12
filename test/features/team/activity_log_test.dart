@@ -377,6 +377,33 @@ void main() {
     expect(find.text('Delivered'), findsOneWidget);
   });
 
+  testWidgets('an older campaign opens what Sent history logged', (
+    tester,
+  ) async {
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.activityLog}': _ok([
+        _sendRow(campaign: _liveCampaign()),
+      ]),
+      // Only the newest 100 are listed, and this one isn't among them.
+      'GET ${TeamPaths.campaigns}': (_) =>
+          FakeResponse(200, okEnvelope({'campaigns': <Object>[]})),
+    });
+    final router = await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
+    await _settle(tester);
+
+    await tester.tap(_rich('Asha Nair'));
+    await _settle(tester, 20);
+
+    expect(
+      router.routerDelegate.currentConfiguration.last.matchedLocation,
+      RoutePaths.adminPushCampaignPath('c1'),
+    );
+    expect(find.text('Campaign not found'), findsNothing);
+    expect(find.textContaining('This one is older'), findsOneWidget);
+    expect(find.text('Title'), findsOneWidget);
+    expect(find.text('When'), findsOneWidget);
+  });
+
   testWidgets('a send from the linked campaign reloads Sent history', (
     tester,
   ) async {

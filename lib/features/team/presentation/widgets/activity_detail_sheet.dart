@@ -8,15 +8,21 @@ import 'package:mulearn_app/features/team/presentation/widgets/fact_row.dart';
 
 /// What one Sent history row was: a summary (title, who, when, audience)
 /// and what changed. A push campaign that still exists opens as itself
-/// instead, so here a campaign row is one that no longer exists.
+/// instead, so here a campaign row is one that no longer exists, or one
+/// too old to be listed ([unlisted]), shown on its campaign's page.
 class ActivityDetailSheet extends StatelessWidget {
   const ActivityDetailSheet({
     required this.entry,
     required this.now,
+    this.unlisted = false,
     super.key,
   });
 
   final ActivityEntry entry;
+
+  /// The campaign exists but is older than the newest 100 the app lists, so
+  /// its counts, Send now and Cancel can't be shown.
+  final bool unlisted;
 
   /// The local time the log was last shown at, for "3h ago".
   final DateTime now;
@@ -59,10 +65,13 @@ class ActivityDetailSheet extends StatelessWidget {
               if (audience != null) FactRow('Audience', audience, last: true),
             ],
           ),
-          if (gone) ...[
+          if (gone || unlisted) ...[
             const SizedBox(height: MuSpacing.space4),
             Text(
-              'This campaign no longer exists',
+              unlisted
+                  ? 'The app shows the newest 100 campaigns. This one is '
+                        'older, so here is what Sent history logged.'
+                  : 'This campaign no longer exists',
               style: mu.text.body.copyWith(color: c.ink2),
             ),
           ],

@@ -119,7 +119,8 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
   }
 
   /// A push campaign that still exists opens as itself (status, counts and
-  /// Send now or Cancel are there); anything else opens its details.
+  /// Send now or Cancel are there), carrying the row in case the campaign is
+  /// too old to be listed; anything else opens its details.
   static Future<void> _open(
     BuildContext context,
     ActivityEntry e,
@@ -129,7 +130,10 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
     if (e.entityName == kCampaignEntity &&
         campaignId != null &&
         e.campaign != null) {
-      await context.push(RoutePaths.adminPushCampaignPath(campaignId));
+      await context.push(
+        RoutePaths.adminPushCampaignPath(campaignId),
+        extra: e,
+      );
       return;
     }
     await showMuSheet<void>(
