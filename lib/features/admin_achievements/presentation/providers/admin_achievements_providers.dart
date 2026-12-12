@@ -3,6 +3,7 @@ import 'package:mulearn_app/core/network/paged_reload.dart';
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/admin_achievements/data/admin_achievements_repository_provider.dart';
 import 'package:mulearn_app/features/admin_achievements/domain/entities/admin_achievement.dart';
 import 'package:mulearn_app/features/admin_achievements/domain/entities/issued_achievement.dart';
@@ -34,7 +35,7 @@ typedef IssuedAchievementsView = ({
 @Riverpod(retry: noRetry)
 class IssuedAchievementsController extends _$IssuedAchievementsController {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   /// Bumped by every load from page 1, so a page asked for before it can't
   /// land on the fresh list.
@@ -43,7 +44,7 @@ class IssuedAchievementsController extends _$IssuedAchievementsController {
   @override
   Future<IssuedAchievementsView> build() async {
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     _generation++;
     stopWaitingForDroppedPage(state, (rows) => state = rows);
     final page = await ref
@@ -57,8 +58,7 @@ class IssuedAchievementsController extends _$IssuedAchievementsController {
 
   /// Loads the next page, or retries it after a failure. Calls made while a
   /// page is in flight share that request.
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;

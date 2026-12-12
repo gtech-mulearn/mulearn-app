@@ -1,6 +1,7 @@
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/campus/data/campus_repository_provider.dart';
 import 'package:mulearn_app/features/campus/domain/entities/approvals.dart';
 import 'package:mulearn_app/features/campus/domain/repositories/campus_repository.dart';
@@ -24,12 +25,12 @@ typedef OrgLinksView = ({PagedState<OrgLinkRequest> paged, int count});
 @Riverpod(retry: noRetry)
 class OrgLinksController extends _$OrgLinksController {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   @override
   Future<OrgLinksView> build(String search) async {
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     final page = await ref
         .watch(campusRepositoryProvider)
         .getOrgLinks(pageIndex: 1, search: search);
@@ -39,8 +40,7 @@ class OrgLinksController extends _$OrgLinksController {
     );
   }
 
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;

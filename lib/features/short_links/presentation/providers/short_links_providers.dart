@@ -3,6 +3,7 @@ import 'package:mulearn_app/core/network/paged_reload.dart';
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/short_links/data/datasources/short_links_remote_datasource.dart';
 import 'package:mulearn_app/features/short_links/data/repositories/short_links_repository_impl.dart';
 import 'package:mulearn_app/features/short_links/domain/entities/short_link.dart';
@@ -27,7 +28,7 @@ typedef ShortLinksView = ({PagedState<ShortLink> paged, int count});
 @Riverpod(retry: noRetry)
 class ShortLinksController extends _$ShortLinksController {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   /// Bumped by every load from page 1, so a page asked for before it can't
   /// land on the fresh list.
@@ -36,7 +37,7 @@ class ShortLinksController extends _$ShortLinksController {
   @override
   Future<ShortLinksView> build(String search) async {
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     _generation++;
     stopWaitingForDroppedPage(state, (rows) => state = rows);
     final page = await ref
@@ -48,8 +49,7 @@ class ShortLinksController extends _$ShortLinksController {
     );
   }
 
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;

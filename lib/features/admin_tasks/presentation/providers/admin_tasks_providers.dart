@@ -3,6 +3,7 @@ import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
 import 'package:mulearn_app/core/utils/recent_results.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/admin_tasks/data/admin_tasks_repository_provider.dart';
 import 'package:mulearn_app/features/admin_tasks/domain/entities/admin_task.dart';
 import 'package:mulearn_app/features/admin_tasks/domain/entities/admin_task_filter.dart';
@@ -20,7 +21,7 @@ typedef AdminTasksView = ({PagedState<AdminTaskRow> paged, int count});
 @Riverpod(retry: noRetry)
 class AdminTasksController extends _$AdminTasksController {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   /// Bumped by every load from page 1, so a page asked for before it can't
   /// land on the fresh list.
@@ -30,7 +31,7 @@ class AdminTasksController extends _$AdminTasksController {
   Future<AdminTasksView> build(AdminTaskFilter filter) async {
     ref.keepRecent();
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     _generation++;
     stopWaitingForDroppedPage(state, (rows) => state = rows);
     final page = await ref
@@ -42,8 +43,7 @@ class AdminTasksController extends _$AdminTasksController {
     );
   }
 
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;

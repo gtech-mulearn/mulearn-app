@@ -81,4 +81,76 @@ void main() {
     await c.read(provider.notifier).loadMore();
     expect(c.read(provider).value!.paged.items, hasLength(40));
   });
+
+  test(
+    'a page from before a reload that ends late lets no page load twice',
+    () async {
+      final adapter = FakeHttpAdapter({
+        'GET $shortLinksList': (o) {
+          final index = int.parse(o.uri.queryParameters['pageIndex']!);
+          return FakeResponse(
+            200,
+            okEnvelope({
+              'data': [
+                for (var n = 1; n <= 20; n++)
+                  linkJson(
+                    'link-$index-$n',
+                    title: 'Link $index.$n',
+                    code: 'link-$index-$n',
+                  ),
+              ],
+              'pagination': {
+                'count': 60,
+                'totalPages': 3,
+                'isNext': index < 3,
+                'isPrev': index > 1,
+                'nextPage': index < 3 ? index + 1 : null,
+              },
+            }),
+          );
+        },
+      });
+      final c = ProviderContainer(
+        retry: (_, __) => null,
+        overrides: [dioProvider.overrideWithValue(fakeDio(adapter))],
+      );
+      addTearDown(c.dispose);
+      final provider = shortLinksControllerProvider('');
+      final sub = c.listen(provider, (_, __) {});
+      addTearDown(sub.close);
+      await c.read(provider.future);
+      int pageTwoAsks() => adapter.requests
+          .where((o) => o.uri.queryParameters['pageIndex'] == '2')
+          .length;
+
+      // Page 2 is on its way when the list is pulled to refresh.
+      final early = Completer<void>();
+      adapter.holds['GET $shortLinksList'] = early.future;
+      final before = c.read(provider.notifier).loadMore();
+      await pumpEventQueue();
+      unawaited(adapter.holds.remove('GET $shortLinksList'));
+      await c.refresh(provider.future);
+
+      // The fresh list asks for its own page 2, which takes a while.
+      final later = Completer<void>();
+      adapter.holds['GET $shortLinksList'] = later.future;
+      final after = c.read(provider.notifier).loadMore();
+      await pumpEventQueue();
+      expect(pageTwoAsks(), 2);
+
+      // The page from before the refresh ends first. Scrolling on joins the
+      // page 2 still on its way instead of asking for it again.
+      early.complete();
+      await before;
+      unawaited(c.read(provider.notifier).loadMore());
+      await pumpEventQueue();
+      expect(pageTwoAsks(), 2);
+
+      later.complete();
+      await after;
+      final items = c.read(provider).value!.paged.items;
+      expect(items, hasLength(40));
+      expect(items.map((l) => l.id).toSet(), hasLength(40));
+    },
+  );
 }
