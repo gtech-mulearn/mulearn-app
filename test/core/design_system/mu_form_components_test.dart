@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 
@@ -9,6 +10,18 @@ Widget _host(Widget child) => MaterialApp(
     ),
   ),
 );
+
+/// Shows focus highlights as a hardware keyboard does, for this test only.
+void _keyboardHighlights() {
+  final strategy = FocusManager.instance.highlightStrategy;
+  FocusManager.instance.highlightStrategy =
+      FocusHighlightStrategy.alwaysTraditional;
+  addTearDown(() => FocusManager.instance.highlightStrategy = strategy);
+}
+
+/// Whether the field shows the kit's focused frame.
+bool _framed(WidgetTester tester) =>
+    tester.widget<MuFieldChrome>(find.byType(MuFieldChrome)).focused;
 
 void main() {
   group('MuTextField', () {
@@ -125,6 +138,58 @@ void main() {
       expect(find.text('GEC Thrissur'), findsOneWidget);
     });
 
+    testWidgets('a keyboard reaches it, frames it and opens it with Enter', (
+      tester,
+    ) async {
+      _keyboardHighlights();
+      String? picked;
+      await tester.pumpWidget(
+        _host(
+          MuSelectField(
+            label: 'College',
+            options: colleges,
+            onChanged: (v) => picked = v,
+          ),
+        ),
+      );
+
+      Focus.of(tester.element(find.text('Select'))).requestFocus();
+      await tester.pump();
+      await tester.pump(); // the frame follows a frame after the focus
+      expect(_framed(tester), isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('GEC Thrissur'));
+      await tester.pumpAndSettle();
+      expect(picked, 'gec');
+    });
+
+    testWidgets('a keyboard opens a multi-select with Space', (tester) async {
+      _keyboardHighlights();
+      List<MuOption>? picked;
+      await tester.pumpWidget(
+        _host(
+          MuMultiSelectField(
+            label: 'Colleges',
+            options: colleges,
+            selected: const [],
+            onChanged: (v) => picked = v,
+          ),
+        ),
+      );
+
+      Focus.of(tester.element(find.text('Search and select'))).requestFocus();
+      await tester.pump();
+      await tester.pump();
+      expect(_framed(tester), isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(find.text('GEC Thrissur'), findsOneWidget);
+      expect(picked, isNull);
+    });
+
     testWidgets('offers "not listed" when allowed', (tester) async {
       String? picked;
       await tester.pumpWidget(
@@ -235,6 +300,41 @@ void main() {
         tester.getSemantics(find.bySemanticsLabel('Task reviews')),
         isSemantics(isToggled: true),
       );
+    });
+
+    testWidgets('a keyboard reaches a switch row, rings it and flips it', (
+      tester,
+    ) async {
+      _keyboardHighlights();
+      var on = false;
+      await tester.pumpWidget(
+        _host(
+          StatefulBuilder(
+            builder: (context, set) => MuSwitchTile(
+              label: 'Task reviews',
+              value: on,
+              onChanged: (v) => set(() => on = v),
+            ),
+          ),
+        ),
+      );
+
+      Focus.of(tester.element(find.text('Task reviews'))).requestFocus();
+      await tester.pump();
+      await tester.pump(); // the ring follows a frame after the focus
+      final ring = tester.widget<CustomPaint>(
+        find
+            .descendant(
+              of: find.byType(MuFocusRing),
+              matching: find.byType(CustomPaint),
+            )
+            .first,
+      );
+      expect(ring.foregroundPainter, isNotNull);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(on, isTrue);
     });
 
     testWidgets('radio cards pick one role', (tester) async {

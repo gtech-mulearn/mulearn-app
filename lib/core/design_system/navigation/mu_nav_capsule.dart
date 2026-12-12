@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_spring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -243,73 +244,83 @@ class _NavTabState extends State<_NavTab> with SingleTickerProviderStateMixin {
       label: widget.item.label,
       onTap: widget.onTap,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: AnimatedBuilder(
-          animation: _t,
-          builder: (context, _) {
-            final t = _t.value.clamp(0.0, 1.0);
-            final fg = Color.lerp(c.onNight2, c.ink, t)!;
-            return Container(
-              height: MuSizes.touchMin,
-              constraints: widget.selected
-                  ? const BoxConstraints(minWidth: MuSizes.touchMin)
-                  : null,
-              padding: widget.showLabel
-                  ? EdgeInsetsDirectional.only(start: 13 * t, end: 18 * t)
-                  : EdgeInsets.symmetric(horizontal: 13 * t),
-              decoration: BoxDecoration(
-                color: Color.lerp(c.surface.withValues(alpha: 0), c.surface, t),
-                borderRadius: BorderRadius.circular(MuRadii.round),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(widget.item.icon, size: MuSizes.iconMd, color: fg),
-                  if (widget.showLabel)
-                    ClipRect(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        widthFactor: _t.value.clamp(0.0, 1.2),
-                        child: Opacity(
-                          opacity: ((t - 0.5) * 2).clamp(0.0, 1.0),
-                          child: Padding(
-                            padding: const EdgeInsetsDirectional.only(
-                              start: MuSpacing.space2,
-                            ),
-                            child: Text(
-                              widget.item.label,
-                              maxLines: 1,
-                              style: mu.text.label.copyWith(
-                                color: c.ink,
-                                fontSize: 14,
+      // Tab reaches each tab and Enter or Space opens it. The ring hugs the
+      // tab inside the capsule's padding.
+      child: MuFocusRing(
+        onActivate: widget.onTap,
+        outside: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: AnimatedBuilder(
+            animation: _t,
+            builder: (context, _) {
+              final t = _t.value.clamp(0.0, 1.0);
+              final fg = Color.lerp(c.onNight2, c.ink, t)!;
+              return Container(
+                height: MuSizes.touchMin,
+                constraints: widget.selected
+                    ? const BoxConstraints(minWidth: MuSizes.touchMin)
+                    : null,
+                padding: widget.showLabel
+                    ? EdgeInsetsDirectional.only(start: 13 * t, end: 18 * t)
+                    : EdgeInsets.symmetric(horizontal: 13 * t),
+                decoration: BoxDecoration(
+                  color: Color.lerp(
+                    c.surface.withValues(alpha: 0),
+                    c.surface,
+                    t,
+                  ),
+                  borderRadius: BorderRadius.circular(MuRadii.round),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(widget.item.icon, size: MuSizes.iconMd, color: fg),
+                    if (widget.showLabel)
+                      ClipRect(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          widthFactor: _t.value.clamp(0.0, 1.2),
+                          child: Opacity(
+                            opacity: ((t - 0.5) * 2).clamp(0.0, 1.0),
+                            child: Padding(
+                              padding: const EdgeInsetsDirectional.only(
+                                start: MuSpacing.space2,
+                              ),
+                              child: Text(
+                                widget.item.label,
+                                maxLines: 1,
+                                style: mu.text.label.copyWith(
+                                  color: c.ink,
+                                  fontSize: 14,
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  if (widget.badge)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: 2,
-                        bottom: 16,
-                      ),
-                      child: Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: c.volt,
-                          shape: BoxShape.circle,
+                    if (widget.badge)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: 2,
+                          bottom: 16,
+                        ),
+                        child: Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: c.volt,
+                            shape: BoxShape.circle,
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              ),
-            );
-          },
+                  ],
+                ),
+              );
+            },
+          ),
         ),
       ),
     );

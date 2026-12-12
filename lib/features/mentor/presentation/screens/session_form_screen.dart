@@ -1,24 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:mulearn_app/core/design_system/feedback/mu_toast.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
-import 'package:mulearn_app/core/theme/mu_space.dart';
-import 'package:mulearn_app/core/theme/mulearn_colors.dart';
-import 'package:mulearn_app/core/theme/mulearn_typography.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
-import 'package:mulearn_app/core/widgets/mu_buttons.dart';
-import 'package:mulearn_app/core/widgets/mu_card.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_session.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/session_draft.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/session_enums.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/mentor_sessions_controller.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/persona_controller.dart';
+import 'package:mulearn_app/features/mentor/presentation/widgets/session_labels.dart';
 
 /// Create a session, or edit one when [sessionId] is given. An edit changes
 /// title, description, mode, times, link and venue only — what the backend's
@@ -31,61 +29,61 @@ class SessionFormScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final id = sessionId;
-    return Scaffold(
-      backgroundColor: MuColors.canvas,
-      appBar: AppBar(
-        backgroundColor: MuColors.canvas,
-        elevation: 0,
-        title: Text(id == null ? 'New session' : 'Edit session'),
-      ),
-      body: id == null
-          ? ref
-                .watch(sessionTargetsProvider)
-                .when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => ErrorRetryView(
-                    error: e,
-                    onRetry: () => ref.invalidate(sessionTargetsProvider),
-                  ),
-                  data: (targets) {
-                    // Wait for who the mentor acts as (its scope is the
-                    // default); a failure just means no default.
-                    final persona = ref.watch(personaControllerProvider);
-                    if (persona.isLoading && !persona.hasValue) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    final acting = persona.value;
-                    return _SessionForm(
-                      targets: targets,
-                      preferredEntityId: acting != null && acting.isMentor
-                          ? acting.scopeId
-                          : null,
-                    );
-                  },
-                )
-          : ref
-                .watch(mentorSessionProvider(id))
-                .when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (e, _) => ErrorRetryView(
-                    error: e,
-                    onRetry: () => ref.invalidate(mentorSessionProvider(id)),
-                  ),
-                  data: (session) => _SessionForm(editing: session),
-                ),
+    final title = id == null ? 'New session' : 'Edit session';
+    Widget waiting(String label) => MuWorkspacePage(
+      title: title,
+      body: Center(child: MuDotsLoader(label: label)),
     );
+    Widget failed(Object error, VoidCallback retry) => MuWorkspacePage(
+      title: title,
+      body: ErrorRetryView(error: error, onRetry: retry),
+    );
+    if (id != null) {
+      return ref
+          .watch(mentorSessionProvider(id))
+          .when(
+            loading: () => waiting('Loading the session…'),
+            error: (e, _) =>
+                failed(e, () => ref.invalidate(mentorSessionProvider(id))),
+            data: (session) => _SessionForm(title: title, editing: session),
+          );
+    }
+    return ref
+        .watch(sessionTargetsProvider)
+        .when(
+          loading: () => waiting('Loading where you mentor…'),
+          error: (e, _) =>
+              failed(e, () => ref.invalidate(sessionTargetsProvider)),
+          data: (targets) {
+            // Wait for who the mentor acts as (its scope is the default); a
+            // failure just means no default.
+            final persona = ref.watch(personaControllerProvider);
+            if (persona.isLoading && !persona.hasValue) {
+              return waiting('Loading where you mentor…');
+            }
+            final acting = persona.value;
+            return _SessionForm(
+              title: title,
+              targets: targets,
+              preferredEntityId: acting != null && acting.isMentor
+                  ? acting.scopeId
+                  : null,
+            );
+          },
+        );
   }
 }
 
 class _SessionForm extends ConsumerStatefulWidget {
   const _SessionForm({
+    required this.title,
     this.targets = const [],
     this.editing,
     this.preferredEntityId,
   });
 
+  /// The top bar's title ("New session").
+  final String title;
   final List<SessionTarget> targets;
   final MentorSession? editing;
 
@@ -95,6 +93,10 @@ class _SessionForm extends ConsumerStatefulWidget {
   @override
   ConsumerState<_SessionForm> createState() => _SessionFormState();
 }
+
+/// A target as one option id: its session type and entity together, since
+/// a campus and an interest group could in principle share an id.
+String _targetId(SessionTarget t) => '${t.type.wire}:${t.entityId}';
 
 class _SessionFormState extends ConsumerState<_SessionForm> {
   late final TextEditingController _title;
@@ -212,6 +214,29 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
     });
   }
 
+  Future<void> _pickUntil() async {
+    final starts = _draft.startsLocal ?? DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate:
+          _draft.recurrenceEndDate ?? starts.add(const Duration(days: 28)),
+      // The backend needs the end after the first session's day.
+      firstDate: starts.add(const Duration(days: 1)),
+      lastDate: DateTime(starts.year + 2),
+    );
+    if (date != null && mounted) {
+      setState(() => _draft = _draft.copyWith(recurrenceEndDate: date));
+    }
+  }
+
+  Future<void> _pasteLink() async {
+    final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim();
+    if (text != null && text.isNotEmpty && mounted) {
+      setState(() => _link.text = text);
+      _edited('meeting_link');
+    }
+  }
+
   Future<void> _submit() async {
     final draft = _current();
     final problem = draft.validate();
@@ -314,272 +339,223 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
         : e;
   }
 
+  /// A text field clears its own error as the mentor types; drop it here
+  /// too, so the same error shows again if the next try fails the same way.
+  void _edited(String field) {
+    if (_fieldErrors.containsKey(field)) {
+      setState(() => _fieldErrors = {..._fieldErrors}..remove(field));
+    } else if (_formError != null && _errorFor(field) == _formError) {
+      setState(() => _formError = null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final mu = context.mu;
+    final c = mu.colors;
     final noTarget = !_isEdit && widget.targets.isEmpty;
     final mode = _draft.mode;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(
-        MuSpace.screenH,
-        MuSpace.m,
-        MuSpace.screenH,
-        MuSpace.xxl,
+    final starts = _draft.startsLocal;
+    final ends = _draft.endsLocal;
+    final until = _draft.recurrenceEndDate;
+    return MuWorkspacePage(
+      title: widget.title,
+      bottom: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_generalError != null) ...[
+            Text(_generalError!, style: mu.text.body.copyWith(color: c.danger)),
+            const SizedBox(height: MuSpacing.space2),
+          ],
+          MuButton(
+            label: _isEdit ? 'Save changes' : 'Create session',
+            loadingLabel: 'Please wait…',
+            block: true,
+            loading: _busy,
+            onPressed: _busy || noTarget ? null : () => unawaited(_submit()),
+          ),
+        ],
       ),
-      children: [
-        if (noTarget)
-          MuCard(
-            padding: const EdgeInsets.all(MuSpace.l),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('No mentoring scope yet', style: MuType.bodyMed),
-                const SizedBox(height: MuSpace.xs),
-                Text(
-                  'An admin assigns the interest group, campus or company you mentor. '
-                  'You can create sessions once you have one.',
-                  style: MuType.body.copyWith(color: MuColors.inkSecondary),
-                ),
+      body: ListView(
+        padding: muListPadding,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        children: [
+          if (noTarget)
+            MuSurfaceCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('No mentoring scope yet', style: mu.text.bodyStrong),
+                  const SizedBox(height: MuSpacing.space1),
+                  Text(
+                    'An admin assigns the interest group, campus or company you mentor. '
+                    'You can create sessions once you have one.',
+                    style: mu.text.body.copyWith(color: c.ink2),
+                  ),
+                ],
+              ),
+            )
+          else if (_isEdit)
+            MuFieldChrome(
+              label: 'Where',
+              readOnly: true,
+              child: Text(
+                _draft.target?.label ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: mu.text.body.copyWith(fontSize: 16, color: c.ink2),
+              ),
+            )
+          else
+            MuSelectField(
+              label: 'Where',
+              value: _draft.target == null ? null : _targetId(_draft.target!),
+              error: _fieldErrors['entity_id'],
+              options: [
+                for (final t in widget.targets) MuOption(_targetId(t), t.label),
               ],
-            ),
-          )
-        else if (_isEdit)
-          _ReadOnlyRow(label: 'Where', value: _draft.target?.label ?? '')
-        else
-          DropdownButtonFormField<SessionTarget>(
-            initialValue: _draft.target,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: 'Where',
-              errorText: _fieldErrors['entity_id'],
-            ),
-            items: [
-              for (final t in widget.targets)
-                DropdownMenuItem(
-                  value: t,
-                  child: Text(t.label, overflow: TextOverflow.ellipsis),
+              onChanged: (id) => setState(
+                () => _draft = _draft.copyWith(
+                  target: widget.targets
+                      .where((t) => _targetId(t) == id)
+                      .firstOrNull,
                 ),
+              ),
+            ),
+          const SizedBox(height: MuSpacing.space4),
+          MuTextField(
+            label: 'Title',
+            controller: _title,
+            error: _errorFor('title'),
+            textCapitalization: TextCapitalization.sentences,
+            textInputAction: TextInputAction.next,
+            onChanged: (_) => _edited('title'),
+          ),
+          const SizedBox(height: MuSpacing.space4),
+          MuTextField(
+            label: 'Description',
+            controller: _description,
+            error: _fieldErrors['description'],
+            minLines: 2,
+            maxLines: 5,
+            onChanged: (_) => _edited('description'),
+          ),
+          const SizedBox(height: MuSpacing.space5),
+          MuSegmented<SessionMode>(
+            values: const [
+              SessionMode.online,
+              SessionMode.offline,
+              SessionMode.hybrid,
             ],
-            onChanged: (t) =>
-                setState(() => _draft = _draft.copyWith(target: t)),
+            selected: mode,
+            label: sessionModeLabel,
+            onChanged: (m) => setState(() => _draft = _draft.copyWith(mode: m)),
           ),
-        const SizedBox(height: MuSpace.m),
-        TextFormField(
-          controller: _title,
-          decoration: InputDecoration(
-            labelText: 'Title',
-            errorText: _errorFor('title'),
-          ),
-          textCapitalization: TextCapitalization.sentences,
-          textInputAction: TextInputAction.next,
-        ),
-        const SizedBox(height: MuSpace.m),
-        TextFormField(
-          controller: _description,
-          decoration: InputDecoration(
-            labelText: 'Description',
-            errorText: _fieldErrors['description'],
-          ),
-          minLines: 2,
-          maxLines: 5,
-        ),
-        const SizedBox(height: MuSpace.l),
-        SegmentedButton<SessionMode>(
-          segments: const [
-            ButtonSegment(value: SessionMode.online, label: Text('Online')),
-            ButtonSegment(value: SessionMode.offline, label: Text('In person')),
-            ButtonSegment(value: SessionMode.hybrid, label: Text('Hybrid')),
-          ],
-          selected: {mode},
-          onSelectionChanged: (s) =>
-              setState(() => _draft = _draft.copyWith(mode: s.first)),
-        ),
-        const SizedBox(height: MuSpace.m),
-        if (mode != SessionMode.offline)
-          TextFormField(
-            controller: _link,
-            decoration: InputDecoration(
-              labelText: 'Meeting link',
-              errorText: _errorFor('meeting_link'),
-              suffixIcon: IconButton(
+          // Keyed: a MuTextField keeps the controller it was built with, so
+          // when a mode change puts one field where the other was, an
+          // unkeyed venue would still write into the link.
+          if (mode != SessionMode.offline) ...[
+            const SizedBox(height: MuSpacing.space4),
+            MuTextField(
+              key: const ValueKey('meeting-link'),
+              label: 'Meeting link',
+              controller: _link,
+              error: _errorFor('meeting_link'),
+              keyboardType: TextInputType.url,
+              onChanged: (_) => _edited('meeting_link'),
+              trailing: MuIconButton(
+                icon: LucideIcons.clipboardPaste,
                 tooltip: 'Paste link',
-                icon: const Icon(LucideIcons.clipboardPaste, size: 18),
-                onPressed: () async {
-                  final text = (await Clipboard.getData(
-                    Clipboard.kTextPlain,
-                  ))?.text?.trim();
-                  if (text != null && text.isNotEmpty && mounted) {
-                    setState(() => _link.text = text);
-                  }
-                },
+                variant: MuIconButtonVariant.sunk,
+                onPressed: () => unawaited(_pasteLink()),
               ),
-            ),
-            keyboardType: TextInputType.url,
-          ),
-        if (mode != SessionMode.online) ...[
-          const SizedBox(height: MuSpace.m),
-          TextFormField(
-            controller: _venue,
-            decoration: InputDecoration(
-              labelText: 'Venue',
-              errorText: _errorFor('venue'),
-            ),
-          ),
-        ],
-        const SizedBox(height: MuSpace.m),
-        _PickerRow(
-          label: 'Starts',
-          value: _draft.startsLocal == null
-              ? 'Pick'
-              : formatDayTime(_draft.startsLocal!),
-          onTap: () => _pickDateTime(start: true),
-        ),
-        _PickerRow(
-          label: 'Ends',
-          value: _draft.endsLocal == null
-              ? 'Pick'
-              : formatDayTime(_draft.endsLocal!),
-          onTap: () => _pickDateTime(start: false),
-          error: _fieldErrors['ends_at'] ?? _fieldErrors['starts_at'],
-        ),
-        if (!_isEdit) ...[
-          const SizedBox(height: MuSpace.m),
-          TextFormField(
-            controller: _max,
-            decoration: InputDecoration(
-              labelText: 'Max participants (optional)',
-              errorText: _fieldErrors['max_participants'],
-            ),
-            keyboardType: TextInputType.number,
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Repeats'),
-            value: _draft.isRecurring,
-            onChanged: (v) =>
-                setState(() => _draft = _draft.copyWith(isRecurring: v)),
-          ),
-          if (_draft.isRecurring) ...[
-            SegmentedButton<RecurrenceType>(
-              emptySelectionAllowed: true,
-              segments: const [
-                ButtonSegment(
-                  value: RecurrenceType.daily,
-                  label: Text('Daily'),
-                ),
-                ButtonSegment(
-                  value: RecurrenceType.weekly,
-                  label: Text('Weekly'),
-                ),
-                ButtonSegment(
-                  value: RecurrenceType.monthly,
-                  label: Text('Monthly'),
-                ),
-              ],
-              selected: {
-                if (_draft.recurrenceType != null) _draft.recurrenceType!,
-              },
-              onSelectionChanged: (s) => setState(
-                () => _draft = _draft.copyWith(recurrenceType: s.firstOrNull),
-              ),
-            ),
-            const SizedBox(height: MuSpace.m),
-            TextFormField(
-              controller: _interval,
-              decoration: const InputDecoration(
-                labelText: 'Every (1 = each time)',
-              ),
-              keyboardType: TextInputType.number,
-            ),
-            _PickerRow(
-              label: 'Until',
-              value: _draft.recurrenceEndDate == null
-                  ? 'Pick a date'
-                  : formatDay(_draft.recurrenceEndDate!),
-              onTap: () async {
-                final starts = _draft.startsLocal ?? DateTime.now();
-                final date = await showDatePicker(
-                  context: context,
-                  initialDate:
-                      _draft.recurrenceEndDate ??
-                      starts.add(const Duration(days: 28)),
-                  // The backend needs the end after the first session's day.
-                  firstDate: starts.add(const Duration(days: 1)),
-                  lastDate: DateTime(starts.year + 2),
-                );
-                if (date != null && mounted) {
-                  setState(
-                    () => _draft = _draft.copyWith(recurrenceEndDate: date),
-                  );
-                }
-              },
             ),
           ],
-        ],
-        if (_generalError != null) ...[
-          const SizedBox(height: MuSpace.m),
-          Text(
-            _generalError!,
-            style: MuType.body.copyWith(color: MuColors.error),
+          if (mode != SessionMode.online) ...[
+            const SizedBox(height: MuSpacing.space4),
+            MuTextField(
+              key: const ValueKey('venue'),
+              label: 'Venue',
+              controller: _venue,
+              error: _errorFor('venue'),
+              onChanged: (_) => _edited('venue'),
+            ),
+          ],
+          const SizedBox(height: MuSpacing.space4),
+          MuPickField(
+            label: 'Starts',
+            value: starts == null ? null : formatDayTime(starts),
+            icon: LucideIcons.calendar,
+            onTap: () => unawaited(_pickDateTime(start: true)),
           ),
+          const SizedBox(height: MuSpacing.space4),
+          MuPickField(
+            label: 'Ends',
+            value: ends == null ? null : formatDayTime(ends),
+            icon: LucideIcons.clock,
+            error: _fieldErrors['ends_at'] ?? _fieldErrors['starts_at'],
+            onTap: () => unawaited(_pickDateTime(start: false)),
+          ),
+          if (!_isEdit) ...[
+            const SizedBox(height: MuSpacing.space4),
+            MuTextField(
+              label: 'Max participants (optional)',
+              controller: _max,
+              error: _fieldErrors['max_participants'],
+              keyboardType: TextInputType.number,
+              onChanged: (_) => _edited('max_participants'),
+            ),
+            const SizedBox(height: MuSpacing.space2),
+            MuSwitchTile(
+              label: 'Repeats',
+              value: _draft.isRecurring,
+              onChanged: (v) =>
+                  setState(() => _draft = _draft.copyWith(isRecurring: v)),
+            ),
+            if (_draft.isRecurring) ...[
+              const SizedBox(height: MuSpacing.space2),
+              Wrap(
+                spacing: MuSpacing.space2,
+                runSpacing: MuSpacing.space2,
+                children: [
+                  for (final (type, label) in const [
+                    (RecurrenceType.daily, 'Daily'),
+                    (RecurrenceType.weekly, 'Weekly'),
+                    (RecurrenceType.monthly, 'Monthly'),
+                  ])
+                    MuFilterChip(
+                      label: label,
+                      selected: _draft.recurrenceType == type,
+                      // Tapping the chosen one again clears it.
+                      onTap: () => setState(
+                        () => _draft = _draft.copyWith(
+                          recurrenceType: _draft.recurrenceType == type
+                              ? null
+                              : type,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: MuSpacing.space4),
+              MuTextField(
+                label: 'Every (1 = each time)',
+                controller: _interval,
+                keyboardType: TextInputType.number,
+              ),
+              const SizedBox(height: MuSpacing.space4),
+              MuPickField(
+                label: 'Until',
+                value: until == null ? null : formatDay(until),
+                placeholder: 'Pick a date',
+                icon: LucideIcons.calendar,
+                onTap: () => unawaited(_pickUntil()),
+              ),
+            ],
+          ],
         ],
-        const SizedBox(height: MuSpace.xl),
-        MuPrimaryButton(
-          label: _busy
-              ? 'Please wait…'
-              : (_isEdit ? 'Save changes' : 'Create session'),
-          onPressed: _busy || noTarget ? null : _submit,
-        ),
-      ],
+      ),
     );
   }
-}
-
-class _PickerRow extends StatelessWidget {
-  const _PickerRow({
-    required this.label,
-    required this.value,
-    required this.onTap,
-    this.error,
-  });
-
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-  final String? error;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text(label, style: MuType.caption),
-    subtitle: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(value, style: MuType.bodyMed),
-        if (error != null)
-          Text(error!, style: MuType.caption.copyWith(color: MuColors.error)),
-      ],
-    ),
-    trailing: const Icon(
-      LucideIcons.chevronRight,
-      size: 18,
-      color: MuColors.inkSecondary,
-    ),
-    onTap: onTap,
-  );
-}
-
-class _ReadOnlyRow extends StatelessWidget {
-  const _ReadOnlyRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(label, style: MuType.caption),
-      Text(value, style: MuType.bodyMed),
-    ],
-  );
 }

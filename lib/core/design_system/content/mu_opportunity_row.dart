@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_tones.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -70,18 +71,27 @@ class MuOpportunityRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(org, style: mu.text.caption.copyWith(color: c.ink3)),
+                // The row's label says these; the status pill is all a screen
+                // reader hears after it.
+                ExcludeSemantics(
+                  child: Text(
+                    org,
+                    style: mu.text.caption.copyWith(color: c.ink3),
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(
-                  role,
-                  style: mu.text.title3.copyWith(
-                    fontSize: 16,
-                    color: closed ? c.ink3 : c.ink,
+                ExcludeSemantics(
+                  child: Text(
+                    role,
+                    style: mu.text.title3.copyWith(
+                      fontSize: 16,
+                      color: closed ? c.ink3 : c.ink,
+                    ),
                   ),
                 ),
                 if (terms != null && terms!.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text(terms!, style: mu.text.caption),
+                  ExcludeSemantics(child: Text(terms!, style: mu.text.caption)),
                 ],
                 if (status != null) ...[
                   const SizedBox(height: MuSpacing.space2),
@@ -111,11 +121,21 @@ class MuOpportunityRow extends StatelessWidget {
       ),
     );
 
+    // Tab reaches the row and Enter or Space opens it. The ring is the
+    // kit's, not the ink's: ink paints on the material under the group's
+    // card, where a focus highlight can't show.
     return Semantics(
       container: true,
       button: onTap != null,
       label: [role, org, ?terms, if (closed) 'closed'].join(', '),
-      child: onTap == null ? row : InkWell(onTap: onTap, child: row),
+      child: onTap == null
+          ? row
+          : MuFocusRing(
+              onActivate: onTap,
+              outside: true,
+              radius: MuRadii.control,
+              child: InkWell(onTap: onTap, canRequestFocus: false, child: row),
+            ),
     );
   }
 }

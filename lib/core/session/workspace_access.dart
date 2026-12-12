@@ -42,26 +42,24 @@ abstract class WorkspaceAccess with _$WorkspaceAccess {
     /// (the dashboard checks Enabler verification on its own).
     @Default(<String>[]) List<String> pendingCampusRoles,
 
-    /// Platform workspace: visible only to verified Admins or users granted at
-    /// least one platform service capability (such as Push Notifications).
-    @Default(WorkspaceState.hidden) WorkspaceState platform,
+    /// The Admin workspace (docs/admin-workspace.md): open when at least one
+    /// [AdminTool] is, pending while an admin-type role is held but not yet
+    /// verified (and nothing is open), hidden otherwise.
+    @Default(WorkspaceState.hidden) WorkspaceState admin,
 
-    /// Push notification control: open for verified Admins or users granted
-    /// the `Push Notifications` capability.
-    @Default(WorkspaceState.hidden) WorkspaceState pushAdmin,
+    /// The Admin workspace tools this user can use. Each is one row on the
+    /// Admin home and one set of routes.
+    @Default(<AdminTool>{}) Set<AdminTool> adminTools,
 
-    /// Whether the user can edit push engine settings (verified Admins only).
-    @Default(false) bool pushConfigEdit,
+    /// Admin-type roles held but not verified yet ("Fellow", "Admins"), in
+    /// the order the pending banner prefers.
+    @Default(<String>[]) List<String> pendingAdminRoles,
 
     /// Whether the signed-in user is a verified Admin.
     @Default(false) bool isVerifiedAdmin,
 
     /// Dynamic management capabilities granted to the user or their roles.
     @Default(<String>[]) List<String> dynamicTypes,
-
-    /// Team notification routes: open when verified Admin or granted
-    /// `Push Notifications` capability (replaces static role access).
-    @Default(WorkspaceState.hidden) WorkspaceState team,
   }) = _WorkspaceAccess;
 
   const WorkspaceAccess._();
@@ -69,6 +67,62 @@ abstract class WorkspaceAccess with _$WorkspaceAccess {
   /// Whether this user has access to a dynamic management capability.
   bool hasCapability(String capability) =>
       isVerifiedAdmin || dynamicTypes.contains(capability);
+
+  /// One Admin tool's state, for its row and its routes' [WorkspaceGate]: open
+  /// when granted; pending while the Admin workspace itself is pending (so the
+  /// screen shows the verification banner); hidden otherwise.
+  WorkspaceState tool(AdminTool tool) => adminTools.contains(tool)
+      ? WorkspaceState.open
+      : admin == WorkspaceState.pending
+      ? WorkspaceState.pending
+      : WorkspaceState.hidden;
+}
+
+/// The Admin workspace's tools, in the order the Admin home lists them.
+///
+/// Who gets each follows the backend's own checks on `dev`; an admin-type
+/// role counts only once it is verified, as the app has always required for
+/// Admins (so no row leads to a 403). The backend still decides every request.
+enum AdminTool {
+  /// Role, mentor, task, organisation and IG requests. Verified Admin.
+  approvals,
+
+  /// Find members; add or remove their roles. Verified Admin.
+  members,
+
+  /// Colleges, companies and communities. Verified Admin.
+  organisations,
+
+  /// Edit, activate and deactivate Interest Groups. Admin or IG Lead.
+  interestGroups,
+
+  /// Tasks: list, edit, activate. Admin, Fellow or Associate.
+  tasks,
+
+  /// Issue and manage karma vouchers. Admin, Fellow or Associate.
+  karmaVouchers,
+
+  /// Award and revoke achievements. Admin or granted Achievement Management.
+  achievements,
+
+  /// In-app announcements. Admin or granted Push Notifications.
+  announcements,
+
+  /// Push campaigns and delivery. Admin or granted Push Notifications.
+  pushCampaigns,
+
+  /// `mulearn.org/r/…` links and their clicks. Admin, Fellow or Associate.
+  shortLinks,
+
+  /// Who sent which announcement or push. Admin or granted Push
+  /// Notifications.
+  sentHistory,
+
+  /// Push engine settings. Verified Admin.
+  pushSettings,
+
+  /// Recent backend errors. Admin, Fellow or Tech Team.
+  errorLog,
 }
 
 /// The campus workspace's roles, in banner-naming order: the backend's
@@ -81,12 +135,21 @@ const _campusRoles = [
 ];
 const _enablerRoles = [RoleTitles.leadEnabler, RoleTitles.enabler];
 
+/// Roles that can open Admin tools once verified.
+const _adminRoles = [
+  RoleTitles.admin,
+  RoleTitles.fellow,
+  RoleTitles.associate,
+  RoleTitles.techTeam,
+  RoleTitles.igLead,
+];
+
 /// Roles whose workspace / capability checks read `role_verification`.
 const _verifiedRoles = [
   ..._campusRoles,
   RoleTitles.zonalCampusLead,
   RoleTitles.districtCampusLead,
-  RoleTitles.admin,
+  ..._adminRoles,
 ];
 
 /// Mentor: open with an APPROVED application, pending while one is PENDING
@@ -121,20 +184,47 @@ WorkspaceAccess deriveWorkspaceAccess({
     return WorkspaceState.hidden;
   }
 
-  final isAdmin =
-      roles.contains(RoleTitles.admin) && verified(RoleTitles.admin);
-  final hasPushCapability =
-      isAdmin ||
-      dynamicTypes.contains(ManagementCapabilities.pushNotifications);
-  final pushAdmin = hasPushCapability
+  bool holdsVerified(String role) => roles.contains(role) && verified(role);
+  bool anyVerified(List<String> titles) => titles.any(holdsVerified);
+  final isAdmin = holdsVerified(RoleTitles.admin);
+  bool granted(String capability) =>
+      isAdmin || dynamicTypes.contains(capability);
+
+  final adminTools = <AdminTool>{
+    if (isAdmin) ...{
+      AdminTool.approvals,
+      AdminTool.members,
+      AdminTool.organisations,
+      AdminTool.pushSettings,
+    },
+    if (anyVerified(const [RoleTitles.admin, RoleTitles.igLead]))
+      AdminTool.interestGroups,
+    if (anyVerified(const [
+      RoleTitles.admin,
+      RoleTitles.fellow,
+      RoleTitles.associate,
+    ])) ...{
+      AdminTool.tasks,
+      AdminTool.karmaVouchers,
+      AdminTool.shortLinks,
+    },
+    if (anyVerified(const [
+      RoleTitles.admin,
+      RoleTitles.fellow,
+      RoleTitles.techTeam,
+    ]))
+      AdminTool.errorLog,
+    if (granted(ManagementCapabilities.achievementManagement))
+      AdminTool.achievements,
+    if (granted(ManagementCapabilities.pushNotifications)) ...{
+      AdminTool.announcements,
+      AdminTool.pushCampaigns,
+      AdminTool.sentHistory,
+    },
+  };
+  final admin = adminTools.isNotEmpty
       ? WorkspaceState.open
-      : roles.contains(RoleTitles.admin)
-      ? WorkspaceState.pending
-      : WorkspaceState.hidden;
-  final hasAnyPlatformService = hasPushCapability;
-  final platform = isAdmin || hasAnyPlatformService
-      ? WorkspaceState.open
-      : roles.contains(RoleTitles.admin)
+      : _adminRoles.any(roles.contains)
       ? WorkspaceState.pending
       : WorkspaceState.hidden;
 
@@ -155,12 +245,14 @@ WorkspaceAccess deriveWorkspaceAccess({
       for (final role in _campusRoles)
         if (roles.contains(role) && !verified(role)) role,
     ],
-    platform: platform,
-    pushAdmin: pushAdmin,
-    pushConfigEdit: isAdmin,
+    admin: admin,
+    adminTools: adminTools,
+    pendingAdminRoles: [
+      for (final role in _adminRoles)
+        if (roles.contains(role) && !verified(role)) role,
+    ],
     isVerifiedAdmin: isAdmin,
     dynamicTypes: dynamicTypes,
-    team: hasPushCapability ? WorkspaceState.open : WorkspaceState.hidden,
   );
 }
 

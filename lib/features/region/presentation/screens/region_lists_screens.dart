@@ -205,6 +205,7 @@ class _RegionStudentsScreenState extends ConsumerState<RegionStudentsScreen> {
         noun: 'student',
         row: (s, i, length) => MuFeedRow(
           leading: MuRankDisc(s.rank),
+          leadingLabel: s.rank == null ? null : 'Rank ${s.rank}',
           subject: s.fullName.isEmpty ? s.muid : s.fullName,
           time: [
             s.muid,

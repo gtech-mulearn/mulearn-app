@@ -60,7 +60,7 @@ class JourneyScreen extends ConsumerWidget {
         onRetry: () => ref.read(profileControllerProvider.notifier).refresh(),
       );
     } else if (levels == null || profile == null) {
-      body = const Center(child: CircularProgressIndicator());
+      body = const Center(child: MuDotsLoader(label: 'Loading your journey…'));
     } else {
       // Levels 5 and up only list your own groups' tasks.
       final groups = ref.watch(myInterestGroupsProvider).value;
@@ -525,7 +525,7 @@ class _LevelSheetState extends ConsumerState<_LevelSheet> {
 /// Tasks catalogue lists it, otherwise a read-only sheet built from the
 /// level's own data (completed and unlisted tasks too, #249). The sheet
 /// decides which once the catalogue has loaded; meanwhile the tapped row
-/// shows a spinner.
+/// shows the loader's dots.
 class _TaskLine extends StatelessWidget {
   const _TaskLine({
     required this.task,
@@ -562,23 +562,36 @@ class _TaskLine extends StatelessWidget {
             ),
           ),
           const SizedBox(width: MuSpacing.space2),
-          Text(
-            '+${muGrouped(t.karma.toInt())}',
-            style: mu.text.code.copyWith(
-              color: c.voltText,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(width: MuSpacing.space2),
-          SizedBox.square(
-            dimension: MuSizes.iconSm,
-            child: opening
-                ? CircularProgressIndicator(strokeWidth: 2, color: c.ink3)
-                : Icon(
-                    LucideIcons.chevronRight,
-                    size: MuSizes.iconSm,
-                    color: c.ink3,
-                  ),
+          // Opening, the karma and chevron give way to the dots but keep
+          // their room, so the task's name doesn't reflow.
+          Stack(
+            alignment: AlignmentDirectional.centerEnd,
+            clipBehavior: Clip.none,
+            children: [
+              Opacity(
+                opacity: opening ? 0 : 1,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '+${muGrouped(t.karma.toInt())}',
+                      style: mu.text.code.copyWith(
+                        color: c.voltText,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: MuSpacing.space2),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      size: MuSizes.iconSm,
+                      color: c.ink3,
+                    ),
+                  ],
+                ),
+              ),
+              if (opening)
+                const PositionedDirectional(end: 0, child: MuDotsLoader()),
+            ],
           ),
         ],
       ),

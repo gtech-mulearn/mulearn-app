@@ -181,7 +181,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             Expanded(
               child: notificationsState.when(
                 skipError: true,
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const Center(
+                  child: MuDotsLoader(label: 'Loading notifications…'),
+                ),
                 error: (error, _) => ErrorRetryView(
                   error: error,
                   onRetry: () =>

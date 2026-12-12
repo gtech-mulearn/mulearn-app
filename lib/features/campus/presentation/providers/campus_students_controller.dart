@@ -2,6 +2,7 @@ import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
 import 'package:mulearn_app/core/utils/recent_results.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/campus/data/campus_repository_provider.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_student.dart';
 import 'package:mulearn_app/features/campus/domain/entities/student_activity.dart';
@@ -25,14 +26,14 @@ Future<String> _orgId(Ref ref) async =>
 @Riverpod(retry: noRetry)
 class CampusStudentsController extends _$CampusStudentsController {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
   String _org = '';
 
   @override
   Future<StudentsView> build(StudentFilter filter) async {
     ref.keepRecent();
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     _org = await _orgId(ref);
     final page = await ref
         .watch(campusRepositoryProvider)
@@ -49,8 +50,7 @@ class CampusStudentsController extends _$CampusStudentsController {
     );
   }
 
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;
@@ -141,20 +141,19 @@ class CampusStudentActions extends _$CampusStudentActions {
 @Riverpod(retry: noRetry)
 class StudentActivityController extends _$StudentActivityController {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   @override
   Future<PagedState<StudentActivity>> build(String muid) async {
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     final page = await ref
         .watch(campusRepositoryProvider)
         .getStudentActivity(muid, pageIndex: 1);
     return PagedState(items: page.items, hasMore: page.hasNext);
   }
 
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;

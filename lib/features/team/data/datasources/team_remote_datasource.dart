@@ -2,10 +2,12 @@ import 'package:dio/dio.dart';
 import 'package:mulearn_app/core/network/api_envelope.dart';
 import 'package:mulearn_app/core/network/api_paths.dart';
 import 'package:mulearn_app/core/network/paging.dart';
+import 'package:mulearn_app/features/team/data/outreach_paths.dart';
 
-/// The Team workspace's endpoints. Returns raw payloads; the repository maps
-/// them. Every call needs a verified team role on the backend except the
-/// three public pickers.
+/// Outreach's endpoints: announcements, push campaigns with their test push
+/// and delivery stats, and the sent history. Returns raw payloads; the
+/// repository maps them. Every call needs the Push Notifications capability
+/// (a verified Admin, or a grant) except the three public pickers.
 class TeamRemoteDataSource {
   const TeamRemoteDataSource(this._dio);
 
@@ -60,10 +62,22 @@ class TeamRemoteDataSource {
         ),
       );
 
-  /// The backend's success message, if any.
-  Future<String?> sendTestPush() async => ApiEnvelope.unwrapMessage(
-    await _dio.post<dynamic>(TeamPaths.testPush, data: <String, dynamic>{}),
-  );
+  /// `{sent, failed, skipped, deferred, retry_after}`. A push that reached
+  /// no phone comes back as an error.
+  Future<Map<String, dynamic>> sendTestPush(Map<String, Object?> body) async =>
+      ApiEnvelope.unwrapObject(
+        await _dio.post<dynamic>(TeamPaths.testPush, data: body),
+      );
+
+  /// `{days, devices: {devices, users}, rows, variants}` for the last
+  /// [days] (the backend keeps it within 1–90).
+  Future<Map<String, dynamic>> fetchPushStats(int days) async =>
+      ApiEnvelope.unwrapObject(
+        await _dio.get<dynamic>(
+          OutreachPaths.pushStats,
+          queryParameters: {'days': days},
+        ),
+      );
 
   /// `{data, pagination}`.
   Future<Map<String, dynamic>> fetchActivity(

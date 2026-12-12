@@ -4,17 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:mulearn_app/core/design_system/feedback/mu_toast.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
-import 'package:mulearn_app/core/theme/mu_space.dart';
-import 'package:mulearn_app/core/theme/mulearn_colors.dart';
-import 'package:mulearn_app/core/theme/mulearn_typography.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
-import 'package:mulearn_app/core/widgets/mu_card.dart';
-import 'package:mulearn_app/core/widgets/mu_chip.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_session.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/session_enums.dart';
@@ -29,8 +24,8 @@ import 'package:mulearn_app/features/mentor/presentation/widgets/session_labels.
 
 /// One session (M3). What the mentor came for is on top: when it is, the
 /// meeting link (Join from 15 minutes before, Copy, Open) or the venue with
-/// Directions. Edit and Delete sit in the app bar; participants are rows
-/// you tap to record attendance.
+/// Directions. Edit and More (Delete) sit in the top bar; participants are
+/// rows you tap to record attendance.
 class MentorSessionDetailScreen extends ConsumerWidget {
   const MentorSessionDetailScreen({required this.sessionId, super.key});
 
@@ -40,35 +35,35 @@ class MentorSessionDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(mentorSessionProvider(sessionId));
     final loaded = session.value;
-    return Scaffold(
-      backgroundColor: MuColors.canvas,
-      appBar: AppBar(
-        backgroundColor: MuColors.canvas,
-        elevation: 0,
-        title: const Text('Session'),
-        actions: [
-          if (loaded != null && editableStatuses.contains(loaded.status))
-            IconButton(
-              tooltip: 'Edit session',
-              icon: const Icon(LucideIcons.pencil, size: 20),
-              onPressed: () =>
-                  context.push(RoutePaths.mentorSessionEditPath(sessionId)),
-            ),
-          if (loaded != null)
-            PopupMenuButton<String>(
-              tooltip: 'More',
-              icon: const Icon(LucideIcons.moreVertical, size: 20),
-              onSelected: (_) => unawaited(_delete(context, ref, loaded)),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'delete', child: Text('Delete session')),
+    return MuWorkspacePage(
+      title: 'Session',
+      action: loaded == null
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (editableStatuses.contains(loaded.status)) ...[
+                  MuIconButton(
+                    icon: LucideIcons.pencil,
+                    tooltip: 'Edit session',
+                    onPressed: () => context.push(
+                      RoutePaths.mentorSessionEditPath(sessionId),
+                    ),
+                  ),
+                  const SizedBox(width: MuSpacing.space2),
+                ],
+                MuIconButton(
+                  icon: LucideIcons.moreHorizontal,
+                  tooltip: 'More',
+                  onPressed: () => unawaited(_more(context, ref, loaded)),
+                ),
               ],
             ),
-        ],
-      ),
       body: session.when(
         skipError: true,
         skipLoadingOnReload: true,
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () =>
+            const Center(child: MuDotsLoader(label: 'Loading the session…')),
         error: (e, _) => ErrorRetryView(
           error: e,
           onRetry: () => ref.invalidate(mentorSessionProvider(sessionId)),
@@ -82,23 +77,19 @@ class MentorSessionDetailScreen extends ConsumerWidget {
           ]),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(
-              MuSpace.screenH,
-              MuSpace.m,
-              MuSpace.screenH,
-              MuSpace.xxl,
-            ),
+            padding: muListPadding,
             children: [
               _Header(session: s),
               if (s.status == SessionStatus.scheduled) ...[
-                const SizedBox(height: MuSpace.l),
-                OutlinedButton.icon(
+                const SizedBox(height: MuSpacing.space4),
+                MuButton(
+                  label: 'Mark as completed',
+                  icon: LucideIcons.checkCircle,
+                  variant: MuButtonVariant.outline,
+                  block: true,
                   onPressed: () => unawaited(_complete(context, ref, s)),
-                  icon: const Icon(LucideIcons.checkCircle, size: 18),
-                  label: const Text('Mark as completed'),
                 ),
               ],
-              const SizedBox(height: MuSpace.xl),
               _Participants(session: s),
             ],
           ),
@@ -107,29 +98,60 @@ class MentorSessionDetailScreen extends ConsumerWidget {
     );
   }
 
+  /// The session's other actions, in a sheet: Delete session.
+  Future<void> _more(
+    BuildContext context,
+    WidgetRef ref,
+    MentorSession s,
+  ) async {
+    final delete = await showMuSheet<bool>(
+      context,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(
+          MuSpacing.space5,
+          0,
+          MuSpacing.space5,
+          MuSpacing.space5,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.title, style: sheetContext.mu.text.title3),
+            const SizedBox(height: MuSpacing.space4),
+            MuFeedGroup(
+              children: [
+                MuFeedRow(
+                  leading: const MuFeedIcon(
+                    LucideIcons.trash2,
+                    tone: MuFeedTone.problem,
+                  ),
+                  subject: 'Delete session',
+                  divider: false,
+                  onTap: () => Navigator.of(sheetContext).pop(true),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    if ((delete ?? false) && context.mounted) await _delete(context, ref, s);
+  }
+
   Future<void> _delete(
     BuildContext context,
     WidgetRef ref,
     MentorSession s,
   ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete this session?'),
-        content: Text('“${s.title}” will be removed for everyone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirmed = await showMuConfirm(
+      context,
+      title: 'Delete this session?',
+      body: '“${s.title}” will be removed for everyone.',
+      confirmLabel: 'Delete',
+      destructive: true,
     );
-    if (confirmed != true || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
     try {
       final message = await ref
           .read(sessionActionsProvider.notifier)
@@ -159,29 +181,16 @@ class MentorSessionDetailScreen extends ConsumerWidget {
   ) async {
     final now = ref.read(clockProvider)();
     final early = !hasStarted(s, now);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        // The dashboard's dialog title.
-        title: const Text('Mark Session as Completed'),
-        content: Text(
-          early
-              ? "This session hasn't started yet (${formatDayTime(s.startsAt.toLocal())}). Mark it completed anyway?"
-              : 'Your time is recorded as contributed minutes and you are marked attended.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Complete'),
-          ),
-        ],
-      ),
+    final ok = await showMuConfirm(
+      context,
+      // The dashboard's dialog title.
+      title: 'Mark Session as Completed',
+      body: early
+          ? "This session hasn't started yet (${formatDayTime(s.startsAt.toLocal())}). Mark it completed anyway?"
+          : 'Your time is recorded as contributed minutes and you are marked attended.',
+      confirmLabel: 'Complete',
     );
-    if (ok != true || !context.mounted) return;
+    if (!ok || !context.mounted) return;
     try {
       final message = await ref
           .read(sessionCompletionProvider.notifier)
@@ -212,57 +221,57 @@ class _Header extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final mu = context.mu;
     final s = session;
     final now = ref.watch(clockProvider)();
     final starts = s.startsAt.toLocal();
     final ends = s.endsAt.toLocal();
     final scheduled = s.status == SessionStatus.scheduled;
-    return MuCard(
-      padding: const EdgeInsets.all(MuSpace.l),
+    return MuSurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              MuTagChip(label: statusLabel(s.status)),
-              const SizedBox(width: MuSpace.s),
+              MuPill(statusLabel(s.status)),
+              const SizedBox(width: MuSpacing.space2),
               Flexible(
                 child: Text(
                   sessionModeLabel(s.mode),
-                  style: MuType.caption,
+                  style: mu.text.caption,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: MuSpace.s),
-          Text(s.title, style: MuType.title),
+          const SizedBox(height: MuSpacing.space3),
+          Text(s.title, style: mu.text.title2),
           if (s.entityName.isNotEmpty)
-            Text(s.entityName, style: MuType.caption),
-          const SizedBox(height: MuSpace.m),
+            Text(s.entityName, style: mu.text.caption),
+          const SizedBox(height: MuSpacing.space3),
           // Relative first ("Starts in 10 min", "Live now"), then the exact time.
           if (scheduled)
             Text(
               formatWhen(starts: starts, ends: ends, now: now.toLocal()),
-              style: MuType.bodyMed,
+              style: mu.text.bodyStrong,
             ),
           Text(
             formatRange(starts, ends),
-            style: scheduled ? MuType.caption : MuType.bodyMed,
+            style: scheduled ? mu.text.caption : mu.text.bodyStrong,
           ),
           if (s.meetingLink != null) ...[
-            const SizedBox(height: MuSpace.m),
+            const SizedBox(height: MuSpacing.space4),
             MeetingLinkActions(session: s),
           ],
           if (s.venue != null) ...[
-            const SizedBox(height: MuSpace.s),
+            const SizedBox(height: MuSpacing.space2),
             VenueRow(venue: s.venue!),
           ],
           if (s.description.isNotEmpty) ...[
-            const SizedBox(height: MuSpace.m),
+            const SizedBox(height: MuSpacing.space3),
             Text(
               s.description,
-              style: MuType.body.copyWith(color: MuColors.inkSecondary),
+              style: mu.text.body.copyWith(color: mu.colors.ink2),
             ),
           ],
         ],
@@ -277,9 +286,9 @@ class _Participants extends ConsumerWidget {
   final MentorSession session;
 
   Future<void> _add(BuildContext context, WidgetRef ref) async {
-    final muid = await showDialog<String>(
-      context: context,
-      builder: (_) => const _MuidDialog(),
+    final muid = await showMuSheet<String>(
+      context,
+      builder: (_) => const _MuidSheet(),
     );
     if (muid == null || muid.isEmpty || !context.mounted) return;
     try {
@@ -309,32 +318,22 @@ class _Participants extends ConsumerWidget {
     final state = ref.watch(sessionParticipantsControllerProvider(session.id));
     final count = state.value?.count;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                (count == null ? 'Participants' : 'Participants ($count)')
-                    .toUpperCase(),
-                style: MuType.eyebrow,
-              ),
-            ),
-            // The backend accepts participants on scheduled sessions only.
-            if (session.status == SessionStatus.scheduled)
-              TextButton.icon(
-                onPressed: () => unawaited(_add(context, ref)),
-                icon: const Icon(LucideIcons.userPlus, size: 16),
-                label: const Text('Add participant'),
-              ),
-          ],
+        MuSectionEyebrow(
+          count == null ? 'Participants' : 'Participants ($count)',
+          // The backend accepts participants on scheduled sessions only.
+          action: session.status == SessionStatus.scheduled
+              ? 'Add participant'
+              : null,
+          onAction: () => unawaited(_add(context, ref)),
         ),
         state.when(
           skipError: true,
           skipLoadingOnReload: true,
           loading: () => const Padding(
-            padding: EdgeInsets.all(MuSpace.l),
-            child: Center(child: CircularProgressIndicator()),
+            padding: EdgeInsets.all(MuSpacing.space6),
+            child: Center(child: MuDotsLoader(label: 'Loading participants…')),
           ),
           error: (e, _) => ErrorRetryView(
             error: e,
@@ -349,15 +348,18 @@ class _Participants extends ConsumerWidget {
               ...data.items.where(_isMentor),
             ];
             if (rows.isEmpty) {
-              return Text(
+              return const MuEmptyLine(
                 'No participants yet. Learners who join appear here.',
-                style: MuType.body.copyWith(color: MuColors.inkSecondary),
               );
             }
-            return Column(
+            return MuFeedGroup(
               children: [
-                for (final p in rows)
-                  _ParticipantRow(sessionId: session.id, participant: p),
+                for (var i = 0; i < rows.length; i++)
+                  _ParticipantRow(
+                    sessionId: session.id,
+                    participant: rows[i],
+                    last: i == rows.length - 1,
+                  ),
               ],
             );
           },
@@ -370,15 +372,15 @@ class _Participants extends ConsumerWidget {
 bool _isMentor(SessionParticipant p) => p.role.toUpperCase() == 'MENTOR';
 
 /// Asks for a learner's muID. Owns its text controller so it outlives the
-/// dialog's closing animation.
-class _MuidDialog extends StatefulWidget {
-  const _MuidDialog();
+/// sheet's closing animation.
+class _MuidSheet extends StatefulWidget {
+  const _MuidSheet();
 
   @override
-  State<_MuidDialog> createState() => _MuidDialogState();
+  State<_MuidSheet> createState() => _MuidSheetState();
 }
 
-class _MuidDialogState extends State<_MuidDialog> {
+class _MuidSheetState extends State<_MuidSheet> {
   final _controller = TextEditingController();
 
   @override
@@ -388,27 +390,22 @@ class _MuidDialogState extends State<_MuidDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Add participant'),
-    content: TextFormField(
-      controller: _controller,
-      autofocus: true,
-      autocorrect: false,
-      keyboardType: TextInputType.emailAddress,
-      decoration: const InputDecoration(
-        labelText: 'muID',
-        hintText: 'name@mulearn',
-      ),
-      onFieldSubmitted: (v) => Navigator.pop(context, v.trim()),
+  Widget build(BuildContext context) => MuFormSheet(
+    title: 'Add participant',
+    action: MuButton(
+      label: 'Add',
+      block: true,
+      onPressed: () => Navigator.pop(context, _controller.text.trim()),
     ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      TextButton(
-        onPressed: () => Navigator.pop(context, _controller.text.trim()),
-        child: const Text('Add'),
+    children: [
+      MuTextField(
+        label: 'muID',
+        controller: _controller,
+        hint: 'name@mulearn',
+        autofocus: true,
+        keyboardType: TextInputType.emailAddress,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (v) => Navigator.pop(context, v.trim()),
       ),
     ],
   );
@@ -416,10 +413,15 @@ class _MuidDialogState extends State<_MuidDialog> {
 
 /// A participant. The whole row opens the attendance sheet.
 class _ParticipantRow extends ConsumerWidget {
-  const _ParticipantRow({required this.sessionId, required this.participant});
+  const _ParticipantRow({
+    required this.sessionId,
+    required this.participant,
+    required this.last,
+  });
 
   final String sessionId;
   final SessionParticipant participant;
+  final bool last;
 
   Future<void> _edit(BuildContext context, WidgetRef ref) async {
     final result = await showAttendanceSheet(context, participant);
@@ -453,64 +455,50 @@ class _ParticipantRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final mu = context.mu;
     final p = participant;
     final mentor = _isMentor(p);
-    final style = switch (p.attendance) {
-      AttendanceStatus.attended => MuTagStyle.success,
-      AttendanceStatus.absent => MuTagStyle.warning,
-      _ => MuTagStyle.neutral,
-    };
-    return Padding(
-      padding: const EdgeInsets.only(top: MuSpace.s),
-      child: MuCard(
-        onTap: () => unawaited(_edit(context, ref)),
-        padding: const EdgeInsets.fromLTRB(
-          MuSpace.l,
-          MuSpace.m,
-          MuSpace.xs,
-          MuSpace.m,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    mentor ? 'You' : (p.fullName.isEmpty ? p.muid : p.fullName),
-                    style: MuType.bodyMed,
-                  ),
-                  if (!mentor && p.muid.isNotEmpty)
-                    Text(p.muid, style: MuType.caption),
-                  const SizedBox(height: MuSpace.xs),
-                  Wrap(
-                    spacing: MuSpace.s,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      MuTagChip(label: p.attendance.label, style: style),
-                      if (p.contributedMinutes != null)
-                        Text('${p.contributedMinutes}m', style: MuType.caption),
-                    ],
-                  ),
-                  if (p.progressNote != null)
-                    Text('Note: ${p.progressNote}', style: MuType.caption),
-                  if (p.feedback != null)
-                    Text('Feedback: ${p.feedback}', style: MuType.caption),
-                ],
-              ),
-            ),
-            IconButton(
-              tooltip: 'Edit attendance',
-              icon: const Icon(
-                LucideIcons.chevronRight,
-                size: 18,
-                color: MuColors.inkSecondary,
-              ),
-              onPressed: () => unawaited(_edit(context, ref)),
-            ),
-          ],
-        ),
+    final name = p.fullName.isEmpty ? p.muid : p.fullName;
+    final minutes = p.contributedMinutes;
+    final note = p.progressNote;
+    final feedback = p.feedback;
+    // Each note on a line of its own under the pills.
+    Widget line(String text) => SizedBox(
+      width: double.infinity,
+      child: Text(text, style: mu.text.caption),
+    );
+    return MuFeedRow(
+      leading: MuAvatar(name: name, size: MuSizes.avatarMd, ring: false),
+      subject: mentor ? 'You' : name,
+      time: !mentor && p.muid.isNotEmpty ? p.muid : null,
+      trailing: MuIconButton(
+        icon: LucideIcons.chevronRight,
+        tooltip: 'Edit attendance',
+        variant: MuIconButtonVariant.sunk,
+        onPressed: () => unawaited(_edit(context, ref)),
       ),
+      actions: [
+        _attendancePill(p.attendance),
+        if (minutes != null) MuPill('${minutes}m', icon: LucideIcons.clock),
+        if (note != null) line('Note: $note'),
+        if (feedback != null) line('Feedback: $feedback'),
+      ],
+      divider: !last,
+      onTap: () => unawaited(_edit(context, ref)),
     );
   }
 }
+
+Widget _attendancePill(AttendanceStatus a) => switch (a) {
+  AttendanceStatus.attended => MuPill(
+    a.label,
+    tone: MuPillTone.success,
+    icon: LucideIcons.check,
+  ),
+  AttendanceStatus.absent => MuPill(
+    a.label,
+    tone: MuPillTone.danger,
+    icon: LucideIcons.x,
+  ),
+  _ => MuPill(a.label),
+};

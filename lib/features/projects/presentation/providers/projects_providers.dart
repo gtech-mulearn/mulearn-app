@@ -3,6 +3,7 @@ import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/recent_results.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/projects/data/projects_data.dart';
 import 'package:mulearn_app/features/projects/domain/entities/project.dart';
 import 'package:mulearn_app/features/projects/domain/repositories/projects_repository.dart';
@@ -26,13 +27,13 @@ Future<({String id, String muid})> projectsViewer(Ref ref) async {
 @Riverpod(retry: noRetry)
 class ProjectsFeed extends _$ProjectsFeed {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   @override
   Future<PagedState<Project>> build(String search) async {
     ref.keepRecent();
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     final page = await ref
         .watch(projectsRepositoryProvider)
         .feed(search: search);
@@ -40,8 +41,7 @@ class ProjectsFeed extends _$ProjectsFeed {
   }
 
   /// Loads the next page (or retries it); concurrent calls share one request.
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;

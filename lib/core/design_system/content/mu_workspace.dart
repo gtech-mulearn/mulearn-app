@@ -106,13 +106,18 @@ class MuSectionEyebrow extends StatelessWidget {
               child: Text(text.toUpperCase(), style: context.mu.text.eyebrow),
             ),
           ),
+          // Up to half the row, so a long action can't push the heading
+          // away; at its end, so a short one sits on the right edge.
           if (action != null)
             Flexible(
-              child: MuButton(
-                label: action!,
-                variant: MuButtonVariant.ghost,
-                size: MuButtonSize.small,
-                onPressed: onAction,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: MuButton(
+                  label: action!,
+                  variant: MuButtonVariant.ghost,
+                  size: MuButtonSize.small,
+                  onPressed: onAction,
+                ),
               ),
             ),
         ],
@@ -261,6 +266,27 @@ class MuEmptyLine extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     style: context.mu.text.body.copyWith(color: context.mu.colors.ink3),
+  );
+}
+
+/// A muted line saying what couldn't load, with Retry.
+class MuRetryLine extends StatelessWidget {
+  const MuRetryLine(this.text, {required this.onRetry, super.key});
+
+  final String text;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: MuEmptyLine(text)),
+      MuButton(
+        label: 'Retry',
+        variant: MuButtonVariant.ghost,
+        size: MuButtonSize.small,
+        onPressed: onRetry,
+      ),
+    ],
   );
 }
 
