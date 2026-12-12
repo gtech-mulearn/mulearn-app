@@ -14,10 +14,7 @@ import 'package:mulearn_app/features/team/domain/entities/campaign_draft.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_labels.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_links.dart';
-import 'package:mulearn_app/features/team/presentation/providers/activity_log_controller.dart';
 import 'package:mulearn_app/features/team/presentation/providers/campaigns_controller.dart';
-import 'package:mulearn_app/features/team/presentation/providers/push_stats_provider.dart';
-import 'package:mulearn_app/features/team/presentation/providers/team_repository_provider.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/audience_picker.dart';
 
 /// The one push composer: the text, where it opens, who gets it, when, and
@@ -193,14 +190,15 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _testing = true);
     try {
+      // The controller refreshes Sent history and the delivery stats, which
+      // count every test push, even if this screen has closed by then.
       final result = await ref
-          .read(teamRepositoryProvider)
-          .sendTestPush(
+          .read(campaignsControllerProvider.notifier)
+          .sendTest(
             title: _title.text.trim(),
             body: _message.text.trim(),
             route: _route,
           );
-      if (!mounted) return;
       _toast(
         testPushLabel(result),
         result.sent > 0 ? MuToastType.success : MuToastType.error,
@@ -208,14 +206,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
     } on Object catch (e) {
       _toast(ApiException.messageFor(e), MuToastType.error);
     } finally {
-      if (mounted) {
-        // Sent history logs every test push, sent or not, and the delivery
-        // stats count it.
-        ref
-          ..invalidate(activityLogControllerProvider)
-          ..invalidate(pushStatsProvider);
-        setState(() => _testing = false);
-      }
+      if (mounted) setState(() => _testing = false);
     }
   }
 

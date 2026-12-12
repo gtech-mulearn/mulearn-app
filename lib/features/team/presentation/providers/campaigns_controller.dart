@@ -2,6 +2,7 @@ import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
 import 'package:mulearn_app/features/team/domain/entities/campaign_draft.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
+import 'package:mulearn_app/features/team/domain/entities/push_test_result.dart';
 import 'package:mulearn_app/features/team/presentation/providers/activity_log_controller.dart';
 import 'package:mulearn_app/features/team/presentation/providers/push_stats_provider.dart';
 import 'package:mulearn_app/features/team/presentation/providers/team_repository_provider.dart';
@@ -64,6 +65,26 @@ class CampaignsController extends _$CampaignsController {
       _refreshOthers(sent: action == CampaignAction.send);
       await _refreshAfterWrite(reloadOnFailure: true);
     } finally {
+      link.close();
+    }
+  }
+
+  /// Pushes a draft's [title], [body] and [route] to the user's own phones
+  /// and says how it went. Rethrows the backend's error. Sent history logs
+  /// every test push, sent or not, and the delivery stats count it, so both
+  /// reload even if the composer has closed meanwhile.
+  Future<PushTestResult> sendTest({
+    required String title,
+    required String body,
+    String? route,
+  }) async {
+    final link = ref.keepAlive();
+    try {
+      return await ref
+          .read(teamRepositoryProvider)
+          .sendTestPush(title: title, body: body, route: route);
+    } finally {
+      _refreshOthers(sent: true);
       link.close();
     }
   }

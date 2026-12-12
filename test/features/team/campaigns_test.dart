@@ -1116,6 +1116,40 @@ void main() {
       expect(_statsDays(adapter), ['14', '14']);
     });
 
+    testWidgets(
+      'leaving the composer while a test push runs still refreshes them',
+      (tester) async {
+        final sending = Completer<void>();
+        final adapter = teamAdapter({
+          ..._options(),
+          'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+          'GET ${OutreachPaths.pushStats}': _stats,
+          'POST ${TeamPaths.testPush}': (_) => _testSent(1),
+        });
+        adapter.holds['POST ${TeamPaths.testPush}'] = sending.future;
+        final router = await pumpTeam(
+          tester,
+          adapter,
+          RoutePaths.adminPushCampaigns,
+        );
+        await tester.tap(find.text('Delivery'));
+        await _settle(tester);
+
+        await tester.tap(find.byTooltip('New push'));
+        await _settle(tester, 12);
+        await _fillBasics(tester);
+        await tester.tap(find.text('Send test to me'));
+        await _settle(tester, 12);
+        router.pop();
+        await _settle(tester, 12);
+        expect(_statsDays(adapter), ['14']);
+
+        sending.complete();
+        await _settle(tester, 12);
+        expect(_statsDays(adapter), ['14', '14']);
+      },
+    );
+
     testWidgets('a test push refreshes the numbers', (tester) async {
       final adapter = teamAdapter({
         ..._options(),
