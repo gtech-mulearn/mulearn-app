@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
@@ -91,17 +92,23 @@ class MuSegmented<T> extends StatelessWidget {
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: () => select(v),
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              label(v),
-                              maxLines: 1,
-                              style: mu.text.label.copyWith(
-                                fontSize: 14,
-                                color: v == selected ? c.ink : c.ink2,
+                      // Tab reaches each segment and Enter or Space picks
+                      // it. The ring sits inside the GestureDetector so its
+                      // 2dp inset doesn't trim the tap area.
+                      child: MuFocusRing(
+                        onActivate: () => select(v),
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                label(v),
+                                maxLines: 1,
+                                style: mu.text.label.copyWith(
+                                  fontSize: 14,
+                                  color: v == selected ? c.ink : c.ink2,
+                                ),
                               ),
                             ),
                           ),
