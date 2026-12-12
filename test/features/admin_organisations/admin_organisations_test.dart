@@ -425,6 +425,39 @@ void main() {
     expect(find.widgetWithText(MuButton, 'Edit details'), findsOneWidget);
   });
 
+  testWidgets("a kind whose search fails doesn't hide a match in another", (
+    tester,
+  ) async {
+    for (final type in ['College', 'Company', 'Community', 'School']) {
+      adapter.routes['GET ${_list(type, 'dist-1')}'] = (o) {
+        final first = o.uri.queryParameters['pageIndex'] == '1';
+        if (type == 'College') {
+          return _page([
+            _row('org-1', 'Test College of Engineering', 'TCE'),
+          ]).reply;
+        }
+        if (type != 'Company') return _page([]).reply;
+        // More companies whose codes contain it, on a page that fails.
+        if (!first) return const FakeResponse(-1, null);
+        return _envelope({
+          'data': [_row('org-9', 'TCE Alumni Company', 'TCEA')],
+          'pagination': {
+            'count': 101,
+            'totalPages': 2,
+            'isNext': true,
+            'isPrev': false,
+            'nextPage': 2,
+          },
+        }).reply;
+      };
+    }
+    await pump(tester, RoutePaths.adminOrganisationPath('TCE'));
+
+    expect(gets(_list('Company', 'dist-1')), hasLength(2));
+    expect(find.text('College'), findsOneWidget);
+    expect(find.widgetWithText(MuButton, 'Edit details'), findsOneWidget);
+  });
+
   testWidgets(
     "a page opened from a link says when it can't find its kind, with Retry",
     (tester) async {

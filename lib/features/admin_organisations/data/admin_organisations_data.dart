@@ -157,10 +157,19 @@ class AdminOrganisationsRepositoryImpl implements AdminOrganisationsRepository {
         return null;
       }
 
+      // A kind whose search fails doesn't hide a match in another: the
+      // failure counts only when no kind has the code.
+      (Object, StackTrace)? failure;
       final found = await Future.wait([
-        for (final type in AdminOrgType.values) inKind(type),
+        for (final type in AdminOrgType.values)
+          inKind(type).catchError((Object e, StackTrace st) {
+            failure ??= (e, st);
+            return null;
+          }),
       ]);
-      return found.nonNulls.firstOrNull;
+      if (found.nonNulls.firstOrNull case final row?) return row;
+      if (failure case (final e, final st)) Error.throwWithStackTrace(e, st);
+      return null;
     },
   );
 
