@@ -2,10 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/core/widgets/mu_buttons.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_session_detail_screen.dart';
 
 import '../../support/fake_http_adapter.dart';
@@ -55,11 +53,11 @@ void main() {
       await settleMentor(tester);
 
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Title'),
+        find.widgetWithText(MuTextField, 'Title'),
         'Career clinic',
       );
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Meeting link'),
+        find.widgetWithText(MuTextField, 'Meeting link'),
         'https://meet.example/c',
       );
       await tester.tap(find.text('Create session'));
@@ -106,11 +104,11 @@ void main() {
     await pumpMentor(tester, adapter, '/mentor/sessions/new');
 
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Title'),
+      find.widgetWithText(MuTextField, 'Title'),
       'Career clinic',
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Meeting link'),
+      find.widgetWithText(MuTextField, 'Meeting link'),
       'https://meet.example/x',
     );
     await tester.tap(find.text('Create session'));
@@ -141,7 +139,7 @@ void main() {
     await pumpMentor(tester, adapter, '/mentor/sessions/new');
 
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Title'),
+      find.widgetWithText(MuTextField, 'Title'),
       'Career clinic',
     );
     await tester.tap(find.text('Create session'));
@@ -175,7 +173,7 @@ void main() {
       await pumpMentor(tester, adapter, '/mentor/sessions/new');
 
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Title'),
+        find.widgetWithText(MuTextField, 'Title'),
         'Career clinic',
       );
       await tester.tap(find.text('Create session'));
@@ -215,9 +213,7 @@ void main() {
     expect(find.text('No mentoring scope yet'), findsOneWidget);
     expect(
       tester
-          .widget<MuPrimaryButton>(
-            find.widgetWithText(MuPrimaryButton, 'Create session'),
-          )
+          .widget<MuButton>(find.widgetWithText(MuButton, 'Create session'))
           .onPressed,
       isNull,
     );
@@ -246,9 +242,9 @@ void main() {
       findsOneWidget,
       reason: 'the IG from tasks/ig-dropdown is the target',
     );
-    await tester.enterText(find.widgetWithText(TextFormField, 'Title'), 'AMA');
+    await tester.enterText(find.widgetWithText(MuTextField, 'Title'), 'AMA');
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Meeting link'),
+      find.widgetWithText(MuTextField, 'Meeting link'),
       'https://meet.example/a',
     );
     await tester.tap(find.text('Create session'));
@@ -277,7 +273,7 @@ void main() {
       findsOneWidget,
     );
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Title'),
+      find.widgetWithText(MuTextField, 'Title'),
       'Office hours (moved)',
     );
     await tester.tap(find.text('Save changes'));
