@@ -117,12 +117,13 @@ Future<List<AdminRole>> adminRoles(Ref ref) {
   return ref.watch(adminMembersRepositoryProvider).roles();
 }
 
-/// Adds and removes a member's roles, one at a time. Each reloads the member
-/// afterwards, after a refusal too. Throws `ApiException`.
+/// Adds and removes a member's roles. Each reloads the member afterwards,
+/// after a refusal too. Its state is the members with a change on its way,
+/// whose role controls wait for it. Throws `ApiException`.
 @riverpod
 class AdminMemberRoleActions extends _$AdminMemberRoleActions {
   @override
-  void build() {}
+  Set<String> build() => const {};
 
   Future<void> add({required String userId, required String roleId}) =>
       _run(userId, (repo) => repo.addRole(userId: userId, roleId: roleId));
@@ -135,10 +136,12 @@ class AdminMemberRoleActions extends _$AdminMemberRoleActions {
     Future<void> Function(AdminMembersRepository repo) action,
   ) async {
     final link = ref.keepAlive(); // finish the reload even if the page closes
+    state = {...state, userId};
     try {
       await action(ref.read(adminMembersRepositoryProvider));
     } finally {
       ref.invalidate(adminMemberProvider(userId));
+      state = {...state}..remove(userId);
       link.close();
     }
   }

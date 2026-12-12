@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -496,6 +497,34 @@ void main() {
     expect(count('DELETE', _userRole), 1);
     expect(count('GET', _member), 2);
     expect(find.text('Role removed'), findsOneWidget);
+    await drainToast(tester);
+  });
+
+  testWidgets('while a removal is on its way, no role can be changed again', (
+    tester,
+  ) async {
+    adapter.routes['DELETE $_userRole'] = (_) =>
+        FakeResponse(200, _envelope(null, 'User Role deleted successfully'));
+    final removing = Completer<void>();
+    adapter.holds['DELETE $_userRole'] = removing.future;
+    await pump(tester, RoutePaths.adminMemberPath(_memberId));
+
+    bool enabled(String label) => tester
+        .widgetList<MuButton>(find.widgetWithText(MuButton, label))
+        .any((b) => b.onPressed != null);
+    await tester.tap(find.widgetWithText(MuButton, 'Remove').last);
+    await settle(tester);
+    await tester.tap(find.widgetWithText(MuButton, 'Remove role'));
+    await settle(tester);
+    expect(enabled('Remove'), isFalse);
+    expect(enabled('Add role'), isFalse);
+
+    removing.complete();
+    await settle(tester);
+    expect(find.text('Role removed'), findsOneWidget);
+    expect(count('DELETE', _userRole), 1);
+    expect(enabled('Remove'), isTrue);
+    expect(enabled('Add role'), isTrue);
     await drainToast(tester);
   });
 

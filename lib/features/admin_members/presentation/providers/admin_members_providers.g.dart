@@ -419,18 +419,21 @@ final class AdminRolesProvider
 
 String _$adminRolesHash() => r'158aad06f9368adae28bc0c585ae5fe941a7c9b4';
 
-/// Adds and removes a member's roles, one at a time. Each reloads the member
-/// afterwards, after a refusal too. Throws `ApiException`.
+/// Adds and removes a member's roles. Each reloads the member afterwards,
+/// after a refusal too. Its state is the members with a change on its way,
+/// whose role controls wait for it. Throws `ApiException`.
 
 @ProviderFor(AdminMemberRoleActions)
 final adminMemberRoleActionsProvider = AdminMemberRoleActionsProvider._();
 
-/// Adds and removes a member's roles, one at a time. Each reloads the member
-/// afterwards, after a refusal too. Throws `ApiException`.
+/// Adds and removes a member's roles. Each reloads the member afterwards,
+/// after a refusal too. Its state is the members with a change on its way,
+/// whose role controls wait for it. Throws `ApiException`.
 final class AdminMemberRoleActionsProvider
-    extends $NotifierProvider<AdminMemberRoleActions, void> {
-  /// Adds and removes a member's roles, one at a time. Each reloads the member
-  /// afterwards, after a refusal too. Throws `ApiException`.
+    extends $NotifierProvider<AdminMemberRoleActions, Set<String>> {
+  /// Adds and removes a member's roles. Each reloads the member afterwards,
+  /// after a refusal too. Its state is the members with a change on its way,
+  /// whose role controls wait for it. Throws `ApiException`.
   AdminMemberRoleActionsProvider._()
     : super(
         from: null,
@@ -450,31 +453,32 @@ final class AdminMemberRoleActionsProvider
   AdminMemberRoleActions create() => AdminMemberRoleActions();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(void value) {
+  Override overrideWithValue(Set<String> value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<void>(value),
+      providerOverride: $SyncValueProvider<Set<String>>(value),
     );
   }
 }
 
 String _$adminMemberRoleActionsHash() =>
-    r'85b9fb00125c772ec233f5e798fccbb87c7ff5fd';
+    r'c28c472bfd33f790957a1e3679018f3a4df5ba16';
 
-/// Adds and removes a member's roles, one at a time. Each reloads the member
-/// afterwards, after a refusal too. Throws `ApiException`.
+/// Adds and removes a member's roles. Each reloads the member afterwards,
+/// after a refusal too. Its state is the members with a change on its way,
+/// whose role controls wait for it. Throws `ApiException`.
 
-abstract class _$AdminMemberRoleActions extends $Notifier<void> {
-  void build();
+abstract class _$AdminMemberRoleActions extends $Notifier<Set<String>> {
+  Set<String> build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<void, void>;
+    final ref = this.ref as $Ref<Set<String>, Set<String>>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<void, void>,
-              void,
+              AnyNotifier<Set<String>, Set<String>>,
+              Set<String>,
               Object?,
               Object?
             >;

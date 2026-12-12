@@ -236,6 +236,11 @@ class _RolesSection extends ConsumerWidget {
     final mu = context.mu;
     final catalogue = ref.watch(adminRolesProvider);
     final canChange = you == false;
+    // A change on its way, or the reload after it: a second tap now would
+    // send the same change again.
+    final busy =
+        ref.watch(adminMemberRoleActionsProvider).contains(member.id) ||
+        ref.watch(adminMemberProvider(member.id)).isLoading;
     final all = catalogue.value;
     final held = {for (final r in member.roles) r.roleId};
     return Column(
@@ -244,7 +249,7 @@ class _RolesSection extends ConsumerWidget {
         MuSectionEyebrow(
           'Roles',
           action: canChange && all != null ? 'Add role' : null,
-          onAction: all == null
+          onAction: all == null || busy
               ? null
               : () => unawaited(
                   AddRoleSheet.show(
@@ -278,7 +283,7 @@ class _RolesSection extends ConsumerWidget {
         else if (all == null)
           const MuDotsLoader(label: 'Loading roles…')
         else
-          _roleRows(context, ref, all, canChange: canChange),
+          _roleRows(context, ref, all, canChange: canChange, busy: busy),
       ],
     );
   }
@@ -288,6 +293,7 @@ class _RolesSection extends ConsumerWidget {
     WidgetRef ref,
     List<AdminRole> catalogue, {
     required bool canChange,
+    required bool busy,
   }) {
     final titles = {for (final r in catalogue) r.id: r.title};
     String title(MemberRole r) => titles[r.roleId] ?? 'Unknown role';
@@ -316,8 +322,10 @@ class _RolesSection extends ConsumerWidget {
                   label: 'Remove',
                   variant: MuButtonVariant.outline,
                   size: MuButtonSize.small,
-                  onPressed: () =>
-                      unawaited(_remove(context, ref, role, title(role))),
+                  onPressed: busy
+                      ? null
+                      : () =>
+                            unawaited(_remove(context, ref, role, title(role))),
                 ),
             ],
           ),
