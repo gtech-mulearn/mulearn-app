@@ -279,4 +279,42 @@ void main() {
     expect(sent('GET').last.uri.queryParameters['pageIndex'], '2');
     expect(ids(), tasks(40));
   });
+
+  test('a decision waiting for a page still goes out if the list reloads '
+      'and is closed meanwhile', () async {
+    final c = ProviderContainer(
+      retry: (_, __) => null,
+      overrides: [dioProvider.overrideWithValue(fakeDio(adapter))],
+    );
+    addTearDown(c.dispose);
+    final provider = approvalListControllerProvider(ApprovalList.tasks);
+    final sub = c.listen(provider, (_, __) {});
+    await c.read(provider.future);
+    final notifier = c.read(provider.notifier);
+    final page = Completer<void>();
+    adapter.holds['GET $_tasks'] = page.future;
+    final loading = notifier.loadMore();
+    await pumpEventQueue();
+    final deciding = notifier.decide(
+      c.read(provider).value!.paged.items[4],
+      const Approve(),
+    );
+    await pumpEventQueue();
+    expect(sent('PATCH'), isEmpty);
+
+    // Pulled to refresh, then Approvals closed.
+    unawaited(adapter.holds.remove('GET $_tasks'));
+    await c.refresh(provider.future);
+    sub.close();
+    await pumpEventQueue();
+    expect(c.read(provider.exists), isFalse);
+
+    page.complete();
+    await loading;
+    await deciding;
+    expect(
+      sent('PATCH').single.uri.path,
+      '/api/v1/dashboard/task/task-5/review/',
+    );
+  });
 }

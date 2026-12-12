@@ -126,17 +126,20 @@ class ApprovalListController extends _$ApprovalListController {
     ApprovalDecision decision,
   ) async {
     final link = ref.keepAlive();
+    // Taken before waiting: a reload lets go of [link], so by the time a
+    // page on its way has landed the list may be gone (reloaded, then
+    // closed). The decision still goes out, and the counts still update.
+    final repository = ref.read(adminApprovalsRepositoryProvider);
+    final container = ref.container;
     for (var loading = _inFlight; loading != null; loading = _inFlight) {
       await loading.catchError((Object _) {});
     }
     _deciding++;
     try {
-      await ref
-          .read(adminApprovalsRepositoryProvider)
-          .decide(request, decision);
+      await repository.decide(request, decision);
       _decided.add(request.id);
-      final current = state.value;
-      if (ref.mounted && current != null) {
+      final current = ref.mounted ? state.value : null;
+      if (current != null) {
         final items = [
           for (final r in current.paged.items)
             if (r.id != request.id) r,
@@ -158,7 +161,7 @@ class ApprovalListController extends _$ApprovalListController {
       // Recounts this list, and with it the queue's chip and the total
       // (approvalsWaitingProvider, on the Admin home and Home), which are
       // built on it. Invalidating the total itself would recount all ten.
-      if (ref.mounted) ref.invalidate(approvalListCountProvider(list));
+      container.invalidate(approvalListCountProvider(list));
       link.close();
     }
   }
