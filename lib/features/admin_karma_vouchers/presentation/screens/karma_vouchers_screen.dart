@@ -140,12 +140,29 @@ class _KarmaVouchersScreenState extends ConsumerState<KarmaVouchersScreen> {
               data: (view) {
                 Future<void> refresh() => ref.refresh(provider.future);
                 final items = view.paged.items;
+                // A reload that failed (one after an issue, edit or delete
+                // too) leaves the rows from before on screen; say so.
+                final stale = state.hasError && !state.isLoading
+                    ? Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: MuSpacing.space2,
+                        ),
+                        child: MuRetryLine(
+                          "The list couldn't refresh, so it may be out of date.",
+                          onRetry: () => ref.invalidate(provider),
+                        ),
+                      )
+                    : null;
                 if (items.isEmpty) {
                   return MuRefresh(
                     onRefresh: refresh,
                     child: ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: MuSpacing.space5,
+                      ),
                       children: [
+                        ?stale,
                         MuStateDisplay(
                           variant: MuStateVariant.noResults,
                           size: MuStateSize.sm,
@@ -171,6 +188,7 @@ class _KarmaVouchersScreenState extends ConsumerState<KarmaVouchersScreen> {
                     MuSpacing.space8,
                   ),
                   header: [
+                    ?stale,
                     Padding(
                       padding: const EdgeInsets.only(bottom: MuSpacing.space2),
                       child: Text(

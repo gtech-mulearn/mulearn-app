@@ -337,6 +337,31 @@ void main() {
     await tester.pump(const Duration(seconds: 4));
   });
 
+  testWidgets("a list that can't reload after a delete says so, with Retry", (
+    tester,
+  ) async {
+    adapter.routes['DELETE $_delete'] = (_) =>
+        FakeResponse(200, ok(null, 'Voucher successfully deleted'));
+    await pump(tester);
+
+    adapter.routes['GET $_list'] = (_) => const FakeResponse(-1, null);
+    await tester.tap(find.text('Learner 1 for #cl-react-todo'));
+    await settle(tester);
+    await tapButton(tester, 'Delete voucher');
+    await tapButton(tester, 'Delete voucher');
+
+    expect(find.text('Voucher deleted'), findsOneWidget);
+    const stale = "The list couldn't refresh, so it may be out of date.";
+    expect(find.text(stale), findsOneWidget);
+
+    adapter.routes['GET $_list'] = listOf;
+    await tester.tap(find.widgetWithText(MuButton, 'Retry'));
+    await settle(tester);
+    expect(find.text(stale), findsNothing);
+    expect(sent('GET', _list), hasLength(3));
+    await tester.pump(const Duration(seconds: 4));
+  });
+
   testWidgets('a voucher claimed meanwhile says so and the list reloads', (
     tester,
   ) async {
