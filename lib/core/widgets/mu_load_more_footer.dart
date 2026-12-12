@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/feedback/mu_loading.dart';
 import 'package:mulearn_app/core/theme/mu_space.dart';
 import 'package:mulearn_app/core/theme/mulearn_colors.dart';
 import 'package:mulearn_app/core/theme/mulearn_typography.dart';
 import 'package:mulearn_app/core/widgets/mu_buttons.dart';
 
-/// The row at the end of a paged list: a spinner while the next page loads,
-/// or a retry after it failed (the items already shown stay in place).
+/// The row at the end of a paged list: the design system's dots while the
+/// next page loads, or a retry after it failed (the items already shown
+/// stay in place).
 class MuLoadMoreFooter extends StatelessWidget {
   const MuLoadMoreFooter({
     required this.isLoading,
@@ -44,7 +46,7 @@ class MuLoadMoreFooter extends StatelessWidget {
     }
     return const Padding(
       padding: EdgeInsets.all(MuSpace.l),
-      child: Center(child: CircularProgressIndicator()),
+      child: Center(child: MuDotsLoader()),
     );
   }
 }
