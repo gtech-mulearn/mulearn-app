@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_spring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
@@ -214,6 +215,12 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
     };
     final top = MediaQuery.paddingOf(context).top + MuSpacing.space2;
 
+    final action = widget.action;
+    void act() {
+      action?.onPressed();
+      _leave();
+    }
+
     final capsule = Container(
       constraints: const BoxConstraints(minHeight: 56, maxWidth: 520),
       padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 8, 8),
@@ -241,27 +248,30 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
               ),
             ),
           ),
-          if (widget.action case final action?)
-            MuPressable(
-              onTap: () {
-                action.onPressed();
-                _leave();
-              },
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: MuSizes.touchMin,
-                  minWidth: MuSizes.touchMin,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: MuSpacing.space3,
+          if (action != null)
+            // Enter or Space presses the action once the keyboard is on it;
+            // the ring hugs its 48dp target inside the capsule.
+            MuFocusRing(
+              onActivate: act,
+              outside: true,
+              child: MuPressable(
+                onTap: act,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: MuSizes.touchMin,
+                    minWidth: MuSizes.touchMin,
                   ),
-                  child: Center(
-                    child: Text(
-                      action.label,
-                      style: mu.text.bodyStrong.copyWith(
-                        color: c.volt,
-                        fontSize: 14,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: MuSpacing.space3,
+                    ),
+                    child: Center(
+                      child: Text(
+                        action.label,
+                        style: mu.text.bodyStrong.copyWith(
+                          color: c.volt,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
                   ),
@@ -372,17 +382,23 @@ class MuNudge extends StatelessWidget {
                 child: SizedBox.square(
                   dimension: MuSizes.touchMin,
                   child: Center(
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: c.onNight.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        LucideIcons.x,
-                        size: MuSizes.iconSm,
-                        color: c.onNight,
+                    // Tab reaches the button and Enter or Space dismisses;
+                    // the ring hugs the disc inside the 48dp target.
+                    child: MuFocusRing(
+                      onActivate: onDismiss,
+                      outside: true,
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: c.onNight.withValues(alpha: 0.1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          LucideIcons.x,
+                          size: MuSizes.iconSm,
+                          color: c.onNight,
+                        ),
                       ),
                     ),
                   ),

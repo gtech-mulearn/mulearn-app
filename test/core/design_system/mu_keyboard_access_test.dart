@@ -274,6 +274,15 @@ final List<(String, Widget Function(VoidCallback press), Pattern)> _controls = [
     ),
     'Rank 4, Dev, 90 karma',
   ),
+  (
+    "MuNudge's Dismiss",
+    (press) => MuNudge(
+      message: 'You have 2 circle meetings today.',
+      icon: LucideIcons.calendar,
+      onDismiss: press,
+    ),
+    'Dismiss',
+  ),
 ];
 
 void main() {
@@ -472,6 +481,48 @@ void main() {
       );
     });
   }
+
+  testWidgets("a toast's action: Enter presses it once the keyboard is on it, "
+      'and a screen reader finds it on its own', (tester) async {
+    keyboardHighlights();
+    var undone = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: TextButton(
+                onPressed: () => MuToast.show(
+                  context,
+                  message: 'Left Web Development',
+                  action: MuToastAction('Undo', () => undone++),
+                ),
+                child: const Text('go'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+
+    // The toast floats over every route, outside the page's Tab order, so
+    // the keyboard is put on its action directly.
+    Focus.of(tester.element(find.text('Undo'))).requestFocus();
+    await focusMoved(tester);
+    expect(ringsShown(tester), hasLength(1), reason: 'the ring shows on it');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(undone, 1, reason: 'Enter presses it');
+    expect(find.text('Left Web Development'), findsNothing);
+
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    tester.semantics.tap(find.semantics.byLabel('Undo'));
+    await tester.pumpAndSettle();
+    expect(undone, 2, reason: 'a screen reader presses it');
+  });
 
   testWidgets("an icon button's ring hugs its circle inside the 48dp target", (
     tester,
