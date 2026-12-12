@@ -132,7 +132,10 @@ class _Settings extends StatelessWidget {
   final ValueChanged<Map<String, Object?>> onSave;
 
   /// "10:00 PM" for 22; 24 (a window's end) is midnight.
-  static String _hour(int h) => formatTime(DateTime(2000, 1, 1, h));
+  /// "10:00 PM", held together so a range wraps at its dash, never between
+  /// a time and its AM or PM.
+  static String _hour(int h) =>
+      formatTime(DateTime(2000, 1, 1, h)).replaceAll(' ', ' ');
 
   /// A notification type in words: "LC_JOIN_REQUEST" is "Circle join
   /// request".

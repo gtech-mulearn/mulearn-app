@@ -121,8 +121,10 @@ void main() {
     expect(_switch(tester, 'Pause all pushes').value, isFalse);
     expect(find.text('Pushes per person a day'), findsOneWidget);
     expect(find.text('6,000 a minute'), findsOneWidget);
-    expect(find.text('10:00 PM – 8:00 AM'), findsOneWidget);
-    expect(find.text('10:00 AM – 8:00 PM'), findsOneWidget);
+    // Each time holds together (a no-break space before AM or PM), so a
+    // range only wraps at its dash.
+    expect(find.text('10:00\u00A0PM – 8:00\u00A0AM'), findsOneWidget);
+    expect(find.text('10:00\u00A0AM – 8:00\u00A0PM'), findsOneWidget);
     // Reminders by weight, in words.
     final reminders = [
       'Circle meeting soon',
