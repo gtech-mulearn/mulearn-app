@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
@@ -156,6 +158,20 @@ void main() {
       findsOneWidget,
     );
     await drainToast(tester);
+  });
+
+  testWidgets('Space on the focused switch pauses the slot', (tester) async {
+    adapter.routes['PATCH $_slot'] = (_) =>
+        FakeResponse(200, okEnvelope(<String, dynamic>{}));
+    await pumpMentor(tester, adapter, '/mentor/availability');
+
+    Focus.of(tester.element(find.byType(MuSwitch))).requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await settleMentor(tester);
+
+    expect(bodyOf('PATCH', _slot), {'is_active': false});
+    expect(tester.widget<MuSwitch>(find.byType(MuSwitch)).value, isFalse);
   });
 
   testWidgets('add a slot: pick the day, save', (tester) async {

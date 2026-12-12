@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/session_enums.dart';
@@ -125,6 +127,30 @@ void main() {
     expect(body['meeting_link'], '');
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(seconds: 4)); // let the toast go
+  });
+
+  testWidgets('a date field opens its picker from the keyboard', (
+    tester,
+  ) async {
+    final strategy = FocusManager.instance.highlightStrategy;
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(() => FocusManager.instance.highlightStrategy = strategy);
+    await pumpMentor(tester, adapter, '/mentor/sessions/new');
+
+    Focus.of(tester.element(find.text('Starts'))).requestFocus();
+    await settleMentor(tester); // the ring follows a frame after the focus
+    expect(
+      tester.widget<MuFieldChrome>(
+        find.widgetWithText(MuFieldChrome, 'Starts'),
+      ),
+      isA<MuFieldChrome>().having((f) => f.focused, 'focused', isTrue),
+      reason: 'ringed like a focused field',
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settleMentor(tester);
+
+    expect(find.text('Select date'), findsOneWidget);
   });
 
   testWidgets("the backend's field error shows under its field", (
