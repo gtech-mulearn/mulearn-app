@@ -19,11 +19,16 @@ class AdminInterestGroupsController extends _$AdminInterestGroupsController {
   int _pageIndex = 1;
   Future<void>? _inFlight;
 
+  /// Bumped by every load from page 1, so a page asked for before it can't
+  /// land on the fresh list.
+  int _generation = 0;
+
   @override
   Future<AdminIgListView> build(String search) async {
     ref.keepRecent();
     _pageIndex = 1;
     _inFlight = null;
+    _generation++;
     final page = await ref
         .watch(adminInterestGroupsRepositoryProvider)
         .list(pageIndex: 1, search: search);
@@ -38,7 +43,11 @@ class AdminInterestGroupsController extends _$AdminInterestGroupsController {
 
   Future<void> _loadNextPage() async {
     final current = state.value;
-    if (current == null || !current.paged.hasMore) return;
+    // Not while page 1 (re)loads: the rows held are about to be replaced.
+    if (state.isLoading || current == null || !current.paged.hasMore) {
+      return;
+    }
+    final generation = _generation;
     state = AsyncData((
       paged: current.paged.copyWith(isLoadingMore: true, loadMoreError: null),
       count: current.count,
@@ -48,7 +57,7 @@ class AdminInterestGroupsController extends _$AdminInterestGroupsController {
       final page = await ref
           .read(adminInterestGroupsRepositoryProvider)
           .list(pageIndex: next, search: search);
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
       _pageIndex = next;
       state = AsyncData((
         paged: PagedState(
@@ -63,7 +72,7 @@ class AdminInterestGroupsController extends _$AdminInterestGroupsController {
         error: e,
         stackTrace: st,
       );
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
       state = AsyncData((
         paged: current.paged.copyWith(isLoadingMore: false, loadMoreError: e),
         count: current.count,

@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/features/short_links/presentation/providers/short_links_providers.dart';
 
 import '../../support/fake_http_adapter.dart';
 import 'short_links_test_support.dart';
@@ -340,5 +345,81 @@ void main() {
       expect(find.text('Hackathon brochure'), findsOneWidget);
       await drainToasts(tester);
     });
+  });
+
+  test('a page asked for before a reload is dropped when it lands', () async {
+    // 45 links, served a page at a time.
+    final all = [
+      for (var n = 1; n <= 45; n++)
+        linkJson('link-$n', title: 'Link $n', code: 'code$n'),
+    ];
+    adapter.routes['GET $shortLinksList'] = (o) {
+      final q = o.uri.queryParameters;
+      final index = int.parse(q['pageIndex']!);
+      final perPage = int.parse(q['perPage']!);
+      final start = (index - 1) * perPage;
+      return FakeResponse(
+        200,
+        okEnvelope({
+          'data': all.skip(start).take(perPage).toList(),
+          'pagination': {
+            'count': all.length,
+            'totalPages': (all.length / perPage).ceil(),
+            'isNext': start + perPage < all.length,
+            'isPrev': index > 1,
+            'nextPage': null,
+          },
+        }),
+      );
+    };
+    final c = ProviderContainer(
+      retry: (_, __) => null,
+      overrides: [dioProvider.overrideWithValue(fakeDio(adapter))],
+    );
+    addTearDown(c.dispose);
+    final list = shortLinksControllerProvider('');
+    final sub = c.listen(list, (_, __) {});
+    addTearDown(sub.close);
+    int held() => c.read(list).value!.paged.items.length;
+    String asked() => adapter.requests
+        .lastWhere((r) => r.method == 'GET' && r.uri.path == shortLinksList)
+        .uri
+        .queryParameters['pageIndex']!;
+    int gets() => adapter.requests
+        .where((r) => r.method == 'GET' && r.uri.path == shortLinksList)
+        .length;
+    await c.read(list.future);
+    final notifier = c.read(list.notifier);
+    await notifier.loadMore();
+    expect(held(), 40);
+
+    final stale = Completer<void>();
+    adapter.holds['GET $shortLinksList'] = stale.future;
+    final loading = notifier.loadMore();
+    await pumpEventQueue();
+    expect(asked(), '3');
+
+    final reload = Completer<void>();
+    adapter.holds['GET $shortLinksList'] = reload.future;
+    c.invalidate(list);
+    final fresh = c.read(list.future);
+    await pumpEventQueue();
+    final before = gets();
+    // No page while page 1 reloads.
+    await notifier.loadMore();
+    expect(gets(), before);
+
+    reload.complete();
+    await fresh;
+    stale.complete();
+    await loading;
+    // Page 3 was asked for from the list before the reload; on the fresh
+    // one it would leave a gap.
+    expect(held(), 20);
+    expect(c.read(list).value!.paged.isLoadingMore, isFalse);
+
+    await notifier.loadMore();
+    expect(asked(), '2');
+    expect(held(), 40);
   });
 }

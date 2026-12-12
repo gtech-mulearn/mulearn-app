@@ -60,7 +60,10 @@ class IssuedAchievementsController extends _$IssuedAchievementsController {
 
   Future<void> _loadNextPage() async {
     final current = state.value;
-    if (current == null || !current.paged.hasMore) return;
+    // Not while page 1 (re)loads: the rows held are about to be replaced.
+    if (state.isLoading || current == null || !current.paged.hasMore) {
+      return;
+    }
     final generation = _generation;
     state = AsyncData((
       paged: current.paged.copyWith(isLoadingMore: true, loadMoreError: null),

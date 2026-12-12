@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +11,9 @@ import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
+import 'package:mulearn_app/features/admin_tasks/domain/entities/admin_task_filter.dart';
 import 'package:mulearn_app/features/admin_tasks/presentation/admin_tasks_routes.dart';
+import 'package:mulearn_app/features/admin_tasks/presentation/providers/admin_tasks_providers.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fake_secure_storage.dart';
@@ -557,5 +561,57 @@ void main() {
       );
       expect(find.text('Edit task'), findsOneWidget);
     });
+  });
+
+  test('a page asked for before a reload is dropped when it lands', () async {
+    final c = ProviderContainer(
+      retry: (_, __) => null,
+      overrides: [dioProvider.overrideWithValue(fakeDio(adapter))],
+    );
+    addTearDown(c.dispose);
+    final list = adminTasksControllerProvider(const AdminTaskFilter());
+    final sub = c.listen(list, (_, __) {});
+    addTearDown(sub.close);
+    int held() => c.read(list).value!.paged.items.length;
+    String asked() => adapter.requests
+        .lastWhere((r) => r.method == 'GET' && r.uri.path == _all)
+        .uri
+        .queryParameters['pageIndex']!;
+    int gets() => adapter.requests
+        .where((r) => r.method == 'GET' && r.uri.path == _all)
+        .length;
+    await c.read(list.future);
+    final notifier = c.read(list.notifier);
+    await notifier.loadMore();
+    expect(held(), 40);
+
+    final stale = Completer<void>();
+    adapter.holds['GET $_all'] = stale.future;
+    final loading = notifier.loadMore();
+    await pumpEventQueue();
+    expect(asked(), '3');
+
+    final reload = Completer<void>();
+    adapter.holds['GET $_all'] = reload.future;
+    c.invalidate(list);
+    final fresh = c.read(list.future);
+    await pumpEventQueue();
+    final before = gets();
+    // No page while page 1 reloads.
+    await notifier.loadMore();
+    expect(gets(), before);
+
+    reload.complete();
+    await fresh;
+    stale.complete();
+    await loading;
+    // Page 3 was asked for from the list before the reload; on the fresh
+    // one it would leave a gap.
+    expect(held(), 20);
+    expect(c.read(list).value!.paged.isLoadingMore, isFalse);
+
+    await notifier.loadMore();
+    expect(asked(), '2');
+    expect(held(), 40);
   });
 }

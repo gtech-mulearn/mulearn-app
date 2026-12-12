@@ -21,11 +21,16 @@ class AdminTasksController extends _$AdminTasksController {
   int _pageIndex = 1;
   Future<void>? _inFlight;
 
+  /// Bumped by every load from page 1, so a page asked for before it can't
+  /// land on the fresh list.
+  int _generation = 0;
+
   @override
   Future<AdminTasksView> build(AdminTaskFilter filter) async {
     ref.keepRecent();
     _pageIndex = 1;
     _inFlight = null;
+    _generation++;
     final page = await ref
         .watch(adminTasksRepositoryProvider)
         .list(pageIndex: 1, filter: filter);
@@ -40,7 +45,11 @@ class AdminTasksController extends _$AdminTasksController {
 
   Future<void> _loadNextPage() async {
     final current = state.value;
-    if (current == null || !current.paged.hasMore) return;
+    // Not while page 1 (re)loads: the rows held are about to be replaced.
+    if (state.isLoading || current == null || !current.paged.hasMore) {
+      return;
+    }
+    final generation = _generation;
     state = AsyncData((
       paged: current.paged.copyWith(isLoadingMore: true, loadMoreError: null),
       count: current.count,
@@ -50,7 +59,7 @@ class AdminTasksController extends _$AdminTasksController {
       final page = await ref
           .read(adminTasksRepositoryProvider)
           .list(pageIndex: next, filter: filter);
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
       _pageIndex = next;
       state = AsyncData((
         paged: PagedState(
@@ -61,7 +70,7 @@ class AdminTasksController extends _$AdminTasksController {
       ));
     } on Object catch (e, st) {
       appLogger.w('Loading more tasks failed', error: e, stackTrace: st);
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
       state = AsyncData((
         paged: current.paged.copyWith(isLoadingMore: false, loadMoreError: e),
         count: current.count,
