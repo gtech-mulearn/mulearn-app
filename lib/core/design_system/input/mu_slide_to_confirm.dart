@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_spring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -141,100 +142,106 @@ class _MuSlideToConfirmState extends State<MuSlideToConfirm>
         child: LayoutBuilder(
           builder: (context, box) {
             _travel = box.maxWidth - _pad * 2 - _thumb;
-            return GestureDetector(
-              onHorizontalDragStart: _onStart,
-              onHorizontalDragUpdate: _onUpdate,
-              onHorizontalDragEnd: _onEnd,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                height: _height,
-                padding: const EdgeInsets.all(_pad),
-                decoration: BoxDecoration(
-                  color: done ? c.success : c.night,
-                  borderRadius: BorderRadius.circular(MuRadii.round),
-                ),
-                child: AnimatedBuilder(
-                  animation: _x,
-                  builder: (context, _) {
-                    final progress = _travel <= 0
-                        ? 0.0
-                        : (_x.value / _travel).clamp(0.0, 1.0);
-                    return Stack(
-                      children: [
-                        Positioned.fill(
-                          left: _thumb,
-                          child: Center(
-                            child: Opacity(
-                              opacity: done
-                                  ? 1
-                                  : (1 - progress * 1.4).clamp(0.0, 1.0),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      done
-                                          ? widget.confirmedLabel
-                                          : widget.label,
-                                      style: mu.text.bodyStrong.copyWith(
-                                        color: done ? c.surface : c.onNight2,
+            // Tab reaches the track and Enter or Space confirms, as a
+            // screen reader's double tap does. The ring hugs the track.
+            return MuFocusRing(
+              onActivate: _confirm,
+              outside: true,
+              child: GestureDetector(
+                onHorizontalDragStart: _onStart,
+                onHorizontalDragUpdate: _onUpdate,
+                onHorizontalDragEnd: _onEnd,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  height: _height,
+                  padding: const EdgeInsets.all(_pad),
+                  decoration: BoxDecoration(
+                    color: done ? c.success : c.night,
+                    borderRadius: BorderRadius.circular(MuRadii.round),
+                  ),
+                  child: AnimatedBuilder(
+                    animation: _x,
+                    builder: (context, _) {
+                      final progress = _travel <= 0
+                          ? 0.0
+                          : (_x.value / _travel).clamp(0.0, 1.0);
+                      return Stack(
+                        children: [
+                          Positioned.fill(
+                            left: _thumb,
+                            child: Center(
+                              child: Opacity(
+                                opacity: done
+                                    ? 1
+                                    : (1 - progress * 1.4).clamp(0.0, 1.0),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        done
+                                            ? widget.confirmedLabel
+                                            : widget.label,
+                                        style: mu.text.bodyStrong.copyWith(
+                                          color: done ? c.surface : c.onNight2,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                  ),
-                                  if (!done) ...[
-                                    const SizedBox(width: MuSpacing.space1),
-                                    Text(
-                                      '›››',
-                                      style: mu.text.bodyStrong.copyWith(
-                                        color: c.onNight2.withValues(
-                                          alpha: c.onNight2.a * 0.6,
+                                    if (!done) ...[
+                                      const SizedBox(width: MuSpacing.space1),
+                                      Text(
+                                        '›››',
+                                        style: mu.text.bodyStrong.copyWith(
+                                          color: c.onNight2.withValues(
+                                            alpha: c.onNight2.a * 0.6,
+                                          ),
                                         ),
                                       ),
-                                    ),
+                                    ],
                                   ],
-                                ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        Positioned(
-                          left: _x.value,
-                          top: 0,
-                          child: Container(
-                            width: _thumb,
-                            height: _thumb,
-                            decoration: BoxDecoration(
-                              color: done ? c.surface : c.volt,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Center(
-                              child: switch (_phase) {
-                                _Phase.running => SizedBox.square(
-                                  dimension: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.4,
-                                    color: c.onVolt,
+                          Positioned(
+                            left: _x.value,
+                            top: 0,
+                            child: Container(
+                              width: _thumb,
+                              height: _thumb,
+                              decoration: BoxDecoration(
+                                color: done ? c.surface : c.volt,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Center(
+                                child: switch (_phase) {
+                                  _Phase.running => SizedBox.square(
+                                    dimension: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.4,
+                                      color: c.onVolt,
+                                    ),
                                   ),
-                                ),
-                                _Phase.done => Icon(
-                                  LucideIcons.check,
-                                  color: c.success,
-                                  size: MuSizes.iconMd,
-                                ),
-                                _Phase.idle => Icon(
-                                  widget.icon,
-                                  color: c.onVolt,
-                                  size: MuSizes.iconMd,
-                                ),
-                              },
+                                  _Phase.done => Icon(
+                                    LucideIcons.check,
+                                    color: c.success,
+                                    size: MuSizes.iconMd,
+                                  ),
+                                  _Phase.idle => Icon(
+                                    widget.icon,
+                                    color: c.onVolt,
+                                    size: MuSizes.iconMd,
+                                  ),
+                                },
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    );
-                  },
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
             );

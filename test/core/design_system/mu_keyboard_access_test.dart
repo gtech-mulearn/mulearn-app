@@ -55,6 +55,14 @@ final List<(String, Widget Function(VoidCallback press), Pattern)> _controls = [
     ),
     'College',
   ),
+  (
+    'MuSlideToConfirm',
+    (press) => MuSlideToConfirm(
+      label: 'Slide to check in',
+      onConfirmed: () async => press(),
+    ),
+    'Slide to check in',
+  ),
 ];
 
 void main() {
