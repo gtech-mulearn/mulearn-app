@@ -48,6 +48,7 @@ class ApprovalListController extends _$ApprovalListController {
     _stalled = false;
     _inFlight = null;
     _generation++;
+    stopWaitingForDroppedPage(state, (rows) => state = rows);
     final page = await ref
         .watch(adminApprovalsRepositoryProvider)
         .page(list, pageIndex: 1, perPage: approvalPageSize);
@@ -67,15 +68,6 @@ class ApprovalListController extends _$ApprovalListController {
     return _inFlight = run;
   }
 
-  /// A reload dropped the page on its way: see [rowsAfterDroppedPage].
-  Future<void> _afterDroppedPage() async {
-    final rows = await rowsAfterDroppedPage(
-      future,
-      () => ref.mounted ? state : null,
-    );
-    if (rows != null && ref.mounted) state = AsyncData(rows);
-  }
-
   Future<void> _loadNextPage() async {
     final start = state.value;
     // Not while page 1 (re)loads: the rows held are about to be replaced.
@@ -88,8 +80,7 @@ class ApprovalListController extends _$ApprovalListController {
     while (_deciding > 0) {
       await (_decisionsIn ??= Completer<void>()).future;
     }
-    if (!ref.mounted) return;
-    if (generation != _generation) return _afterDroppedPage();
+    if (!ref.mounted || generation != _generation) return;
     final current = state.value ?? start;
     // The page holding the first row not shown yet, worked out from the
     // rows held rather than the pages loaded: every request decided here
@@ -102,8 +93,7 @@ class ApprovalListController extends _$ApprovalListController {
       final page = await ref
           .read(adminApprovalsRepositoryProvider)
           .page(list, pageIndex: next, perPage: approvalPageSize);
-      if (!ref.mounted) return;
-      if (generation != _generation) return await _afterDroppedPage();
+      if (!ref.mounted || generation != _generation) return;
       final held = (state.value ?? current).paged.items;
       final items = mergeUniqueBy(held, [
         for (final r in page.items)
@@ -121,8 +111,7 @@ class ApprovalListController extends _$ApprovalListController {
         error: e,
         stackTrace: st,
       );
-      if (!ref.mounted) return;
-      if (generation != _generation) return _afterDroppedPage();
+      if (!ref.mounted || generation != _generation) return;
       final latest = state.value ?? current;
       state = AsyncData((
         paged: latest.paged.copyWith(isLoadingMore: false, loadMoreError: e),

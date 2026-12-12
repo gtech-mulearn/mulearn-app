@@ -42,6 +42,7 @@ class AdminOrganisationsController extends _$AdminOrganisationsController {
     _pageIndex = 1;
     _inFlight = null;
     _generation++;
+    stopWaitingForDroppedPage(state, (rows) => state = rows);
     final page = await ref
         .watch(adminOrganisationsRepositoryProvider)
         .organisations(type, pageIndex: 1, search: search);
@@ -55,15 +56,6 @@ class AdminOrganisationsController extends _$AdminOrganisationsController {
   /// page is in flight share it.
   Future<void> loadMore() =>
       _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
-
-  /// A reload dropped the page on its way: see [rowsAfterDroppedPage].
-  Future<void> _afterDroppedPage() async {
-    final rows = await rowsAfterDroppedPage(
-      future,
-      () => ref.mounted ? state : null,
-    );
-    if (rows != null && ref.mounted) state = AsyncData(rows);
-  }
 
   Future<void> _loadNextPage() async {
     final current = state.value;
@@ -81,8 +73,7 @@ class AdminOrganisationsController extends _$AdminOrganisationsController {
       final page = await ref
           .read(adminOrganisationsRepositoryProvider)
           .organisations(type, pageIndex: next, search: search);
-      if (!ref.mounted) return;
-      if (generation != _generation) return await _afterDroppedPage();
+      if (!ref.mounted || generation != _generation) return;
       _pageIndex = next;
       state = AsyncData((
         paged: PagedState(
@@ -97,8 +88,7 @@ class AdminOrganisationsController extends _$AdminOrganisationsController {
         error: e,
         stackTrace: st,
       );
-      if (!ref.mounted) return;
-      if (generation != _generation) return _afterDroppedPage();
+      if (!ref.mounted || generation != _generation) return;
       state = AsyncData((
         paged: current.paged.copyWith(isLoadingMore: false, loadMoreError: e),
         count: current.count,

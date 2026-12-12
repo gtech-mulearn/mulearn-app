@@ -45,6 +45,7 @@ class IssuedAchievementsController extends _$IssuedAchievementsController {
     _pageIndex = 1;
     _inFlight = null;
     _generation++;
+    stopWaitingForDroppedPage(state, (rows) => state = rows);
     final page = await ref
         .watch(adminAchievementsRepositoryProvider)
         .issued(pageIndex: 1);
@@ -58,15 +59,6 @@ class IssuedAchievementsController extends _$IssuedAchievementsController {
   /// page is in flight share that request.
   Future<void> loadMore() =>
       _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
-
-  /// A reload dropped the page on its way: see [rowsAfterDroppedPage].
-  Future<void> _afterDroppedPage() async {
-    final rows = await rowsAfterDroppedPage(
-      future,
-      () => ref.mounted ? state : null,
-    );
-    if (rows != null && ref.mounted) state = AsyncData(rows);
-  }
 
   Future<void> _loadNextPage() async {
     final current = state.value;
@@ -84,8 +76,7 @@ class IssuedAchievementsController extends _$IssuedAchievementsController {
       final page = await ref
           .read(adminAchievementsRepositoryProvider)
           .issued(pageIndex: next);
-      if (!ref.mounted) return;
-      if (generation != _generation) return await _afterDroppedPage();
+      if (!ref.mounted || generation != _generation) return;
       _pageIndex = next;
       state = AsyncData((
         paged: PagedState(
@@ -100,8 +91,7 @@ class IssuedAchievementsController extends _$IssuedAchievementsController {
         error: e,
         stackTrace: st,
       );
-      if (!ref.mounted) return;
-      if (generation != _generation) return _afterDroppedPage();
+      if (!ref.mounted || generation != _generation) return;
       state = AsyncData((
         paged: current.paged.copyWith(isLoadingMore: false, loadMoreError: e),
         count: current.count,

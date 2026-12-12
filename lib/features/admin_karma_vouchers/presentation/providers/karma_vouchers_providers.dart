@@ -31,6 +31,7 @@ class KarmaVouchersController extends _$KarmaVouchersController {
     _pageIndex = 1;
     _inFlight = null;
     _generation++;
+    stopWaitingForDroppedPage(state, (rows) => state = rows);
     final page = await ref
         .watch(karmaVouchersRepositoryProvider)
         .vouchers(pageIndex: 1, search: search);
@@ -44,15 +45,6 @@ class KarmaVouchersController extends _$KarmaVouchersController {
   /// page is in flight share that request.
   Future<void> loadMore() =>
       _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
-
-  /// A reload dropped the page on its way: see [rowsAfterDroppedPage].
-  Future<void> _afterDroppedPage() async {
-    final rows = await rowsAfterDroppedPage(
-      future,
-      () => ref.mounted ? state : null,
-    );
-    if (rows != null && ref.mounted) state = AsyncData(rows);
-  }
 
   Future<void> _loadNextPage() async {
     final current = state.value;
@@ -70,8 +62,7 @@ class KarmaVouchersController extends _$KarmaVouchersController {
       final page = await ref
           .read(karmaVouchersRepositoryProvider)
           .vouchers(pageIndex: next, search: search);
-      if (!ref.mounted) return;
-      if (generation != _generation) return await _afterDroppedPage();
+      if (!ref.mounted || generation != _generation) return;
       _pageIndex = next;
       state = AsyncData((
         paged: PagedState(
@@ -82,8 +73,7 @@ class KarmaVouchersController extends _$KarmaVouchersController {
       ));
     } on Object catch (e, st) {
       appLogger.w('Loading more vouchers failed', error: e, stackTrace: st);
-      if (!ref.mounted) return;
-      if (generation != _generation) return _afterDroppedPage();
+      if (!ref.mounted || generation != _generation) return;
       state = AsyncData((
         paged: current.paged.copyWith(isLoadingMore: false, loadMoreError: e),
         count: current.count,

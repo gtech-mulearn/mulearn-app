@@ -318,8 +318,8 @@ void main() {
     );
   });
 
-  test('a page dropped by a reload that fails leaves the list free to load '
-      'more', () async {
+  test('a reload that fails while a page is on its way keeps its error and '
+      'lets the list load more', () async {
     final (:c, :notifier, :ids) = await opened();
     final provider = approvalListControllerProvider(ApprovalList.tasks);
     final serve = adapter.routes['GET $_tasks']!;
@@ -340,10 +340,16 @@ void main() {
       'response': <String, dynamic>{},
     });
     await expectLater(c.refresh(provider.future), throwsA(anything));
+    // The reload let go of page 2, which belonged to the rows from before:
+    // it kept them on screen with its error, no longer waiting.
+    expect(c.read(provider).hasError, isTrue);
+    expect(c.read(provider).value!.paged.isLoadingMore, isFalse);
 
     page.complete();
     await loading;
+    // Page 2 lands and is dropped; the list still says it couldn't reload.
     expect(ids(), tasks(20));
+    expect(c.read(provider).hasError, isTrue);
     expect(c.read(provider).value!.paged.isLoadingMore, isFalse);
 
     adapter.routes['GET $_tasks'] = serve;

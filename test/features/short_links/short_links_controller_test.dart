@@ -10,8 +10,8 @@ import 'short_links_test_support.dart';
 
 /// The short links list, page by page, as the list screen drives it.
 void main() {
-  test('a page dropped by a reload that fails leaves the list free to load '
-      'more', () async {
+  test('a reload that fails while a page is on its way keeps its error and '
+      'lets the list load more', () async {
     var reloadFails = false;
     final adapter = FakeHttpAdapter({
       'GET $shortLinksList': (o) {
@@ -64,14 +64,18 @@ void main() {
     unawaited(adapter.holds.remove('GET $shortLinksList'));
     reloadFails = true;
     await expectLater(c.refresh(provider.future), throwsA(anything));
+    // The reload let go of page 2, which belonged to the rows from before:
+    // it kept them on screen with its error, no longer waiting.
+    expect(c.read(provider).hasError, isTrue);
+    expect(c.read(provider).value!.paged.isLoadingMore, isFalse);
 
     page.complete();
     await loading;
-    // Page 2 belonged to the rows from before the reload, so it's dropped;
-    // those rows, kept on screen, no longer wait for it.
-    final kept = c.read(provider).value!.paged;
-    expect(kept.items, hasLength(20));
-    expect(kept.isLoadingMore, isFalse);
+    // Page 2 lands and is dropped; the list still says it couldn't reload.
+    final kept = c.read(provider);
+    expect(kept.hasError, isTrue);
+    expect(kept.value!.paged.items, hasLength(20));
+    expect(kept.value!.paged.isLoadingMore, isFalse);
 
     reloadFails = false;
     await c.read(provider.notifier).loadMore();
