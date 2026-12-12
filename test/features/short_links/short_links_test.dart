@@ -303,9 +303,8 @@ void main() {
       );
     });
 
-    testWidgets('the page still closes if the form is swiped away mid-delete', (
-      tester,
-    ) async {
+    testWidgets('a delete goes on if its form is swiped away: Edit waits, then '
+        'the page closes', (tester) async {
       adapter.routes['DELETE ${shortLinkDelete('link-1')}'] = (_) {
         rows.removeAt(0);
         return FakeResponse(
@@ -322,6 +321,12 @@ void main() {
       await tester.tap(find.text('Delete'));
       await settle(tester);
       await tester.drag(find.byType(ShortLinkFormSheet), const Offset(0, 600));
+      await settle(tester);
+      expect(find.byType(ShortLinkFormSheet), findsNothing);
+
+      // No second form while the delete is on its way: closing the page
+      // once it's done would take that form instead.
+      await tester.tap(find.text('Edit'));
       await settle(tester);
       expect(find.byType(ShortLinkFormSheet), findsNothing);
 

@@ -68,6 +68,10 @@ class ShortLinkScreen extends ConsumerWidget {
     final provider = shortLinkStatsProvider(linkId);
     final async = ref.watch(provider);
     final stats = async.value;
+    // A change from Edit goes on if its form is swiped away, and a delete
+    // then closes this page. Edit waits for it, so that close can't take a
+    // form opened meanwhile instead.
+    final changing = ref.watch(shortLinkActionsProvider).isLoading;
     return MuWorkspacePage(
       title: 'Short link',
       body: async.when(
@@ -98,6 +102,7 @@ class ShortLinkScreen extends ConsumerWidget {
                     label: 'Edit',
                     icon: LucideIcons.pencil,
                     variant: MuButtonVariant.outline,
+                    loading: changing,
                     onPressed: () => unawaited(_edit(context, stats.link)),
                   ),
                 ),
