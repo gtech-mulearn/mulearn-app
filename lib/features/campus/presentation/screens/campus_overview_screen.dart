@@ -564,6 +564,7 @@ class _StudentRow extends StatelessWidget {
     final s = student;
     return MuFeedRow(
       leading: MuRankDisc(s.rank),
+      leadingLabel: s.rank == null ? null : 'Rank ${s.rank}',
       subject: s.fullName.isEmpty ? s.muid : s.fullName,
       body: s.level.isEmpty ? null : levelLabel(s.level),
       time: s.muid,

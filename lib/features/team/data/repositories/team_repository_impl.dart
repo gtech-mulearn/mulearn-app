@@ -7,18 +7,20 @@ import 'package:mulearn_app/features/team/data/datasources/team_remote_datasourc
 import 'package:mulearn_app/features/team/data/dtos/activity_entry_dto.dart';
 import 'package:mulearn_app/features/team/data/dtos/announcement_dto.dart';
 import 'package:mulearn_app/features/team/data/dtos/push_campaign_dto.dart';
+import 'package:mulearn_app/features/team/data/dtos/push_stats_dto.dart';
+import 'package:mulearn_app/features/team/data/dtos/push_test_result_dto.dart';
 import 'package:mulearn_app/features/team/domain/entities/activity_entry.dart';
 import 'package:mulearn_app/features/team/domain/entities/announcement.dart';
 import 'package:mulearn_app/features/team/domain/entities/campaign_draft.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
+import 'package:mulearn_app/features/team/domain/entities/push_stats.dart';
+import 'package:mulearn_app/features/team/domain/entities/push_test_result.dart';
 import 'package:mulearn_app/features/team/domain/repositories/team_repository.dart';
 
 class TeamRepositoryImpl implements TeamRepository {
   const TeamRepositoryImpl(this._remote);
 
   final TeamRemoteDataSource _remote;
-
-  static const _testPushDone = 'Test push sent to your devices.';
 
   @override
   Future<AnnouncementPage> announcements(int page) => _guard(() async {
@@ -101,8 +103,29 @@ class TeamRepositoryImpl implements TeamRepository {
       _guard(() => _remote.campaignAction(id, action.name));
 
   @override
-  Future<String> sendTestPush() =>
-      _guard(() async => await _remote.sendTestPush() ?? _testPushDone);
+  Future<PushTestResult> sendTestPush({
+    required String title,
+    required String body,
+    String? route,
+  }) async {
+    try {
+      return await _guard(() async {
+        final result = await _remote.sendTestPush({
+          'title': title,
+          'body': body,
+          'route': route,
+        });
+        return PushTestResultDto.fromJson(result).toDomain();
+      });
+    } on ApiException catch (e) {
+      throw _plainTestFailure(e);
+    }
+  }
+
+  @override
+  Future<PushStats> pushStats(int days) => _guard(
+    () async => parsePushStats(await _remote.fetchPushStats(days), days: days),
+  );
 
   @override
   Future<ActivityPage> activity(int pageIndex, {String? action}) =>
@@ -175,6 +198,24 @@ class TeamRepositoryImpl implements TeamRepository {
         if (row['id'] != null && row[titleKey] != null)
           ReferenceOption(id: '${row['id']}', title: '${row[titleKey]}'),
   ];
+
+  /// The test push's "nothing was sent" error ends with the raw delivery
+  /// result, a Python dict (`… first ({'sent': 0, …}).`), and always says to
+  /// register a phone, even when every push is paused. Says it plainly.
+  static ApiException _plainTestFailure(ApiException e) {
+    final raw = e.message;
+    final cut = raw.indexOf(' ({');
+    if (cut < 0) return e;
+    return ApiException(
+      message: raw.contains("'skipped_disabled'")
+          ? 'No push was sent: all pushes are paused.'
+          : '${raw.substring(0, cut)}.',
+      statusCode: e.statusCode,
+      fieldErrors: e.fieldErrors,
+      isNetworkError: e.isNetworkError,
+      kind: e.kind,
+    );
+  }
 
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {

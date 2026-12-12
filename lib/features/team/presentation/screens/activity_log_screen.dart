@@ -31,8 +31,9 @@ const _actions = <(String, String)>[
   ('PUSH_CONFIG_UPDATE', 'Changed push settings'),
 ];
 
-/// Who sent, edited or deleted what in the team workspace, newest first.
-/// A row opens what it was and what changed; counts update on pull-to-refresh.
+/// Sent history: who sent, edited or deleted which announcement or push,
+/// newest first. A row opens what it was and what changed; counts update on
+/// pull-to-refresh.
 class ActivityLogScreen extends ConsumerStatefulWidget {
   const ActivityLogScreen({super.key});
 
@@ -50,7 +51,7 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
     final controller = ref.read(provider.notifier);
     final now = ref.watch(clockProvider)().toLocal();
     return MuWorkspacePage(
-      title: 'Activity log',
+      title: 'Sent history',
       body: Column(
         children: [
           SingleChildScrollView(
@@ -81,7 +82,9 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
             child: async.when(
               skipError: true,
               skipLoadingOnReload: true,
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(
+                child: MuDotsLoader(label: 'Loading sent history…'),
+              ),
               error: (error, _) => ErrorRetryView(
                 error: error,
                 onRetry: () => ref.invalidate(provider),
@@ -127,7 +130,7 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
         now: now,
         onOpenCampaign: (id) {
           Navigator.of(sheet).pop();
-          unawaited(router.push(RoutePaths.teamCampaignPath(id)));
+          unawaited(router.push(RoutePaths.adminPushCampaignPath(id)));
         },
       ),
     );

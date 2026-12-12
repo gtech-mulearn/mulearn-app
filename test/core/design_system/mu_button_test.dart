@@ -28,6 +28,27 @@ void main() {
     expect(find.bySemanticsLabel('Register'), findsOneWidget);
   });
 
+  testWidgets('a screen reader can press it, but not while it loads', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      _host(MuButton(label: 'Register', onPressed: () => taps++)),
+    );
+    tester.semantics.tap(find.semantics.byLabel('Register'));
+    expect(taps, 1);
+
+    await tester.pumpWidget(
+      _host(
+        MuButton(label: 'Register', loading: true, onPressed: () => taps++),
+      ),
+    );
+    expect(
+      tester.getSemantics(find.byType(MuButton)),
+      isSemantics(label: 'Register', hasTapAction: false),
+    );
+  });
+
   testWidgets('loading shows its label and blocks taps', (tester) async {
     var taps = 0;
     await tester.pumpWidget(

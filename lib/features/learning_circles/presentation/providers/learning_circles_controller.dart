@@ -2,6 +2,7 @@ import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/recent_results.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/core/widgets/searchable_select_field.dart';
 import 'package:mulearn_app/features/learning_circles/data/datasources/learning_circles_remote_datasource.dart';
 import 'package:mulearn_app/features/learning_circles/data/repositories/learning_circles_repository_impl.dart';
@@ -78,7 +79,7 @@ Future<List<SelectOption>> circleIgOptions(Ref ref) async {
 @riverpod
 class CirclesListController extends _$CirclesListController {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   /// Bumped on every rebuild (a refresh, or a delete elsewhere). A page
   /// asked for before it counted from the old list and is dropped, so it
@@ -90,7 +91,7 @@ class CirclesListController extends _$CirclesListController {
     ref.keepRecent();
     _generation++;
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     final page = await ref
         .watch(learningCirclesRepositoryProvider)
         .getCircles(pageIndex: 1, filter: filter);
@@ -107,14 +108,7 @@ class CirclesListController extends _$CirclesListController {
       ref.invalidateSelf();
       return future.then((_) {}, onError: (Object _) {});
     }
-    final pending = _inFlight;
-    if (pending != null) return pending;
-    late final Future<void> request;
-    request = _loadNextPage().whenComplete(() {
-      // A request from before a rebuild must not clear a newer one.
-      if (identical(_inFlight, request)) _inFlight = null;
-    });
-    return _inFlight = request;
+    return _inFlight.run(_loadNextPage);
   }
 
   Future<void> _loadNextPage() async {

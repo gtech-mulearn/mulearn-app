@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:mulearn_app/core/theme/mu_space.dart';
-import 'package:mulearn_app/core/theme/mulearn_colors.dart';
-import 'package:mulearn_app/core/theme/mulearn_typography.dart';
-import 'package:mulearn_app/core/widgets/mu_buttons.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
 
-/// The row at the end of a paged list: a spinner while the next page loads,
-/// or a retry after it failed (the items already shown stay in place).
+/// The row at the end of a paged list: the design system's dots while the
+/// next page loads, or a retry after it failed (the items already shown
+/// stay in place).
 class MuLoadMoreFooter extends StatelessWidget {
   const MuLoadMoreFooter({
     required this.isLoading,
@@ -22,20 +20,25 @@ class MuLoadMoreFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (error != null && !isLoading) {
+      final mu = context.mu;
+      // Laid out like the select field's retry: the note, then an
+      // outlined small button.
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: MuSpace.l),
+        padding: const EdgeInsets.symmetric(vertical: MuSpacing.space4),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               "Couldn't load more.",
-              style: MuType.caption.copyWith(color: MuColors.inkSecondary),
+              textAlign: TextAlign.center,
+              style: mu.text.body.copyWith(color: mu.colors.ink3),
             ),
-            const SizedBox(height: MuSpace.s),
-            MuGhostButton(
+            const SizedBox(height: MuSpacing.space3),
+            MuButton(
               label: 'Try again',
+              variant: MuButtonVariant.outline,
+              size: MuButtonSize.small,
               icon: LucideIcons.refreshCw,
-              expand: false,
               onPressed: onRetry,
             ),
           ],
@@ -43,8 +46,8 @@ class MuLoadMoreFooter extends StatelessWidget {
       );
     }
     return const Padding(
-      padding: EdgeInsets.all(MuSpace.l),
-      child: Center(child: CircularProgressIndicator()),
+      padding: EdgeInsets.all(MuSpacing.space4),
+      child: Center(child: MuDotsLoader()),
     );
   }
 }

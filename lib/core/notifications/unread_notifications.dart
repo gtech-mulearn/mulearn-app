@@ -7,6 +7,7 @@ import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'unread_notifications.g.dart';
@@ -46,14 +47,14 @@ Future<int> Function() fetchUnreadCount(Ref ref) {
 @Riverpod(keepAlive: true, retry: noRetry)
 class UnreadNotifications extends _$UnreadNotifications {
   DateTime? _fetchedAt;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   @override
   Future<int> build() async {
     final fetch = ref.watch(fetchUnreadCountProvider);
     final now = ref.watch(clockProvider);
     _fetchedAt = null;
-    _inFlight = null;
+    _inFlight.reset();
     if (!await ref.watch(appAuthControllerProvider.future)) return 0;
     final count = await fetch();
     _fetchedAt = now();
@@ -63,7 +64,7 @@ class UnreadNotifications extends _$UnreadNotifications {
   /// Fetches only if the last successful fetch is older than
   /// [unreadStaleAfter] (and none is under way).
   Future<void> refreshIfStale() {
-    final inFlight = _inFlight;
+    final inFlight = _inFlight.current;
     if (inFlight != null) return inFlight;
     final fetchedAt = _fetchedAt;
     if (fetchedAt == null && state.isLoading) {
@@ -78,8 +79,7 @@ class UnreadNotifications extends _$UnreadNotifications {
 
   /// Fetches now. Concurrent calls share one request; a failure keeps the
   /// last known count and isn't retried (the next trigger tries again).
-  Future<void> refresh() =>
-      _inFlight ??= _fetch().whenComplete(() => _inFlight = null);
+  Future<void> refresh() => _inFlight.run(_fetch);
 
   Future<void> _fetch() async {
     if (ref.read(appAuthControllerProvider).value != true) return;

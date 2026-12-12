@@ -262,4 +262,97 @@ void main() {
       findsOneWidget,
     );
   });
+
+  group('Admin tools', () {
+    Map<String, dynamic> userInfoWith(List<String> roles) {
+      final body = loadFixture('serializer/user_info_fellow');
+      final response = Map<String, dynamic>.of(
+        body['response'] as Map<String, dynamic>,
+      );
+      response['roles'] = roles;
+      return {...body, 'response': response};
+    }
+
+    Map<String, dynamic> profileWith(Map<String, bool> verified) {
+      final body = loadFixture('serializer/user_profile_fellow');
+      final response = Map<String, dynamic>.of(
+        body['response'] as Map<String, dynamic>,
+      );
+      response['role_verification'] = [
+        for (final MapEntry(:key, :value) in verified.entries)
+          {'role': key, 'is_verified': value},
+      ];
+      return {...body, 'response': response};
+    }
+
+    testWidgets('an unverified Fellow is told their Fellow role is pending', (
+      tester,
+    ) async {
+      var built = false;
+      await pumpGate(
+        tester,
+        userInfo: 'serializer/user_info_fellow',
+        profile: profileWith({'Student': true, 'Fellow': false}),
+        select: (a) => a.tool(AdminTool.tasks),
+        role: 'Admin',
+        builder: (_) {
+          built = true;
+          return const Text('tasks');
+        },
+      );
+
+      expect(find.text('Fellow account pending verification'), findsOneWidget);
+      expect(built, isFalse);
+    });
+
+    testWidgets('an unverified Admin reads "Admin", not "Admins"', (
+      tester,
+    ) async {
+      await pumpGate(
+        tester,
+        userInfo: 'serializer/user_info_fellow',
+        userInfoBody: userInfoWith(['Student', 'Admins']),
+        profile: profileWith({'Student': true, 'Admins': false}),
+        select: (a) => a.admin,
+        role: 'Admin',
+        builder: (_) => const Text('admin home'),
+      );
+
+      expect(find.text('Admin account pending verification'), findsOneWidget);
+      expect(find.text('admin home'), findsNothing);
+    });
+
+    testWidgets('a verified Fellow opens their tool', (tester) async {
+      await pumpGate(
+        tester,
+        userInfo: 'serializer/user_info_fellow',
+        profile: profileWith({'Student': true, 'Fellow': true}),
+        select: (a) => a.tool(AdminTool.tasks),
+        role: 'Admin',
+        builder: (_) => const Text('tasks'),
+      );
+
+      expect(find.text('tasks'), findsOneWidget);
+    });
+
+    testWidgets(
+      'a verified Fellow gets "Not available" for an Admin-only tool',
+      (tester) async {
+        await pumpGate(
+          tester,
+          userInfo: 'serializer/user_info_fellow',
+          profile: profileWith({'Student': true, 'Fellow': true}),
+          select: (a) => a.tool(AdminTool.members),
+          role: 'Admin',
+          builder: (_) => const Text('members'),
+        );
+
+        expect(find.text('members'), findsNothing);
+        expect(
+          find.text("This workspace isn't available for your account."),
+          findsOneWidget,
+        );
+      },
+    );
+  });
 }

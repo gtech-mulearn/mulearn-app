@@ -185,7 +185,7 @@ class _StudentBoard extends ConsumerWidget {
         .watch(studentLeaderboardProvider(monthly: monthly))
         .when(
           loading: () => const SliverFillRemaining(
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: MuDotsLoader(label: 'Loading students…')),
           ),
           error: (error, _) => SliverFillRemaining(
             child: ErrorRetryView(
@@ -238,7 +238,7 @@ class _CollegeBoard extends ConsumerWidget {
         .watch(collegeLeaderboardProvider(monthly: monthly))
         .when(
           loading: () => const SliverFillRemaining(
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: MuDotsLoader(label: 'Loading colleges…')),
           ),
           error: (error, _) => SliverFillRemaining(
             child: ErrorRetryView(

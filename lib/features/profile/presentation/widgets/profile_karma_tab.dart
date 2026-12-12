@@ -46,10 +46,7 @@ class ProfileKarmaTab extends ConsumerWidget {
           _Card(
             title: 'Activity',
             child: logState.when(
-              loading: () => const SizedBox(
-                height: 120,
-                child: Center(child: CircularProgressIndicator()),
-              ),
+              loading: () => const _HeatmapSkeleton(),
               error: (e, _) =>
                   Text(ApiException.messageFor(e), style: context.mu.text.body),
               data: (entries) => _Heatmap(entries: entries),
@@ -69,7 +66,7 @@ class ProfileKarmaTab extends ConsumerWidget {
           _Card(
             title: 'Karma history',
             child: logState.when(
-              loading: () => const SizedBox.shrink(),
+              loading: () => const _LedgerSkeleton(),
               error: (_, _) => const SizedBox.shrink(),
               data: (entries) => entries.isEmpty
                   ? Text(
@@ -153,6 +150,13 @@ class _Heatmap extends StatelessWidget {
   static const _targetCell = 12.0;
   static const _labelH = 14.0;
 
+  /// As many whole weeks as fit [width] (4 to 53), and the cell size that
+  /// fills it edge to edge.
+  static (int, double) _fit(double width) {
+    final weeks = ((width + _gap) / (_targetCell + _gap)).floor().clamp(4, 53);
+    return (weeks, (width - (weeks - 1) * _gap) / weeks);
+  }
+
   @override
   Widget build(BuildContext context) {
     final mu = context.mu;
@@ -177,11 +181,7 @@ class _Heatmap extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final width = box.maxWidth;
-        final weeks = ((width + _gap) / (_targetCell + _gap)).floor().clamp(
-          4,
-          53,
-        );
-        final cell = (width - (weeks - 1) * _gap) / weeks;
+        final (weeks, cell) = _fit(width);
         final first = thisMonday.subtract(Duration(days: (weeks - 1) * 7));
         final columns = [
           for (var w = 0; w < weeks; w++)
@@ -317,6 +317,97 @@ class _Heatmap extends StatelessWidget {
       },
     );
   }
+}
+
+/// The Activity card while the log loads: the total, the day grid and its
+/// legend as skeleton blocks, as tall as the heatmap that replaces them.
+/// The ledger while the log loads: three rows sketched at a row's real
+/// height (the zap disc, the task and when, the amount), so the card
+/// holds its shape.
+class _LedgerSkeleton extends StatelessWidget {
+  const _LedgerSkeleton();
+
+  /// How much of its line each row's task name takes.
+  static const _names = [0.7, 0.5, 0.6];
+
+  /// A line of [type]: its size times its line height.
+  static double _line(MuTypeSpec type) => type.size * type.height;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mu.colors;
+    return Column(
+      children: [
+        for (var i = 0; i < _names.length; i++) ...[
+          if (i > 0) Divider(color: c.line, height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: MuSpacing.space3),
+            child: Row(
+              children: [
+                const MuSkeletonBox(
+                  width: 36,
+                  height: 36,
+                  radius: MuRadii.round,
+                ),
+                const SizedBox(width: MuSpacing.space3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        height: _line(MuTypeTokens.bodyStrong),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: FractionallySizedBox(
+                            widthFactor: _names[i],
+                            child: const MuSkeletonBox(height: 12),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        height: _line(MuTypeTokens.caption),
+                        child: const Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: MuSkeletonBox(width: 56, height: 10),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: MuSpacing.space2),
+                const MuSkeletonBox(width: 40, height: 12),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _HeatmapSkeleton extends StatelessWidget {
+  const _HeatmapSkeleton();
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final (_, cell) = _Heatmap._fit(box.maxWidth);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const MuSkeletonBox(width: 200, height: 22),
+          // The month labels' row stays blank.
+          const SizedBox(height: MuSpacing.space3 + _Heatmap._labelH + 4),
+          MuSkeletonBox(height: 7 * cell + 6 * _Heatmap._gap),
+          const SizedBox(height: MuSpacing.space3),
+          const Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: MuSkeletonBox(width: 140),
+          ),
+        ],
+      );
+    },
+  );
 }
 
 /// Karma by task type as bars scaled to the largest.

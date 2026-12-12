@@ -40,7 +40,7 @@ final class CampaignsControllerProvider
 }
 
 String _$campaignsControllerHash() =>
-    r'fa3e39a137df05a9dcdf1d94d2ed88a6e91327cb';
+    r'b213f7214213f17124731b14c1e2739ae05957cd';
 
 /// Push campaigns, newest first. Loads on open and on pull-to-refresh, and
 /// after the user's own create, send or cancel. Nothing polls.

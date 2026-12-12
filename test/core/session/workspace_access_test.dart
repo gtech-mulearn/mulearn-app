@@ -235,48 +235,132 @@ void main() {
       expect(a.pendingCampusRoles, ['Campus Lead']);
     });
 
-    test(
-      'platform & pushAdmin stay hidden for learners and ungranted Associates',
-      () {
-        final student = derive(['Student'], verified: {'student': true});
-        expect(student.platform, WorkspaceState.hidden);
-        expect(student.pushAdmin, WorkspaceState.hidden);
-        expect(student.pushConfigEdit, isFalse);
+    group('Admin workspace (docs/admin-workspace.md)', () {
+      WorkspaceAccess admin(
+        List<String> roles, {
+        Map<String, bool> verified = const {},
+        List<String> grants = const [],
+      }) => deriveWorkspaceAccess(
+        roles: roles,
+        mentorApplications: const [],
+        roleVerified: verified,
+        dynamicTypes: grants,
+      );
 
-        final assoc = derive(['Associate'], verified: {'associate': true});
-        expect(assoc.platform, WorkspaceState.hidden);
-        expect(assoc.pushAdmin, WorkspaceState.hidden);
-        expect(assoc.pushConfigEdit, isFalse);
-      },
-    );
+      test('a learner sees no Admin workspace and no tools', () {
+        final a = admin(['Student'], verified: {'student': true});
+        expect(a.admin, WorkspaceState.hidden);
+        expect(a.adminTools, isEmpty);
+        expect(a.tool(AdminTool.tasks), WorkspaceState.hidden);
+        expect(a.pendingAdminRoles, isEmpty);
+      });
 
-    test(
-      'verified Admin opens platform & pushAdmin with config edit rights',
-      () {
-        final admin = derive(['Admins'], verified: {'admins': true});
-        expect(admin.platform, WorkspaceState.open);
-        expect(admin.pushAdmin, WorkspaceState.open);
-        expect(admin.pushConfigEdit, isTrue);
-        expect(admin.hasCapability('Push Notifications'), isTrue);
-      },
-    );
+      test('a verified Admin gets every tool', () {
+        final a = admin(['Admins'], verified: {'admins': true});
+        expect(a.admin, WorkspaceState.open);
+        expect(a.adminTools, AdminTool.values.toSet());
+        expect(a.isVerifiedAdmin, isTrue);
+        expect(a.hasCapability('Push Notifications'), isTrue);
+      });
 
-    test(
-      'user granted Push Notifications opens platform & pushAdmin without config edit',
-      () {
-        final delegated = deriveWorkspaceAccess(
-          roles: const ['Associate'],
-          mentorApplications: const [],
-          roleVerified: const {'associate': true},
-          dynamicTypes: const ['Push Notifications'],
+      test('a Fellow gets tasks, vouchers, short links and the error log', () {
+        final a = admin(['Fellow'], verified: {'fellow': true});
+        expect(a.admin, WorkspaceState.open);
+        expect(a.adminTools, {
+          AdminTool.tasks,
+          AdminTool.karmaVouchers,
+          AdminTool.shortLinks,
+          AdminTool.errorLog,
+        });
+        expect(a.tool(AdminTool.approvals), WorkspaceState.hidden);
+      });
+
+      test('an Associate gets the same as a Fellow except the error log', () {
+        final a = admin(['Associate'], verified: {'associate': true});
+        expect(a.adminTools, {
+          AdminTool.tasks,
+          AdminTool.karmaVouchers,
+          AdminTool.shortLinks,
+        });
+      });
+
+      test('Tech Team gets the error log; an IG Lead the Interest Groups', () {
+        expect(admin(['Tech Team'], verified: {'tech team': true}).adminTools, {
+          AdminTool.errorLog,
+        });
+        expect(admin(['IG Lead'], verified: {'ig lead': true}).adminTools, {
+          AdminTool.interestGroups,
+        });
+      });
+
+      test(
+        'the Push Notifications grant opens the push rows, nothing more',
+        () {
+          final a = admin(
+            ['Student'],
+            verified: {'student': true},
+            grants: ['Push Notifications'],
+          );
+          expect(a.admin, WorkspaceState.open);
+          expect(a.adminTools, {
+            AdminTool.announcements,
+            AdminTool.pushCampaigns,
+            AdminTool.sentHistory,
+          });
+          // Engine settings stay with Admins.
+          expect(a.tool(AdminTool.pushSettings), WorkspaceState.hidden);
+          expect(a.hasCapability('Push Notifications'), isTrue);
+          expect(a.hasCapability('Other Service'), isFalse);
+        },
+      );
+
+      test('the Achievement Management grant opens Achievements', () {
+        final a = admin(['Student'], grants: ['Achievement Management']);
+        expect(a.adminTools, {AdminTool.achievements});
+      });
+
+      test("a grant adds to a role's tools", () {
+        final a = admin(
+          ['Associate'],
+          verified: {'associate': true},
+          grants: ['Push Notifications'],
         );
-        expect(delegated.platform, WorkspaceState.open);
-        expect(delegated.pushAdmin, WorkspaceState.open);
-        expect(delegated.pushConfigEdit, isFalse);
-        expect(delegated.hasCapability('Push Notifications'), isTrue);
-        expect(delegated.hasCapability('Other Service'), isFalse);
-      },
-    );
+        expect(a.adminTools, {
+          AdminTool.tasks,
+          AdminTool.karmaVouchers,
+          AdminTool.shortLinks,
+          AdminTool.announcements,
+          AdminTool.pushCampaigns,
+          AdminTool.sentHistory,
+        });
+      });
+
+      test('an unverified admin-type role waits, named for the banner', () {
+        final fellow = admin(['Fellow'], verified: {'fellow': false});
+        expect(fellow.admin, WorkspaceState.pending);
+        expect(fellow.adminTools, isEmpty);
+        expect(fellow.tool(AdminTool.tasks), WorkspaceState.pending);
+        expect(fellow.pendingAdminRoles, ['Fellow']);
+
+        // No verification row at all counts as not verified.
+        final unverifiedAdmin = admin(['Admins']);
+        expect(unverifiedAdmin.admin, WorkspaceState.pending);
+        expect(unverifiedAdmin.isVerifiedAdmin, isFalse);
+        expect(unverifiedAdmin.pendingAdminRoles, ['Admins']);
+      });
+
+      test('one open tool opens the workspace even with a role pending', () {
+        final a = admin(
+          ['Fellow', 'Admins'],
+          verified: {'fellow': true, 'admins': false},
+        );
+        expect(a.admin, WorkspaceState.open);
+        expect(a.tool(AdminTool.tasks), WorkspaceState.open);
+        // Not pending: the workspace is open, so the row is just absent.
+        expect(a.tool(AdminTool.members), WorkspaceState.hidden);
+        expect(a.pendingAdminRoles, ['Admins']);
+      });
+    });
   });
 
   test('role_verification parses case-insensitively and ignores bad rows', () {

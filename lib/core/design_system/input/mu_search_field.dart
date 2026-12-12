@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
@@ -145,14 +146,24 @@ class _MuSearchFieldState extends State<MuSearchField> {
                   width: MuSizes.touchMin,
                   height: MuSizes.touchMin,
                   child: Center(
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        color: c.ink3,
-                        shape: BoxShape.circle,
+                    // Tab reaches the button and Enter or Space clears, then
+                    // hands the keyboard back to the field: the button goes
+                    // with the text. The ring hugs the disc.
+                    child: MuFocusRing(
+                      onActivate: () {
+                        _clear();
+                        _focus.requestFocus();
+                      },
+                      outside: true,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: c.ink3,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(LucideIcons.x, size: 14, color: c.surface),
                       ),
-                      child: Icon(LucideIcons.x, size: 14, color: c.surface),
                     ),
                   ),
                 ),

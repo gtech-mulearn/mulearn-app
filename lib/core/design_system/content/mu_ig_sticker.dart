@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_tones.dart';
@@ -72,17 +73,23 @@ class MuIgSticker extends StatelessWidget {
       category.name.toUpperCase(),
     ].join(' · ');
 
+    const corners = BorderRadius.only(
+      topLeft: Radius.circular(24),
+      topRight: Radius.circular(24),
+      bottomRight: Radius.circular(24),
+      bottomLeft: Radius.circular(MuRadii.tag),
+    );
+    // The Join pill is 30dp tall but its target is 48dp, reaching
+    // [_JoinButton.reach] above and below it; the sticker gives that room
+    // back from the gap above the row and its bottom padding, so it looks
+    // the same.
+    final reach = onJoin == null ? 0.0 : _JoinButton.reach;
     final body = Container(
       width: width,
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.fromLTRB(14, 14, 14, 14 - reach),
       decoration: BoxDecoration(
         color: MuTones.forIgCategory(c, category),
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(24),
-          topRight: Radius.circular(24),
-          bottomRight: Radius.circular(24),
-          bottomLeft: Radius.circular(MuRadii.tag),
-        ),
+        borderRadius: corners,
         border: selected ? Border.all(color: c.night, width: 2) : null,
       ),
       child: Column(
@@ -111,7 +118,7 @@ class MuIgSticker extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: MuSpacing.space5),
+          SizedBox(height: MuSpacing.space5 - reach),
           Row(
             children: [
               Expanded(
@@ -149,9 +156,18 @@ class MuIgSticker extends StatelessWidget {
         if (members != null) '$members members',
         if (joined) 'joined',
       ].join(', '),
+      // Tab reaches the sticker, then its Join; Enter or Space opens it. The
+      // ring hugs the sticker and tilts with it.
       child: Transform.rotate(
         angle: tilt,
-        child: onTap == null ? body : MuPressable(onTap: onTap, child: body),
+        child: onTap == null
+            ? body
+            : MuFocusRing(
+                onActivate: onTap,
+                outside: true,
+                borderRadius: corners,
+                child: MuPressable(onTap: onTap, child: body),
+              ),
       ),
     );
   }
@@ -173,6 +189,11 @@ class _JoinButton extends StatelessWidget {
   final String name;
   final VoidCallback onPressed;
 
+  static const double _pill = 30;
+
+  /// How far the 48dp target reaches past the pill, above and below.
+  static const double reach = (MuSizes.touchMin - _pill) / 2;
+
   @override
   Widget build(BuildContext context) {
     final mu = context.mu;
@@ -181,31 +202,56 @@ class _JoinButton extends StatelessWidget {
         ? c.onCobalt.withValues(alpha: 0.75)
         : c.inkPrint.withValues(alpha: 0.9);
     final fg = joined ? c.inkPrint : c.onCobalt;
+    final press = joining ? null : onPressed;
     return Semantics(
       container: true,
       button: true,
+      enabled: press != null,
       label: joined ? 'Leave $name' : 'Join $name',
       excludeSemantics: true,
+      // Excluding the pressable's semantics drops its tap, so the button
+      // takes it here for screen readers. Tab reaches it and Enter or Space
+      // presses it; the ring hugs the pill, inside the 48dp target.
+      onTap: press,
       child: MuPressable(
-        onTap: joining ? null : onPressed,
+        onTap: press,
         pressedScale: 0.94,
-        child: Container(
-          height: 30,
-          padding: const EdgeInsets.symmetric(horizontal: MuSpacing.space3),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(MuRadii.round),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: MuSizes.touchMin,
+            minWidth: MuSizes.touchMin,
           ),
-          child: joining
-              ? SizedBox.square(
-                  dimension: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2, color: fg),
-                )
-              : Text(
-                  joined ? 'Joined' : 'Join',
-                  style: mu.text.label.copyWith(color: fg, fontSize: 12),
+          child: Center(
+            widthFactor: 1,
+            child: MuFocusRing(
+              onActivate: press,
+              enabled: press != null,
+              outside: true,
+              child: Container(
+                height: _pill,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MuSpacing.space3,
                 ),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(MuRadii.round),
+                ),
+                child: joining
+                    ? SizedBox.square(
+                        dimension: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: fg,
+                        ),
+                      )
+                    : Text(
+                        joined ? 'Joined' : 'Join',
+                        style: mu.text.label.copyWith(color: fg, fontSize: 12),
+                      ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -260,7 +306,17 @@ class MuIgChip extends StatelessWidget {
       button: onTap != null,
       label: '$name Interest Group',
       excludeSemantics: true,
-      child: onTap == null ? chip : MuPressable(onTap: onTap, child: chip),
+      // Excluding the pressable's semantics drops its tap, so the chip takes
+      // it here for screen readers. Tab reaches it and Enter or Space opens
+      // it; the ring hugs the chip.
+      onTap: onTap,
+      child: onTap == null
+          ? chip
+          : MuFocusRing(
+              onActivate: onTap,
+              outside: true,
+              child: MuPressable(onTap: onTap, child: chip),
+            ),
     );
   }
 }

@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mulearn_app/core/admin/approvals_count.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/session/discord_connect.dart';
+import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/widgets/workspace_links.dart';
 import 'package:mulearn_app/features/dashboard/presentation/screens/home_screen.dart';
+import 'package:mulearn_app/features/dashboard/presentation/widgets/workspace_cards.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fake_secure_storage.dart';
@@ -67,8 +70,7 @@ void main() {
       routes: [
         GoRoute(path: '/s', builder: (_, __) => screen),
         GoRoute(path: '/mentor', builder: (_, __) => const Text('mentor hub')),
-        GoRoute(path: '/platform', builder: (_, __) => const Text('platform')),
-        GoRoute(path: '/team', builder: (_, __) => const Text('team home')),
+        GoRoute(path: '/admin', builder: (_, __) => const Text('admin home')),
         GoRoute(
           path: '/campus',
           builder: (_, __) => const Text('campus overview'),
@@ -201,43 +203,22 @@ void main() {
     },
   );
 
-  group('platform workspace', () {
-    Map<String, dynamic> grantedFellowUserInfo() {
+  group('admin workspace', () {
+    /// The Fellow profile with the Fellow role not verified yet.
+    Map<String, dynamic> unverifiedFellowProfile() {
       final raw = Map<String, dynamic>.from(
-        loadFixture('serializer/user_info_fellow') as Map,
+        loadFixture('serializer/user_profile_fellow') as Map,
       );
       final resp = Map<String, dynamic>.from(raw['response'] as Map);
-      resp['dynamic_type'] = ['Push Notifications'];
+      resp['role_verification'] = [
+        {'role': 'Student', 'is_verified': true},
+        {'role': 'Fellow', 'is_verified': false},
+      ];
       raw['response'] = resp;
       return raw;
     }
 
-    testWidgets(
-      'Home shows Platform workspace for granted user and opens /platform',
-      (tester) async {
-        adapter = FakeHttpAdapter({
-          ...adapterFor(
-            userInfo: 'serializer/user_info_fellow',
-            profile: 'serializer/user_profile_fellow',
-          ).routes,
-          'GET /api/v1/dashboard/user/info/': (_) =>
-              FakeResponse(200, grantedFellowUserInfo()),
-        });
-        await pump(tester, const HomeScreen());
-
-        expect(find.text('Platform workspace'), findsOneWidget);
-        expect(find.text('Notifications and platform tools'), findsOneWidget);
-        expect(find.text('Mentor workspace'), findsNothing);
-
-        await tester.tap(find.text('Platform workspace'));
-        for (var i = 0; i < 4; i++) {
-          await tester.pump(const Duration(milliseconds: 50));
-        }
-        expect(find.text('platform'), findsOneWidget);
-      },
-    );
-
-    testWidgets('an ungranted Fellow sees no Platform workspace', (
+    testWidgets('Home shows a verified Fellow the Admin workspace', (
       tester,
     ) async {
       adapter = adapterFor(
@@ -245,32 +226,51 @@ void main() {
         profile: 'serializer/user_profile_fellow',
       );
       await pump(tester, const HomeScreen());
-      expect(find.text('Platform workspace'), findsNothing);
+
+      expect(find.text('Admin workspace'), findsOneWidget);
+      // A Fellow has no Approvals, so the door says what it holds.
+      expect(find.text('Admin tools for your role'), findsOneWidget);
+      expect(find.text('Mentor workspace'), findsNothing);
+
+      await tester.tap(find.text('Admin workspace'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('admin home'), findsOneWidget);
     });
 
-    testWidgets('a Student sees no Platform workspace', (tester) async {
-      adapter = adapterFor(
-        userInfo: 'dev/user_info',
-        profile: 'dev/user_profile',
-      );
-      await pump(tester, const HomeScreen());
-      expect(find.text('Platform workspace'), findsNothing);
-    });
-
-    testWidgets('Profile lists Platform workspace for a granted user', (
-      tester,
-    ) async {
+    testWidgets('an unverified Fellow gets no Admin door yet', (tester) async {
       adapter = FakeHttpAdapter({
         ...adapterFor(
           userInfo: 'serializer/user_info_fellow',
           profile: 'serializer/user_profile_fellow',
         ).routes,
-        'GET /api/v1/dashboard/user/info/': (_) =>
-            FakeResponse(200, grantedFellowUserInfo()),
+        'GET /api/v1/dashboard/profile/user-profile/': (_) =>
+            FakeResponse(200, unverifiedFellowProfile()),
       });
+      await pump(tester, const HomeScreen());
+      expect(find.text('Admin workspace'), findsNothing);
+    });
+
+    testWidgets('a Student sees no Admin workspace', (tester) async {
+      adapter = adapterFor(
+        userInfo: 'dev/user_info',
+        profile: 'dev/user_profile',
+      );
+      await pump(tester, const HomeScreen());
+      expect(find.text('Admin workspace'), findsNothing);
+    });
+
+    testWidgets('Profile lists the Admin workspace for a verified Fellow', (
+      tester,
+    ) async {
+      adapter = adapterFor(
+        userInfo: 'serializer/user_info_fellow',
+        profile: 'serializer/user_profile_fellow',
+      );
       await pump(tester, const Scaffold(body: WorkspaceLinks()));
 
-      expect(find.text('Platform workspace'), findsOneWidget);
+      expect(find.text('Admin workspace'), findsOneWidget);
     });
   });
 
@@ -383,5 +383,34 @@ void main() {
     await pump(tester, const Scaffold(body: WorkspaceLinks()));
 
     expect(find.text('WORKSPACES'), findsNothing);
+  });
+
+  testWidgets('the Admin door counts requests as the Admin page does', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          workspaceAccessProvider.overrideWith(
+            (ref) async => const WorkspaceAccess(
+              mentor: WorkspaceState.hidden,
+              campus: WorkspaceState.hidden,
+              enablerCampuses: WorkspaceState.hidden,
+              campusLead: false,
+              admin: WorkspaceState.open,
+              adminTools: {AdminTool.approvals},
+            ),
+          ),
+          approvalsWaitingProvider.overrideWith((ref) async => 2030),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: SingleChildScrollView(child: WorkspaceCards())),
+        ),
+      ),
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('2,030 waiting for approval'), findsOneWidget);
   });
 }

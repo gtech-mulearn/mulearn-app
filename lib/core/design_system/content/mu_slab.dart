@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
@@ -126,12 +127,19 @@ class MuSlab extends StatelessWidget {
       ),
     );
     if (onTap == null) return slab;
+    // Tab reaches the slab and Enter or Space opens it. The ring hugs the
+    // slab, so the page keeps its spacing.
     return Semantics(
       button: true,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: slab,
+      child: MuFocusRing(
+        onActivate: onTap,
+        outside: true,
+        radius: MuRadii.panel,
+        child: GestureDetector(
+          onTap: onTap,
+          behavior: HitTestBehavior.opaque,
+          child: slab,
+        ),
       ),
     );
   }

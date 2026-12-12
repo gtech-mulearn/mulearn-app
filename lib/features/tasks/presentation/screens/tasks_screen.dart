@@ -71,7 +71,8 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
         bottom: false,
         child: tasksState.when(
           skipError: true,
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () =>
+              const Center(child: MuDotsLoader(label: 'Loading tasks…')),
           error: (error, _) => ErrorRetryView(
             error: error,
             onRetry: () => ref.invalidate(tasksControllerProvider),

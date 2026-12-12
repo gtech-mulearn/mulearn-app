@@ -25,16 +25,16 @@ mixin _$WorkspaceAccess {
  bool get campusChapters;/// Every campus role held but not verified yet, in naming order. Each
 /// gets its own banner, even when another held role opens the campus
 /// (the dashboard checks Enabler verification on its own).
- List<String> get pendingCampusRoles;/// Platform workspace: visible only to verified Admins or users granted at
-/// least one platform service capability (such as Push Notifications).
- WorkspaceState get platform;/// Push notification control: open for verified Admins or users granted
-/// the `Push Notifications` capability.
- WorkspaceState get pushAdmin;/// Whether the user can edit push engine settings (verified Admins only).
- bool get pushConfigEdit;/// Whether the signed-in user is a verified Admin.
+ List<String> get pendingCampusRoles;/// The Admin workspace (docs/admin-workspace.md): open when at least one
+/// [AdminTool] is, pending while an admin-type role is held but not yet
+/// verified (and nothing is open), hidden otherwise.
+ WorkspaceState get admin;/// The Admin workspace tools this user can use. Each is one row on the
+/// Admin home and one set of routes.
+ Set<AdminTool> get adminTools;/// Admin-type roles held but not verified yet ("Fellow", "Admins"), in
+/// the order the pending banner prefers.
+ List<String> get pendingAdminRoles;/// Whether the signed-in user is a verified Admin.
  bool get isVerifiedAdmin;/// Dynamic management capabilities granted to the user or their roles.
- List<String> get dynamicTypes;/// Team notification routes: open when verified Admin or granted
-/// `Push Notifications` capability (replaces static role access).
- WorkspaceState get team;
+ List<String> get dynamicTypes;
 /// Create a copy of WorkspaceAccess
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -46,20 +46,20 @@ $WorkspaceAccessCopyWith<WorkspaceAccess> get copyWith => _$WorkspaceAccessCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as WorkspaceAccess;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkspaceAccess&&(identical(other.mentor, _this.mentor) || other.mentor == _this.mentor)&&(identical(other.campus, _this.campus) || other.campus == _this.campus)&&(identical(other.enablerCampuses, _this.enablerCampuses) || other.enablerCampuses == _this.enablerCampuses)&&(identical(other.campusLead, _this.campusLead) || other.campusLead == _this.campusLead)&&(identical(other.zonal, _this.zonal) || other.zonal == _this.zonal)&&(identical(other.district, _this.district) || other.district == _this.district)&&(identical(other.campusChapters, _this.campusChapters) || other.campusChapters == _this.campusChapters)&&const DeepCollectionEquality().equals(other.pendingCampusRoles, _this.pendingCampusRoles)&&(identical(other.platform, _this.platform) || other.platform == _this.platform)&&(identical(other.pushAdmin, _this.pushAdmin) || other.pushAdmin == _this.pushAdmin)&&(identical(other.pushConfigEdit, _this.pushConfigEdit) || other.pushConfigEdit == _this.pushConfigEdit)&&(identical(other.isVerifiedAdmin, _this.isVerifiedAdmin) || other.isVerifiedAdmin == _this.isVerifiedAdmin)&&const DeepCollectionEquality().equals(other.dynamicTypes, _this.dynamicTypes)&&(identical(other.team, _this.team) || other.team == _this.team));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is WorkspaceAccess&&(identical(other.mentor, _this.mentor) || other.mentor == _this.mentor)&&(identical(other.campus, _this.campus) || other.campus == _this.campus)&&(identical(other.enablerCampuses, _this.enablerCampuses) || other.enablerCampuses == _this.enablerCampuses)&&(identical(other.campusLead, _this.campusLead) || other.campusLead == _this.campusLead)&&(identical(other.zonal, _this.zonal) || other.zonal == _this.zonal)&&(identical(other.district, _this.district) || other.district == _this.district)&&(identical(other.campusChapters, _this.campusChapters) || other.campusChapters == _this.campusChapters)&&const DeepCollectionEquality().equals(other.pendingCampusRoles, _this.pendingCampusRoles)&&(identical(other.admin, _this.admin) || other.admin == _this.admin)&&const DeepCollectionEquality().equals(other.adminTools, _this.adminTools)&&const DeepCollectionEquality().equals(other.pendingAdminRoles, _this.pendingAdminRoles)&&(identical(other.isVerifiedAdmin, _this.isVerifiedAdmin) || other.isVerifiedAdmin == _this.isVerifiedAdmin)&&const DeepCollectionEquality().equals(other.dynamicTypes, _this.dynamicTypes));
 }
 
 
 @override
 int get hashCode {
   final _this = this as WorkspaceAccess;
-  return Object.hash(runtimeType,_this.mentor,_this.campus,_this.enablerCampuses,_this.campusLead,_this.zonal,_this.district,_this.campusChapters,const DeepCollectionEquality().hash(_this.pendingCampusRoles),_this.platform,_this.pushAdmin,_this.pushConfigEdit,_this.isVerifiedAdmin,const DeepCollectionEquality().hash(_this.dynamicTypes),_this.team);
+  return Object.hash(runtimeType,_this.mentor,_this.campus,_this.enablerCampuses,_this.campusLead,_this.zonal,_this.district,_this.campusChapters,const DeepCollectionEquality().hash(_this.pendingCampusRoles),_this.admin,const DeepCollectionEquality().hash(_this.adminTools),const DeepCollectionEquality().hash(_this.pendingAdminRoles),_this.isVerifiedAdmin,const DeepCollectionEquality().hash(_this.dynamicTypes));
 }
 
 @override
 String toString() {
   final _this = this as WorkspaceAccess;
-  return 'WorkspaceAccess(mentor: ${_this.mentor}, campus: ${_this.campus}, enablerCampuses: ${_this.enablerCampuses}, campusLead: ${_this.campusLead}, zonal: ${_this.zonal}, district: ${_this.district}, campusChapters: ${_this.campusChapters}, pendingCampusRoles: ${_this.pendingCampusRoles}, platform: ${_this.platform}, pushAdmin: ${_this.pushAdmin}, pushConfigEdit: ${_this.pushConfigEdit}, isVerifiedAdmin: ${_this.isVerifiedAdmin}, dynamicTypes: ${_this.dynamicTypes}, team: ${_this.team})';
+  return 'WorkspaceAccess(mentor: ${_this.mentor}, campus: ${_this.campus}, enablerCampuses: ${_this.enablerCampuses}, campusLead: ${_this.campusLead}, zonal: ${_this.zonal}, district: ${_this.district}, campusChapters: ${_this.campusChapters}, pendingCampusRoles: ${_this.pendingCampusRoles}, admin: ${_this.admin}, adminTools: ${_this.adminTools}, pendingAdminRoles: ${_this.pendingAdminRoles}, isVerifiedAdmin: ${_this.isVerifiedAdmin}, dynamicTypes: ${_this.dynamicTypes})';
 }
 
 
@@ -70,7 +70,7 @@ abstract mixin class $WorkspaceAccessCopyWith<$Res>  {
   factory $WorkspaceAccessCopyWith(WorkspaceAccess value, $Res Function(WorkspaceAccess) _then) = _$WorkspaceAccessCopyWithImpl;
 @useResult
 $Res call({
- WorkspaceState mentor, WorkspaceState campus, WorkspaceState enablerCampuses, bool campusLead, WorkspaceState zonal, WorkspaceState district, bool campusChapters, List<String> pendingCampusRoles, WorkspaceState platform, WorkspaceState pushAdmin, bool pushConfigEdit, bool isVerifiedAdmin, List<String> dynamicTypes, WorkspaceState team
+ WorkspaceState mentor, WorkspaceState campus, WorkspaceState enablerCampuses, bool campusLead, WorkspaceState zonal, WorkspaceState district, bool campusChapters, List<String> pendingCampusRoles, WorkspaceState admin, Set<AdminTool> adminTools, List<String> pendingAdminRoles, bool isVerifiedAdmin, List<String> dynamicTypes
 });
 
 
@@ -87,7 +87,7 @@ class _$WorkspaceAccessCopyWithImpl<$Res>
 
 /// Create a copy of WorkspaceAccess
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? mentor = null,Object? campus = null,Object? enablerCampuses = null,Object? campusLead = null,Object? zonal = null,Object? district = null,Object? campusChapters = null,Object? pendingCampusRoles = null,Object? platform = null,Object? pushAdmin = null,Object? pushConfigEdit = null,Object? isVerifiedAdmin = null,Object? dynamicTypes = null,Object? team = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? mentor = null,Object? campus = null,Object? enablerCampuses = null,Object? campusLead = null,Object? zonal = null,Object? district = null,Object? campusChapters = null,Object? pendingCampusRoles = null,Object? admin = null,Object? adminTools = null,Object? pendingAdminRoles = null,Object? isVerifiedAdmin = null,Object? dynamicTypes = null,}) {
   return _then(WorkspaceAccess(
 mentor: null == mentor ? _self.mentor : mentor // ignore: cast_nullable_to_non_nullable
 as WorkspaceState,campus: null == campus ? _self.campus : campus // ignore: cast_nullable_to_non_nullable
@@ -97,13 +97,12 @@ as bool,zonal: null == zonal ? _self.zonal : zonal // ignore: cast_nullable_to_n
 as WorkspaceState,district: null == district ? _self.district : district // ignore: cast_nullable_to_non_nullable
 as WorkspaceState,campusChapters: null == campusChapters ? _self.campusChapters : campusChapters // ignore: cast_nullable_to_non_nullable
 as bool,pendingCampusRoles: null == pendingCampusRoles ? _self.pendingCampusRoles : pendingCampusRoles // ignore: cast_nullable_to_non_nullable
-as List<String>,platform: null == platform ? _self.platform : platform // ignore: cast_nullable_to_non_nullable
-as WorkspaceState,pushAdmin: null == pushAdmin ? _self.pushAdmin : pushAdmin // ignore: cast_nullable_to_non_nullable
-as WorkspaceState,pushConfigEdit: null == pushConfigEdit ? _self.pushConfigEdit : pushConfigEdit // ignore: cast_nullable_to_non_nullable
-as bool,isVerifiedAdmin: null == isVerifiedAdmin ? _self.isVerifiedAdmin : isVerifiedAdmin // ignore: cast_nullable_to_non_nullable
+as List<String>,admin: null == admin ? _self.admin : admin // ignore: cast_nullable_to_non_nullable
+as WorkspaceState,adminTools: null == adminTools ? _self.adminTools : adminTools // ignore: cast_nullable_to_non_nullable
+as Set<AdminTool>,pendingAdminRoles: null == pendingAdminRoles ? _self.pendingAdminRoles : pendingAdminRoles // ignore: cast_nullable_to_non_nullable
+as List<String>,isVerifiedAdmin: null == isVerifiedAdmin ? _self.isVerifiedAdmin : isVerifiedAdmin // ignore: cast_nullable_to_non_nullable
 as bool,dynamicTypes: null == dynamicTypes ? _self.dynamicTypes : dynamicTypes // ignore: cast_nullable_to_non_nullable
-as List<String>,team: null == team ? _self.team : team // ignore: cast_nullable_to_non_nullable
-as WorkspaceState,
+as List<String>,
   ));
 }
 
@@ -188,10 +187,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( WorkspaceState mentor,  WorkspaceState campus,  WorkspaceState enablerCampuses,  bool campusLead,  WorkspaceState zonal,  WorkspaceState district,  bool campusChapters,  List<String> pendingCampusRoles,  WorkspaceState platform,  WorkspaceState pushAdmin,  bool pushConfigEdit,  bool isVerifiedAdmin,  List<String> dynamicTypes,  WorkspaceState team)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( WorkspaceState mentor,  WorkspaceState campus,  WorkspaceState enablerCampuses,  bool campusLead,  WorkspaceState zonal,  WorkspaceState district,  bool campusChapters,  List<String> pendingCampusRoles,  WorkspaceState admin,  Set<AdminTool> adminTools,  List<String> pendingAdminRoles,  bool isVerifiedAdmin,  List<String> dynamicTypes)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _WorkspaceAccess() when $default != null:
-return $default(_that.mentor,_that.campus,_that.enablerCampuses,_that.campusLead,_that.zonal,_that.district,_that.campusChapters,_that.pendingCampusRoles,_that.platform,_that.pushAdmin,_that.pushConfigEdit,_that.isVerifiedAdmin,_that.dynamicTypes,_that.team);case _:
+return $default(_that.mentor,_that.campus,_that.enablerCampuses,_that.campusLead,_that.zonal,_that.district,_that.campusChapters,_that.pendingCampusRoles,_that.admin,_that.adminTools,_that.pendingAdminRoles,_that.isVerifiedAdmin,_that.dynamicTypes);case _:
   return orElse();
 
 }
@@ -209,10 +208,10 @@ return $default(_that.mentor,_that.campus,_that.enablerCampuses,_that.campusLead
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( WorkspaceState mentor,  WorkspaceState campus,  WorkspaceState enablerCampuses,  bool campusLead,  WorkspaceState zonal,  WorkspaceState district,  bool campusChapters,  List<String> pendingCampusRoles,  WorkspaceState platform,  WorkspaceState pushAdmin,  bool pushConfigEdit,  bool isVerifiedAdmin,  List<String> dynamicTypes,  WorkspaceState team)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( WorkspaceState mentor,  WorkspaceState campus,  WorkspaceState enablerCampuses,  bool campusLead,  WorkspaceState zonal,  WorkspaceState district,  bool campusChapters,  List<String> pendingCampusRoles,  WorkspaceState admin,  Set<AdminTool> adminTools,  List<String> pendingAdminRoles,  bool isVerifiedAdmin,  List<String> dynamicTypes)  $default,) {final _that = this;
 switch (_that) {
 case _WorkspaceAccess():
-return $default(_that.mentor,_that.campus,_that.enablerCampuses,_that.campusLead,_that.zonal,_that.district,_that.campusChapters,_that.pendingCampusRoles,_that.platform,_that.pushAdmin,_that.pushConfigEdit,_that.isVerifiedAdmin,_that.dynamicTypes,_that.team);case _:
+return $default(_that.mentor,_that.campus,_that.enablerCampuses,_that.campusLead,_that.zonal,_that.district,_that.campusChapters,_that.pendingCampusRoles,_that.admin,_that.adminTools,_that.pendingAdminRoles,_that.isVerifiedAdmin,_that.dynamicTypes);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -229,10 +228,10 @@ return $default(_that.mentor,_that.campus,_that.enablerCampuses,_that.campusLead
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( WorkspaceState mentor,  WorkspaceState campus,  WorkspaceState enablerCampuses,  bool campusLead,  WorkspaceState zonal,  WorkspaceState district,  bool campusChapters,  List<String> pendingCampusRoles,  WorkspaceState platform,  WorkspaceState pushAdmin,  bool pushConfigEdit,  bool isVerifiedAdmin,  List<String> dynamicTypes,  WorkspaceState team)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( WorkspaceState mentor,  WorkspaceState campus,  WorkspaceState enablerCampuses,  bool campusLead,  WorkspaceState zonal,  WorkspaceState district,  bool campusChapters,  List<String> pendingCampusRoles,  WorkspaceState admin,  Set<AdminTool> adminTools,  List<String> pendingAdminRoles,  bool isVerifiedAdmin,  List<String> dynamicTypes)?  $default,) {final _that = this;
 switch (_that) {
 case _WorkspaceAccess() when $default != null:
-return $default(_that.mentor,_that.campus,_that.enablerCampuses,_that.campusLead,_that.zonal,_that.district,_that.campusChapters,_that.pendingCampusRoles,_that.platform,_that.pushAdmin,_that.pushConfigEdit,_that.isVerifiedAdmin,_that.dynamicTypes,_that.team);case _:
+return $default(_that.mentor,_that.campus,_that.enablerCampuses,_that.campusLead,_that.zonal,_that.district,_that.campusChapters,_that.pendingCampusRoles,_that.admin,_that.adminTools,_that.pendingAdminRoles,_that.isVerifiedAdmin,_that.dynamicTypes);case _:
   return null;
 
 }
@@ -244,7 +243,7 @@ return $default(_that.mentor,_that.campus,_that.enablerCampuses,_that.campusLead
 
 
 class _WorkspaceAccess extends WorkspaceAccess {
-  const _WorkspaceAccess({required this.mentor, required this.campus, required this.enablerCampuses, required this.campusLead, this.zonal = WorkspaceState.hidden, this.district = WorkspaceState.hidden, this.campusChapters = false,  List<String> pendingCampusRoles = const <String>[], this.platform = WorkspaceState.hidden, this.pushAdmin = WorkspaceState.hidden, this.pushConfigEdit = false, this.isVerifiedAdmin = false,  List<String> dynamicTypes = const <String>[], this.team = WorkspaceState.hidden}): _pendingCampusRoles = pendingCampusRoles,_dynamicTypes = dynamicTypes,super._();
+  const _WorkspaceAccess({required this.mentor, required this.campus, required this.enablerCampuses, required this.campusLead, this.zonal = WorkspaceState.hidden, this.district = WorkspaceState.hidden, this.campusChapters = false,  List<String> pendingCampusRoles = const <String>[], this.admin = WorkspaceState.hidden,  Set<AdminTool> adminTools = const <AdminTool>{},  List<String> pendingAdminRoles = const <String>[], this.isVerifiedAdmin = false,  List<String> dynamicTypes = const <String>[]}): _pendingCampusRoles = pendingCampusRoles,_adminTools = adminTools,_pendingAdminRoles = pendingAdminRoles,_dynamicTypes = dynamicTypes,super._();
   
 
 @override final  WorkspaceState mentor;
@@ -274,14 +273,32 @@ class _WorkspaceAccess extends WorkspaceAccess {
   return EqualUnmodifiableListView(_pendingCampusRoles);
 }
 
-/// Platform workspace: visible only to verified Admins or users granted at
-/// least one platform service capability (such as Push Notifications).
-@override@JsonKey() final  WorkspaceState platform;
-/// Push notification control: open for verified Admins or users granted
-/// the `Push Notifications` capability.
-@override@JsonKey() final  WorkspaceState pushAdmin;
-/// Whether the user can edit push engine settings (verified Admins only).
-@override@JsonKey() final  bool pushConfigEdit;
+/// The Admin workspace (docs/admin-workspace.md): open when at least one
+/// [AdminTool] is, pending while an admin-type role is held but not yet
+/// verified (and nothing is open), hidden otherwise.
+@override@JsonKey() final  WorkspaceState admin;
+/// The Admin workspace tools this user can use. Each is one row on the
+/// Admin home and one set of routes.
+ final  Set<AdminTool> _adminTools;
+/// The Admin workspace tools this user can use. Each is one row on the
+/// Admin home and one set of routes.
+@override@JsonKey() Set<AdminTool> get adminTools {
+  if (_adminTools is EqualUnmodifiableSetView) return _adminTools;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(_adminTools);
+}
+
+/// Admin-type roles held but not verified yet ("Fellow", "Admins"), in
+/// the order the pending banner prefers.
+ final  List<String> _pendingAdminRoles;
+/// Admin-type roles held but not verified yet ("Fellow", "Admins"), in
+/// the order the pending banner prefers.
+@override@JsonKey() List<String> get pendingAdminRoles {
+  if (_pendingAdminRoles is EqualUnmodifiableListView) return _pendingAdminRoles;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_pendingAdminRoles);
+}
+
 /// Whether the signed-in user is a verified Admin.
 @override@JsonKey() final  bool isVerifiedAdmin;
 /// Dynamic management capabilities granted to the user or their roles.
@@ -293,9 +310,6 @@ class _WorkspaceAccess extends WorkspaceAccess {
   return EqualUnmodifiableListView(_dynamicTypes);
 }
 
-/// Team notification routes: open when verified Admin or granted
-/// `Push Notifications` capability (replaces static role access).
-@override@JsonKey() final  WorkspaceState team;
 
 /// Create a copy of WorkspaceAccess
 /// with the given fields replaced by the non-null parameter values.
@@ -307,18 +321,18 @@ _$WorkspaceAccessCopyWith<_WorkspaceAccess> get copyWith => __$WorkspaceAccessCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WorkspaceAccess&&(identical(other.mentor, mentor) || other.mentor == mentor)&&(identical(other.campus, campus) || other.campus == campus)&&(identical(other.enablerCampuses, enablerCampuses) || other.enablerCampuses == enablerCampuses)&&(identical(other.campusLead, campusLead) || other.campusLead == campusLead)&&(identical(other.zonal, zonal) || other.zonal == zonal)&&(identical(other.district, district) || other.district == district)&&(identical(other.campusChapters, campusChapters) || other.campusChapters == campusChapters)&&const DeepCollectionEquality().equals(other.pendingCampusRoles, _pendingCampusRoles)&&(identical(other.platform, platform) || other.platform == platform)&&(identical(other.pushAdmin, pushAdmin) || other.pushAdmin == pushAdmin)&&(identical(other.pushConfigEdit, pushConfigEdit) || other.pushConfigEdit == pushConfigEdit)&&(identical(other.isVerifiedAdmin, isVerifiedAdmin) || other.isVerifiedAdmin == isVerifiedAdmin)&&const DeepCollectionEquality().equals(other.dynamicTypes, _dynamicTypes)&&(identical(other.team, team) || other.team == team));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _WorkspaceAccess&&(identical(other.mentor, mentor) || other.mentor == mentor)&&(identical(other.campus, campus) || other.campus == campus)&&(identical(other.enablerCampuses, enablerCampuses) || other.enablerCampuses == enablerCampuses)&&(identical(other.campusLead, campusLead) || other.campusLead == campusLead)&&(identical(other.zonal, zonal) || other.zonal == zonal)&&(identical(other.district, district) || other.district == district)&&(identical(other.campusChapters, campusChapters) || other.campusChapters == campusChapters)&&const DeepCollectionEquality().equals(other.pendingCampusRoles, _pendingCampusRoles)&&(identical(other.admin, admin) || other.admin == admin)&&const DeepCollectionEquality().equals(other.adminTools, _adminTools)&&const DeepCollectionEquality().equals(other.pendingAdminRoles, _pendingAdminRoles)&&(identical(other.isVerifiedAdmin, isVerifiedAdmin) || other.isVerifiedAdmin == isVerifiedAdmin)&&const DeepCollectionEquality().equals(other.dynamicTypes, _dynamicTypes));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,mentor,campus,enablerCampuses,campusLead,zonal,district,campusChapters,const DeepCollectionEquality().hash(_pendingCampusRoles),platform,pushAdmin,pushConfigEdit,isVerifiedAdmin,const DeepCollectionEquality().hash(_dynamicTypes),team);
+    return Object.hash(runtimeType,mentor,campus,enablerCampuses,campusLead,zonal,district,campusChapters,const DeepCollectionEquality().hash(_pendingCampusRoles),admin,const DeepCollectionEquality().hash(_adminTools),const DeepCollectionEquality().hash(_pendingAdminRoles),isVerifiedAdmin,const DeepCollectionEquality().hash(_dynamicTypes));
 }
 
 @override
 String toString() {
-    return 'WorkspaceAccess(mentor: $mentor, campus: $campus, enablerCampuses: $enablerCampuses, campusLead: $campusLead, zonal: $zonal, district: $district, campusChapters: $campusChapters, pendingCampusRoles: $pendingCampusRoles, platform: $platform, pushAdmin: $pushAdmin, pushConfigEdit: $pushConfigEdit, isVerifiedAdmin: $isVerifiedAdmin, dynamicTypes: $dynamicTypes, team: $team)';
+    return 'WorkspaceAccess(mentor: $mentor, campus: $campus, enablerCampuses: $enablerCampuses, campusLead: $campusLead, zonal: $zonal, district: $district, campusChapters: $campusChapters, pendingCampusRoles: $pendingCampusRoles, admin: $admin, adminTools: $adminTools, pendingAdminRoles: $pendingAdminRoles, isVerifiedAdmin: $isVerifiedAdmin, dynamicTypes: $dynamicTypes)';
 }
 
 
@@ -329,7 +343,7 @@ abstract mixin class _$WorkspaceAccessCopyWith<$Res> implements $WorkspaceAccess
   factory _$WorkspaceAccessCopyWith(_WorkspaceAccess value, $Res Function(_WorkspaceAccess) _then) = __$WorkspaceAccessCopyWithImpl;
 @override @useResult
 $Res call({
- WorkspaceState mentor, WorkspaceState campus, WorkspaceState enablerCampuses, bool campusLead, WorkspaceState zonal, WorkspaceState district, bool campusChapters, List<String> pendingCampusRoles, WorkspaceState platform, WorkspaceState pushAdmin, bool pushConfigEdit, bool isVerifiedAdmin, List<String> dynamicTypes, WorkspaceState team
+ WorkspaceState mentor, WorkspaceState campus, WorkspaceState enablerCampuses, bool campusLead, WorkspaceState zonal, WorkspaceState district, bool campusChapters, List<String> pendingCampusRoles, WorkspaceState admin, Set<AdminTool> adminTools, List<String> pendingAdminRoles, bool isVerifiedAdmin, List<String> dynamicTypes
 });
 
 
@@ -346,7 +360,7 @@ class __$WorkspaceAccessCopyWithImpl<$Res>
 
 /// Create a copy of WorkspaceAccess
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? mentor = null,Object? campus = null,Object? enablerCampuses = null,Object? campusLead = null,Object? zonal = null,Object? district = null,Object? campusChapters = null,Object? pendingCampusRoles = null,Object? platform = null,Object? pushAdmin = null,Object? pushConfigEdit = null,Object? isVerifiedAdmin = null,Object? dynamicTypes = null,Object? team = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? mentor = null,Object? campus = null,Object? enablerCampuses = null,Object? campusLead = null,Object? zonal = null,Object? district = null,Object? campusChapters = null,Object? pendingCampusRoles = null,Object? admin = null,Object? adminTools = null,Object? pendingAdminRoles = null,Object? isVerifiedAdmin = null,Object? dynamicTypes = null,}) {
   return _then(_WorkspaceAccess(
 mentor: null == mentor ? _self.mentor : mentor // ignore: cast_nullable_to_non_nullable
 as WorkspaceState,campus: null == campus ? _self.campus : campus // ignore: cast_nullable_to_non_nullable
@@ -356,13 +370,12 @@ as bool,zonal: null == zonal ? _self.zonal : zonal // ignore: cast_nullable_to_n
 as WorkspaceState,district: null == district ? _self.district : district // ignore: cast_nullable_to_non_nullable
 as WorkspaceState,campusChapters: null == campusChapters ? _self.campusChapters : campusChapters // ignore: cast_nullable_to_non_nullable
 as bool,pendingCampusRoles: null == pendingCampusRoles ? _self._pendingCampusRoles : pendingCampusRoles // ignore: cast_nullable_to_non_nullable
-as List<String>,platform: null == platform ? _self.platform : platform // ignore: cast_nullable_to_non_nullable
-as WorkspaceState,pushAdmin: null == pushAdmin ? _self.pushAdmin : pushAdmin // ignore: cast_nullable_to_non_nullable
-as WorkspaceState,pushConfigEdit: null == pushConfigEdit ? _self.pushConfigEdit : pushConfigEdit // ignore: cast_nullable_to_non_nullable
-as bool,isVerifiedAdmin: null == isVerifiedAdmin ? _self.isVerifiedAdmin : isVerifiedAdmin // ignore: cast_nullable_to_non_nullable
+as List<String>,admin: null == admin ? _self.admin : admin // ignore: cast_nullable_to_non_nullable
+as WorkspaceState,adminTools: null == adminTools ? _self._adminTools : adminTools // ignore: cast_nullable_to_non_nullable
+as Set<AdminTool>,pendingAdminRoles: null == pendingAdminRoles ? _self._pendingAdminRoles : pendingAdminRoles // ignore: cast_nullable_to_non_nullable
+as List<String>,isVerifiedAdmin: null == isVerifiedAdmin ? _self.isVerifiedAdmin : isVerifiedAdmin // ignore: cast_nullable_to_non_nullable
 as bool,dynamicTypes: null == dynamicTypes ? _self._dynamicTypes : dynamicTypes // ignore: cast_nullable_to_non_nullable
-as List<String>,team: null == team ? _self.team : team // ignore: cast_nullable_to_non_nullable
-as WorkspaceState,
+as List<String>,
   ));
 }
 

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/my_profile_payload.dart';
+import 'package:mulearn_app/core/session/role_titles.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/theme/mu_space.dart';
@@ -60,15 +61,7 @@ class WorkspaceGate extends ConsumerWidget {
                   // A campus gate names the role actually held (Campus
                   // Lead, Lead Enabler or Enabler).
                   child: RolePendingBanner(
-                    role:
-                        (role != 'Campus' && role != 'Enabler') ||
-                            access == null
-                        ? role
-                        : (pendingRoleFor(
-                                access,
-                                enablerWorkspace: role == 'Enabler',
-                              ) ??
-                              role),
+                    role: access == null ? role : _pendingRole(access),
                   ),
                 ),
               ),
@@ -91,6 +84,22 @@ class WorkspaceGate extends ConsumerWidget {
             };
           },
         );
+  }
+
+  /// The role the pending banner names: for a campus gate the campus role
+  /// actually held (Campus Lead, Lead Enabler or Enabler), for an Admin gate
+  /// the admin-type role held ("Fellow"; the backend's "Admins" reads
+  /// "Admin"), otherwise [role].
+  String _pendingRole(WorkspaceAccess access) {
+    if (role == 'Campus' || role == 'Enabler') {
+      return pendingRoleFor(access, enablerWorkspace: role == 'Enabler') ??
+          role;
+    }
+    if (role == 'Admin') {
+      final held = access.pendingAdminRoles.firstOrNull;
+      return held == null || held == RoleTitles.admin ? 'Admin' : held;
+    }
+    return role;
   }
 }
 

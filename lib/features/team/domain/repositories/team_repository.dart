@@ -3,9 +3,12 @@ import 'package:mulearn_app/features/team/domain/entities/activity_entry.dart';
 import 'package:mulearn_app/features/team/domain/entities/announcement.dart';
 import 'package:mulearn_app/features/team/domain/entities/campaign_draft.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
+import 'package:mulearn_app/features/team/domain/entities/push_stats.dart';
+import 'package:mulearn_app/features/team/domain/entities/push_test_result.dart';
 
-/// Everything the Team workspace reads and writes. Failures throw
-/// `ApiException`.
+/// Everything Outreach reads and writes: announcements, push campaigns
+/// (with the test push and delivery stats) and the sent history. Failures
+/// throw `ApiException`.
 abstract interface class TeamRepository {
   Future<AnnouncementPage> announcements(int page);
 
@@ -35,9 +38,16 @@ abstract interface class TeamRepository {
 
   Future<void> campaignAction(String id, CampaignAction action);
 
-  /// Pushes to the caller's own devices; returns the backend's success
-  /// message. A failure throws `ApiException` with the backend's message.
-  Future<String> sendTestPush();
+  /// Pushes [title], [body] and [route] to the caller's own phones only. A
+  /// push that reaches none throws `ApiException` saying why.
+  Future<PushTestResult> sendTestPush({
+    required String title,
+    required String body,
+    String? route,
+  });
+
+  /// Pushes logged over the last [days].
+  Future<PushStats> pushStats(int days);
 
   Future<ActivityPage> activity(int pageIndex, {String? action});
 

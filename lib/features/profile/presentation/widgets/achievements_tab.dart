@@ -123,7 +123,7 @@ String _metricLabel(String? reason) {
   return raw;
 }
 
-/// Keeps a short state (message, spinner, Retry) above the floating nav, as
+/// Keeps a short state (message, loader, Retry) above the floating nav, as
 /// the lists' own padding does.
 class _AboveNav extends StatelessWidget {
   const _AboveNav({required this.child});
@@ -134,6 +134,22 @@ class _AboveNav extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: MuNavCapsule.clearanceOf(context)),
     child: child,
+  );
+}
+
+/// A list still loading: the dots and what they wait for, where the list's
+/// message would sit.
+class _Loading extends StatelessWidget {
+  const _Loading(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(MuSpacing.space5),
+      child: MuDotsLoader(label: label),
+    ),
   );
 }
 
@@ -220,9 +236,8 @@ class _EarnedList extends ConsumerWidget {
     return ref
         .watch(userAchievementsProvider(widget.muid))
         .when(
-          loading: () => const _AboveNav(
-            child: Center(child: CircularProgressIndicator()),
-          ),
+          loading: () =>
+              const _AboveNav(child: _Loading('Loading achievements…')),
           error: (error, _) => _AboveNav(
             child: ErrorRetryView(
               error: error,
@@ -387,9 +402,8 @@ class _EligibleList extends ConsumerWidget {
     return ref
         .watch(eligibleAchievementsProvider)
         .when(
-          loading: () => const _AboveNav(
-            child: Center(child: CircularProgressIndicator()),
-          ),
+          loading: () =>
+              const _AboveNav(child: _Loading('Checking what you can claim…')),
           error: (error, _) => _AboveNav(
             child: ErrorRetryView(
               error: error,
@@ -484,9 +498,8 @@ class _InProgressList extends ConsumerWidget {
     return ref
         .watch(achievementProgressProvider)
         .when(
-          loading: () => const _AboveNav(
-            child: Center(child: CircularProgressIndicator()),
-          ),
+          loading: () =>
+              const _AboveNav(child: _Loading('Loading your progress…')),
           error: (error, _) => _AboveNav(
             child: ErrorRetryView(
               error: error,

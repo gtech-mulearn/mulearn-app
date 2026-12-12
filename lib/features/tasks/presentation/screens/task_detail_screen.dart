@@ -49,7 +49,9 @@ class TaskDetailScreen extends ConsumerWidget {
             ),
             Expanded(
               child: tasksState.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () => const Center(
+                  child: MuDotsLoader(label: 'Loading the task…'),
+                ),
                 error: (error, _) => ErrorRetryView(
                   error: error,
                   onRetry: () => ref.invalidate(tasksControllerProvider),

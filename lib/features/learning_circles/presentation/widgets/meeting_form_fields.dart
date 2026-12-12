@@ -243,34 +243,13 @@ class _MeetingFormFieldsState extends State<MeetingFormFields> {
                     validator: _required,
                   ),
                 const SizedBox(height: MuSpacing.space5),
-                Semantics(
-                  button: true,
-                  label:
-                      'When, ${_meetTime == null ? 'not set' : formatDayTime(_meetTime!)}',
-                  excludeSemantics: true,
+                MuPickField(
+                  label: 'When',
+                  value: _meetTime == null ? null : formatDayTime(_meetTime!),
+                  placeholder: 'Pick a date and time',
+                  icon: LucideIcons.calendarClock,
+                  error: _timeMissing ? 'Pick a date and time' : null,
                   onTap: _pickTime,
-                  child: MuFieldChrome(
-                    label: 'When',
-                    error: _timeMissing ? 'Pick a date and time' : null,
-                    onTap: _pickTime,
-                    trailing: SizedBox.square(
-                      dimension: MuSizes.touchMin,
-                      child: Icon(
-                        LucideIcons.calendarClock,
-                        size: 20,
-                        color: c.ink3,
-                      ),
-                    ),
-                    child: Text(
-                      _meetTime == null
-                          ? 'Pick a date and time'
-                          : formatDayTime(_meetTime!),
-                      style: mu.text.body.copyWith(
-                        fontSize: 16,
-                        color: _meetTime == null ? c.ink3 : c.ink,
-                      ),
-                    ),
-                  ),
                 ),
                 const SizedBox(height: MuSpacing.space5),
                 Text('How long', style: mu.text.label.copyWith(color: c.ink2)),

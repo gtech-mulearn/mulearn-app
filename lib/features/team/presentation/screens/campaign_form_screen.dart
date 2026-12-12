@@ -12,13 +12,15 @@ import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/features/team/domain/entities/campaign_draft.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
+import 'package:mulearn_app/features/team/presentation/campaign_labels.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_links.dart';
 import 'package:mulearn_app/features/team/presentation/providers/campaigns_controller.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/audience_picker.dart';
 
-/// Writes a new push: the text, where it opens, who gets it and when. Save
-/// creates the campaign (a draft, or scheduled) and opens it, where Send now
-/// lives.
+/// The one push composer: the text, where it opens, who gets it, when, and
+/// quiet hours. Send test to me pushes the title, message and link to the
+/// writer's own phones (the app's only test push); Save draft or Schedule
+/// campaign creates the campaign and opens it, where Send now lives.
 class CampaignFormScreen extends ConsumerStatefulWidget {
   const CampaignFormScreen({super.key});
 
@@ -50,7 +52,12 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
   bool _schedule = false;
   DateTime? _when;
   bool _quietHours = true;
-  bool _busy = false;
+  bool _saving = false;
+  bool _testing = false;
+
+  /// While a save or a test push is on its way nothing opens a picker, so
+  /// the page change after a save never lands under an open picker.
+  bool get _busy => _saving || _testing;
 
   @override
   void dispose() {
@@ -71,6 +78,13 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
     }
     return null;
   }
+
+  /// The app path the push opens, or null to just open the app.
+  String? get _route => switch (_link) {
+    kCampaignNoLink => null,
+    kCampaignCustomLink => _path.text.trim(),
+    final path => path,
+  };
 
   void _toast(String message, MuToastType type) {
     if (mounted) MuToast.show(context, message: message, type: type);
@@ -169,6 +183,33 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
     return error == null ? ids : null;
   }
 
+  /// Pushes the title, message and link to the user's own phones. Needs
+  /// what a push shows (title, message, a valid path); not the audience.
+  Future<void> _sendTest() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _testing = true);
+    try {
+      // The controller refreshes Sent history and the delivery stats, which
+      // count every test push, even if this screen has closed by then.
+      final result = await ref
+          .read(campaignsControllerProvider.notifier)
+          .sendTest(
+            title: _title.text.trim(),
+            body: _message.text.trim(),
+            route: _route,
+          );
+      _toast(
+        testPushLabel(result),
+        result.sent > 0 ? MuToastType.success : MuToastType.error,
+      );
+    } on Object catch (e) {
+      _toast(ApiException.messageFor(e), MuToastType.error);
+    } finally {
+      if (mounted) setState(() => _testing = false);
+    }
+  }
+
   Future<void> _submit() async {
     final valid = _formKey.currentState?.validate() ?? false;
     final ids = _audienceIds();
@@ -179,12 +220,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
       return;
     }
     FocusScope.of(context).unfocus();
-    final route = switch (_link) {
-      kCampaignNoLink => null,
-      kCampaignCustomLink => _path.text.trim(),
-      final path => path,
-    };
-    setState(() => _busy = true);
+    setState(() => _saving = true);
     try {
       final created = await ref
           .read(campaignsControllerProvider.notifier)
@@ -192,7 +228,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
             CampaignDraft(
               title: _title.text.trim(),
               body: _message.text.trim(),
-              route: route,
+              route: _route,
               audienceType: _type,
               audienceIds: ids,
               scheduledAt: when,
@@ -200,12 +236,15 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
             ),
           );
       if (!mounted) return;
-      _toast('Campaign saved', MuToastType.success);
-      context.pushReplacement(RoutePaths.teamCampaignPath(created.id));
+      _toast(
+        when == null ? 'Draft saved' : 'Campaign scheduled',
+        MuToastType.success,
+      );
+      context.pushReplacement(RoutePaths.adminPushCampaignPath(created.id));
     } on Object catch (e) {
       _toast(ApiException.messageFor(e), MuToastType.error);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -216,11 +255,27 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
     final when = _when;
     return MuWorkspacePage(
       title: 'New push',
-      bottom: MuButton(
-        label: 'Save',
-        block: true,
-        loading: _busy,
-        onPressed: _busy ? null : () => unawaited(_submit()),
+      bottom: Row(
+        children: [
+          Expanded(
+            child: MuButton(
+              label: 'Send test to me',
+              variant: MuButtonVariant.outline,
+              loading: _testing,
+              loadingLabel: 'Sending',
+              onPressed: _busy ? null : () => unawaited(_sendTest()),
+            ),
+          ),
+          const SizedBox(width: MuSpacing.space3),
+          Expanded(
+            child: MuButton(
+              label: _schedule ? 'Schedule campaign' : 'Save draft',
+              loading: _saving,
+              loadingLabel: 'Saving',
+              onPressed: _busy ? null : () => unawaited(_submit()),
+            ),
+          ),
+        ],
       ),
       body: Form(
         key: _formKey,
@@ -231,6 +286,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
             MuTextField(
               label: 'Title',
               controller: _title,
+              hint: 'Hackathon registrations close tonight',
               maxLength: _titleMax,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
@@ -240,6 +296,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
             MuTextField(
               label: 'Message',
               controller: _message,
+              hint: 'Teams of 2–4. Register in the app before 11:59 PM.',
               maxLength: _messageMax,
               maxLines: 4,
               minLines: 3,
@@ -250,6 +307,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
             MuSelectField(
               label: 'Opens',
               value: _link,
+              enabled: !_busy,
               options: [
                 for (final (value, label) in kCampaignLinks)
                   MuOption(value, label),
@@ -285,6 +343,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
             AudiencePicker(
               type: _type,
               selected: _selected,
+              enabled: !_busy,
               error: _type == AudienceType.muids ? _audienceError : null,
               onChanged: (list) => setState(() {
                 _selected = list;
@@ -304,7 +363,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
               label: 'Schedule',
               subtitle: 'Send later instead of saving a draft.',
               value: _schedule,
-              onChanged: _setSchedule,
+              onChanged: _busy ? null : _setSchedule,
             ),
             if (_schedule && when != null)
               Padding(
@@ -316,7 +375,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
                         label: formatDay(when),
                         variant: MuButtonVariant.outline,
                         icon: LucideIcons.calendarDays,
-                        onPressed: () => unawaited(_pickDay()),
+                        onPressed: _busy ? null : () => unawaited(_pickDay()),
                       ),
                     ),
                     const SizedBox(width: MuSpacing.space3),
@@ -325,7 +384,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
                         label: formatTime(when),
                         variant: MuButtonVariant.outline,
                         icon: LucideIcons.clock,
-                        onPressed: () => unawaited(_pickTime()),
+                        onPressed: _busy ? null : () => unawaited(_pickTime()),
                       ),
                     ),
                   ],

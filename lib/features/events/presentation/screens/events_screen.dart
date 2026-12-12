@@ -212,7 +212,8 @@ class _EventsScreenState extends ConsumerState<EventsScreen> {
             Expanded(
               child: eventsState.when(
                 skipError: true,
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () =>
+                    const Center(child: MuDotsLoader(label: 'Loading events…')),
                 error: (error, _) => ErrorRetryView(
                   error: error,
                   onRetry: () =>

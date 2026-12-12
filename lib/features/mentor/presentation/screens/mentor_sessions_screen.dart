@@ -247,6 +247,7 @@ class _SessionRow extends ConsumerWidget {
           ],
         ),
       ),
+      leadingLabel: '${formatTime(starts)} to ${formatTime(ends)}',
       subject: session.title,
       time: [
         sessionModeLabel(session.mode),

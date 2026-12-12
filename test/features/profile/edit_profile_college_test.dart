@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
@@ -14,6 +15,7 @@ import 'package:mulearn_app/features/profile/presentation/widgets/edit_profile_s
 import '../../support/fake_http_adapter.dart';
 import '../../support/fake_secure_storage.dart';
 import '../../support/fixtures.dart';
+import '../../support/focus_rings.dart';
 
 const _editable = '/api/v1/dashboard/profile/';
 const _changeCollege = '/api/v1/dashboard/college/change-college/';
@@ -364,6 +366,28 @@ void main() {
       reason: 'the profile shows whether the college landed',
     );
     await tester.pump(const Duration(seconds: 7)); // the toast leaves
+  });
+
+  testWidgets('the date of birth opens its picker from the keyboard', (
+    tester,
+  ) async {
+    keyboardHighlights();
+    await pump(tester);
+
+    Focus.of(tester.element(find.text('Date of birth'))).requestFocus();
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<MuFieldChrome>(
+            find.widgetWithText(MuFieldChrome, 'Date of birth'),
+          )
+          .focused,
+      isTrue,
+      reason: 'framed like a focused field',
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Select date'), findsOneWidget);
   });
 
   testWidgets('someone with a college sees it and can move', (tester) async {

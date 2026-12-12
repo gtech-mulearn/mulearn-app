@@ -1,6 +1,7 @@
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/team/domain/entities/activity_entry.dart';
 import 'package:mulearn_app/features/team/presentation/providers/team_repository_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -13,7 +14,7 @@ part 'activity_log_controller.g.dart';
 @Riverpod(retry: noRetry)
 class ActivityLogController extends _$ActivityLogController {
   int _page = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   /// Bumped by every (re)load from page 1. A page reply for an older
   /// generation is dropped, so it can't put back what a refresh replaced.
@@ -22,7 +23,7 @@ class ActivityLogController extends _$ActivityLogController {
   @override
   Future<PagedState<ActivityEntry>> build(String? action) async {
     _page = 1;
-    _inFlight = null;
+    _inFlight.reset();
     _generation++;
     final page = await ref
         .watch(teamRepositoryProvider)
@@ -46,8 +47,7 @@ class ActivityLogController extends _$ActivityLogController {
 
   /// Loads the next page, or retries it after a failure. Calls made while a
   /// page is in flight share that request.
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;

@@ -491,7 +491,8 @@ abstract final class TeamPaths {
   static String campaignAction(String id, String action) =>
       '/api/v1/push/admin/campaigns/$id/$action/';
 
-  /// `POST {}`: a test push to the caller's own devices.
+  /// `POST {title, body, route}`: the composer's draft as a test push to
+  /// the caller's own devices (`route` null when it only opens the app).
   static const String testPush = '/api/v1/push/admin/test/';
 
   /// `GET ?pageIndex&perPage&action` -> `{data, pagination}`.
@@ -694,22 +695,7 @@ abstract final class PushPaths {
   /// `GET` / `PATCH` the user's push settings.
   static const String preferences = '$_base/preferences/';
 
-  /// `GET` / `PATCH` (Admins + granted capability read; Admin-only edit).
-  static const String adminConfig = '$_base/admin/config/';
-
-  /// `GET` / `POST` push campaigns (Admins + granted capability).
-  static const String adminCampaigns = '$_base/admin/campaigns/';
-
-  /// `POST` `send` or `cancel` on a campaign.
-  static String adminCampaignAction(String id, String action) =>
-      '$_base/admin/campaigns/$id/$action/';
-
-  /// `POST` `{title?, body?, route?}` sends a test push to self.
-  static const String adminTest = '$_base/admin/test/';
-
-  /// `GET ?days=14` delivery stats and variant breakdown.
-  static const String adminStats = '$_base/admin/stats/';
-
-  /// `GET ?type=roles|igs|colleges|muids&search=` searchable audience options.
-  static const String adminAudienceOptions = '$_base/admin/audience-options/';
+  // The Admin push endpoints live with the features that call them: the
+  // engine settings in push_admin (PushAdminPaths), campaigns, stats and the
+  // test push in team (TeamPaths, OutreachPaths).
 }

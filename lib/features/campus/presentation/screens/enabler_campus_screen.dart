@@ -373,38 +373,14 @@ class _NoteSheetState extends State<_NoteSheet> {
             ),
           ],
         ),
-        Semantics(
-          button: true,
-          label:
-              'Follow up, ${_followUp == null ? 'no date' : formatDay(_followUp!)}',
-          excludeSemantics: true,
+        MuPickField(
+          label: 'Follow up',
+          value: _followUp == null ? null : formatDay(_followUp!),
+          placeholder: 'No date',
+          icon: LucideIcons.calendarPlus,
           onTap: _pickFollowUp,
-          child: MuFieldChrome(
-            label: 'Follow up',
-            onTap: _pickFollowUp,
-            trailing: _followUp == null
-                ? SizedBox.square(
-                    dimension: MuSizes.touchMin,
-                    child: Icon(
-                      LucideIcons.calendarPlus,
-                      size: 20,
-                      color: c.ink3,
-                    ),
-                  )
-                : MuIconButton(
-                    icon: LucideIcons.x,
-                    tooltip: 'Clear follow-up date',
-                    variant: MuIconButtonVariant.sunk,
-                    onPressed: () => setState(() => _followUp = null),
-                  ),
-            child: Text(
-              _followUp == null ? 'No date' : formatDay(_followUp!),
-              style: mu.text.body.copyWith(
-                fontSize: 16,
-                color: _followUp == null ? c.ink3 : c.ink,
-              ),
-            ),
-          ),
+          onClear: () => setState(() => _followUp = null),
+          clearLabel: 'Clear follow-up date',
         ),
       ],
     );

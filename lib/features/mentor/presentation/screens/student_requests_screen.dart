@@ -2,15 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mulearn_app/core/design_system/feedback/mu_toast.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
-import 'package:mulearn_app/core/theme/mu_space.dart';
-import 'package:mulearn_app/core/theme/mulearn_colors.dart';
-import 'package:mulearn_app/core/theme/mulearn_typography.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
-import 'package:mulearn_app/core/widgets/mu_card.dart';
 import 'package:mulearn_app/core/widgets/mu_paged_list.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
@@ -30,16 +26,12 @@ class StudentRequestsScreen extends ConsumerWidget {
     final state = ref.watch(studentRequestsControllerProvider);
     Future<void> refresh() =>
         ref.refresh(studentRequestsControllerProvider.future);
-    return Scaffold(
-      backgroundColor: MuColors.canvas,
-      appBar: AppBar(
-        backgroundColor: MuColors.canvas,
-        elevation: 0,
-        title: const Text('Session requests'),
-      ),
+    return MuWorkspacePage(
+      title: 'Session requests',
       body: state.when(
         skipError: true,
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () =>
+            const Center(child: MuDotsLoader(label: 'Loading requests…')),
         error: (e, _) => ErrorRetryView(
           error: e,
           onRetry: () => ref.invalidate(studentRequestsControllerProvider),
@@ -61,13 +53,6 @@ class StudentRequestsScreen extends ConsumerWidget {
                 )
               : MuPagedListView<StudentSessionRequest>(
                   state: paged,
-                  gap: 0,
-                  padding: const EdgeInsets.fromLTRB(
-                    MuSpace.screenH,
-                    MuSpace.m,
-                    MuSpace.screenH,
-                    MuSpace.xxl,
-                  ),
                   onLoadMore: () => ref
                       .read(studentRequestsControllerProvider.notifier)
                       .loadMore(),
@@ -104,26 +89,15 @@ class _RequestCard extends ConsumerWidget {
   }
 
   Future<void> _reject(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Reject this request?'),
-        content: Text(
+    final ok = await showMuConfirm(
+      context,
+      title: 'Reject this request?',
+      body:
           '“${request.title}” from ${request.requesterName.isEmpty ? request.requesterMuid : request.requesterName}.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Reject'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Reject',
+      destructive: true,
     );
-    if (ok != true || !context.mounted) return;
+    if (!ok || !context.mounted) return;
     await _send(
       context,
       ref,
@@ -163,78 +137,135 @@ class _RequestCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final mu = context.mu;
+    final c = mu.colors;
     final r = request;
     final now = ref.watch(clockProvider)().toLocal();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: MuSpace.m),
-      child: MuCard(
-        onTap: () => unawaited(_approve(context, ref)),
-        padding: const EdgeInsets.fromLTRB(
-          MuSpace.l,
-          MuSpace.l,
-          MuSpace.l,
-          MuSpace.s,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              r.requesterName.isEmpty ? r.requesterMuid : r.requesterName,
-              style: MuType.bodyMed,
-            ),
-            if (r.requesterName.isNotEmpty)
-              Text(r.requesterMuid, style: MuType.caption),
-            const SizedBox(height: MuSpace.s),
-            Text(
+    final who = r.requesterName.isEmpty ? r.requesterMuid : r.requesterName;
+    final when = formatWhen(
+      starts: r.startsAt.toLocal(),
+      ends: r.endsAt.toLocal(),
+      now: now,
+    );
+    final where = [
+      sessionModeLabel(r.mode),
+      if (r.scopeName.isNotEmpty) r.scopeName,
+    ].join(' · ');
+    void approve() => unawaited(_approve(context, ref));
+    return MuSurfaceCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // The request itself opens Approve, as the buttons' row does.
+          Semantics(
+            button: true,
+            label: [
+              who,
+              if (r.requesterName.isNotEmpty) r.requesterMuid,
               r.title,
-              style: MuType.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 2),
-            Text(
-              formatWhen(
-                starts: r.startsAt.toLocal(),
-                ends: r.endsAt.toLocal(),
-                now: now,
+              when,
+              where,
+              if (r.description.isNotEmpty) r.description,
+            ].join(', '),
+            excludeSemantics: true,
+            onTap: approve,
+            child: MuPressable(
+              onTap: approve,
+              pressedScale: 0.98,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  MuSpacing.space4,
+                  MuSpacing.space4,
+                  MuSpacing.space4,
+                  MuSpacing.space3,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        MuAvatar(
+                          name: who,
+                          size: MuSizes.avatarMd,
+                          ring: false,
+                        ),
+                        const SizedBox(width: MuSpacing.space3),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                who,
+                                style: mu.text.bodyStrong,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (r.requesterName.isNotEmpty)
+                                Text(
+                                  r.requesterMuid,
+                                  style: mu.text.caption,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: MuSpacing.space3),
+                    Text(
+                      r.title,
+                      style: mu.text.title3,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: MuSpacing.space1),
+                    Text(
+                      when,
+                      style: mu.text.bodyStrong.copyWith(color: c.cobaltText),
+                    ),
+                    Text(where, style: mu.text.caption),
+                    if (r.description.isNotEmpty) ...[
+                      const SizedBox(height: MuSpacing.space2),
+                      Text(
+                        r.description,
+                        style: mu.text.body.copyWith(color: c.ink2),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              style: MuType.bodyMed.copyWith(color: MuColors.primary),
             ),
-            Text(
-              [
-                sessionModeLabel(r.mode),
-                if (r.scopeName.isNotEmpty) r.scopeName,
-              ].join(' · '),
-              style: MuType.caption,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              MuSpacing.space4,
+              0,
+              MuSpacing.space4,
+              MuSpacing.space4,
             ),
-            if (r.description.isNotEmpty) ...[
-              const SizedBox(height: MuSpace.s),
-              Text(
-                r.description,
-                style: MuType.body.copyWith(color: MuColors.inkSecondary),
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
-            Row(
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                TextButton(
+                MuButton(
+                  label: 'Reject',
+                  variant: MuButtonVariant.outline,
+                  size: MuButtonSize.small,
                   onPressed: () => unawaited(_reject(context, ref)),
-                  child: const Text('Reject'),
                 ),
-                const SizedBox(width: MuSpace.s),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: MuColors.primary,
-                  ),
-                  onPressed: () => unawaited(_approve(context, ref)),
-                  child: const Text('Approve'),
+                const SizedBox(width: MuSpacing.space2),
+                MuButton(
+                  label: 'Approve',
+                  size: MuButtonSize.small,
+                  onPressed: approve,
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

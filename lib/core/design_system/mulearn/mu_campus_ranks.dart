@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/mulearn/mu_campus_crest.dart';
 import 'package:mulearn_app/core/design_system/mulearn/mu_leaderboard.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
@@ -100,16 +101,14 @@ class MuCampusPodium extends StatelessWidget {
     final c = mu.colors;
     final e = top[i];
     final onDark = i > 0;
+    const corners = BorderRadius.horizontal(
+      left: Radius.circular(6),
+      right: Radius.circular(20),
+    );
     final card = Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(14, 16, 16, 16),
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: const BorderRadius.horizontal(
-          left: Radius.circular(6),
-          right: Radius.circular(20),
-        ),
-      ),
+      decoration: BoxDecoration(color: fill, borderRadius: corners),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -169,17 +168,26 @@ class MuCampusPodium extends StatelessWidget {
       ),
     );
     final open = onOpen;
+    final press = open == null ? null : () => open(i);
     return Semantics(
       container: true,
-      button: open != null,
+      button: press != null,
       label: _label(i + 1, e),
       excludeSemantics: true,
       // excludeSemantics drops the detector's own tap action.
-      onTap: open == null ? null : () => open(i),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: open == null ? null : () => open(i),
-        child: card,
+      onTap: press,
+      // Tab reaches each place and Enter or Space opens it; the ring hugs
+      // the card.
+      child: MuFocusRing(
+        onActivate: press,
+        enabled: press != null,
+        outside: true,
+        borderRadius: corners,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: press,
+          child: card,
+        ),
       ),
     );
   }
@@ -315,10 +323,18 @@ class MuCampusRankRow extends StatelessWidget {
       label: _label(rank, entry),
       excludeSemantics: true,
       onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: row,
+      // Tab reaches the row and Enter or Space opens it; the ring hugs the
+      // row, round like your campus's tint.
+      child: MuFocusRing(
+        onActivate: onTap,
+        enabled: onTap != null,
+        outside: true,
+        radius: 14,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: row,
+        ),
       ),
     );
   }

@@ -6,4 +6,5 @@ abstract final class ManagementCapabilities {
   const ManagementCapabilities._();
 
   static const String pushNotifications = 'Push Notifications';
+  static const String achievementManagement = 'Achievement Management';
 }

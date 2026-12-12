@@ -2,6 +2,7 @@ import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/weekly_twitches/data/weekly_twitches_data.dart';
 import 'package:mulearn_app/features/weekly_twitches/domain/entities/twitch.dart';
 import 'package:mulearn_app/features/weekly_twitches/domain/repositories/weekly_twitches_repository.dart';
@@ -33,12 +34,12 @@ Future<List<TwitchEpisode>> twitchesComingUp(Ref ref, TwitchShow show) async {
 @Riverpod(retry: noRetry)
 class TwitchesPast extends _$TwitchesPast {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   @override
   Future<PagedState<TwitchEpisode>> build(TwitchShow show) async {
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     final page = await ref
         .watch(weeklyTwitchesRepositoryProvider)
         .episodes(show, statuses: {TwitchStatus.completed});
@@ -46,8 +47,7 @@ class TwitchesPast extends _$TwitchesPast {
   }
 
   /// Loads the next page (or retries it); concurrent calls share one request.
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;

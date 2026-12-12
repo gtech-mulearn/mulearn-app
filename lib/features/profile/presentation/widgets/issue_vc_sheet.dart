@@ -491,10 +491,7 @@ class _Issued extends StatelessWidget {
                   child: CachedNetworkImage(
                     imageUrl: vcUrl,
                     fit: BoxFit.contain,
-                    placeholder: (_, _) => const SizedBox(
-                      height: 280,
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
+                    placeholder: (_, _) => const MuSkeletonBox(height: 280),
                   ),
                 ),
               ),

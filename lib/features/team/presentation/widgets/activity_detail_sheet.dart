@@ -9,10 +9,10 @@ import 'package:mulearn_app/features/team/presentation/campaign_labels.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/campaign_status_pill.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/fact_row.dart';
 
-/// What one activity-log row was: a summary (title, who, when, audience), for
-/// a push campaign its live status and counts with a way to open it, and
-/// what changed. The counts are as of the page load; pull-to-refresh on the
-/// log updates them.
+/// What one Sent history row was: a summary (title, who, when, audience),
+/// for a push campaign its live status and counts with a way to open it,
+/// and what changed. The counts are as of the page load; pull-to-refresh on
+/// Sent history updates them.
 class ActivityDetailSheet extends StatelessWidget {
   const ActivityDetailSheet({
     required this.entry,

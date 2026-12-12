@@ -2,6 +2,7 @@ import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/recent_results.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/events/data/datasources/events_remote_datasource.dart';
 import 'package:mulearn_app/features/events/data/repositories/events_repository_impl.dart';
 import 'package:mulearn_app/features/events/domain/entities/event.dart';
@@ -30,13 +31,13 @@ Future<Event> eventDetail(Ref ref, String id) =>
 @riverpod
 class EventsListController extends _$EventsListController {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   @override
   Future<PagedState<Event>> build(EventFilter filter) async {
     ref.keepRecent();
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     final page = await ref
         .watch(eventsRepositoryProvider)
         .getEvents(pageIndex: 1, filter: filter);
@@ -67,8 +68,7 @@ class EventsListController extends _$EventsListController {
   /// Loads the next page, or retries it after a failure. Calls made while a
   /// page is in flight (a scroll listener firing every frame) share that one
   /// request.
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;

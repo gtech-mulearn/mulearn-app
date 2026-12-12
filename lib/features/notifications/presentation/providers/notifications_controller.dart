@@ -2,6 +2,7 @@ import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/notifications/unread_notifications.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/notifications/domain/entities/app_notification.dart';
 import 'package:mulearn_app/features/notifications/presentation/providers/notifications_repository_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -21,12 +22,12 @@ part 'notifications_controller.g.dart';
 @Riverpod(retry: noRetry)
 class NotificationsController extends _$NotificationsController {
   int _page = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   @override
   Future<PagedState<AppNotification>> build() async {
     _page = 1;
-    _inFlight = null;
+    _inFlight.reset();
     final page = await ref.watch(notificationsRepositoryProvider).getPage(1);
     return PagedState(items: page.items, hasMore: page.hasNext);
   }
@@ -43,8 +44,7 @@ class NotificationsController extends _$NotificationsController {
 
   /// Loads the next page, or retries it after a failure. Calls made while a
   /// page is in flight share that request.
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;

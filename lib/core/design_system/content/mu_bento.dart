@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_tones.dart';
@@ -199,9 +200,16 @@ class MuTile extends StatelessWidget {
       ),
     );
     if (onTap == null) return tile;
+    // Tab reaches the tile and Enter or Space opens it. The ring hugs the
+    // tile, so the board keeps its gaps.
     return Semantics(
       button: true,
-      child: MuPressable(onTap: onTap, pressedScale: 0.98, child: tile),
+      child: MuFocusRing(
+        onActivate: onTap,
+        outside: true,
+        radius: MuRadii.card,
+        child: MuPressable(onTap: onTap, pressedScale: 0.98, child: tile),
+      ),
     );
   }
 }

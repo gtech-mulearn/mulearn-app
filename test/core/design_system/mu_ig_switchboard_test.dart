@@ -18,6 +18,30 @@ Widget _host(Widget child, {bool reduceMotion = false}) => MaterialApp(
 );
 
 void main() {
+  testWidgets("a sticker's Join is a 48dp target and the sticker keeps its "
+      'size', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        MuIgSticker(
+          name: 'Web Development',
+          category: IgCategory.coder,
+          members: 4100,
+          onJoin: () {},
+        ),
+      ),
+    );
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    expect(
+      tester.getSize(find.byType(MuIgSticker)),
+      const Size(320, 132),
+      reason: 'the bigger target takes no room the 30dp pill did not',
+    );
+    final pill = find
+        .ancestor(of: find.text('Join'), matching: find.byType(Container))
+        .first;
+    expect(tester.getSize(pill).height, 30, reason: 'the pill looks the same');
+  });
+
   testWidgets('sticker announces itself and joins', (tester) async {
     var joins = 0;
     await tester.pumpWidget(

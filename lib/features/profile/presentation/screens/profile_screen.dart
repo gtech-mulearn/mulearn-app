@@ -25,7 +25,8 @@ class ProfileScreen extends ConsumerWidget {
         // profile reloads after a change or a refresh fails.
         skipLoadingOnReload: true,
         skipError: true,
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () =>
+            const Center(child: MuDotsLoader(label: 'Loading your profile…')),
         error: (error, _) => SafeArea(
           child: ErrorRetryView(
             error: error,

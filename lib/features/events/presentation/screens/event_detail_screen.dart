@@ -441,7 +441,8 @@ class _StubBar extends ConsumerWidget {
 }
 
 /// Interest as a round star beside Register: filled cobalt once you're
-/// interested. Says which in words to screen readers.
+/// interested. Says which in words to screen readers. While it saves, the
+/// loader's dots sit in the plain ring (they don't read on cobalt).
 class _InterestToggle extends StatelessWidget {
   const _InterestToggle({
     required this.interested,
@@ -456,6 +457,7 @@ class _InterestToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.mu.colors;
+    final filled = interested && !busy;
     return Semantics(
       button: true,
       toggled: interested,
@@ -473,20 +475,14 @@ class _InterestToggle extends StatelessWidget {
             height: MuSizes.buttonH,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: interested ? c.cobalt : null,
-              border: interested
+              color: filled ? c.cobalt : null,
+              border: filled
                   ? null
                   : Border.all(color: c.lineStrong, width: 1.5),
             ),
             alignment: Alignment.center,
             child: busy
-                ? SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: interested ? c.onCobalt : c.ink2,
-                    ),
-                  )
+                ? const MuDotsLoader()
                 : Icon(
                     interested ? LucideIcons.check : LucideIcons.star,
                     size: MuSizes.iconMd,

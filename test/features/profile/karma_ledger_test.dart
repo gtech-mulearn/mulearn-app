@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +27,36 @@ void main() {
       ),
   ];
 
+  /// Shows the Karma tab, its history coming from [log].
+  Future<void> show(WidgetTester tester, Future<List<UserLogEntry>> log) =>
+      tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            userLogProvider.overrideWith((ref) => log),
+            badgesProvider.overrideWith(
+              (ref, muid) async => const BadgesData(fullName: 'Asha'),
+            ),
+          ],
+          child: MaterialApp(
+            theme: MuThemeData.light(),
+            home: const Scaffold(
+              body: SingleChildScrollView(
+                child: ProfileKarmaTab(
+                  profile: UserProfile(
+                    id: 'u1',
+                    fullName: 'Asha',
+                    muid: 'asha@mulearn',
+                    karma: 1000,
+                    isPublic: true,
+                    joined: '2025-01-01',
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
   Future<void> pump(
     WidgetTester tester,
     List<UserLogEntry> log, {
@@ -32,33 +64,7 @@ void main() {
   }) async {
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          userLogProvider.overrideWith((ref) async => log),
-          badgesProvider.overrideWith(
-            (ref, muid) async => const BadgesData(fullName: 'Asha'),
-          ),
-        ],
-        child: MaterialApp(
-          theme: MuThemeData.light(),
-          home: const Scaffold(
-            body: SingleChildScrollView(
-              child: ProfileKarmaTab(
-                profile: UserProfile(
-                  id: 'u1',
-                  fullName: 'Asha',
-                  muid: 'asha@mulearn',
-                  karma: 1000,
-                  isPublic: true,
-                  joined: '2025-01-01',
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    await show(tester, Future.value(log));
     await tester.pumpAndSettle();
   }
 
@@ -163,5 +169,23 @@ void main() {
     expect(rows(), 10);
     expect(find.widgetWithText(MuButton, 'Newer'), findsNothing);
     expect(find.widgetWithText(MuButton, 'Older'), findsNothing);
+  });
+
+  testWidgets('while the history loads, its card sketches the rows', (
+    tester,
+  ) async {
+    await show(tester, Completer<List<UserLogEntry>>().future);
+    await tester.pump();
+
+    final card = find
+        .ancestor(
+          of: find.text('Karma history'),
+          matching: find.byType(Container),
+        )
+        .first;
+    expect(
+      find.descendant(of: card, matching: find.byType(MuSkeletonBox)),
+      findsWidgets,
+    );
   });
 }

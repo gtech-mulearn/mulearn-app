@@ -175,6 +175,31 @@ void main() {
     expect(find.text('Enabler account pending verification'), findsOneWidget);
   });
 
+  testWidgets('Home names an unverified Fellow, and opens no Admin door', (
+    tester,
+  ) async {
+    const roles = ['Student', 'Fellow'];
+    final adapter = adapterFor(
+      userInfo: 'dev/user_info_campuslead',
+      profile: 'dev/user_profile_campuslead',
+    );
+    adapter.routes['GET /api/v1/dashboard/user/info/'] = (_) =>
+        FakeResponse(200, withRoles('dev/user_info_campuslead', roles));
+    adapter.routes['GET /api/v1/dashboard/profile/user-profile/'] = (_) =>
+        FakeResponse(
+          200,
+          withRoles(
+            'dev/user_profile_campuslead',
+            roles,
+            verified: {'Student': true, 'Fellow': false},
+          ),
+        );
+    await pump(tester, adapter, const HomeScreen());
+
+    expect(find.text('Fellow account pending verification'), findsOneWidget);
+    expect(find.text('Admin workspace'), findsNothing);
+  });
+
   testWidgets(
     'Home names an unverified Zonal Campus Lead, and shows no zone card',
     (tester) async {

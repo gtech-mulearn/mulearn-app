@@ -57,304 +57,117 @@ final class PushAdminRepositoryProvider
 String _$pushAdminRepositoryHash() =>
     r'8e84295b4cdbfc97655b538d47388b18f94b04b5';
 
-@ProviderFor(pushCampaigns)
-final pushCampaignsProvider = PushCampaignsProvider._();
+/// How many push settings saves are on their way. The settings switches
+/// wait while any is, on a screen left and opened again meanwhile too.
 
-final class PushCampaignsProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<PushCampaign>>,
-          List<PushCampaign>,
-          FutureOr<List<PushCampaign>>
-        >
-    with
-        $FutureModifier<List<PushCampaign>>,
-        $FutureProvider<List<PushCampaign>> {
-  PushCampaignsProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: noRetry,
-        name: r'pushCampaignsProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
+@ProviderFor(PushSettingsSaves)
+final pushSettingsSavesProvider = PushSettingsSavesProvider._();
 
-  @override
-  String debugGetCreateSourceHash() => _$pushCampaignsHash();
-
-  @$internal
-  @override
-  $FutureProviderElement<List<PushCampaign>> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<List<PushCampaign>> create(Ref ref) {
-    return pushCampaigns(ref);
-  }
-}
-
-String _$pushCampaignsHash() => r'1cbb009ad9e344055b59053debafd9eeb81ccbf1';
-
-@ProviderFor(pushAdminConfig)
-final pushAdminConfigProvider = PushAdminConfigProvider._();
-
-final class PushAdminConfigProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<PushAdminConfig>,
-          PushAdminConfig,
-          FutureOr<PushAdminConfig>
-        >
-    with $FutureModifier<PushAdminConfig>, $FutureProvider<PushAdminConfig> {
-  PushAdminConfigProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: noRetry,
-        name: r'pushAdminConfigProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$pushAdminConfigHash();
-
-  @$internal
-  @override
-  $FutureProviderElement<PushAdminConfig> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<PushAdminConfig> create(Ref ref) {
-    return pushAdminConfig(ref);
-  }
-}
-
-String _$pushAdminConfigHash() => r'902e0c5ebd9da55a760ab8f6b98de616153bdf9d';
-
-@ProviderFor(pushAdminStats)
-final pushAdminStatsProvider = PushAdminStatsFamily._();
-
-final class PushAdminStatsProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<PushStats>,
-          PushStats,
-          FutureOr<PushStats>
-        >
-    with $FutureModifier<PushStats>, $FutureProvider<PushStats> {
-  PushAdminStatsProvider._({
-    required PushAdminStatsFamily super.from,
-    required int super.argument,
-  }) : super(
-         retry: noRetry,
-         name: r'pushAdminStatsProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$pushAdminStatsHash();
-
-  @override
-  String toString() {
-    return r'pushAdminStatsProvider'
-        ''
-        '($argument)';
-  }
-
-  @$internal
-  @override
-  $FutureProviderElement<PushStats> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<PushStats> create(Ref ref) {
-    final argument = this.argument as int;
-    return pushAdminStats(ref, argument);
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is PushAdminStatsProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$pushAdminStatsHash() => r'eb39f3f2d7269ff6bc54d8bace3e174370249fb3';
-
-final class PushAdminStatsFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<PushStats>, int> {
-  PushAdminStatsFamily._()
-    : super(
-        retry: noRetry,
-        name: r'pushAdminStatsProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  PushAdminStatsProvider call(int days) =>
-      PushAdminStatsProvider._(argument: days, from: this);
-
-  @override
-  String toString() => r'pushAdminStatsProvider';
-}
-
-@ProviderFor(pushAudienceOptions)
-final pushAudienceOptionsProvider = PushAudienceOptionsFamily._();
-
-final class PushAudienceOptionsProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<PushAudiencePage>,
-          PushAudiencePage,
-          FutureOr<PushAudiencePage>
-        >
-    with $FutureModifier<PushAudiencePage>, $FutureProvider<PushAudiencePage> {
-  PushAudienceOptionsProvider._({
-    required PushAudienceOptionsFamily super.from,
-    required (PushAudienceType, {String search, int pageIndex, String? after})
-    super.argument,
-  }) : super(
-         retry: noRetry,
-         name: r'pushAudienceOptionsProvider',
-         isAutoDispose: true,
-         dependencies: null,
-         $allTransitiveDependencies: null,
-       );
-
-  @override
-  String debugGetCreateSourceHash() => _$pushAudienceOptionsHash();
-
-  @override
-  String toString() {
-    return r'pushAudienceOptionsProvider'
-        ''
-        '$argument';
-  }
-
-  @$internal
-  @override
-  $FutureProviderElement<PushAudiencePage> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<PushAudiencePage> create(Ref ref) {
-    final argument =
-        this.argument
-            as (
-              PushAudienceType, {
-              String search,
-              int pageIndex,
-              String? after,
-            });
-    return pushAudienceOptions(
-      ref,
-      argument.$1,
-      search: argument.search,
-      pageIndex: argument.pageIndex,
-      after: argument.after,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) {
-    return other is PushAudienceOptionsProvider && other.argument == argument;
-  }
-
-  @override
-  int get hashCode {
-    return argument.hashCode;
-  }
-}
-
-String _$pushAudienceOptionsHash() =>
-    r'aaaec0104af1a83f5cd9050c6ca3cb763cbb39ed';
-
-final class PushAudienceOptionsFamily extends $Family
-    with
-        $FunctionalFamilyOverride<
-          FutureOr<PushAudiencePage>,
-          (PushAudienceType, {String search, int pageIndex, String? after})
-        > {
-  PushAudienceOptionsFamily._()
-    : super(
-        retry: noRetry,
-        name: r'pushAudienceOptionsProvider',
-        dependencies: null,
-        $allTransitiveDependencies: null,
-        isAutoDispose: true,
-      );
-
-  PushAudienceOptionsProvider call(
-    PushAudienceType type, {
-    String search = '',
-    int pageIndex = 1,
-    String? after,
-  }) => PushAudienceOptionsProvider._(
-    argument: (type, search: search, pageIndex: pageIndex, after: after),
-    from: this,
-  );
-
-  @override
-  String toString() => r'pushAudienceOptionsProvider';
-}
-
-/// Admin push mutations: compose, test send, send/cancel campaign, settings.
-
-@ProviderFor(PushAdminActions)
-final pushAdminActionsProvider = PushAdminActionsProvider._();
-
-/// Admin push mutations: compose, test send, send/cancel campaign, settings.
-final class PushAdminActionsProvider
-    extends $AsyncNotifierProvider<PushAdminActions, void> {
-  /// Admin push mutations: compose, test send, send/cancel campaign, settings.
-  PushAdminActionsProvider._()
+/// How many push settings saves are on their way. The settings switches
+/// wait while any is, on a screen left and opened again meanwhile too.
+final class PushSettingsSavesProvider
+    extends $NotifierProvider<PushSettingsSaves, int> {
+  /// How many push settings saves are on their way. The settings switches
+  /// wait while any is, on a screen left and opened again meanwhile too.
+  PushSettingsSavesProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'pushAdminActionsProvider',
+        name: r'pushSettingsSavesProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$pushSettingsSavesHash();
+
+  @$internal
+  @override
+  PushSettingsSaves create() => PushSettingsSaves();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+}
+
+String _$pushSettingsSavesHash() => r'487537317811ff9d4432e8654415d77b12fadec4';
+
+/// How many push settings saves are on their way. The settings switches
+/// wait while any is, on a screen left and opened again meanwhile too.
+
+abstract class _$PushSettingsSaves extends $Notifier<int> {
+  int build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int, int>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int, int>,
+              int,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// The push engine's settings. Loads on open and on pull-to-refresh; a save
+/// shows the settings the backend returns. Nothing polls.
+
+@ProviderFor(PushSettingsController)
+final pushSettingsControllerProvider = PushSettingsControllerProvider._();
+
+/// The push engine's settings. Loads on open and on pull-to-refresh; a save
+/// shows the settings the backend returns. Nothing polls.
+final class PushSettingsControllerProvider
+    extends $AsyncNotifierProvider<PushSettingsController, PushAdminConfig> {
+  /// The push engine's settings. Loads on open and on pull-to-refresh; a save
+  /// shows the settings the backend returns. Nothing polls.
+  PushSettingsControllerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: noRetry,
+        name: r'pushSettingsControllerProvider',
         isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$pushAdminActionsHash();
+  String debugGetCreateSourceHash() => _$pushSettingsControllerHash();
 
   @$internal
   @override
-  PushAdminActions create() => PushAdminActions();
+  PushSettingsController create() => PushSettingsController();
 }
 
-String _$pushAdminActionsHash() => r'252194f70145b2dd3620920d8549787973677145';
+String _$pushSettingsControllerHash() =>
+    r'c89ec42f0da2d67b236eb63fd10108f90aeae403';
 
-/// Admin push mutations: compose, test send, send/cancel campaign, settings.
+/// The push engine's settings. Loads on open and on pull-to-refresh; a save
+/// shows the settings the backend returns. Nothing polls.
 
-abstract class _$PushAdminActions extends $AsyncNotifier<void> {
-  FutureOr<void> build();
+abstract class _$PushSettingsController
+    extends $AsyncNotifier<PushAdminConfig> {
+  FutureOr<PushAdminConfig> build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<AsyncValue<void>, void>;
+    final ref = this.ref as $Ref<AsyncValue<PushAdminConfig>, PushAdminConfig>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<AsyncValue<void>, void>,
-              AsyncValue<void>,
+              AnyNotifier<AsyncValue<PushAdminConfig>, PushAdminConfig>,
+              AsyncValue<PushAdminConfig>,
               Object?,
               Object?
             >;

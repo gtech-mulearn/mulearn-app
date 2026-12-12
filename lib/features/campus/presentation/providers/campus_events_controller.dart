@@ -1,6 +1,7 @@
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/campus/data/campus_repository_provider.dart';
 import 'package:mulearn_app/features/campus/domain/entities/campus_event.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -19,12 +20,12 @@ typedef CampusEventsView = ({PagedState<CampusEvent> paged, int count});
 @Riverpod(retry: noRetry)
 class CampusEventsController extends _$CampusEventsController {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   @override
   Future<CampusEventsView> build(CampusEventFilter filter) async {
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     final page = await ref
         .watch(campusRepositoryProvider)
         .getEvents(pageIndex: 1, filter: filter);
@@ -34,8 +35,7 @@ class CampusEventsController extends _$CampusEventsController {
     );
   }
 
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;

@@ -11,6 +11,14 @@ import 'package:mulearn_app/core/session/role_titles.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/widgets/workspace_gate.dart';
+import 'package:mulearn_app/features/admin/presentation/admin_routes.dart';
+import 'package:mulearn_app/features/admin_achievements/presentation/admin_achievements_routes.dart';
+import 'package:mulearn_app/features/admin_approvals/presentation/admin_approvals_routes.dart';
+import 'package:mulearn_app/features/admin_interest_groups/presentation/admin_interest_groups_routes.dart';
+import 'package:mulearn_app/features/admin_karma_vouchers/presentation/admin_karma_vouchers_routes.dart';
+import 'package:mulearn_app/features/admin_members/presentation/admin_members_routes.dart';
+import 'package:mulearn_app/features/admin_organisations/presentation/admin_organisations_routes.dart';
+import 'package:mulearn_app/features/admin_tasks/presentation/admin_tasks_routes.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/welcome_providers.dart';
 import 'package:mulearn_app/features/auth/presentation/screens/arrival_screen.dart';
 import 'package:mulearn_app/features/auth/presentation/screens/forgot_password_screen.dart';
@@ -34,6 +42,7 @@ import 'package:mulearn_app/features/campus/presentation/screens/enabler_campus_
 import 'package:mulearn_app/features/campus/presentation/screens/enabler_campuses_screen.dart';
 import 'package:mulearn_app/features/campus_profile/presentation/screens/public_campus_screen.dart';
 import 'package:mulearn_app/features/dashboard/presentation/screens/home_screen.dart';
+import 'package:mulearn_app/features/error_log/presentation/error_log_routes.dart';
 import 'package:mulearn_app/features/events/presentation/screens/event_detail_screen.dart';
 import 'package:mulearn_app/features/events/presentation/screens/events_screen.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/screens/interest_group_detail_screen.dart';
@@ -56,7 +65,6 @@ import 'package:mulearn_app/features/mentor/presentation/screens/session_form_sc
 import 'package:mulearn_app/features/mentor/presentation/screens/student_requests_screen.dart';
 import 'package:mulearn_app/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:mulearn_app/features/opportunities/presentation/screens/opportunities_screen.dart';
-import 'package:mulearn_app/features/platform/presentation/screens/platform_workspace_screen.dart';
 import 'package:mulearn_app/features/problem_statements/presentation/screens/problem_statement_detail_screen.dart';
 import 'package:mulearn_app/features/problem_statements/presentation/screens/problem_statements_screen.dart';
 import 'package:mulearn_app/features/profile/presentation/screens/blocked_users_screen.dart';
@@ -69,22 +77,16 @@ import 'package:mulearn_app/features/profile/presentation/screens/settings_scree
 import 'package:mulearn_app/features/projects/presentation/screens/project_detail_screen.dart';
 import 'package:mulearn_app/features/projects/presentation/screens/project_form_screen.dart';
 import 'package:mulearn_app/features/projects/presentation/screens/projects_screen.dart';
-import 'package:mulearn_app/features/push_admin/presentation/screens/push_admin_screen.dart';
+import 'package:mulearn_app/features/push_admin/presentation/push_admin_routes.dart';
 import 'package:mulearn_app/features/region/domain/region.dart';
 import 'package:mulearn_app/features/region/presentation/screens/region_lists_screens.dart';
 import 'package:mulearn_app/features/region/presentation/screens/region_screen.dart';
 import 'package:mulearn_app/features/search/presentation/screens/search_screen.dart';
+import 'package:mulearn_app/features/short_links/presentation/short_links_routes.dart';
 import 'package:mulearn_app/features/splash/presentation/screens/splash_screen.dart';
 import 'package:mulearn_app/features/tasks/presentation/screens/task_detail_screen.dart';
 import 'package:mulearn_app/features/tasks/presentation/screens/tasks_screen.dart';
-import 'package:mulearn_app/features/team/presentation/screens/activity_log_screen.dart';
-import 'package:mulearn_app/features/team/presentation/screens/announcement_detail_screen.dart';
-import 'package:mulearn_app/features/team/presentation/screens/announcement_form_screen.dart';
-import 'package:mulearn_app/features/team/presentation/screens/announcements_screen.dart';
-import 'package:mulearn_app/features/team/presentation/screens/campaign_detail_screen.dart';
-import 'package:mulearn_app/features/team/presentation/screens/campaign_form_screen.dart';
-import 'package:mulearn_app/features/team/presentation/screens/campaigns_screen.dart';
-import 'package:mulearn_app/features/team/presentation/screens/team_home_screen.dart';
+import 'package:mulearn_app/features/team/presentation/team_routes.dart';
 import 'package:mulearn_app/features/weekly_twitches/domain/entities/twitch.dart';
 import 'package:mulearn_app/features/weekly_twitches/presentation/screens/twitch_detail_screen.dart';
 import 'package:mulearn_app/features/weekly_twitches/presentation/screens/weekly_twitches_screen.dart';
@@ -295,99 +297,20 @@ GoRouter goRouter(Ref ref) {
           builder: (_) => const CampusOverviewScreen(),
         ),
       ),
-      GoRoute(
-        path: RoutePaths.platform,
-        builder: (_, __) => WorkspaceGate(
-          select: (a) => a.platform,
-          role: 'Platform',
-          builder: (_) => const PlatformWorkspaceScreen(),
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.platformNotifications,
-        builder: (_, __) => WorkspaceGate(
-          select: (a) => a.pushAdmin,
-          role: 'Notifications',
-          builder: (_) => const PushAdminScreen(),
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.team,
-        builder: (_, __) => WorkspaceGate(
-          select: (a) => a.team,
-          role: 'Team',
-          builder: (_) => const TeamHomeScreen(),
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.teamAnnouncements,
-        builder: (_, state) => WorkspaceGate(
-          select: (a) => a.team,
-          role: 'Team',
-          builder: (_) => const AnnouncementsScreen(),
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.teamAnnouncementNew,
-        builder: (_, state) => WorkspaceGate(
-          select: (a) => a.team,
-          role: 'Team',
-          builder: (_) => const AnnouncementFormScreen(),
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.teamAnnouncement,
-        builder: (_, state) => WorkspaceGate(
-          select: (a) => a.team,
-          role: 'Team',
-          builder: (_) => AnnouncementDetailScreen(
-            announcementId: state.pathParameters['id']!,
-          ),
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.teamAnnouncementEdit,
-        builder: (_, state) => WorkspaceGate(
-          select: (a) => a.team,
-          role: 'Team',
-          builder: (_) => AnnouncementFormScreen(
-            announcementId: state.pathParameters['id'],
-          ),
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.teamLog,
-        builder: (_, state) => WorkspaceGate(
-          select: (a) => a.team,
-          role: 'Team',
-          builder: (_) => const ActivityLogScreen(),
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.teamCampaigns,
-        builder: (_, state) => WorkspaceGate(
-          select: (a) => a.team,
-          role: 'Team',
-          builder: (_) => const CampaignsScreen(),
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.teamCampaignNew,
-        builder: (_, state) => WorkspaceGate(
-          select: (a) => a.team,
-          role: 'Team',
-          builder: (_) => const CampaignFormScreen(),
-        ),
-      ),
-      GoRoute(
-        path: RoutePaths.teamCampaign,
-        builder: (_, state) => WorkspaceGate(
-          select: (a) => a.team,
-          role: 'Team',
-          builder: (_) =>
-              CampaignDetailScreen(campaignId: state.pathParameters['id']!),
-        ),
-      ),
+      // The Admin workspace (docs/admin-workspace.md): its home, then each
+      // tool's routes from its own feature.
+      ...adminRoutes(),
+      ...adminApprovalsRoutes(),
+      ...adminMembersRoutes(),
+      ...adminOrganisationsRoutes(),
+      ...adminInterestGroupsRoutes(),
+      ...adminTasksRoutes(),
+      ...adminKarmaVouchersRoutes(),
+      ...adminAchievementsRoutes(),
+      ...teamRoutes(),
+      ...shortLinksRoutes(),
+      ...pushAdminRoutes(),
+      ...errorLogRoutes(),
       GoRoute(
         path: RoutePaths.enablerCampuses,
         builder: (_, __) => WorkspaceGate(

@@ -41,7 +41,7 @@ class PublicProfileScreen extends ConsumerWidget {
     if (!me.hasValue && me.isLoading) {
       return Scaffold(
         backgroundColor: context.mu.colors.chalk,
-        body: const Center(child: CircularProgressIndicator()),
+        body: const Center(child: MuDotsLoader(label: 'Loading the profile…')),
       );
     }
     final myMuid = me.value?.muid.trim().toLowerCase();
@@ -62,7 +62,8 @@ class PublicProfileScreen extends ConsumerWidget {
             ),
       body: profileState.when(
         skipError: true,
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () =>
+            const Center(child: MuDotsLoader(label: 'Loading the profile…')),
         error: (error, _) => _isPrivateProfileError(error)
             ? const Center(
                 child: SingleChildScrollView(

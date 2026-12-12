@@ -5,6 +5,8 @@ import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/features/team/domain/entities/announcement.dart';
 import 'package:mulearn_app/features/team/domain/entities/campaign_draft.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
+import 'package:mulearn_app/features/team/domain/entities/push_stats.dart';
+import 'package:mulearn_app/features/team/domain/entities/push_test_result.dart';
 import 'package:mulearn_app/features/team/domain/repositories/team_repository.dart';
 import 'package:mulearn_app/features/team/presentation/providers/team_repository_provider.dart';
 
@@ -25,6 +27,8 @@ const _campaigns = '$teamBase/push/admin/campaigns/';
 const _activity = '$teamBase/notification/activity-log/';
 const _colleges = '$teamBase/dashboard/organisation/institutes/college/';
 const _audienceOptions = '$teamBase/push/admin/audience-options/';
+const _test = '$teamBase/push/admin/test/';
+const _stats = '$teamBase/push/admin/stats/';
 
 void main() {
   test(
@@ -117,26 +121,37 @@ void main() {
     expect(callsTo(adapter, 'POST', '${_campaigns}c1/send/'), hasLength(1));
   });
 
-  test('sendTestPush returns the success message', () async {
+  test('sendTestPush posts the text and route and reads the result', () async {
     final adapter = teamAdapter({
-      'POST $teamBase/push/admin/test/': (_) => FakeResponse(
+      'POST $_test': (_) => FakeResponse(
         200,
-        okEnvelope({}, message: 'Test push sent to your devices.'),
+        okEnvelope({
+          'sent': 2,
+          'failed': 1,
+          'skipped': {'skipped_quiet': 1},
+          'deferred': 0,
+          'retry_after': 0,
+        }, message: 'Test push sent to your devices.'),
       ),
     });
-    expect(
-      await repoFor(adapter).sendTestPush(),
-      'Test push sent to your devices.',
-    );
+    final result = await repoFor(
+      adapter,
+    ).sendTestPush(title: 'Hi', body: 'There', route: '/events');
+    expect(result, const PushTestResult(sent: 2, failed: 1));
+    expect(callsTo(adapter, 'POST', _test).single.data, {
+      'title': 'Hi',
+      'body': 'There',
+      'route': '/events',
+    });
   });
 
   test('sendTestPush failure throws ApiException with the message', () async {
     final adapter = teamAdapter({
-      'POST $teamBase/push/admin/test/': (_) =>
+      'POST $_test': (_) =>
           FakeResponse(400, failure('Push is not configured on this server.')),
     });
     await expectLater(
-      repoFor(adapter).sendTestPush(),
+      repoFor(adapter).sendTestPush(title: 'Hi', body: 'There'),
       throwsA(
         isA<ApiException>().having(
           (e) => e.message,
@@ -147,21 +162,101 @@ void main() {
     );
   });
 
-  test('sendTestPush with hasError on a 200 also throws', () async {
+  test('a test push that reached no phone drops the raw result', () async {
     final adapter = teamAdapter({
-      'POST $teamBase/push/admin/test/': (_) =>
-          FakeResponse(200, failure('No push was sent.')),
+      'POST $_test': (_) => FakeResponse(
+        400,
+        failure(
+          'No push was sent: register this account on a phone first '
+          "({'sent': 0, 'failed': 0, 'skipped': {'no_device': 1}, "
+          "'deferred': 0, 'retry_after': 0}).",
+        ),
+      ),
     });
     await expectLater(
-      repoFor(adapter).sendTestPush(),
+      repoFor(adapter).sendTestPush(title: 'Hi', body: 'There'),
+      throwsA(
+        isA<ApiException>()
+            .having(
+              (e) => e.message,
+              'message',
+              'No push was sent: register this account on a phone first.',
+            )
+            .having((e) => e.statusCode, 'statusCode', 400),
+      ),
+    );
+  });
+
+  test('a test push held by the pause says pushes are paused', () async {
+    // The backend blames a missing phone even when every push is paused.
+    final adapter = teamAdapter({
+      'POST $_test': (_) => FakeResponse(
+        200,
+        failure(
+          'No push was sent: register this account on a phone first '
+          "({'sent': 0, 'failed': 0, 'skipped': {'skipped_disabled': 1}, "
+          "'deferred': 0, 'retry_after': 0}).",
+        ),
+      ),
+    });
+    await expectLater(
+      repoFor(adapter).sendTestPush(title: 'Hi', body: 'There'),
       throwsA(
         isA<ApiException>().having(
           (e) => e.message,
           'message',
-          'No push was sent.',
+          'No push was sent: all pushes are paused.',
         ),
       ),
     );
+  });
+
+  test('pushStats asks for the days and adds up the rows', () async {
+    final adapter = teamAdapter({
+      'GET $_stats': (_) => FakeResponse(
+        200,
+        okEnvelope({
+          'days': 7,
+          'devices': {'devices': 12, 'users': 9},
+          'rows': [
+            {
+              'source': 'campaign',
+              'kind': 'CAMPAIGN',
+              'status': 'sent',
+              'n': 5,
+              'opened': 2,
+            },
+            {'source': 'campaign', 'kind': 'CAMPAIGN', 'status': 'failed'},
+            // Malformed: skipped, the rest still shows.
+            {'source': 'test', 'status': 'sent', 'n': 1},
+          ],
+          'variants': <Object>[],
+        }),
+      ),
+    });
+    final stats = await repoFor(adapter).pushStats(7);
+    expect(callsTo(adapter, 'GET', _stats).single.uri.queryParameters, {
+      'days': '7',
+    });
+    expect(stats.days, 7);
+    expect(stats.devices, 12);
+    expect(stats.users, 9);
+    expect(stats.rows, const [
+      PushStatsRow(
+        source: 'campaign',
+        kind: 'CAMPAIGN',
+        status: 'sent',
+        count: 5,
+        opened: 2,
+      ),
+      PushStatsRow(
+        source: 'campaign',
+        kind: 'CAMPAIGN',
+        status: 'failed',
+        count: 0,
+        opened: 0,
+      ),
+    ]);
   });
 
   test('an unknown campaign status or audience type is not trusted', () async {
