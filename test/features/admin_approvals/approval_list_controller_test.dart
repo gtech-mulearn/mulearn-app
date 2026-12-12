@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/admin/approval_paths.dart';
@@ -139,5 +142,141 @@ void main() {
       adapter.requests.skip(loads).where((r) => r.method == 'GET'),
       isNotEmpty,
     );
+  });
+
+  /// A list of 20 rows held, of 45 waiting, and a way to read their ids.
+  Future<
+    ({
+      ProviderContainer c,
+      ApprovalListController notifier,
+      List<String> Function() ids,
+    })
+  >
+  opened() async {
+    final c = ProviderContainer(
+      retry: (_, __) => null,
+      overrides: [dioProvider.overrideWithValue(fakeDio(adapter))],
+    );
+    addTearDown(c.dispose);
+    final provider = approvalListControllerProvider(ApprovalList.tasks);
+    final sub = c.listen(provider, (_, __) {});
+    addTearDown(sub.close);
+    await c.read(provider.future);
+    return (
+      c: c,
+      notifier: c.read(provider.notifier),
+      ids: () => [for (final r in c.read(provider).value!.paged.items) r.id],
+    );
+  }
+
+  List<String> tasks(int to, {int skip = 0}) => [
+    for (var n = 1; n <= to; n++)
+      if (n != skip) 'task-$n',
+  ];
+
+  Iterable<RequestOptions> sent(String method) =>
+      adapter.requests.where((r) => r.method == method);
+
+  test(
+    'a decision waits for the page on its way, so no row is skipped',
+    () async {
+      final (:c, :notifier, :ids) = await opened();
+      final page = Completer<void>();
+      adapter.holds['GET $_tasks'] = page.future;
+
+      final loading = notifier.loadMore();
+      await pumpEventQueue();
+      final deciding = notifier.decide(
+        c
+            .read(approvalListControllerProvider(ApprovalList.tasks))
+            .value!
+            .paged
+            .items[4],
+        const Approve(),
+      );
+      await pumpEventQueue();
+      expect(sent('PATCH'), isEmpty);
+
+      page.complete();
+      await loading;
+      await deciding;
+      // Page 2 was read before task-5 left, so it starts at task-21.
+      expect(ids(), tasks(40, skip: 5));
+
+      await notifier.loadMore();
+      await notifier.loadMore();
+      expect(ids(), tasks(45, skip: 5));
+    },
+  );
+
+  test('a page waits for a decision on its way', () async {
+    final (:c, :notifier, :ids) = await opened();
+    const review = 'PATCH /api/v1/dashboard/task/task-5/review/';
+    final decision = Completer<void>();
+    adapter.holds[review] = decision.future;
+
+    final deciding = notifier.decide(
+      c
+          .read(approvalListControllerProvider(ApprovalList.tasks))
+          .value!
+          .paged
+          .items[4],
+      const Approve(),
+    );
+    await pumpEventQueue();
+    final loading = notifier.loadMore();
+    await pumpEventQueue();
+    expect(sent('GET'), hasLength(1));
+    expect(
+      c
+          .read(approvalListControllerProvider(ApprovalList.tasks))
+          .value!
+          .paged
+          .isLoadingMore,
+      isTrue,
+    );
+
+    decision.complete();
+    await deciding;
+    await loading;
+    // Worked out after task-5 left: page 1 again, which now ends at task-21.
+    expect(sent('GET').last.uri.queryParameters['pageIndex'], '1');
+    expect(ids(), tasks(21, skip: 5));
+  });
+
+  test('a page asked for before a reload is dropped when it lands', () async {
+    final (:c, :notifier, :ids) = await opened();
+    final provider = approvalListControllerProvider(ApprovalList.tasks);
+    await notifier.loadMore();
+    expect(ids(), tasks(40));
+
+    final stale = Completer<void>();
+    adapter.holds['GET $_tasks'] = stale.future;
+    final loading = notifier.loadMore();
+    await pumpEventQueue();
+    expect(sent('GET').last.uri.queryParameters['pageIndex'], '3');
+
+    final reload = Completer<void>();
+    adapter.holds['GET $_tasks'] = reload.future;
+    c.invalidate(provider);
+    final fresh = c.read(provider.future);
+    await pumpEventQueue();
+    final asked = sent('GET').length;
+    // No page while page 1 reloads.
+    await notifier.loadMore();
+    expect(sent('GET'), hasLength(asked));
+
+    reload.complete();
+    await fresh;
+    stale.complete();
+    await loading;
+    // Page 3 was asked for from the list before the reload; on the fresh
+    // one it would leave a gap.
+    expect(ids(), tasks(20));
+    expect(c.read(provider).value!.paged.isLoadingMore, isFalse);
+
+    await notifier.loadMore();
+    expect(sent('GET').last.uri.queryParameters['pageIndex'], '2');
+    expect(ids(), tasks(40));
   });
 }

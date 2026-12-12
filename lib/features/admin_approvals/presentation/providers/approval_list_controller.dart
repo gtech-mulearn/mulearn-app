@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:mulearn_app/core/admin/approval_paths.dart';
@@ -29,12 +30,23 @@ class ApprovalListController extends _$ApprovalListController {
   bool _stalled = false;
   Future<void>? _inFlight;
 
+  /// Bumped by every load from page 1, so a page asked for before it can't
+  /// land on the fresh list.
+  int _generation = 0;
+
+  /// Decisions on their way. Pages and decisions take turns: a decision
+  /// moves the rows after it up a place once the server takes it, so a
+  /// page asked for meanwhile could start a row late and skip one.
+  int _deciding = 0;
+  Completer<void>? _decisionsIn;
+
   @override
   Future<ApprovalListView> build(ApprovalList list) async {
     _decided.clear();
     _lastPage = 1;
     _stalled = false;
     _inFlight = null;
+    _generation++;
     final page = await ref
         .watch(adminApprovalsRepositoryProvider)
         .page(list, pageIndex: 1, perPage: approvalPageSize);
@@ -44,16 +56,30 @@ class ApprovalListController extends _$ApprovalListController {
     );
   }
 
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() {
+    if (_inFlight case final loading?) return loading;
+    late final Future<void> run;
+    run = _loadNextPage().whenComplete(() {
+      // A reload may have started another page since; that one stays.
+      if (identical(_inFlight, run)) _inFlight = null;
+    });
+    return _inFlight = run;
+  }
 
   Future<void> _loadNextPage() async {
-    final current = state.value;
-    if (current == null || !current.paged.hasMore) return;
+    final start = state.value;
+    // Not while page 1 (re)loads: the rows held are about to be replaced.
+    if (state.isLoading || start == null || !start.paged.hasMore) return;
+    final generation = _generation;
     state = AsyncData((
-      paged: current.paged.copyWith(isLoadingMore: true, loadMoreError: null),
-      count: current.count,
+      paged: start.paged.copyWith(isLoadingMore: true, loadMoreError: null),
+      count: start.count,
     ));
+    while (_deciding > 0) {
+      await (_decisionsIn ??= Completer<void>()).future;
+    }
+    if (!ref.mounted || generation != _generation) return;
+    final current = state.value ?? start;
     // The page holding the first row not shown yet, worked out from the
     // rows held rather than the pages loaded: every request decided here
     // has left the server's list, moving the rows after it up a place. If
@@ -65,7 +91,7 @@ class ApprovalListController extends _$ApprovalListController {
       final page = await ref
           .read(adminApprovalsRepositoryProvider)
           .page(list, pageIndex: next, perPage: approvalPageSize);
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
       final held = (state.value ?? current).paged.items;
       final items = mergeUniqueBy(held, [
         for (final r in page.items)
@@ -83,7 +109,7 @@ class ApprovalListController extends _$ApprovalListController {
         error: e,
         stackTrace: st,
       );
-      if (!ref.mounted) return;
+      if (!ref.mounted || generation != _generation) return;
       final latest = state.value ?? current;
       state = AsyncData((
         paged: latest.paged.copyWith(isLoadingMore: false, loadMoreError: e),
@@ -94,12 +120,16 @@ class ApprovalListController extends _$ApprovalListController {
 
   /// Sends [decision] on [request] and takes its row out. The counts on
   /// the chips, the Admin home and Home are brought up to date whatever
-  /// happened.
+  /// happened. A page on its way lands first (see [_deciding]).
   Future<void> decide(
     ApprovalRequest request,
     ApprovalDecision decision,
   ) async {
     final link = ref.keepAlive();
+    for (var loading = _inFlight; loading != null; loading = _inFlight) {
+      await loading.catchError((Object _) {});
+    }
+    _deciding++;
     try {
       await ref
           .read(adminApprovalsRepositoryProvider)
@@ -121,6 +151,10 @@ class ApprovalListController extends _$ApprovalListController {
       if (ref.mounted) ref.invalidateSelf();
       rethrow;
     } finally {
+      if (--_deciding == 0) {
+        _decisionsIn?.complete();
+        _decisionsIn = null;
+      }
       // Recounts this list, and with it the queue's chip and the total
       // (approvalsWaitingProvider, on the Admin home and Home), which are
       // built on it. Invalidating the total itself would recount all ten.
