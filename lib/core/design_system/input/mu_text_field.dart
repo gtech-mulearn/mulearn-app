@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/input/mu_field_chrome.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
@@ -132,6 +133,8 @@ class _MuTextFieldState extends State<MuTextField> {
     super.dispose();
   }
 
+  void _toggleHidden() => setState(() => _hidden = !_hidden);
+
   void _changed(String value, FormFieldState<String> field) {
     _edited = true;
     field.didChange(value);
@@ -206,16 +209,22 @@ class _MuTextFieldState extends State<MuTextField> {
                   button: true,
                   label: _hidden ? 'Show password' : 'Hide password',
                   excludeSemantics: true,
-                  onTap: () => setState(() => _hidden = !_hidden),
+                  onTap: _toggleHidden,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => setState(() => _hidden = !_hidden),
-                    child: SizedBox.square(
-                      dimension: MuSizes.touchMin,
-                      child: Icon(
-                        _hidden ? LucideIcons.eye : LucideIcons.eyeOff,
-                        size: 20,
-                        color: c.ink3,
+                    onTap: _toggleHidden,
+                    // Tab reaches the toggle and Enter or Space flips it. The
+                    // ring circles the 48dp target, inside the field.
+                    child: MuFocusRing(
+                      onActivate: _toggleHidden,
+                      inside: true,
+                      child: SizedBox.square(
+                        dimension: MuSizes.touchMin,
+                        child: Icon(
+                          _hidden ? LucideIcons.eye : LucideIcons.eyeOff,
+                          size: 20,
+                          color: c.ink3,
+                        ),
                       ),
                     ),
                   ),

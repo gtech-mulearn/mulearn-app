@@ -90,6 +90,63 @@ void main() {
     });
   }
 
+  testWidgets("a search field's clear button: Tab after the text, Enter clears "
+      'and hands the keyboard back to the field', (tester) async {
+    keyboardHighlights();
+    String? query;
+    await tester.pumpWidget(
+      _host(MuSearchField(hint: 'Search', onChanged: (v) => query = v)),
+    );
+    await tester.enterText(find.byType(TextField), 'react');
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(ringsShown(tester), hasLength(1), reason: 'Tab rings it');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await focusMoved(tester);
+    expect(query, '');
+    expect(find.text('react'), findsNothing);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
+      isTrue,
+      reason: 'the button leaves with the text',
+    );
+
+    await tester.enterText(find.byType(TextField), 'flutter');
+    await tester.pump();
+    tester.semantics.tap(find.semantics.byLabel('Clear search'));
+    await tester.pump();
+    expect(query, '', reason: 'a screen reader clears it');
+  });
+
+  testWidgets("a password field's show toggle: Tab after the text, Space flips "
+      'it', (tester) async {
+    keyboardHighlights();
+    bool hidden() =>
+        tester.widget<TextField>(find.byType(TextField)).obscureText;
+    await tester.pumpWidget(
+      _host(const MuTextField(label: 'Password', obscure: true)),
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(ringsShown(tester), hasLength(1), reason: 'Tab rings it');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(hidden(), isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(hidden(), isTrue);
+
+    tester.semantics.tap(find.semantics.byLabel('Show password'));
+    await tester.pump();
+    expect(hidden(), isFalse, reason: 'a screen reader flips it');
+  });
+
   testWidgets("an icon button's ring hugs its circle inside the 48dp target", (
     tester,
   ) async {
