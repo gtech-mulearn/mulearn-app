@@ -56,12 +56,15 @@ class MuFeedIcon extends StatelessWidget {
 /// people, a [MuFeedIcon] for the system), the [subject] in strong ink
 /// followed by the [body], the [time] as people say it, an optional
 /// [trailing] amount and inline [actions]. Unread rows end with a cobalt
-/// dot and say "Unread" first to screen readers.
+/// dot and say "Unread" first to screen readers. Screen readers hear the
+/// row's label, never [leading] itself, so a leading that shows more than
+/// the subject (a rank, a time) says so in [leadingLabel].
 class MuFeedRow extends StatelessWidget {
   /// A feed row.
   const MuFeedRow({
     required this.leading,
     required this.subject,
+    this.leadingLabel,
     this.body,
     this.time,
     this.trailing,
@@ -75,6 +78,11 @@ class MuFeedRow extends StatelessWidget {
 
   final Widget leading;
   final String subject;
+
+  /// What [leading] shows, for screen readers ("Rank 3", "10:00 AM to
+  /// 11:00 AM"). Leave it out for an avatar or an icon, which only repeat
+  /// the subject.
+  final String? leadingLabel;
   final String? body;
 
   /// "2h ago", "Today · Google Meet".
@@ -195,6 +203,7 @@ class MuFeedRow extends StatelessWidget {
 
     final label = [
       if (unread) 'Unread',
+      ?leadingLabel,
       subject,
       ?body,
       ?time,

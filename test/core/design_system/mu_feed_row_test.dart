@@ -72,4 +72,27 @@ void main() {
     expect((opened, approved), (1, 0));
     handle.dispose();
   });
+
+  testWidgets('a row says what its leading shows, even with actions', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        const MuFeedRow(
+          leading: Column(children: [Text('10:00 AM'), Text('11:00 AM')]),
+          leadingLabel: '10:00 AM to 11:00 AM',
+          subject: 'Flutter basics',
+          time: 'Online',
+          actions: [MuPill('Live now')],
+        ),
+      ),
+    );
+
+    final row = tester.getSemantics(find.byType(MuFeedRow));
+    expect(row.label, '10:00 AM to 11:00 AM, Flutter basics, Online');
+    // Said once, in the row's label.
+    expect(find.bySemanticsLabel('10:00 AM'), findsNothing);
+    handle.dispose();
+  });
 }
