@@ -356,4 +356,81 @@ void main() {
     await notifier.loadMore();
     expect(ids(), tasks(40));
   });
+
+  test('a decision waiting for a page that a reload drops waits for the '
+      'reload too', () async {
+    final (:c, :notifier, :ids) = await opened();
+    final provider = approvalListControllerProvider(ApprovalList.tasks);
+    final page = Completer<void>();
+    adapter.holds['GET $_tasks'] = page.future;
+    final loading = notifier.loadMore();
+    await pumpEventQueue();
+    final deciding = notifier.decide(
+      c.read(provider).value!.paged.items[4],
+      const Approve(),
+    );
+    await pumpEventQueue();
+
+    // Pulled to refresh while page 2 is on its way; page 1 takes a while.
+    final reload = Completer<void>();
+    adapter.holds['GET $_tasks'] = reload.future;
+    c.invalidate(provider);
+    final fresh = c.read(provider.future);
+    page.complete();
+    await loading;
+    await pumpEventQueue();
+    // Page 2 was dropped. The decision waits for the rows page 1 brings:
+    // taken out of the rows from before, it would come back with them.
+    expect(sent('PATCH'), isEmpty);
+
+    reload.complete();
+    await fresh;
+    await deciding;
+    expect(
+      sent('PATCH').single.uri.path,
+      '/api/v1/dashboard/task/task-5/review/',
+    );
+    expect(ids(), tasks(20, skip: 5));
+    expect(c.read(provider).value!.count, 44);
+  });
+
+  test('a decision that lands while page 1 reloads stays out of it, even if '
+      'page 1 was read before the server let go of it', () async {
+    final (:c, :notifier, :ids) = await opened();
+    final provider = approvalListControllerProvider(ApprovalList.tasks);
+    const review = 'PATCH /api/v1/dashboard/task/task-5/review/';
+    final decision = Completer<void>();
+    adapter.holds[review] = decision.future;
+    // Taken, but page 1's reply below was read just before: it still has
+    // task-5.
+    adapter.routes[review] = (_) => const FakeResponse(200, {
+      'hasError': false,
+      'statusCode': 200,
+      'message': {
+        'general': ['Task approved and is now live.'],
+      },
+      'response': <String, dynamic>{},
+    });
+    final deciding = notifier.decide(
+      c.read(provider).value!.paged.items[4],
+      const Approve(),
+    );
+    await pumpEventQueue();
+    expect(sent('PATCH'), hasLength(1));
+
+    // Pulled to refresh with the decision on its way, and it lands first.
+    // Someone else's request arrived meanwhile.
+    waiting.add(_task(46));
+    final reload = Completer<void>();
+    adapter.holds['GET $_tasks'] = reload.future;
+    c.invalidate(provider);
+    expect(c.read(provider).isLoading, isTrue);
+    decision.complete();
+    await deciding;
+    reload.complete();
+    await pumpEventQueue();
+    expect(ids(), tasks(20, skip: 5));
+    // Page 1 counted 46 waiting, task-5 among them.
+    expect(c.read(provider).value!.count, 45);
+  });
 }

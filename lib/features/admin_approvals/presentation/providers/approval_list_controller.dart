@@ -52,9 +52,16 @@ class ApprovalListController extends _$ApprovalListController {
     final page = await ref
         .watch(adminApprovalsRepositoryProvider)
         .page(list, pageIndex: 1, perPage: approvalPageSize);
+    // A decision that went out before this load can land while page 1 is
+    // on its way, and page 1 may have been read before the server let go of
+    // the request: it stays out, as a decision takes its row out anywhere.
+    final items = [
+      for (final r in page.items)
+        if (!_decided.contains(r.id)) r,
+    ];
     return (
-      paged: PagedState(items: page.items, hasMore: page.hasNext),
-      count: page.count,
+      paged: PagedState(items: items, hasMore: page.hasNext),
+      count: math.max(0, page.count - (page.items.length - items.length)),
     );
   }
 
@@ -122,19 +129,20 @@ class ApprovalListController extends _$ApprovalListController {
 
   /// Sends [decision] on [request] and takes its row out. The counts on
   /// the chips, the Admin home and Home are brought up to date whatever
-  /// happened. A page on its way lands first (see [_deciding]).
+  /// happened. A page on its way lands first (see [_deciding]), and so does
+  /// a reload: the decision takes its row out of the rows it brings.
   Future<void> decide(
     ApprovalRequest request,
     ApprovalDecision decision,
   ) async {
     final link = ref.keepAlive();
-    // Taken before waiting: a reload lets go of [link], so by the time a
-    // page on its way has landed the list may be gone (reloaded, then
-    // closed). The decision still goes out, and the counts still update.
+    // Taken before waiting: a reload lets go of [link], so by the time what
+    // it waits for has landed the list may be gone (reloaded, then closed).
+    // The decision still goes out, and the counts still update.
     final repository = ref.read(adminApprovalsRepositoryProvider);
     final container = ref.container;
-    for (var loading = _inFlight; loading != null; loading = _inFlight) {
-      await loading.catchError((Object _) {});
+    for (var landing = _landing(); landing != null; landing = _landing()) {
+      await landing;
     }
     _deciding++;
     try {
@@ -166,5 +174,13 @@ class ApprovalListController extends _$ApprovalListController {
       container.invalidate(approvalListCountProvider(list));
       link.close();
     }
+  }
+
+  /// What a decision waits for, if anything: a page on its way, or page 1
+  /// reloading. One that fails doesn't stop the decision.
+  Future<void>? _landing() {
+    if (_inFlight case final page?) return page.catchError((Object _) {});
+    if (!ref.mounted || !state.isLoading) return null;
+    return future.then<void>((_) {}, onError: (Object _) {});
   }
 }
