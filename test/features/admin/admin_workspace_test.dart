@@ -58,7 +58,12 @@ void main() {
     tester.view.physicalSize = const Size(1080, 9000);
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(
+      // Keyed by its container: a test that pumps again gets a new scope.
+      // A scope only registers with the container it was created with, so
+      // reusing it would leave the new container to clean up on a timer
+      // that outlives the test.
       UncontrolledProviderScope(
+        key: ObjectKey(container),
         container: container,
         child: MaterialApp.router(
           routerConfig: router,
