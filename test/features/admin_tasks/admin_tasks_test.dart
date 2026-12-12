@@ -88,11 +88,12 @@ void main() {
   }
 
   var active = true;
+  var description = 'Push your first commit.';
   Map<String, dynamic> taskJson() => {
     'hashtag': '#intro-to-git',
     'discord_link': 'https://discord.com/channels/1/2',
     'title': 'Intro to Git',
-    'description': 'Push your first commit.',
+    'description': description,
     'karma': 200,
     'channel': 'channel-1',
     'type': 'type-1',
@@ -168,6 +169,7 @@ void main() {
 
   setUp(() {
     active = true;
+    description = 'Push your first commit.';
     adapter = FakeHttpAdapter({
       'GET $_all': page,
       'GET $_active': page,
@@ -341,6 +343,16 @@ void main() {
       expect(find.text('Web Development'), findsOneWidget);
       expect(find.text('Practice'), findsOneWidget);
       expect(find.text('Level 2'), findsOneWidget);
+    });
+
+    testWidgets('its description is Markdown, shown formatted', (tester) async {
+      description = 'Push your **first** commit.\n\n- Clone\n- Commit';
+      await pump(tester, at: at);
+
+      expect(find.text('Push your first commit.'), findsOneWidget);
+      expect(find.text('Clone'), findsOneWidget);
+      expect(find.textContaining('**'), findsNothing);
+      expect(find.textContaining('- Clone'), findsNothing);
     });
 
     testWidgets('deactivating asks first, and Cancel sends nothing', (

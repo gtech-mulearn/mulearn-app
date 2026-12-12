@@ -69,6 +69,7 @@ void main() {
   }
 
   var status = 'active';
+  var about = 'Build for the web.';
   Map<String, dynamic> detailJson() => {
     'id': 'ig-1',
     'name': 'Web Development',
@@ -76,7 +77,7 @@ void main() {
     'category': 'coder',
     'status': status,
     'members': 1204,
-    'about': 'Build for the web.',
+    'about': about,
     'resource': 'https://mulearn.org/web',
     'office_hours': null,
     'leads': [
@@ -158,6 +159,7 @@ void main() {
 
   setUp(() {
     status = 'active';
+    about = 'Build for the web.';
     adapter = FakeHttpAdapter({
       'GET $_list': page,
       'GET $_detail': (_) => _ok({'interestGroup': detailJson()}),
@@ -261,6 +263,16 @@ void main() {
       expect(find.text('Asha K'), findsOneWidget);
       expect(find.text('Ravi M'), findsOneWidget);
       expect(find.text('30 min ago by Admin Two'), findsOneWidget);
+    });
+
+    testWidgets('its about is Markdown, shown formatted', (tester) async {
+      about = '## Goals\n\nBuild for the **web**.';
+      await pump(tester, at: at);
+
+      expect(find.text('Goals'), findsOneWidget);
+      expect(find.text('Build for the web.'), findsOneWidget);
+      expect(find.textContaining('**'), findsNothing);
+      expect(find.textContaining('## '), findsNothing);
     });
 
     testWidgets('deactivating asks first, and Cancel sends nothing', (

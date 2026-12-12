@@ -7,6 +7,7 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/core/widgets/mu_markdown.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/admin_tasks/domain/entities/admin_task.dart';
@@ -210,7 +211,7 @@ class _TaskPageState extends ConsumerState<_TaskPage> {
             ),
             const MuSectionEyebrow('Description'),
             if (task.description case final description?)
-              Text(description, style: mu.text.body)
+              MuMarkdown(description)
             else
               const MuEmptyLine('No description yet.'),
             const MuSectionEyebrow('Details'),

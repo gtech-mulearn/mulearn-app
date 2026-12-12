@@ -11,6 +11,7 @@ import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/core/widgets/mu_markdown.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/features/admin_interest_groups/domain/entities/admin_interest_group.dart';
 import 'package:mulearn_app/features/admin_interest_groups/presentation/ig_labels.dart';
@@ -210,7 +211,7 @@ class _GroupPageState extends ConsumerState<_GroupPage> {
             ],
             const MuSectionEyebrow('About'),
             if (group.about case final about?)
-              Text(about, style: mu.text.body)
+              MuMarkdown(about)
             else
               const MuEmptyLine('No description yet.'),
             const MuSectionEyebrow('Details'),
