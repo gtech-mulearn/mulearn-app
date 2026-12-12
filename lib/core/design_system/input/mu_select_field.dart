@@ -163,7 +163,7 @@ class MuSelectField extends StatelessWidget {
           onTap: canOpen ? open : null,
           child: _KeyboardFocus(
             onActivate: canOpen ? open : null,
-            builder: (focused) => MuFieldChrome(
+            builder: ({required focused}) => MuFieldChrome(
               label: label,
               focused: focused,
               help: help,
@@ -207,7 +207,7 @@ class _KeyboardFocus extends StatefulWidget {
   const _KeyboardFocus({required this.onActivate, required this.builder});
 
   final VoidCallback? onActivate;
-  final Widget Function(bool focused) builder;
+  final Widget Function({required bool focused}) builder;
 
   @override
   State<_KeyboardFocus> createState() => _KeyboardFocusState();
@@ -226,7 +226,7 @@ class _KeyboardFocusState extends State<_KeyboardFocus> {
           onInvoke: (_) => widget.onActivate?.call(),
         ),
       },
-      child: widget.builder(_focused),
+      child: widget.builder(focused: _focused),
     );
   }
 }
@@ -515,7 +515,7 @@ class MuMultiSelectField extends StatelessWidget {
           onTap: canOpen ? open : null,
           child: _KeyboardFocus(
             onActivate: canOpen ? open : null,
-            builder: (focused) => MuFieldChrome(
+            builder: ({required focused}) => MuFieldChrome(
               label: label,
               focused: focused,
               help: help,
