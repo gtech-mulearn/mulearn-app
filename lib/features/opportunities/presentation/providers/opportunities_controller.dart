@@ -2,6 +2,7 @@ import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/recent_results.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/opportunities/data/datasources/opportunities_remote_datasource.dart';
 import 'package:mulearn_app/features/opportunities/data/repositories/opportunities_repository_impl.dart';
 import 'package:mulearn_app/features/opportunities/domain/entities/job.dart';
@@ -26,13 +27,13 @@ OpportunitiesRepository opportunitiesRepository(Ref ref) =>
 @riverpod
 class JobsController extends _$JobsController {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   @override
   Future<PagedState<Job>> build(String search) async {
     ref.keepRecent();
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     final page = await ref
         .watch(opportunitiesRepositoryProvider)
         .jobs(pageIndex: 1, search: search);
@@ -40,8 +41,7 @@ class JobsController extends _$JobsController {
   }
 
   /// Loads the next page (or retries it); concurrent calls share one request.
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;
