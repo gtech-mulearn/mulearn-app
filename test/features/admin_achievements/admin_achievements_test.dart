@@ -11,6 +11,7 @@ import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/features/admin_achievements/presentation/admin_achievements_routes.dart';
+import 'package:mulearn_app/features/admin_achievements/presentation/widgets/award_achievement_form.dart';
 
 import '../../support/fake_http_adapter.dart';
 
@@ -313,6 +314,28 @@ void main() {
     await settle(tester);
 
     expect(find.text('Level 6 Badge'), findsOneWidget);
+  });
+
+  testWidgets('the award form retries a catalogue that failed to load', (
+    tester,
+  ) async {
+    adapter.routes['GET $_catalogue'] = (_) => const FakeResponse(-1, null);
+    await pump(tester);
+    await tester.tap(find.byTooltip('Award an achievement'));
+    await settle(tester);
+    expect(find.text("Achievements couldn't load."), findsOneWidget);
+
+    adapter.routes['GET $_catalogue'] = catalogueOf;
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AwardAchievementForm),
+        matching: find.text('Retry'),
+      ),
+    );
+    await settle(tester);
+
+    expect(find.text("Achievements couldn't load."), findsNothing);
+    expect(sent('GET', _catalogue), hasLength(2));
   });
 
   testWidgets('a failed log load offers retry', (tester) async {

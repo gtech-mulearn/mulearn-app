@@ -74,6 +74,10 @@ class _AwardAchievementFormState extends ConsumerState<AwardAchievementForm> {
   Widget build(BuildContext context) {
     final catalogue = ref.watch(achievementCatalogueProvider);
     final achievements = catalogue.value ?? [?widget.achievement];
+    // The catalogue screen keeps the failure, so reopening the form can't
+    // fix it; Retry here can.
+    final failed =
+        catalogue.hasError && !catalogue.hasValue && !catalogue.isLoading;
     return Form(
       key: _formKey,
       child: MuFormSheet(
@@ -104,15 +108,23 @@ class _AwardAchievementFormState extends ConsumerState<AwardAchievementForm> {
             label: 'Achievement',
             hint: 'Pick an achievement',
             loading: catalogue.isLoading && !catalogue.hasValue,
-            error: catalogue.hasError && !catalogue.hasValue
-                ? "Achievements couldn't load. Close and try again."
-                : null,
+            error: failed ? "Achievements couldn't load." : null,
             options: [for (final a in achievements) MuOption(a.id, a.name)],
             value: _achievementId,
             onChanged: (v) => setState(() => _achievementId = v),
             validator: (_) =>
                 _achievementId == null ? 'Pick the achievement.' : null,
           ),
+          if (failed)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: MuButton(
+                label: 'Retry',
+                variant: MuButtonVariant.ghost,
+                size: MuButtonSize.small,
+                onPressed: () => ref.invalidate(achievementCatalogueProvider),
+              ),
+            ),
         ],
       ),
     );
