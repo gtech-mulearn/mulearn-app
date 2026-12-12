@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/app/journey_task_route.dart';
+import 'package:mulearn_app/core/design_system/feedback/mu_loading.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
@@ -160,7 +161,7 @@ void main() {
 
     await tester.tap(find.text('Introduce yourself'));
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(MuDotsLoader), findsOneWidget);
     expect(find.byType(LevelTaskSheet), findsNothing);
 
     loading.complete(catalogue);
@@ -179,7 +180,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Unlisted task'));
     await tester.pump();
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(MuDotsLoader), findsOneWidget);
 
     loading.complete(catalogue);
     await tester.pumpAndSettle();

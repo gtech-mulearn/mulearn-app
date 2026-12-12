@@ -222,7 +222,7 @@ class ProfileHeader extends ConsumerWidget {
                   color: c.night.withValues(alpha: 0.45),
                   shape: BoxShape.circle,
                 ),
-                child: const Center(child: MuDotsLoader()),
+                child: const Center(child: _UploadDots()),
               ),
             ),
           if (isOwn)
@@ -326,8 +326,11 @@ class ProfileHeader extends ConsumerWidget {
             bottom: sheetOverlap + MuSpacing.space4,
             child: isOwn
                 ? Semantics(
-                    button: true,
-                    label: 'Change profile photo',
+                    button: !photoPending,
+                    label: photoPending
+                        ? 'Uploading profile photo'
+                        : 'Change profile photo',
+                    liveRegion: photoPending,
                     excludeSemantics: true,
                     child: MuPressable(
                       onTap: photoPending
@@ -379,14 +382,19 @@ class ProfileHeader extends ConsumerWidget {
                       ),
                     if (isOwn) ...[
                       if (coverPending)
-                        Padding(
-                          padding: const EdgeInsets.all(MuSpacing.space3),
-                          child: SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: c.onCobalt,
+                        // The dots where the cover tool was. The spacer
+                        // takes the extra width, so no other tool moves.
+                        Semantics(
+                          label: 'Uploading cover photo',
+                          liveRegion: true,
+                          excludeSemantics: true,
+                          child: const Padding(
+                            // The same gap to the next tool as between them.
+                            padding: EdgeInsets.symmetric(
+                              horizontal:
+                                  (MuSizes.touchMin - MuSizes.iconBtn) / 2,
                             ),
+                            child: _UploadDots(),
                           ),
                         )
                       else
@@ -567,6 +575,25 @@ class PosterName extends StatelessWidget {
         child: Text(text, style: style.copyWith(fontSize: _sizes.last)),
       );
     },
+  );
+}
+
+/// An upload under way: the loader's dots on a `surface` pill, as tall as
+/// the glass tools. The dots are made for `chalk` and `surface`: on cobalt,
+/// a photo or the photo's scrim, some of them vanish.
+class _UploadDots extends StatelessWidget {
+  const _UploadDots();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: MuSizes.iconBtn,
+    padding: const EdgeInsets.symmetric(horizontal: MuSpacing.space3),
+    decoration: BoxDecoration(
+      color: context.mu.colors.surface,
+      borderRadius: BorderRadius.circular(MuRadii.round),
+    ),
+    // As wide as the dots, wherever it sits.
+    child: const Center(widthFactor: 1, child: MuDotsLoader()),
   );
 }
 
