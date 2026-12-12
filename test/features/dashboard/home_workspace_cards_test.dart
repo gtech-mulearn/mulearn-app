@@ -4,11 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mulearn_app/core/admin/approvals_count.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/session/discord_connect.dart';
+import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/widgets/workspace_links.dart';
 import 'package:mulearn_app/features/dashboard/presentation/screens/home_screen.dart';
+import 'package:mulearn_app/features/dashboard/presentation/widgets/workspace_cards.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fake_secure_storage.dart';
@@ -380,5 +383,34 @@ void main() {
     await pump(tester, const Scaffold(body: WorkspaceLinks()));
 
     expect(find.text('WORKSPACES'), findsNothing);
+  });
+
+  testWidgets('the Admin door counts requests as the Admin page does', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          workspaceAccessProvider.overrideWith(
+            (ref) async => const WorkspaceAccess(
+              mentor: WorkspaceState.hidden,
+              campus: WorkspaceState.hidden,
+              enablerCampuses: WorkspaceState.hidden,
+              campusLead: false,
+              admin: WorkspaceState.open,
+              adminTools: {AdminTool.approvals},
+            ),
+          ),
+          approvalsWaitingProvider.overrideWith((ref) async => 2030),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(body: SingleChildScrollView(child: WorkspaceCards())),
+        ),
+      ),
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('2,030 waiting for approval'), findsOneWidget);
   });
 }

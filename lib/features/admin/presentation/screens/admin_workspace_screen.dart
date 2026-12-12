@@ -6,10 +6,11 @@ import 'package:mulearn_app/core/admin/approvals_count.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
+import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 
-/// One row of the Admin home: a tool, and where it opens.
+/// One tool of the Admin home, and where it opens.
 typedef AdminRow = ({
   AdminTool tool,
   IconData icon,
@@ -18,24 +19,27 @@ typedef AdminRow = ({
   String route,
 });
 
-/// The Admin home's sections in order (docs/admin-workspace.md): a heading
-/// and its rows. Approvals has no heading; it sits on top with its count.
-const List<(String?, List<AdminRow>)> adminSections = [
+/// One heading of the Admin home and its tools. Each heading has its own
+/// icon-well colour, so the page reads by colour before words, as the
+/// design system asks of every board.
+typedef AdminSection = ({String heading, IgCategory tone, List<AdminRow> rows});
+
+/// Approvals: the Admin home's one slab, above the headings, because it is
+/// the only tool with work waiting (docs/admin-workspace.md).
+const AdminRow adminApprovals = (
+  tool: AdminTool.approvals,
+  icon: LucideIcons.inbox,
+  label: 'Approvals',
+  body: 'Roles, mentors, tasks, organisations and IG requests',
+  route: RoutePaths.adminApprovals,
+);
+
+/// The Admin home's headings in order (docs/admin-workspace.md).
+const List<AdminSection> adminSections = [
   (
-    null,
-    [
-      (
-        tool: AdminTool.approvals,
-        icon: LucideIcons.inbox,
-        label: 'Approvals',
-        body: 'Roles, mentors, tasks, organisations and IG requests',
-        route: RoutePaths.adminApprovals,
-      ),
-    ],
-  ),
-  (
-    'Directory',
-    [
+    heading: 'Directory',
+    tone: IgCategory.coder,
+    rows: [
       (
         tool: AdminTool.members,
         icon: LucideIcons.users,
@@ -53,8 +57,9 @@ const List<(String?, List<AdminRow>)> adminSections = [
     ],
   ),
   (
-    'Learning',
-    [
+    heading: 'Learning',
+    tone: IgCategory.maker,
+    rows: [
       (
         tool: AdminTool.interestGroups,
         icon: LucideIcons.layers,
@@ -72,8 +77,9 @@ const List<(String?, List<AdminRow>)> adminSections = [
     ],
   ),
   (
-    'Rewards',
-    [
+    heading: 'Rewards',
+    tone: IgCategory.manager,
+    rows: [
       (
         tool: AdminTool.karmaVouchers,
         icon: LucideIcons.ticket,
@@ -91,8 +97,9 @@ const List<(String?, List<AdminRow>)> adminSections = [
     ],
   ),
   (
-    'Outreach',
-    [
+    heading: 'Outreach',
+    tone: IgCategory.creative,
+    rows: [
       (
         tool: AdminTool.announcements,
         icon: LucideIcons.megaphone,
@@ -124,8 +131,9 @@ const List<(String?, List<AdminRow>)> adminSections = [
     ],
   ),
   (
-    'System',
-    [
+    heading: 'System',
+    tone: IgCategory.others,
+    rows: [
       (
         tool: AdminTool.pushSettings,
         icon: LucideIcons.slidersHorizontal,
@@ -144,26 +152,28 @@ const List<(String?, List<AdminRow>)> adminSections = [
   ),
 ];
 
-/// The Admin workspace: one list of every admin tool the user can use,
-/// grouped under headings; each row opens its tool. A heading with no
-/// usable rows is left out. Which tools a user gets is decided in
-/// `workspace_access.dart`; the backend still decides every request.
+/// The Admin workspace, built like Home: Approvals as the screen's one
+/// slab, then a section title per heading with a door per tool the user can
+/// use. A heading with no usable tools is left out. Which tools a user gets
+/// is decided in `workspace_access.dart`; the backend still decides every
+/// request.
 class AdminWorkspaceScreen extends ConsumerWidget {
   const AdminWorkspaceScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tools = ref.watch(workspaceAccessProvider).value?.adminTools ?? {};
-    final sections = [
-      for (final (heading, rows) in adminSections)
-        if (rows.where((r) => tools.contains(r.tool)).toList()
+    final approvals = tools.contains(adminApprovals.tool);
+    final sections = <AdminSection>[
+      for (final section in adminSections)
+        if (section.rows.where((r) => tools.contains(r.tool)).toList()
             case final visible when visible.isNotEmpty)
-          (heading, visible),
+          (heading: section.heading, tone: section.tone, rows: visible),
     ];
 
     return MuWorkspacePage(
       title: 'Admin',
-      body: sections.isEmpty
+      body: !approvals && sections.isEmpty
           ? const SingleChildScrollView(
               padding: muListPadding,
               child: MuStateDisplay(
@@ -173,30 +183,31 @@ class AdminWorkspaceScreen extends ConsumerWidget {
               ),
             )
           : MuRefresh(
-              // Only the Approvals count is live; the rows follow the
+              // Only the Approvals count is live; the tools follow the
               // account's roles.
               onRefresh: () => Future.wait([
-                if (tools.contains(AdminTool.approvals))
-                  ref.refresh(approvalsWaitingProvider.future),
+                if (approvals) ref.refresh(approvalsWaitingProvider.future),
               ]),
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: muListPadding,
                 children: [
-                  for (final (i, (heading, rows)) in sections.indexed) ...[
-                    if (heading != null)
-                      MuSectionEyebrow(
-                        heading,
-                        top: i == 0 ? MuSpacing.space4 : MuSpacing.space8,
-                      )
-                    else
-                      const SizedBox(height: MuSpacing.space4),
-                    MuFeedGroup(
-                      children: [
-                        for (final (j, row) in rows.indexed)
-                          _AdminToolRow(row: row, divider: j < rows.length - 1),
-                      ],
-                    ),
+                  if (approvals) const _ApprovalsSlab(),
+                  for (final (i, section) in sections.indexed) ...[
+                    if (approvals || i > 0)
+                      const SizedBox(height: MuSpacing.space10),
+                    MuSectionTitle(section.heading),
+                    const SizedBox(height: MuSpacing.space3),
+                    for (final (j, row) in section.rows.indexed) ...[
+                      if (j > 0) const SizedBox(height: MuSpacing.space3),
+                      MuDoorCard(
+                        icon: row.icon,
+                        tone: section.tone,
+                        title: row.label,
+                        subtitle: row.body,
+                        onTap: () => context.push(row.route),
+                      ),
+                    ],
                   ],
                 ],
               ),
@@ -205,53 +216,52 @@ class AdminWorkspaceScreen extends ConsumerWidget {
   }
 }
 
-class _AdminToolRow extends ConsumerWidget {
-  const _AdminToolRow({required this.row, required this.divider});
-
-  final AdminRow row;
-  final bool divider;
+/// Approvals as the screen's one slab: how many requests wait (nothing
+/// while that is unknown), what they are, and the way in.
+class _ApprovalsSlab extends ConsumerWidget {
+  const _ApprovalsSlab();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Only the Approvals row carries a count: null while loading, after a
-    // failure, or when unknown, and then nothing is shown.
-    final count = row.tool == AdminTool.approvals
-        ? ref.watch(approvalsWaitingProvider).value
-        : null;
-    final waiting = (count ?? 0) > 0;
-    return MuFeedRow(
-      leading: MuFeedIcon(
-        row.icon,
-        tone: waiting ? MuFeedTone.pending : MuFeedTone.neutral,
-      ),
-      subject: row.label,
-      time: row.body,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (count != null && waiting)
-            MuPill(
-              '$count waiting',
-              tone: MuPillTone.warning,
-              icon: LucideIcons.bell,
-            )
-          else if (count != null)
-            Text('None waiting', style: context.mu.text.caption),
-          const SizedBox(width: MuSpacing.space1),
-          Icon(
-            LucideIcons.chevronRight,
-            size: MuSizes.iconSm + 2,
-            color: context.mu.colors.ink3,
+    // Null while loading, after a failure, or when unknown.
+    final count = ref.watch(approvalsWaitingProvider).value;
+    final waiting = switch (count) {
+      null => null,
+      0 => 'None waiting',
+      final n => '${formatCount(n)} waiting',
+    };
+    void open() => context.push(adminApprovals.route);
+    return Semantics(
+      container: true,
+      button: true,
+      label: waiting == null
+          ? adminApprovals.label
+          : '${adminApprovals.label}, $waiting',
+      excludeSemantics: true,
+      onTap: open,
+      child: MuPressable(
+        onTap: open,
+        pressedScale: 0.98,
+        child: MuSlab(
+          title: adminApprovals.label,
+          badge: waiting == null
+              ? null
+              : MuPill(
+                  waiting,
+                  tone: MuPillTone.paper,
+                  icon: adminApprovals.icon,
+                ),
+          body: adminApprovals.body,
+          seed: 'admin-approvals',
+          footer: MuButton(
+            label: (count ?? 0) > 0 ? 'Review requests' : 'Open approvals',
+            variant: MuButtonVariant.ink,
+            size: MuButtonSize.small,
+            knob: true,
+            onPressed: open,
           ),
-        ],
+        ),
       ),
-      trailingLabel: count == null
-          ? null
-          : waiting
-          ? '$count waiting'
-          : 'None waiting',
-      divider: divider,
-      onTap: () => context.push(row.route),
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:mulearn_app/core/admin/approvals_count.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
+import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/features/dashboard/presentation/providers/workspace_cards_providers.dart';
 
 /// Home's doors into the role workspaces (spec §8.2 item 5: inside Home,
@@ -29,7 +30,7 @@ class WorkspaceCards extends ConsumerWidget {
       if (admin)
         _AdminCard(approvals: access.adminTools.contains(AdminTool.approvals)),
       if (zone)
-        WorkspaceCard(
+        MuDoorCard(
           icon: LucideIcons.map,
           tone: IgCategory.manager,
           title: 'Zone',
@@ -37,7 +38,7 @@ class WorkspaceCards extends ConsumerWidget {
           onTap: () => context.push(RoutePaths.zone),
         ),
       if (district)
-        WorkspaceCard(
+        MuDoorCard(
           icon: LucideIcons.mapPin,
           tone: IgCategory.manager,
           title: 'District',
@@ -75,9 +76,9 @@ class _AdminCard extends ConsumerWidget {
     final subtitle = switch (count) {
       null => 'Admin tools for your role',
       0 => 'Nothing waiting for approval',
-      final n => '$n waiting for approval',
+      final n => '${formatCount(n)} waiting for approval',
     };
-    return WorkspaceCard(
+    return MuDoorCard(
       icon: LucideIcons.shield,
       tone: IgCategory.manager,
       title: 'Admin workspace',
@@ -98,7 +99,7 @@ class _MentorCard extends ConsumerWidget {
       1 => '1 upcoming session',
       final n => '$n upcoming sessions',
     };
-    return WorkspaceCard(
+    return MuDoorCard(
       icon: LucideIcons.graduationCap,
       tone: IgCategory.creative,
       title: 'Mentor workspace',
@@ -121,86 +122,11 @@ class _CampusCard extends ConsumerWidget {
             if (h.statLabel != null && h.statValue != null)
               '${h.statLabel} ${h.statValue}',
           ].join(' · ');
-    return WorkspaceCard(
+    return MuDoorCard(
       icon: LucideIcons.school,
       title: 'Campus workspace',
       subtitle: subtitle,
       onTap: () => context.push(RoutePaths.campus),
-    );
-  }
-}
-
-/// One workspace door: a printed-colour icon well, the workspace and a
-/// one-line summary, and a chevron, on a `surface` card.
-class WorkspaceCard extends StatelessWidget {
-  const WorkspaceCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.tone = IgCategory.coder,
-    super.key,
-  });
-
-  final IconData icon;
-  final IgCategory tone;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final mu = context.mu;
-    final c = mu.colors;
-    return Semantics(
-      button: true,
-      label: '$title, $subtitle',
-      excludeSemantics: true,
-      child: MuPressable(
-        onTap: onTap,
-        pressedScale: 0.98,
-        child: Container(
-          padding: const EdgeInsets.all(MuSpacing.space4),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(MuRadii.card),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: MuTones.forIgCategory(c, tone),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: MuSizes.iconMd, color: c.inkPrint),
-              ),
-              const SizedBox(width: MuSpacing.space3),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: mu.text.title3),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: mu.text.caption,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                LucideIcons.chevronRight,
-                size: MuSizes.iconSm,
-                color: c.ink3,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

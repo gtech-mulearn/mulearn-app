@@ -52,6 +52,26 @@ Error log; with the Push Notifications grant, also Announcements, Push
 campaigns and Sent history. An IG Lead sees only Interest Groups. A member
 with no admin role and no grant sees no Admin workspace at all.
 
+### How it looks
+
+The Admin home is built like the learner's Home, from the same design
+system parts, so it does not read as a separate app:
+
+- **Approvals is the screen's one slab** (cobalt `MuSlab`): the count in a
+  white pill ("2,030 waiting", "None waiting", or nothing while unknown), what
+  the queues hold, and an ink "Review requests" button. One loud thing per
+  screen, as on Home; a Fellow without Approvals gets no slab.
+- **Headings are section titles** in sentence case (`MuSectionTitle`), as on
+  Home ("Up next", "Your workspaces"), not small grey capitals.
+- **Each tool is a door** (`MuDoorCard`, the same card as Home's workspace
+  doors): a coloured icon well, the tool's name and one line on what it does.
+- **Each heading has its own well colour**, so the page reads by colour
+  before words: Directory blue, Learning orange, Rewards yellow, Outreach
+  pink, System grey. They are the printed IG colours; volt stays for karma.
+- Inside the tools, lists and statuses use the same rows, pills and buttons
+  as the Campus and Mentor workspaces. An IG's code badge has the IG
+  sticker's shape (one sharp corner), as on the learner's IG screens.
+
 ## Approvals: the queues
 
 Filter chips, each with its own count. A chip with nothing pending is hidden.

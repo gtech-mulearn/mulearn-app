@@ -30,7 +30,14 @@ class IgCodeBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: MuSpacing.space1),
         decoration: BoxDecoration(
           color: MuTones.forIgCategory(c, IgCategory.parse(category)),
-          borderRadius: BorderRadius.circular(MuRadii.control),
+          // The IG sticker's silhouette, one sharp "peel" corner, so it
+          // reads as an Interest Group as it does on the learner screens.
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(MuRadii.control),
+            topRight: Radius.circular(MuRadii.control),
+            bottomRight: Radius.circular(MuRadii.control),
+            bottomLeft: Radius.circular(MuRadii.tag),
+          ),
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
