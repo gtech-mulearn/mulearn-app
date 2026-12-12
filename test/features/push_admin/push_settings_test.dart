@@ -10,6 +10,7 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/features/push_admin/data/push_admin_paths.dart';
+import 'package:mulearn_app/features/push_admin/presentation/providers/push_admin_providers.dart';
 import 'package:mulearn_app/features/push_admin/presentation/screens/push_settings_screen.dart';
 
 import '../../support/fake_http_adapter.dart';
@@ -261,6 +262,100 @@ void main() {
     release.complete();
     await _settle(tester);
     expect(_switch(tester, 'Come back').onChanged, isNotNull);
+  });
+
+  testWidgets('a save left running still holds the switches when the screen '
+      'opens again', (tester) async {
+    final release = Completer<void>();
+    final adapter = FakeHttpAdapter({
+      _get: _reply(_config()),
+      _patch: _reply(_config(streak: false)),
+    })..holds[_patch] = release.future;
+    FlavorConfig.initialize(Flavor.dev);
+    final container = ProviderContainer(
+      retry: (_, __) => null,
+      overrides: [dioProvider.overrideWithValue(fakeDio(adapter))],
+    );
+    addTearDown(container.dispose);
+    final router = GoRouter(
+      initialLocation: RoutePaths.adminPushSettings,
+      routes: [
+        GoRoute(path: RoutePaths.admin, builder: (_, __) => const Text('home')),
+        GoRoute(
+          path: RoutePaths.adminPushSettings,
+          builder: (_, __) => const PushSettingsScreen(),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    tester.view.physicalSize = const Size(1080, 7200);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await _settle(tester);
+
+    await tester.tap(find.text('Keep the streak'));
+    await _settle(tester, 2);
+    router.go(RoutePaths.admin);
+    await _settle(tester);
+    router.go(RoutePaths.adminPushSettings);
+    await _settle(tester);
+    expect(_switch(tester, 'Come back').onChanged, isNull);
+
+    release.complete();
+    await _settle(tester);
+    expect(_switch(tester, 'Come back').onChanged, isNotNull);
+    expect(_switch(tester, 'Keep the streak').value, isFalse);
+  });
+
+  test('saves go one at a time, each on top of the one before', () async {
+    FlavorConfig.initialize(Flavor.dev);
+    final release = Completer<void>();
+    var calls = 0;
+    final adapter = FakeHttpAdapter({
+      _get: _reply(_config()),
+      _patch: (_) => FakeResponse(
+        200,
+        _ok(
+          ++calls == 1
+              ? _config(streak: false)
+              : _config(streak: false, karma: false),
+        ),
+      ),
+    })..holds[_patch] = release.future;
+    final container = ProviderContainer(
+      retry: (_, __) => null,
+      overrides: [dioProvider.overrideWithValue(fakeDio(adapter))],
+    );
+    addTearDown(container.dispose);
+    final sub = container.listen(pushSettingsControllerProvider, (_, __) {});
+    addTearDown(sub.close);
+    await container.read(pushSettingsControllerProvider.future);
+    final notifier = container.read(pushSettingsControllerProvider.notifier);
+
+    final first = notifier.save({
+      'rules': {
+        'STREAK_RESCUE': {'enabled': false},
+      },
+    });
+    final second = notifier.save({
+      'types': {'KARMA_AWARDED': false},
+    });
+    await pumpEventQueue();
+    // The second waits for the first's answer.
+    expect(_patches(adapter), hasLength(1));
+    expect(container.read(pushSettingsSavesProvider), 2);
+
+    release.complete();
+    await (first, second).wait;
+    expect(_patches(adapter), hasLength(2));
+    final config = container.read(pushSettingsControllerProvider).requireValue;
+    expect(config.types['KARMA_AWARDED'], isFalse);
+    expect(container.read(pushSettingsSavesProvider), 0);
   });
 
   testWidgets('says when the server cannot send pushes', (tester) async {

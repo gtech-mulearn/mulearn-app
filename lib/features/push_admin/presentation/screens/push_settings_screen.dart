@@ -44,10 +44,7 @@ class PushSettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _PushSettingsScreenState extends ConsumerState<PushSettingsScreen> {
-  bool _saving = false;
-
   Future<void> _save(Map<String, Object?> patch) async {
-    setState(() => _saving = true);
     try {
       await ref.read(pushSettingsControllerProvider.notifier).save(patch);
       if (mounted) {
@@ -65,8 +62,6 @@ class _PushSettingsScreenState extends ConsumerState<PushSettingsScreen> {
           type: MuToastType.error,
         );
       }
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -93,6 +88,7 @@ class _PushSettingsScreenState extends ConsumerState<PushSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(pushSettingsControllerProvider);
+    final saving = ref.watch(pushSettingsSavesProvider) > 0;
     return MuWorkspacePage(
       title: 'Push settings',
       body: async.when(
@@ -106,7 +102,7 @@ class _PushSettingsScreenState extends ConsumerState<PushSettingsScreen> {
           onRefresh: ref.read(pushSettingsControllerProvider.notifier).refresh,
           child: _Settings(
             config: config,
-            saving: _saving,
+            saving: saving,
             onPause: (on) => unawaited(_setPaused(on)),
             onSave: (patch) => unawaited(_save(patch)),
           ),
