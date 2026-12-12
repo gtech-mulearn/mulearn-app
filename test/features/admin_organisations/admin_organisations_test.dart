@@ -388,6 +388,43 @@ void main() {
     expect(find.widgetWithText(MuButton, 'Edit details'), findsOneWidget);
   });
 
+  testWidgets('a code past the first page of matches is still found', (
+    tester,
+  ) async {
+    for (final type in ['College', 'Company', 'Community', 'School']) {
+      adapter.routes['GET ${_list(type, 'dist-1')}'] = (o) {
+        final first = o.uri.queryParameters['pageIndex'] == '1';
+        if (type != 'College') return _page([]).reply;
+        // A hundred colleges with more karma whose codes contain it.
+        return _envelope({
+          'data': first
+              ? [
+                  for (var i = 0; i < 100; i++)
+                    _row('org-x$i', 'Other College $i', 'TCE$i'),
+                ]
+              : [_row('org-1', 'Test College of Engineering', 'TCE')],
+          'pagination': {
+            'count': 101,
+            'totalPages': 2,
+            'isNext': first,
+            'isPrev': !first,
+            'nextPage': first ? 2 : null,
+          },
+        }).reply;
+      };
+    }
+    await pump(tester, RoutePaths.adminOrganisationPath('TCE'));
+
+    expect(
+      [
+        for (final r in gets(_list('College', 'dist-1')))
+          r.uri.queryParameters['pageIndex'],
+      ],
+      ['1', '2'],
+    );
+    expect(find.widgetWithText(MuButton, 'Edit details'), findsOneWidget);
+  });
+
   testWidgets(
     "a page opened from a link says when it can't find its kind, with Retry",
     (tester) async {

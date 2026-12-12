@@ -85,6 +85,9 @@ class AdminOrganisationsRepositoryImpl implements AdminOrganisationsRepository {
   /// district when known.
   static const int _findPerPage = 100;
 
+  /// The most pages of one kind read when looking for a code.
+  static const int _maxFindPages = 10;
+
   static List<Map<String, dynamic>> _rows(Map<String, dynamic> page) => [
     if (page['data'] case final List<dynamic> data)
       ...data.whereType<Map<String, dynamic>>(),
@@ -132,29 +135,34 @@ class AdminOrganisationsRepositoryImpl implements AdminOrganisationsRepository {
   });
 
   @override
-  Future<AdminOrgRow?> find(String code, {String? districtId}) =>
-      _guard(() async {
-        final wanted = code.trim().toLowerCase();
-        final query = {
-          ...PageIndexPaging.query(1, perPage: _findPerPage),
-          'search': code.trim(),
-        };
-        final pages = await Future.wait([
-          for (final type in AdminOrgType.values)
-            _remote.fetchList(
-              AdminOrganisationPaths.list(type, districtId: districtId),
-              query,
-            ),
-        ]);
-        for (final (i, page) in pages.indexed) {
+  Future<AdminOrgRow?> find(String code, {String? districtId}) => _guard(
+    () async {
+      final wanted = code.trim().toLowerCase();
+      // Page by page: the search also matches codes and names that
+      // contain this one, and they can fill the first pages.
+      Future<AdminOrgRow?> inKind(AdminOrgType type) async {
+        for (var pageIndex = 1; pageIndex <= _maxFindPages; pageIndex++) {
+          final page = await _remote.fetchList(
+            AdminOrganisationPaths.list(type, districtId: districtId),
+            {
+              ...PageIndexPaging.query(pageIndex, perPage: _findPerPage),
+              'search': code.trim(),
+            },
+          );
           for (final r in _rows(page).map(AdminOrgRowDto.fromJson)) {
-            if (r.code.trim().toLowerCase() == wanted) {
-              return r.toDomain(AdminOrgType.values[i]);
-            }
+            if (r.code.trim().toLowerCase() == wanted) return r.toDomain(type);
           }
+          if (!_info(page).hasNext) break;
         }
         return null;
-      });
+      }
+
+      final found = await Future.wait([
+        for (final type in AdminOrgType.values) inKind(type),
+      ]);
+      return found.nonNulls.firstOrNull;
+    },
+  );
 
   @override
   Future<List<OrgChoice>> affiliations() => _guard(() async {
