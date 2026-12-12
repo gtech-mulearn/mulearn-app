@@ -40,6 +40,11 @@ class MuToastAction {
 /// Confirmations, undo and short problems: a `night` capsule that drops in
 /// from the top safe area (so it never covers the nav capsule or a primary
 /// button). One at a time; a new one replaces the old.
+///
+/// The toast never takes the keyboard. Its action floats over the page in the
+/// root overlay, so Tab reaches it after the page's last stop, and a screen
+/// reader finds it on its own. While the keyboard is on it the toast waits;
+/// Escape closes it, and either way the keyboard goes back where it was.
 abstract final class MuToast {
   static OverlayEntry? _current;
 
@@ -109,6 +114,18 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
   bool _leaving = false;
   bool _held = false;
 
+  // Holds the action's focus so the toast knows when the keyboard is on it.
+  // It never takes focus itself, nor a Tab stop.
+  final FocusNode _focus = FocusNode(
+    debugLabel: 'MuToast',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+  bool _keyboardOn = false;
+
+  // The stop the keyboard was on before it came to the toast.
+  FocusNode? _cameFrom;
+
   static const _travel = 96.0;
 
   @override
@@ -126,7 +143,30 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _springTo(1);
     });
+    _noteFocus();
+    FocusManager.instance.addListener(_noteFocus);
     _startTimer();
+  }
+
+  void _noteFocus() {
+    final now = FocusManager.instance.primaryFocus;
+    if (now == null || now == _focus || now.ancestors.contains(_focus)) return;
+    _cameFrom = now;
+  }
+
+  // Puts the keyboard back where it was before it came to the toast.
+  void _handBack() {
+    if (!_keyboardOn) return;
+    _keyboardOn = false;
+    final back = _cameFrom;
+    if (back != null &&
+        (back.context?.mounted ?? false) &&
+        back.parent != null &&
+        back.canRequestFocus) {
+      back.requestFocus();
+    } else {
+      _focus.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
+    }
   }
 
   bool get _reduceMotion =>
@@ -134,7 +174,16 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
 
   void _startTimer() {
     _timer?.cancel();
-    _timer = Timer(widget.duration, _leave);
+    _timer = Timer(widget.duration, _timeUp);
+  }
+
+  // Waits while a finger or the keyboard is on the toast.
+  void _timeUp() {
+    if (_held || _keyboardOn) {
+      _startTimer();
+      return;
+    }
+    _leave();
   }
 
   void _springTo(double target, {double velocity = 0}) {
@@ -149,11 +198,8 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
 
   Future<void> _leave() async {
     if (_leaving || !mounted) return;
-    if (_held) {
-      _startTimer();
-      return;
-    }
-    _leaving = true;
+    _handBack();
+    setState(() => _leaving = true);
     _timer?.cancel();
     if (_reduceMotion) {
       widget.onGone();
@@ -194,6 +240,10 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    // A new toast replacing this one doesn't strand the keyboard.
+    _handBack();
+    FocusManager.instance.removeListener(_noteFocus);
+    _focus.dispose();
     _timer?.cancel();
     _t.dispose();
     super.dispose();
@@ -217,6 +267,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
 
     final action = widget.action;
     void act() {
+      if (_leaving) return;
       action?.onPressed();
       _leave();
     }
@@ -300,17 +351,30 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
             ),
           );
         },
-        child: Semantics(
-          liveRegion: true,
-          container: true,
-          child: GestureDetector(
-            onTap: _leave,
-            onVerticalDragStart: (_) => _held = true,
-            onVerticalDragUpdate: _onDragUpdate,
-            onVerticalDragEnd: _onDragEnd,
-            child: Material(
-              type: MaterialType.transparency,
-              child: Center(child: capsule),
+        child: Focus(
+          focusNode: _focus,
+          includeSemantics: false,
+          descendantsAreFocusable: !_leaving,
+          onFocusChange: (on) => _keyboardOn = on,
+          child: Actions(
+            actions: {
+              DismissIntent: CallbackAction<DismissIntent>(
+                onInvoke: (_) => _leave(),
+              ),
+            },
+            child: Semantics(
+              liveRegion: true,
+              container: true,
+              child: GestureDetector(
+                onTap: _leave,
+                onVerticalDragStart: (_) => _held = true,
+                onVerticalDragUpdate: _onDragUpdate,
+                onVerticalDragEnd: _onDragEnd,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Center(child: capsule),
+                ),
+              ),
             ),
           ),
         ),

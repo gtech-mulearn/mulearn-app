@@ -515,46 +515,99 @@ void main() {
     });
   }
 
-  testWidgets("a toast's action: Enter presses it once the keyboard is on it, "
-      'and a screen reader finds it on its own', (tester) async {
+  // A Leave button that shows a toast with Undo, the way a screen does.
+  Widget leaveWithUndo(VoidCallback undo) => Builder(
+    builder: (context) => MuButton(
+      label: 'Leave',
+      onPressed: () => MuToast.show(
+        context,
+        message: 'Left Web Development',
+        action: MuToastAction('Undo', undo),
+      ),
+    ),
+  );
+  MuFocusRing ringOf(WidgetTester tester, String text) =>
+      tester.widget<MuFocusRing>(
+        find
+            .ancestor(of: find.text(text), matching: find.byType(MuFocusRing))
+            .first,
+      );
+
+  testWidgets("a toast's action: Tab goes on to it after the page, Enter "
+      'presses it and the keyboard goes back where it was, and a screen '
+      'reader finds it on its own', (tester) async {
     keyboardHighlights();
     var undone = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => Center(
-              child: TextButton(
-                onPressed: () => MuToast.show(
-                  context,
-                  message: 'Left Web Development',
-                  action: MuToastAction('Undo', () => undone++),
-                ),
-                child: const Text('go'),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('go'));
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(_host(leaveWithUndo(() => undone++)));
 
-    // The toast floats over every route, outside the page's Tab order, so
-    // the keyboard is put on its action directly.
-    Focus.of(tester.element(find.text('Undo'))).requestFocus();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Left Web Development'), findsOneWidget);
+    expect(ringsShown(tester), [
+      ringOf(tester, 'Leave'),
+    ], reason: 'the toast leaves the keyboard where it is');
+
+    // The toast floats over the page in the root overlay: Tab goes on to its
+    // action after the page's last stop.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await focusMoved(tester);
-    expect(ringsShown(tester), hasLength(1), reason: 'the ring shows on it');
+    expect(ringsShown(tester), [ringOf(tester, 'Undo')]);
+
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(undone, 1, reason: 'Enter presses it');
     expect(find.text('Left Web Development'), findsNothing);
+    expect(ringsShown(tester), [
+      ringOf(tester, 'Leave'),
+    ], reason: 'the keyboard goes back where it was');
 
-    await tester.tap(find.text('go'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     tester.semantics.tap(find.semantics.byLabel('Undo'));
     await tester.pumpAndSettle();
     expect(undone, 2, reason: 'a screen reader presses it');
+  });
+
+  testWidgets('a toast waits while the keyboard is on its action, and Escape '
+      'closes it', (tester) async {
+    keyboardHighlights();
+    var undone = 0;
+    await tester.pumpWidget(_host(leaveWithUndo(() => undone++)));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(ringsShown(tester), [ringOf(tester, 'Undo')]);
+
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Left Web Development'),
+      findsOneWidget,
+      reason: 'it waits while the keyboard is on it',
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Left Web Development'), findsNothing);
+    expect(undone, 0, reason: 'Escape closes it without the action');
+    expect(ringsShown(tester), [
+      ringOf(tester, 'Leave'),
+    ], reason: 'the keyboard goes back where it was');
+
+    // Once the keyboard moves on, the toast goes in its own time again.
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(ringsShown(tester), [ringOf(tester, 'Leave')]);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('Left Web Development'), findsNothing);
   });
 
   testWidgets("an icon button's ring hugs its circle inside the 48dp target", (
