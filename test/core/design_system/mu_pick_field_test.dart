@@ -124,6 +124,55 @@ void main() {
     expect(find.semantics.byLabel('When, Pick a date and time'), findsOne);
   });
 
+  testWidgets('an error makes it a live region, announced when the error '
+      'appears', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        const Column(
+          children: [
+            MuPickField(
+              label: 'Starts',
+              value: 'Mon 7 Dec, 10:00 AM',
+              icon: LucideIcons.calendar,
+              onTap: _nothing,
+            ),
+            MuPickField(
+              label: 'Ends',
+              value: 'Mon 7 Dec, 9:00 AM',
+              icon: LucideIcons.clock,
+              onTap: _nothing,
+              error: 'End after the start.',
+            ),
+            MuPickField(
+              label: 'When',
+              value: null,
+              placeholder: 'Pick a date and time',
+              icon: LucideIcons.calendarClock,
+              onTap: _nothing,
+              error: 'Pick a date and time',
+            ),
+          ],
+        ),
+      ),
+    );
+    SemanticsNode field(String label) =>
+        find.semantics.byLabel(label).evaluate().single;
+
+    expect(
+      field('Starts, Mon 7 Dec, 10:00 AM'),
+      isSemantics(isLiveRegion: false),
+    );
+    expect(
+      field('Ends, Mon 7 Dec, 9:00 AM, End after the start.'),
+      isSemantics(isLiveRegion: true),
+    );
+    expect(
+      field('When, Pick a date and time'),
+      isSemantics(isLiveRegion: true),
+      reason: 'also when the placeholder already says it',
+    );
+  });
+
   testWidgets('a clear button is the next stop, and clearing hands the '
       'keyboard back to the field', (tester) async {
     keyboardHighlights();

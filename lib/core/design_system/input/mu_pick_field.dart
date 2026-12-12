@@ -98,11 +98,14 @@ class _MuPickFieldState extends State<MuPickField> {
     final canClear = value != null && widget.onClear != null;
     return Semantics(
       button: true,
+      // The frame's own error live region is excluded below, so the field
+      // itself is announced when an error appears.
+      liveRegion: error != null && error.isNotEmpty,
       label: [
         widget.label,
         shown,
         // A placeholder that already says what to do isn't read twice.
-        if (error != null && error != shown) error,
+        if (error != null && error.isNotEmpty && error != shown) error,
       ].join(', '),
       excludeSemantics: true,
       onTap: widget.onTap,
