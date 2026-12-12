@@ -777,6 +777,38 @@ void main() {
     );
   });
 
+  testWidgets('a date strip turns back when a key reverses mid-turn', (
+    tester,
+  ) async {
+    keyboardHighlights();
+    DateTime? week;
+    await tester.pumpWidget(
+      _host(
+        MuDateStrip(
+          selected: DateTime(2026, 11, 12),
+          onSelect: (_) {},
+          onWeekChanged: (monday) => week = monday,
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+
+    // Left from Monday turns to last week; Right comes back before the turn
+    // is halfway.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(dayShown(tester), 'Mon 9');
+    expect(
+      week,
+      anyOf(isNull, DateTime(2026, 11, 9)),
+      reason: 'the strip settles on this week again',
+    );
+  });
+
   testWidgets("a date strip doesn't take the keyboard back once it has moved "
       'on', (tester) async {
     keyboardHighlights();

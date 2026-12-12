@@ -96,10 +96,13 @@ class _MuDateStripState extends State<MuDateStrip> {
   int _pageOf(DateTime day) =>
       _origin + _daysBetween(_anchor, muWeekStart(day)) ~/ 7;
 
-  void _showPage(int page) {
-    if (!_pages.hasClients || (_pages.page?.round() ?? _origin) == page) {
-      return;
-    }
+  // Turns to [page]. A key press turns even mid-turn ([evenMidTurn]), so a
+  // reversed key turns back; a new selection doesn't fight a swipe that is
+  // already landing on its week.
+  void _showPage(int page, {required bool evenMidTurn}) {
+    if (!_pages.hasClients) return;
+    final at = _pages.page ?? _origin.toDouble();
+    if (evenMidTurn ? at == page : at.round() == page) return;
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     if (reduce) {
       _pages.jumpToPage(page);
@@ -140,7 +143,7 @@ class _MuDateStripState extends State<MuDateStrip> {
     };
     if (step == 0) return KeyEventResult.ignored;
     final to = DateTime(from.year, from.month, from.day + step);
-    _showPage(_pageOf(to));
+    _showPage(_pageOf(to), evenMidTurn: true);
     _focusWhenBuilt(to, ++_asked);
     return KeyEventResult.handled;
   }
@@ -179,7 +182,7 @@ class _MuDateStripState extends State<MuDateStrip> {
   void didUpdateWidget(MuDateStrip old) {
     super.didUpdateWidget(old);
     // Jump to the selected day's week when it moves outside the one shown.
-    _showPage(_pageOf(widget.selected));
+    _showPage(_pageOf(widget.selected), evenMidTurn: false);
   }
 
   @override
