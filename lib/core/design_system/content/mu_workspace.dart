@@ -106,13 +106,18 @@ class MuSectionEyebrow extends StatelessWidget {
               child: Text(text.toUpperCase(), style: context.mu.text.eyebrow),
             ),
           ),
+          // Up to half the row, so a long action can't push the heading
+          // away; at its end, so a short one sits on the right edge.
           if (action != null)
             Flexible(
-              child: MuButton(
-                label: action!,
-                variant: MuButtonVariant.ghost,
-                size: MuButtonSize.small,
-                onPressed: onAction,
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: MuButton(
+                  label: action!,
+                  variant: MuButtonVariant.ghost,
+                  size: MuButtonSize.small,
+                  onPressed: onAction,
+                ),
               ),
             ),
         ],
