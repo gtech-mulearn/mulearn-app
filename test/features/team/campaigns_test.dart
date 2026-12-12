@@ -407,6 +407,14 @@ void main() {
     final size = tester.getSize(find.byTooltip('Remove Amrita School'));
     expect(size.width, greaterThanOrEqualTo(MuSizes.touchMin));
     expect(size.height, greaterThanOrEqualTo(MuSizes.touchMin));
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Remove Amrita School')),
+      isSemantics(isButton: true, hasTapAction: true),
+    );
+    // Tapping it takes the college off the audience.
+    await tester.tap(find.byTooltip('Remove Amrita School'));
+    await _settle(tester, 2);
+    expect(find.text('Amrita School'), findsNothing);
   });
 
   testWidgets('Send now confirms with the phone count, then posts', (

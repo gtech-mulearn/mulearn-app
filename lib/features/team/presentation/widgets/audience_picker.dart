@@ -205,19 +205,27 @@ class _Colleges extends StatelessWidget {
                           style: mu.text.label.copyWith(color: c.cobaltText),
                         ),
                       ),
-                      IconButton(
-                        tooltip: 'Remove ${o.title}',
-                        icon: Icon(
-                          LucideIcons.x,
-                          size: MuSizes.iconSm,
-                          color: c.cobaltText,
+                      Semantics(
+                        button: true,
+                        label: 'Remove ${o.title}',
+                        excludeSemantics: true,
+                        onTap: () => onRemove(o),
+                        child: Tooltip(
+                          message: 'Remove ${o.title}',
+                          excludeFromSemantics: true,
+                          child: MuPressable(
+                            onTap: () => onRemove(o),
+                            pressedScale: 0.92,
+                            child: SizedBox.square(
+                              dimension: MuSizes.touchMin,
+                              child: Icon(
+                                LucideIcons.x,
+                                size: MuSizes.iconSm,
+                                color: c.cobaltText,
+                              ),
+                            ),
+                          ),
                         ),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
-                          width: MuSizes.touchMin,
-                          height: MuSizes.touchMin,
-                        ),
-                        onPressed: () => onRemove(o),
                       ),
                     ],
                   ),
