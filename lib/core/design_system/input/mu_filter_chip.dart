@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -50,26 +51,32 @@ class MuFilterChip extends StatelessWidget {
           constraints: const BoxConstraints(minHeight: MuSizes.touchMin),
           child: Center(
             widthFactor: 1,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              height: 36,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: selected ? c.night : c.surface,
-                borderRadius: BorderRadius.circular(MuRadii.round),
-                border: selected
-                    ? Border.all(color: c.ink2, width: 1.5)
-                    : Border.all(color: c.line),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (icon != null) ...[
-                    Icon(icon, size: MuSizes.iconSm, color: fg),
-                    const SizedBox(width: 6),
+            // Tab reaches the chip and Enter or Space toggles it; the ring
+            // hugs the pill, so rows and wraps of chips keep their size.
+            child: MuFocusRing(
+              onActivate: onTap,
+              outside: true,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 150),
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(
+                  color: selected ? c.night : c.surface,
+                  borderRadius: BorderRadius.circular(MuRadii.round),
+                  border: selected
+                      ? Border.all(color: c.ink2, width: 1.5)
+                      : Border.all(color: c.line),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, size: MuSizes.iconSm, color: fg),
+                      const SizedBox(width: 6),
+                    ],
+                    Text(label, style: mu.text.label.copyWith(color: fg)),
                   ],
-                  Text(label, style: mu.text.label.copyWith(color: fg)),
-                ],
+                ),
               ),
             ),
           ),

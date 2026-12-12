@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 
@@ -70,6 +71,38 @@ void main() {
       ),
     );
     tester.semantics.tap(find.semantics.byLabel('Web'));
+    expect(taps, 1);
+  });
+
+  testWidgets('a keyboard reaches a chip, rings it and toggles it', (
+    tester,
+  ) async {
+    final strategy = FocusManager.instance.highlightStrategy;
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(() => FocusManager.instance.highlightStrategy = strategy);
+    var taps = 0;
+    await tester.pumpWidget(
+      _host(
+        MuTheme.light(),
+        MuFilterChip(label: 'Web', selected: false, onTap: () => taps++),
+      ),
+    );
+
+    Focus.of(tester.element(find.text('Web'))).requestFocus();
+    await tester.pump();
+    await tester.pump(); // the ring follows a frame after the focus
+    final ring = tester.widget<CustomPaint>(
+      find
+          .descendant(
+            of: find.byType(MuFocusRing),
+            matching: find.byType(CustomPaint),
+          )
+          .first,
+    );
+    expect(ring.foregroundPainter, isNotNull);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
     expect(taps, 1);
   });
 }
