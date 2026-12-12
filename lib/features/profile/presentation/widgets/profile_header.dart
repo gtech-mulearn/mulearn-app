@@ -379,14 +379,31 @@ class ProfileHeader extends ConsumerWidget {
                       ),
                     if (isOwn) ...[
                       if (coverPending)
-                        Padding(
-                          padding: const EdgeInsets.all(MuSpacing.space3),
-                          child: SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: c.onCobalt,
+                        // The dots where the cover tool was, on `surface`:
+                        // they don't read on cobalt or a photo. The spacer
+                        // takes the extra width, so no other tool moves.
+                        Semantics(
+                          label: 'Uploading cover photo',
+                          liveRegion: true,
+                          excludeSemantics: true,
+                          child: Container(
+                            height: MuSizes.iconBtn,
+                            // The same gap to the next tool as between them.
+                            margin: const EdgeInsets.symmetric(
+                              horizontal:
+                                  (MuSizes.touchMin - MuSizes.iconBtn) / 2,
                             ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: MuSpacing.space3,
+                            ),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: c.surface,
+                              borderRadius: BorderRadius.circular(
+                                MuRadii.round,
+                              ),
+                            ),
+                            child: const MuDotsLoader(),
                           ),
                         )
                       else
