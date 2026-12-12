@@ -62,19 +62,23 @@ class MuFieldChrome extends StatelessWidget {
       _ => (c.surfaceSunk, c.surfaceSunk),
     };
 
+    // The border sits inside the box and pushes the content in, so the
+    // padding gives back what a thicker ring takes: the text stays put.
+    final edge = focused || hasError ? 2.0 : 1.5;
+    final give = edge - 1.5;
     final box = AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       constraints: const BoxConstraints(minHeight: MuSizes.fieldH),
       padding: EdgeInsetsDirectional.only(
-        start: 18,
-        end: trailing == null ? 18 : 4,
-        top: multiline ? 16 : 0,
-        bottom: multiline ? 16 : 0,
+        start: 18 - give,
+        end: (trailing == null ? 18 : 4) - give,
+        top: multiline ? 16 - give : 0,
+        bottom: multiline ? 16 - give : 0,
       ),
       decoration: BoxDecoration(
         color: fill,
         borderRadius: BorderRadius.circular(MuRadii.control),
-        border: Border.all(color: ring, width: focused || hasError ? 2 : 1.5),
+        border: Border.all(color: ring, width: edge),
       ),
       child: Row(
         crossAxisAlignment: multiline
