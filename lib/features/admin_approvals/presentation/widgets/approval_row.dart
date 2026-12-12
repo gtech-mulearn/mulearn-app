@@ -246,13 +246,20 @@ class _ApprovalRowState extends ConsumerState<ApprovalRow> {
       at == null ? null : formatAgo(at, now),
     );
     final myId = ref.watch(myProfilePayloadProvider).value?['id'];
-    final mine = isOwnRequest(
+    // Decisions only on a request known to be someone else's; otherwise no
+    // buttons, and a line saying why.
+    final note = switch (ownerOf(
       widget.request,
       myMuid: ref.watch(currentUserProvider).value?.muid,
       myId: myId is String ? myId : null,
-    );
-    // Nobody decides their own request: no buttons, and a line saying so.
-    final choices = mine ? const <ApprovalChoice>[] : _choices(widget.request);
+    )) {
+      RequestOwner.mine => ownRequestNote,
+      RequestOwner.unknown => unknownOwnerNote,
+      RequestOwner.someoneElse => null,
+    };
+    final choices = note == null
+        ? _choices(widget.request)
+        : const <ApprovalChoice>[];
     final busy = _busy;
     return MuFeedRow(
       // The row's label names the person already.
@@ -264,12 +271,10 @@ class _ApprovalRowState extends ConsumerState<ApprovalRow> {
       trailingLabel: view.trailingLabel,
       divider: widget.divider,
       onTap: busy == null
-          ? () => unawaited(
-              _showDetails(view, choices, note: mine ? ownRequestNote : null),
-            )
+          ? () => unawaited(_showDetails(view, choices, note: note))
           : null,
       actions: [
-        if (mine) Text(ownRequestNote, style: context.mu.text.caption),
+        if (note != null) Text(note, style: context.mu.text.caption),
         for (final c in choices)
           MuButton(
             label: c.label,
@@ -288,23 +293,30 @@ class _ApprovalRowState extends ConsumerState<ApprovalRow> {
 /// Said where an admin's own request would have its decisions.
 const ownRequestNote = 'You can’t decide your own request. Another admin will.';
 
-/// Whether [request] is the signed-in admin's own: matched by muID, or by
-/// user id for a task, whose requester has no muID here. Unknown either way
-/// is not theirs, so the backend still has the last word.
-bool isOwnRequest(ApprovalRequest request, {String? myMuid, String? myId}) {
-  bool same(String? a, String? b) =>
-      a != null &&
-      a.isNotEmpty &&
-      b != null &&
-      b.isNotEmpty &&
-      a.toLowerCase() == b.toLowerCase();
-  return switch (request) {
-    RoleRequest(:final muid) ||
-    MentorRequest(:final muid) => same(muid, myMuid),
+/// Said where a request that may be the admin's own would have its
+/// decisions: it doesn't say who asked, or the admin's own profile hasn't
+/// loaded.
+const unknownOwnerNote =
+    'Can’t tell if this is your own request, so it can’t be decided here.';
+
+/// Whose a request is, as far as the app can tell.
+enum RequestOwner { mine, someoneElse, unknown }
+
+/// Whose [request] is: matched by muID, or by user id for a task, whose
+/// requester has no muID here. [RequestOwner.unknown] when either side's
+/// is missing.
+RequestOwner ownerOf(ApprovalRequest request, {String? myMuid, String? myId}) {
+  String? key(String? s) =>
+      s == null || s.trim().isEmpty ? null : s.trim().toLowerCase();
+  final (mine, theirs) = switch (request) {
+    RoleRequest(:final muid) || MentorRequest(:final muid) => (myMuid, muid),
     OrganisationRequest(:final requesterMuid) ||
-    IgRequest(:final requesterMuid) => same(requesterMuid, myMuid),
-    TaskRequest(:final requesterId) => same(requesterId, myId),
+    IgRequest(:final requesterMuid) => (myMuid, requesterMuid),
+    TaskRequest(:final requesterId) => (myId, requesterId),
   };
+  final (me, them) = (key(mine), key(theirs));
+  if (me == null || them == null) return RequestOwner.unknown;
+  return me == them ? RequestOwner.mine : RequestOwner.someoneElse;
 }
 
 String _nameOf(String fullName, String muid) =>

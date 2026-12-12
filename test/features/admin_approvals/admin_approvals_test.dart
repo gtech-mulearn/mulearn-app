@@ -15,6 +15,7 @@ import 'package:mulearn_app/core/session/session_providers.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
+import 'package:mulearn_app/features/admin_approvals/domain/entities/approval_request.dart';
 import 'package:mulearn_app/features/admin_approvals/presentation/admin_approvals_routes.dart';
 import 'package:mulearn_app/features/admin_approvals/presentation/widgets/approval_row.dart';
 import 'package:mulearn_app/features/admin_approvals/presentation/widgets/approval_sheets.dart';
@@ -508,6 +509,49 @@ void main() {
     );
     expect(sent('PATCH', '${_mentorVerify}mentor-2/'), isEmpty);
     await drainToast(tester);
+  });
+
+  testWidgets("a request that doesn't say who asked offers no decisions", (
+    tester,
+  ) async {
+    organisations = [
+      {
+        ..._organisationRow('uorg-1', 'New Test College'),
+        'created_by_muid': null,
+      },
+    ];
+    await pump(tester);
+
+    final row = rowOf('New Test College');
+    expect(
+      find.descendant(of: row, matching: find.text(unknownOwnerNote)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.byType(MuButton)),
+      findsNothing,
+    );
+  });
+
+  test('whose a request is stays unknown while either side is missing', () {
+    const task = TaskRequest(
+      id: 'task-1',
+      title: 'Build a CLI',
+      karma: 10,
+      requesterId: ' User-1 ',
+    );
+    expect(ownerOf(task, myId: 'user-1'), RequestOwner.mine);
+    expect(ownerOf(task, myId: 'user-2'), RequestOwner.someoneElse);
+    // The admin's own profile hasn't loaded.
+    expect(ownerOf(task, myMuid: 'test-admin@mulearn'), RequestOwner.unknown);
+    // The request doesn't say who asked.
+    expect(
+      ownerOf(
+        const TaskRequest(id: 'task-2', title: 'Run a workshop', karma: 10),
+        myId: 'user-1',
+      ),
+      RequestOwner.unknown,
+    );
   });
 
   testWidgets('rejecting a mentor application needs a note', (tester) async {
