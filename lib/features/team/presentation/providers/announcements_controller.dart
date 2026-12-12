@@ -1,6 +1,7 @@
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/team/domain/entities/announcement.dart';
 import 'package:mulearn_app/features/team/domain/repositories/team_repository.dart';
 import 'package:mulearn_app/features/team/presentation/providers/team_repository_provider.dart';
@@ -20,7 +21,7 @@ typedef AnnouncementsState = ({PagedState<Announcement> page, int total});
 @Riverpod(retry: noRetry)
 class AnnouncementsController extends _$AnnouncementsController {
   int _page = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   /// Bumped by every (re)load from page 1. A page reply for an older
   /// generation is dropped, so it can't put back what a refresh replaced.
@@ -51,7 +52,7 @@ class AnnouncementsController extends _$AnnouncementsController {
     _page = 1;
     _reloadFromStart = false;
     _replacements++;
-    _inFlight = null;
+    _inFlight.reset();
     _generation++;
     _deleted.clear();
     final page = await ref.watch(teamRepositoryProvider).announcements(1);
@@ -93,8 +94,7 @@ class AnnouncementsController extends _$AnnouncementsController {
   /// Loads the next page, or retries it after a failure. After a refill
   /// that didn't land, reloads from page 1 instead. Calls made while a page
   /// is in flight share that request.
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;

@@ -49,12 +49,19 @@ void main() {
         '/campus/students/someone%40mulearn',
         '/enabler/campuses',
         '/enabler/campuses/c1',
-        '/platform',
-        '/platform/notifications',
-        '/team',
-        '/team/log',
-        '/team/announcements/new',
-        '/team/campaigns/c1',
+        '/zone',
+        '/zone/students',
+        '/zone/colleges',
+        '/district',
+        '/district/students',
+        '/district/colleges',
+        '/admin',
+        '/admin/approvals',
+        '/admin/members/someone%40mulearn',
+        '/admin/announcements/new',
+        '/admin/push-campaigns/c1',
+        '/admin/sent-history',
+        '/admin/error-log',
       ]) {
         expect(
           appRedirect(auth: signedIn, uri: u(path)),
@@ -73,8 +80,15 @@ void main() {
     test('look-alike prefixes are not workspace routes', () {
       expect(appRedirect(auth: signedIn, uri: u('/mentors')), isNotNull);
       expect(appRedirect(auth: signedIn, uri: u('/campusx')), isNotNull);
-      expect(appRedirect(auth: signedIn, uri: u('/teams')), isNotNull);
-      expect(appRedirect(auth: signedIn, uri: u('/platforms')), isNotNull);
+      expect(appRedirect(auth: signedIn, uri: u('/admins')), isNotNull);
+      expect(appRedirect(auth: signedIn, uri: u('/zones')), isNotNull);
+      expect(appRedirect(auth: signedIn, uri: u('/districts')), isNotNull);
+    });
+
+    test('the old Platform and Team roots are gone (now under /admin)', () {
+      expect(appRedirect(auth: signedIn, uri: u('/platform')), isNotNull);
+      expect(appRedirect(auth: signedIn, uri: u('/team')), isNotNull);
+      expect(appRedirect(auth: signedIn, uri: u('/team/log')), isNotNull);
     });
   });
 

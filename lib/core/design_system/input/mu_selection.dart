@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_spring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
@@ -239,67 +240,76 @@ class MuRadioCard<T> extends StatelessWidget {
     final mu = context.mu;
     final c = mu.colors;
     final on = value == groupValue;
+    final pick = onChanged == null ? null : () => onChanged!(value);
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: on,
       button: true,
       label: [title, ?subtitle].join(', '),
       excludeSemantics: true,
-      onTap: onChanged == null ? null : () => onChanged!(value),
-      child: MuPressable(
-        onTap: onChanged == null ? null : () => onChanged!(value),
-        pressedScale: 0.98,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.all(MuSpacing.space4),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(MuRadii.card),
-            border: Border.all(
-              color: on ? c.cobalt : c.line,
-              width: on ? 2 : 1,
+      onTap: pick,
+      // Tab reaches the card and Enter or Space picks it. The ring hugs the
+      // card, so a list of cards keeps its spacing.
+      child: MuFocusRing(
+        onActivate: pick,
+        enabled: pick != null,
+        outside: true,
+        radius: MuRadii.card,
+        child: MuPressable(
+          onTap: pick,
+          pressedScale: 0.98,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.all(MuSpacing.space4),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(MuRadii.card),
+              border: Border.all(
+                color: on ? c.cobalt : c.line,
+                width: on ? 2 : 1,
+              ),
             ),
-          ),
-          child: Row(
-            children: [
-              if (icon != null) ...[
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: on ? c.cobaltTint : c.surfaceSunk,
-                    shape: BoxShape.circle,
+            child: Row(
+              children: [
+                if (icon != null) ...[
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: on ? c.cobaltTint : c.surfaceSunk,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      icon,
+                      size: MuSizes.iconMd,
+                      color: on ? c.cobaltText : c.ink2,
+                    ),
                   ),
-                  child: Icon(
-                    icon,
-                    size: MuSizes.iconMd,
-                    color: on ? c.cobaltText : c.ink2,
+                  const SizedBox(width: MuSpacing.space3),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: mu.text.title3),
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle!,
+                          style: mu.text.body.copyWith(
+                            fontSize: 14,
+                            color: c.ink2,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 const SizedBox(width: MuSpacing.space3),
+                MuRadioMark(selected: on),
               ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: mu.text.title3),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle!,
-                        style: mu.text.body.copyWith(
-                          fontSize: 14,
-                          color: c.ink2,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: MuSpacing.space3),
-              MuRadioMark(selected: on),
-            ],
+            ),
           ),
         ),
       ),
@@ -340,54 +350,62 @@ class MuChoiceTile<T> extends StatelessWidget {
       label: title,
       excludeSemantics: true,
       onTap: onChanged == null ? null : pick,
-      child: MuPressable(
-        onTap: onChanged == null ? null : pick,
-        pressedScale: 0.98,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          constraints: const BoxConstraints(minHeight: MuSizes.touchMin),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(MuRadii.card),
-            border: Border.all(
-              color: on ? c.cobalt : c.line,
-              width: on ? 2 : 1,
+      // Tab reaches the tile and Enter or Space picks it; the ring hugs the
+      // tile, so the grid keeps its gaps.
+      child: MuFocusRing(
+        onActivate: pick,
+        enabled: onChanged != null,
+        outside: true,
+        radius: MuRadii.card,
+        child: MuPressable(
+          onTap: onChanged == null ? null : pick,
+          pressedScale: 0.98,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            constraints: const BoxConstraints(minHeight: MuSizes.touchMin),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(MuRadii.card),
+              border: Border.all(
+                color: on ? c.cobalt : c.line,
+                width: on ? 2 : 1,
+              ),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: on ? c.cobaltTint : c.surfaceSunk,
-                      shape: BoxShape.circle,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: on ? c.cobaltTint : c.surfaceSunk,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        icon,
+                        size: MuSizes.iconMd,
+                        color: on ? c.cobaltText : c.ink2,
+                      ),
                     ),
-                    child: Icon(
-                      icon,
-                      size: MuSizes.iconMd,
-                      color: on ? c.cobaltText : c.ink2,
-                    ),
-                  ),
-                  const Spacer(),
-                  MuRadioMark(selected: on),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                title,
-                style: mu.text.title3.copyWith(fontSize: 16),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+                    const Spacer(),
+                    MuRadioMark(selected: on),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  title,
+                  style: mu.text.title3.copyWith(fontSize: 16),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -478,36 +496,44 @@ class _Row extends StatelessWidget {
       enabled: onTap != null,
       excludeSemantics: true,
       onTap: onTap,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: MuSizes.touchMin),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: MuSpacing.space3),
-            child: Row(
-              children: [
-                if (leading != null) ...[
-                  leading!,
-                  const SizedBox(width: MuSpacing.space3),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: titleStyle),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(subtitle!, style: mu.text.caption),
+      // Tab reaches the row and Enter or Space toggles it. The ring hugs the
+      // row, so lists of rows keep their spacing.
+      child: MuFocusRing(
+        onActivate: onTap,
+        enabled: onTap != null,
+        outside: true,
+        radius: MuRadii.control,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: MuSizes.touchMin),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: MuSpacing.space3),
+              child: Row(
+                children: [
+                  if (leading != null) ...[
+                    leading!,
+                    const SizedBox(width: MuSpacing.space3),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: titleStyle),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(subtitle!, style: mu.text.caption),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
-                ),
-                if (trailing != null) ...[
-                  const SizedBox(width: MuSpacing.space3),
-                  trailing!,
+                  if (trailing != null) ...[
+                    const SizedBox(width: MuSpacing.space3),
+                    trailing!,
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

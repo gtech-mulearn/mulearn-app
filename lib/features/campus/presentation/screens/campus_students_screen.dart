@@ -196,6 +196,7 @@ class _StudentRow extends StatelessWidget {
     String plural(int n, String one) => '$n ${n == 1 ? one : '${one}s'}';
     return MuFeedRow(
       leading: MuRankDisc(s.rank),
+      leadingLabel: s.rank == null ? null : 'Rank ${s.rank}',
       subject: s.fullName.isEmpty ? s.muid : s.fullName,
       body: s.isAlumni ? '· Alumni' : null,
       time: s.muid,

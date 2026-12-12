@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_tones.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -121,14 +122,14 @@ class MuCampusCrest extends StatelessWidget {
   Widget build(BuildContext context) {
     final mu = context.mu;
     final c = mu.colors;
-    final row = Container(
+    final fill = BoxDecoration(
+      color: c.surface,
+      borderRadius: BorderRadius.circular(MuRadii.card),
+    );
+    final content = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: MuSpacing.space4,
         vertical: 14,
-      ),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(MuRadii.card),
       ),
       child: Row(
         children: [
@@ -178,14 +179,25 @@ class MuCampusCrest extends StatelessWidget {
         if (rank != null) 'rank $rank${scope == null ? '' : ' $scope'}',
       ].join(', '),
       excludeSemantics: true,
+      // Excluding the ink's semantics drops its tap, so the crest takes it
+      // here for screen readers. Tab reaches it and Enter or Space opens
+      // it, with the kit's ring. The fill is Ink on the crest's own
+      // material, so the ripple shows over it.
+      onTap: onTap,
       child: onTap == null
-          ? row
-          : Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(MuRadii.card),
-                child: row,
+          ? DecoratedBox(decoration: fill, child: content)
+          : MuFocusRing(
+              onActivate: onTap,
+              outside: true,
+              radius: MuRadii.card,
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: onTap,
+                  canRequestFocus: false,
+                  borderRadius: BorderRadius.circular(MuRadii.card),
+                  child: Ink(decoration: fill, child: content),
+                ),
               ),
             ),
     );

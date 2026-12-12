@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -148,15 +149,22 @@ class MuEventTicket extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: mu.text.title2.copyWith(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800,
+                // An opening ticket's label says these already.
+                ExcludeSemantics(
+                  excluding: onTap != null,
+                  child: Text(
+                    title,
+                    style: mu.text.title2.copyWith(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 const SizedBox(height: MuSpacing.space1),
-                Text(when, style: mu.text.caption),
+                ExcludeSemantics(
+                  excluding: onTap != null,
+                  child: Text(when, style: mu.text.caption),
+                ),
                 if (pills.isNotEmpty) ...[
                   const SizedBox(height: MuSpacing.space3),
                   Wrap(spacing: 6, runSpacing: 6, children: pills),
@@ -203,9 +211,24 @@ class MuEventTicket extends StatelessWidget {
             top
           else
             Semantics(
+              container: true,
               button: true,
               label: '$title. $when',
-              child: MuPressable(onTap: onTap, pressedScale: 0.99, child: top),
+              // Tab reaches the ticket and Enter or Space opens it; the stub's
+              // action is the next stop. The ring runs round the part that
+              // opens, down to the perforation.
+              child: MuFocusRing(
+                onActivate: onTap,
+                outside: true,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(MuRadii.card),
+                ),
+                child: MuPressable(
+                  onTap: onTap,
+                  pressedScale: 0.99,
+                  child: top,
+                ),
+              ),
             ),
           SizedBox(
             height: _stubHeight,
@@ -223,9 +246,11 @@ class MuEventTicket extends StatelessWidget {
                   ),
                 ),
                 // 18 + 56 (button with its focus-ring padding) + 18 = the 92dp stub.
+                // The stub's action is a node of its own, apart from the
+                // ticket.
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-                  child: stub,
+                  child: Semantics(container: true, child: stub),
                 ),
               ],
             ),

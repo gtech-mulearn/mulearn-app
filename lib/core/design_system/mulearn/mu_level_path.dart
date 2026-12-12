@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/input/mu_pill.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -256,15 +257,27 @@ class _Stop extends StatelessWidget {
       MuStopState.ahead => 'ahead',
       MuStopState.locked => 'locked',
     };
+    final open = onOpen;
+    final press = open == null ? null : () => open(stop);
     return Semantics(
       container: true,
-      button: onOpen != null,
+      button: press != null,
       label: [stop.title, stateWord, ?stop.meta].join(', '),
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onOpen == null ? null : () => onOpen!(stop),
-        child: row,
+      // Excluding the detector's semantics drops its tap, so the stop takes
+      // it here for screen readers. Tab reaches each stop and Enter or Space
+      // opens it; the ring hugs the row.
+      onTap: press,
+      child: MuFocusRing(
+        onActivate: press,
+        enabled: press != null,
+        outside: true,
+        radius: MuRadii.control,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: press,
+          child: row,
+        ),
       ),
     );
   }

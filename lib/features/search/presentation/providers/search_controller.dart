@@ -3,6 +3,7 @@ import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
 import 'package:mulearn_app/core/utils/recent_results.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/search/data/datasources/search_remote_datasource.dart';
 import 'package:mulearn_app/features/search/data/repositories/search_repository_impl.dart';
 import 'package:mulearn_app/features/search/domain/entities/campus_search_result.dart';
@@ -32,13 +33,13 @@ const searchPerPage = 30;
 @Riverpod(retry: noRetry)
 class UserSearch extends _$UserSearch {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   @override
   Future<PagedState<UserSearchResult>> build(String query, String? role) async {
     ref.keepRecent();
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     final page = await ref
         .watch(searchRepositoryProvider)
         .searchUsers(query: query, role: role);
@@ -46,8 +47,7 @@ class UserSearch extends _$UserSearch {
   }
 
   /// Loads the next page (or retries it).
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;
@@ -84,13 +84,13 @@ class UserSearch extends _$UserSearch {
 @Riverpod(retry: noRetry)
 class CampusSearch extends _$CampusSearch {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   @override
   Future<PagedState<CampusSearchResult>> build(String query) async {
     ref.keepRecent();
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     final page = await ref
         .watch(searchRepositoryProvider)
         .searchCampuses(query: query, perPage: searchPerPage);
@@ -98,8 +98,7 @@ class CampusSearch extends _$CampusSearch {
   }
 
   /// Loads the next page (or retries it).
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;

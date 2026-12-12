@@ -291,26 +291,12 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
           options: [for (final o in _genderOptions) MuOption(o, o)],
           onChanged: (value) => setState(() => _gender = value),
         ),
-        Semantics(
-          button: true,
-          label: 'Date of birth, ${dob == null ? 'not set' : _long(dob)}',
-          excludeSemantics: true,
+        MuPickField(
+          label: 'Date of birth',
+          value: dob == null ? null : _long(dob),
+          placeholder: 'Add your birthday',
+          icon: LucideIcons.calendar,
           onTap: _pickDob,
-          child: MuFieldChrome(
-            label: 'Date of birth',
-            onTap: _pickDob,
-            trailing: SizedBox.square(
-              dimension: MuSizes.touchMin,
-              child: Icon(LucideIcons.calendar, size: 20, color: c.ink3),
-            ),
-            child: Text(
-              dob == null ? 'Add your birthday' : _long(dob),
-              style: mu.text.body.copyWith(
-                fontSize: 16,
-                color: dob == null ? c.ink3 : c.ink,
-              ),
-            ),
-          ),
         ),
         if (collegeCode == null) ...[
           const MuFormSection('College', note: 'Not added'),

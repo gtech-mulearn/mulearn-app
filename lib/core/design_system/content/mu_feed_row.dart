@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
@@ -56,15 +57,19 @@ class MuFeedIcon extends StatelessWidget {
 /// people, a [MuFeedIcon] for the system), the [subject] in strong ink
 /// followed by the [body], the [time] as people say it, an optional
 /// [trailing] amount and inline [actions]. Unread rows end with a cobalt
-/// dot and say "Unread" first to screen readers.
+/// dot and say "Unread" first to screen readers. Screen readers hear the
+/// row's label, never [leading] itself, so a leading that shows more than
+/// the subject (a rank, a time) says so in [leadingLabel].
 class MuFeedRow extends StatelessWidget {
   /// A feed row.
   const MuFeedRow({
     required this.leading,
     required this.subject,
+    this.leadingLabel,
     this.body,
     this.time,
     this.trailing,
+    this.trailingLabel,
     this.actions = const [],
     this.unread = false,
     this.divider = true,
@@ -74,6 +79,11 @@ class MuFeedRow extends StatelessWidget {
 
   final Widget leading;
   final String subject;
+
+  /// What [leading] shows, for screen readers ("Rank 3", "10:00 AM to
+  /// 11:00 AM"). Leave it out for an avatar or an icon, which only repeat
+  /// the subject.
+  final String? leadingLabel;
   final String? body;
 
   /// "2h ago", "Today · Google Meet".
@@ -81,6 +91,11 @@ class MuFeedRow extends StatelessWidget {
 
   /// A karma amount (use [MuFeedAmount]) or nothing.
   final Widget? trailing;
+
+  /// What [trailing] says, for screen readers ("3 waiting"): the row's
+  /// semantics replace its children's, so a count in [trailing] is otherwise
+  /// not read.
+  final String? trailingLabel;
 
   /// Inline buttons, only for invites and approvals.
   final List<Widget> actions;
@@ -102,6 +117,11 @@ class MuFeedRow extends StatelessWidget {
       color: c.ink2,
     );
 
+    // A row with inline actions keeps its children's semantics so the actions
+    // stay reachable; the parts its label already says are left out of them,
+    // so screen readers don't read the row twice.
+    final said = actions.isNotEmpty;
+
     final row = Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: BoxDecoration(
@@ -110,53 +130,62 @@ class MuFeedRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          leading,
+          ExcludeSemantics(excluding: said, child: leading),
           const SizedBox(width: MuSpacing.space3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text.rich(
-                  TextSpan(
-                    style: text,
-                    children: [
-                      TextSpan(
-                        text: subject,
-                        style: text.copyWith(
-                          color: c.ink,
-                          fontWeight: FontWeight.w600,
+                ExcludeSemantics(
+                  excluding: said,
+                  child: Text.rich(
+                    TextSpan(
+                      style: text,
+                      children: [
+                        TextSpan(
+                          text: subject,
+                          style: text.copyWith(
+                            color: c.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      if (body != null && body!.isNotEmpty)
-                        TextSpan(text: ' $body'),
-                      if (unread)
-                        WidgetSpan(
-                          alignment: PlaceholderAlignment.middle,
-                          child: Padding(
-                            padding: const EdgeInsets.only(left: 6),
-                            child: Container(
-                              width: 7,
-                              height: 7,
-                              decoration: BoxDecoration(
-                                color: c.cobalt,
-                                shape: BoxShape.circle,
+                        if (body != null && body!.isNotEmpty)
+                          TextSpan(text: ' $body'),
+                        if (unread)
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Padding(
+                              padding: const EdgeInsets.only(left: 6),
+                              child: Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: c.cobalt,
+                                  shape: BoxShape.circle,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 if (time != null) ...[
                   const SizedBox(height: 2),
-                  Text(time!, style: mu.text.caption),
+                  ExcludeSemantics(
+                    excluding: said,
+                    child: Text(time!, style: mu.text.caption),
+                  ),
                 ],
                 if (actions.isNotEmpty) ...[
                   const SizedBox(height: MuSpacing.space2),
                   Wrap(
                     spacing: MuSpacing.space2,
                     runSpacing: MuSpacing.space2,
-                    children: actions,
+                    children: [
+                      for (final action in actions)
+                        Semantics(container: true, child: action),
+                    ],
                   ),
                 ],
               ],
@@ -164,19 +193,51 @@ class MuFeedRow extends StatelessWidget {
           ),
           if (trailing != null) ...[
             const SizedBox(width: MuSpacing.space2),
-            trailing!,
+            ExcludeSemantics(
+              excluding: said && trailingLabel != null,
+              child: trailing,
+            ),
           ],
         ],
       ),
     );
 
-    final label = [if (unread) 'Unread', subject, ?body, ?time].join(', ');
+    final label = [
+      if (unread) 'Unread',
+      ?leadingLabel,
+      subject,
+      ?body,
+      ?time,
+      ?trailingLabel,
+    ].join(', ');
+    // The row is one node that says [label] and opens the row; its inline
+    // actions are nodes of their own, so a double tap on the row never
+    // triggers one of them. Tab reaches the row, then its actions, and Enter
+    // or Space opens it, with the kit's ring. The row brings its own
+    // material, so the ripple paints over the group's card, not under it.
     return Semantics(
       container: true,
       button: onTap != null,
       label: label,
-      excludeSemantics: actions.isEmpty,
-      child: onTap == null ? row : InkWell(onTap: onTap, child: row),
+      excludeSemantics: !said,
+      onTap: onTap,
+      child: onTap == null
+          ? row
+          : MuFocusRing(
+              onActivate: onTap,
+              outside: true,
+              radius: MuRadii.control,
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: onTap,
+                  canRequestFocus: false,
+                  excludeFromSemantics: true,
+                  borderRadius: BorderRadius.circular(MuRadii.control),
+                  child: row,
+                ),
+              ),
+            ),
     );
   }
 }

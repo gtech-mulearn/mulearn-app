@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -145,7 +146,17 @@ class MuIconButton extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 alignment: Alignment.center,
-                children: [circle, ?marker],
+                children: [
+                  // Tab reaches the button and Enter or Space presses it.
+                  // The ring hugs the 44dp circle: exactly the 48dp target.
+                  MuFocusRing(
+                    onActivate: onPressed,
+                    enabled: onPressed != null,
+                    outside: true,
+                    child: circle,
+                  ),
+                  ?marker,
+                ],
               ),
             ),
           ),

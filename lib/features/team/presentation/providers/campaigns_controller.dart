@@ -2,6 +2,9 @@ import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
 import 'package:mulearn_app/features/team/domain/entities/campaign_draft.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
+import 'package:mulearn_app/features/team/domain/entities/push_test_result.dart';
+import 'package:mulearn_app/features/team/presentation/providers/activity_log_controller.dart';
+import 'package:mulearn_app/features/team/presentation/providers/push_stats_provider.dart';
 import 'package:mulearn_app/features/team/presentation/providers/team_repository_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -45,6 +48,7 @@ class CampaignsController extends _$CampaignsController {
             if (c.id != created.id) c,
         ]);
       }
+      _refreshOthers(sent: false);
       await _refreshAfterWrite();
       return created;
     } finally {
@@ -58,10 +62,39 @@ class CampaignsController extends _$CampaignsController {
     final link = ref.keepAlive();
     try {
       await ref.read(teamRepositoryProvider).campaignAction(id, action);
+      _refreshOthers(sent: action == CampaignAction.send);
       await _refreshAfterWrite(reloadOnFailure: true);
     } finally {
       link.close();
     }
+  }
+
+  /// Pushes a draft's [title], [body] and [route] to the user's own phones
+  /// and says how it went. Rethrows the backend's error. Sent history logs
+  /// every test push, sent or not, and the delivery stats count it, so both
+  /// reload even if the composer has closed meanwhile.
+  Future<PushTestResult> sendTest({
+    required String title,
+    required String body,
+    String? route,
+  }) async {
+    final link = ref.keepAlive();
+    try {
+      return await ref
+          .read(teamRepositoryProvider)
+          .sendTestPush(title: title, body: body, route: route);
+    } finally {
+      _refreshOthers(sent: true);
+      link.close();
+    }
+  }
+
+  /// What a write changes elsewhere: Sent history logs it, and a send
+  /// counts in the delivery stats. Each reloads when next shown.
+  void _refreshOthers({required bool sent}) {
+    if (!ref.mounted) return;
+    ref.invalidate(activityLogControllerProvider);
+    if (sent) ref.invalidate(pushStatsProvider);
   }
 
   /// A failed refresh after a write that went through is logged, not

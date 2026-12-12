@@ -1,5 +1,6 @@
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/learning_circles/domain/entities/attendee_report.dart';
 import 'package:mulearn_app/features/learning_circles/domain/entities/meeting.dart';
 import 'package:mulearn_app/features/learning_circles/domain/entities/meeting_detail.dart';
@@ -16,12 +17,12 @@ part 'meetings_controller.g.dart';
 @riverpod
 class CircleMeetingsController extends _$CircleMeetingsController {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   @override
   Future<PagedState<Meeting>> build(String circleId) async {
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     final page = await ref
         .watch(learningCirclesRepositoryProvider)
         .getCircleMeetings(circleId, pageIndex: 1);
@@ -29,13 +30,14 @@ class CircleMeetingsController extends _$CircleMeetingsController {
   }
 
   /// Loads the next page, or retries it after a failure.
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;
     if (current == null || !current.hasMore) return;
-    state = AsyncData(current.copyWith(isLoadingMore: true, loadMoreError: null));
+    state = AsyncData(
+      current.copyWith(isLoadingMore: true, loadMoreError: null),
+    );
     final next = _pageIndex + 1;
     try {
       final page = await ref
@@ -43,14 +45,18 @@ class CircleMeetingsController extends _$CircleMeetingsController {
           .getCircleMeetings(circleId, pageIndex: next);
       if (!ref.mounted) return;
       _pageIndex = next;
-      state = AsyncData(PagedState(
-        items: mergeUniqueBy(current.items, page.meetings, (m) => m.id),
-        hasMore: page.hasNext,
-      ));
+      state = AsyncData(
+        PagedState(
+          items: mergeUniqueBy(current.items, page.meetings, (m) => m.id),
+          hasMore: page.hasNext,
+        ),
+      );
     } on Object catch (e, st) {
       appLogger.w('Loading more meetings failed', error: e, stackTrace: st);
       if (!ref.mounted) return;
-      state = AsyncData(current.copyWith(isLoadingMore: false, loadMoreError: e));
+      state = AsyncData(
+        current.copyWith(isLoadingMore: false, loadMoreError: e),
+      );
     }
   }
 }
@@ -75,7 +81,8 @@ class MeetingActionsController extends _$MeetingActionsController {
   Future<void> build() async {}
 
   Future<bool> createMeeting(String circleId, MeetingForm form) async {
-    final link = ref.keepAlive(); // finish the follow-up refresh even if the screen closes
+    final link = ref
+        .keepAlive(); // finish the follow-up refresh even if the screen closes
     state = const AsyncLoading();
     final result = await AsyncValue.guard(() async {
       await ref
@@ -89,7 +96,8 @@ class MeetingActionsController extends _$MeetingActionsController {
   }
 
   Future<void> editMeeting(String id, MeetingForm form) async {
-    final link = ref.keepAlive(); // finish the follow-up refresh even if the screen closes
+    final link = ref
+        .keepAlive(); // finish the follow-up refresh even if the screen closes
     state = const AsyncLoading();
     final result = await AsyncValue.guard(() async {
       await ref.read(learningCirclesRepositoryProvider).editMeeting(id, form);
@@ -104,11 +112,14 @@ class MeetingActionsController extends _$MeetingActionsController {
   /// its own circle id) — passed so that screen's cached meeting list gets
   /// busted; harmless to omit otherwise.
   Future<bool> deleteMeeting(String id, {String? circleId}) async {
-    final link = ref.keepAlive(); // finish the follow-up refresh even if the screen closes
+    final link = ref
+        .keepAlive(); // finish the follow-up refresh even if the screen closes
     state = const AsyncLoading();
     final result = await AsyncValue.guard(() async {
       await ref.read(learningCirclesRepositoryProvider).deleteMeeting(id);
-      if (circleId != null) ref.invalidate(circleMeetingsControllerProvider(circleId));
+      if (circleId != null) {
+        ref.invalidate(circleMeetingsControllerProvider(circleId));
+      }
     });
     if (ref.mounted) state = result;
     link.close();
@@ -116,7 +127,8 @@ class MeetingActionsController extends _$MeetingActionsController {
   }
 
   Future<void> rsvp(String id) async {
-    final link = ref.keepAlive(); // finish the follow-up refresh even if the screen closes
+    final link = ref
+        .keepAlive(); // finish the follow-up refresh even if the screen closes
     state = const AsyncLoading();
     final result = await AsyncValue.guard(() async {
       await ref.read(learningCirclesRepositoryProvider).rsvpMeeting(id);
@@ -127,7 +139,8 @@ class MeetingActionsController extends _$MeetingActionsController {
   }
 
   Future<void> cancelRsvp(String id) async {
-    final link = ref.keepAlive(); // finish the follow-up refresh even if the screen closes
+    final link = ref
+        .keepAlive(); // finish the follow-up refresh even if the screen closes
     state = const AsyncLoading();
     final result = await AsyncValue.guard(() async {
       await ref.read(learningCirclesRepositoryProvider).cancelRsvp(id);
@@ -138,7 +151,8 @@ class MeetingActionsController extends _$MeetingActionsController {
   }
 
   Future<void> joinWithCode(String id, String code) async {
-    final link = ref.keepAlive(); // finish the follow-up refresh even if the screen closes
+    final link = ref
+        .keepAlive(); // finish the follow-up refresh even if the screen closes
     state = const AsyncLoading();
     final result = await AsyncValue.guard(() async {
       await ref
@@ -151,7 +165,8 @@ class MeetingActionsController extends _$MeetingActionsController {
   }
 
   Future<void> leave(String id) async {
-    final link = ref.keepAlive(); // finish the follow-up refresh even if the screen closes
+    final link = ref
+        .keepAlive(); // finish the follow-up refresh even if the screen closes
     state = const AsyncLoading();
     final result = await AsyncValue.guard(() async {
       await ref.read(learningCirclesRepositoryProvider).leaveMeeting(id);
@@ -166,10 +181,13 @@ class MeetingActionsController extends _$MeetingActionsController {
     String? report,
     String? reportLink,
   }) async {
-    final link = ref.keepAlive(); // finish the follow-up refresh even if the screen closes
+    final link = ref
+        .keepAlive(); // finish the follow-up refresh even if the screen closes
     state = const AsyncLoading();
     final result = await AsyncValue.guard(() async {
-      await ref.read(learningCirclesRepositoryProvider).submitAttendeeReport(
+      await ref
+          .read(learningCirclesRepositoryProvider)
+          .submitAttendeeReport(
             meetingId,
             report: report,
             reportLink: reportLink,
@@ -187,14 +205,13 @@ class MeetingActionsController extends _$MeetingActionsController {
     required String report,
     required Map<String, bool> attendees,
   }) async {
-    final link = ref.keepAlive(); // finish the follow-up refresh even if the screen closes
+    final link = ref
+        .keepAlive(); // finish the follow-up refresh even if the screen closes
     state = const AsyncLoading();
     final result = await AsyncValue.guard(() async {
-      await ref.read(learningCirclesRepositoryProvider).submitMeetingReport(
-            meetingId,
-            report: report,
-            attendees: attendees,
-          );
+      await ref
+          .read(learningCirclesRepositoryProvider)
+          .submitMeetingReport(meetingId, report: report, attendees: attendees);
       ref.invalidate(meetingReportProvider(meetingId));
     });
     if (ref.mounted) state = result;

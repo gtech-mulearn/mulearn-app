@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
@@ -39,6 +40,12 @@ class MuSegmented<T> extends StatelessWidget {
     final c = mu.colors;
     final index = values.indexOf(selected).clamp(0, values.length - 1);
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    void select(T v) {
+      if (v == selected) return;
+      HapticFeedback.selectionClick();
+      onChanged(v);
+    }
+
     return Container(
       height: MuSizes.touchMin,
       padding: const EdgeInsets.all(4),
@@ -78,25 +85,30 @@ class MuSegmented<T> extends StatelessWidget {
                     button: true,
                     selected: v == selected,
                     label: label(v),
+                    // excludeSemantics drops the GestureDetector's tap, so a
+                    // screen reader selects through this one.
+                    onTap: () => select(v),
                     excludeSemantics: true,
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        if (v == selected) return;
-                        HapticFeedback.selectionClick();
-                        onChanged(v);
-                      },
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              label(v),
-                              maxLines: 1,
-                              style: mu.text.label.copyWith(
-                                fontSize: 14,
-                                color: v == selected ? c.ink : c.ink2,
+                      onTap: () => select(v),
+                      // Tab reaches each segment and Enter or Space picks
+                      // it. The ring sits inside the GestureDetector so its
+                      // 2dp inset doesn't trim the tap area.
+                      child: MuFocusRing(
+                        onActivate: () => select(v),
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                label(v),
+                                maxLines: 1,
+                                style: mu.text.label.copyWith(
+                                  fontSize: 14,
+                                  color: v == selected ? c.ink : c.ink2,
+                                ),
                               ),
                             ),
                           ),

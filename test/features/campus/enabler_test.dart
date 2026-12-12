@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +17,7 @@ import 'package:mulearn_app/features/campus/presentation/screens/enabler_campuse
 import '../../support/fake_http_adapter.dart';
 import '../../support/fake_secure_storage.dart';
 import '../../support/fixtures.dart';
+import '../../support/focus_rings.dart';
 
 const _base = '/api/v1/dashboard/enabler';
 const _campus = 'ad3a3793-d780-4ec1-b03e-fac92e0faa0d';
@@ -190,6 +192,34 @@ void main() {
     );
     expect(find.text('Note added successfully'), findsOneWidget);
     await drainToast(tester);
+  });
+
+  testWidgets('a follow-up date is picked and cleared from the keyboard', (
+    tester,
+  ) async {
+    keyboardHighlights();
+    await pump(tester, '/enabler/campuses/$_campus');
+    await tester.tap(find.text('Add note'));
+    await settle(tester);
+    MuFieldChrome followUp() =>
+        tester.widget(find.widgetWithText(MuFieldChrome, 'Follow up'));
+
+    Focus.of(tester.element(find.text('Follow up'))).requestFocus();
+    await settle(tester);
+    expect(followUp().focused, isTrue, reason: 'framed like a focused field');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    await tester.tap(find.text('OK'));
+    await settle(tester);
+    expect(find.text('No date'), findsNothing);
+
+    // Tab moves on to the clear button; Enter clears the date.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await settle(tester);
+    expect(followUp().focused, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(find.text('No date'), findsOneWidget);
   });
 
   // Final review, Important 5: EnablerCampusNoteAPI has DELETE (body

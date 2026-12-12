@@ -55,7 +55,7 @@ class _AnnouncementDetailScreenState
       if (context.canPop()) {
         context.pop();
       } else {
-        context.go(RoutePaths.teamAnnouncements);
+        context.go(RoutePaths.adminAnnouncements);
       }
     } on Object catch (e) {
       if (mounted) {
@@ -77,7 +77,7 @@ class _AnnouncementDetailScreenState
       skipError: true,
       loading: () => const MuWorkspacePage(
         title: 'Announcement',
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: MuDotsLoader(label: 'Loading the announcement…')),
       ),
       error: (error, _) => MuWorkspacePage(
         title: 'Announcement',
@@ -91,7 +91,9 @@ class _AnnouncementDetailScreenState
         if (matches.isEmpty && _busy) {
           return const MuWorkspacePage(
             title: 'Announcement',
-            body: Center(child: CircularProgressIndicator()),
+            body: Center(
+              child: MuDotsLoader(label: 'Loading the announcement…'),
+            ),
           );
         }
         final page = data.page;
@@ -116,7 +118,9 @@ class _AnnouncementDetailScreenState
           }
           return const MuWorkspacePage(
             title: 'Announcement',
-            body: Center(child: CircularProgressIndicator()),
+            body: Center(
+              child: MuDotsLoader(label: 'Loading the announcement…'),
+            ),
           );
         }
         if (matches.isEmpty) {
@@ -153,7 +157,7 @@ class _AnnouncementDetailScreenState
                       ? null
                       : () => unawaited(
                           context.push(
-                            RoutePaths.teamAnnouncementEditPath(a.id),
+                            RoutePaths.adminAnnouncementEditPath(a.id),
                           ),
                         ),
                 ),
