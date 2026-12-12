@@ -292,6 +292,9 @@ class EpisodeRow extends StatelessWidget {
           ],
         ),
       ),
+      // The day is on the calendar tile; the line below says it only when
+      // there's no time to say.
+      leadingLabel: e.time == null ? null : formatDay(e.date),
       subject: e.title,
       time: [
         if (e.time != null) formatTime(e.startsAt) else formatDay(e.date),

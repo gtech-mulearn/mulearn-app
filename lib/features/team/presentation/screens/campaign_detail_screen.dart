@@ -10,21 +10,33 @@ import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
+import 'package:mulearn_app/features/team/domain/entities/activity_entry.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_labels.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_links.dart';
 import 'package:mulearn_app/features/team/presentation/providers/campaigns_controller.dart';
+import 'package:mulearn_app/features/team/presentation/widgets/activity_detail_sheet.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/campaign_status_pill.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/fact_row.dart';
 
 /// One push campaign in full, with Send now and Cancel where they apply. It
 /// reads the campaign from the loaded list, which updates on pull-to-refresh
 /// and after the user's own send or cancel; one that isn't there reads as
-/// not found.
+/// not found. The backend lists only the newest 100 campaigns and has no
+/// way to fetch one by id, so an older one opened from Sent history shows
+/// what Sent history logged about it ([logged]) instead. So does one opened
+/// from there while the list can't load, with a Retry.
 class CampaignDetailScreen extends ConsumerStatefulWidget {
-  const CampaignDetailScreen({required this.campaignId, super.key});
+  const CampaignDetailScreen({
+    required this.campaignId,
+    this.logged,
+    super.key,
+  });
 
   final String campaignId;
+
+  /// The Sent history row this opened from, if it did.
+  final ActivityEntry? logged;
 
   @override
   ConsumerState<CampaignDetailScreen> createState() =>
@@ -99,36 +111,77 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
     await _run(c, CampaignAction.cancel, 'Campaign cancelled');
   }
 
+  /// The Sent history row this opened from, with [note] saying why the
+  /// campaign isn't shown as itself.
+  Widget _asLogged(DateTime now, String note, {Widget? bottom}) =>
+      MuWorkspacePage(
+        title: 'Push campaign',
+        body: Padding(
+          padding: const EdgeInsets.only(top: MuSpacing.space4),
+          child: ActivityDetailSheet(
+            entry: widget.logged!,
+            now: now,
+            asLogged: note,
+          ),
+        ),
+        bottom: bottom,
+      );
+
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(campaignsControllerProvider);
+    final now = ref.watch(clockProvider)().toLocal();
+    void retry() => ref.invalidate(campaignsControllerProvider);
     return async.when(
       skipError: true,
       loading: () => const MuWorkspacePage(
         title: 'Push campaign',
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(child: MuDotsLoader(label: 'Loading the campaign…')),
       ),
-      error: (error, _) => MuWorkspacePage(
-        title: 'Push campaign',
-        body: ErrorRetryView(
-          error: error,
-          onRetry: () => ref.invalidate(campaignsControllerProvider),
-        ),
-      ),
+      error: (error, _) => widget.logged == null
+          ? MuWorkspacePage(
+              title: 'Push campaign',
+              body: ErrorRetryView(error: error, onRetry: retry),
+            )
+          : _asLogged(
+              now,
+              "The campaign couldn't be loaded, so it can't be sent or "
+              'cancelled until it is. Its status and counts are as Sent '
+              'history last loaded them.',
+              bottom: MuButton(
+                label: 'Retry',
+                variant: MuButtonVariant.outline,
+                block: true,
+                onPressed: retry,
+              ),
+            ),
       data: (campaigns) {
         final matches = campaigns.where((c) => c.id == widget.campaignId);
+        if (matches.isEmpty && widget.logged != null) {
+          return _asLogged(
+            now,
+            'The app lists the newest 100 campaigns and this one is older, '
+            "so it can't be sent or cancelled here. Its status and counts "
+            'are as Sent history last loaded them.',
+          );
+        }
         if (matches.isEmpty) {
           return const MuWorkspacePage(
             title: 'Push campaign',
             body: Center(
               child: SingleChildScrollView(
-                child: MuStateDisplay(variant: MuStateVariant.notFound),
+                child: MuStateDisplay(
+                  variant: MuStateVariant.notFound,
+                  title: 'Campaign not found',
+                  description:
+                      'The app shows the newest 100 campaigns. This one may '
+                      'be older.',
+                ),
               ),
             ),
           );
         }
         final c = matches.first;
-        final now = ref.watch(clockProvider)().toLocal();
         final canSend =
             c.status == CampaignStatus.draft ||
             c.status == CampaignStatus.scheduled;

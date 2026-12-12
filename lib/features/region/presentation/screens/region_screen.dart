@@ -161,8 +161,10 @@ class _Top extends ConsumerWidget {
                     for (var i = 0; i < top.length; i++)
                       MuFeedRow(
                         leading: MuRankDisc(top[i].rank),
+                        leadingLabel: 'Rank ${top[i].rank}',
                         subject: top[i].name,
                         trailing: MuFeedAmount(muGrouped(top[i].karma)),
+                        trailingLabel: '${muGrouped(top[i].karma)} karma',
                         divider: i < top.length - 1,
                       ),
                   ],

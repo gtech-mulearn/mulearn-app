@@ -1,6 +1,19 @@
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
+import 'package:mulearn_app/features/team/domain/entities/push_test_result.dart';
+
+/// What a test push did, for its toast: the phones it reached, else why it
+/// reached none. (Today the backend reports "none" as an error instead.)
+String testPushLabel(PushTestResult r) {
+  if (r.sent > 0) return 'Test push sent to ${countOf(r.sent, 'phone')}.';
+  if (r.retryAfter > 0) {
+    return 'Pushes are busy. Try again in ${r.retryAfter} s.';
+  }
+  if (r.deferred > 0) return 'The test push is held back for now.';
+  if (r.failed > 0) return "The test push couldn't reach your phone.";
+  return 'No push was sent: sign in on a phone first.';
+}
 
 /// How a campaign's status reads in pills and on the detail.
 String campaignStatusLabel(CampaignStatus status) => switch (status) {

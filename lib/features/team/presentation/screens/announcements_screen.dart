@@ -68,11 +68,12 @@ class AnnouncementsScreen extends ConsumerWidget {
         icon: LucideIcons.plus,
         tooltip: 'New announcement',
         onPressed: () =>
-            unawaited(context.push(RoutePaths.teamAnnouncementNew)),
+            unawaited(context.push(RoutePaths.adminAnnouncementNew)),
       ),
       body: async.when(
         skipError: true,
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () =>
+            const Center(child: MuDotsLoader(label: 'Loading announcements…')),
         error: (error, _) => ErrorRetryView(
           error: error,
           onRetry: () => ref.invalidate(announcementsControllerProvider),
@@ -111,7 +112,7 @@ class AnnouncementsScreen extends ConsumerWidget {
             time: formatAgo(a.createdAt.toLocal(), now),
             divider: i < data.page.items.length - 1,
             onTap: () =>
-                unawaited(context.push(RoutePaths.teamAnnouncementPath(a.id))),
+                unawaited(context.push(RoutePaths.adminAnnouncementPath(a.id))),
           ),
         ),
       ),

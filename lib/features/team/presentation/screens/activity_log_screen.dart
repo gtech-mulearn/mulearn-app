@@ -31,8 +31,10 @@ const _actions = <(String, String)>[
   ('PUSH_CONFIG_UPDATE', 'Changed push settings'),
 ];
 
-/// Who sent, edited or deleted what in the team workspace, newest first.
-/// A row opens what it was and what changed; counts update on pull-to-refresh.
+/// Sent history: who sent, edited or deleted which announcement or push,
+/// newest first. A row about a push campaign that still exists opens that
+/// campaign; any other row opens what it was and what changed. Updates on
+/// pull-to-refresh.
 class ActivityLogScreen extends ConsumerStatefulWidget {
   const ActivityLogScreen({super.key});
 
@@ -50,7 +52,7 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
     final controller = ref.read(provider.notifier);
     final now = ref.watch(clockProvider)().toLocal();
     return MuWorkspacePage(
-      title: 'Activity log',
+      title: 'Sent history',
       body: Column(
         children: [
           SingleChildScrollView(
@@ -81,7 +83,9 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
             child: async.when(
               skipError: true,
               skipLoadingOnReload: true,
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => const Center(
+                child: MuDotsLoader(label: 'Loading sent history…'),
+              ),
               error: (error, _) => ErrorRetryView(
                 error: error,
                 onRetry: () => ref.invalidate(provider),
@@ -114,22 +118,27 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
     );
   }
 
+  /// A push campaign that still exists opens as itself (status, counts and
+  /// Send now or Cancel are there), carrying the row in case the campaign is
+  /// too old to be listed; anything else opens its details.
   static Future<void> _open(
     BuildContext context,
     ActivityEntry e,
     DateTime now,
-  ) {
-    final router = GoRouter.of(context);
-    return showMuSheet<void>(
+  ) async {
+    final campaignId = e.entityId;
+    if (e.entityName == kCampaignEntity &&
+        campaignId != null &&
+        e.campaign != null) {
+      await context.push(
+        RoutePaths.adminPushCampaignPath(campaignId),
+        extra: e,
+      );
+      return;
+    }
+    await showMuSheet<void>(
       context,
-      builder: (sheet) => ActivityDetailSheet(
-        entry: e,
-        now: now,
-        onOpenCampaign: (id) {
-          Navigator.of(sheet).pop();
-          unawaited(router.push(RoutePaths.teamCampaignPath(id)));
-        },
-      ),
+      builder: (_) => ActivityDetailSheet(entry: e, now: now),
     );
   }
 }

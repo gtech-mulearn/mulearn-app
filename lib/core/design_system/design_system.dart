@@ -5,6 +5,7 @@
 library;
 
 export 'content/mu_bento.dart';
+export 'content/mu_door_card.dart';
 export 'content/mu_feed_row.dart';
 export 'content/mu_ig_sticker.dart';
 export 'content/mu_opportunity_row.dart';

@@ -12,4 +12,6 @@ abstract final class RoleTitles {
   static const admin = 'Admins';
   static const fellow = 'Fellow';
   static const associate = 'Associate';
+  static const techTeam = 'Tech Team';
+  static const igLead = 'IG Lead';
 }

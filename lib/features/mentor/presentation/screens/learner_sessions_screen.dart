@@ -409,6 +409,9 @@ class _AvailableRow extends ConsumerWidget {
           ],
         ),
       ),
+      leadingLabel:
+          '${formatTime(s.startsAt.toLocal())} to '
+          '${formatTime(s.endsAt.toLocal())}',
       subject: s.title,
       time: [
         item.mentorName,

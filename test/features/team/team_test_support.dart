@@ -12,10 +12,9 @@ import 'package:mulearn_app/features/team/presentation/screens/activity_log_scre
 import 'package:mulearn_app/features/team/presentation/screens/announcement_detail_screen.dart';
 import 'package:mulearn_app/features/team/presentation/screens/announcement_form_screen.dart';
 import 'package:mulearn_app/features/team/presentation/screens/announcements_screen.dart';
-import 'package:mulearn_app/features/team/presentation/screens/campaign_detail_screen.dart';
 import 'package:mulearn_app/features/team/presentation/screens/campaign_form_screen.dart';
 import 'package:mulearn_app/features/team/presentation/screens/campaigns_screen.dart';
-import 'package:mulearn_app/features/team/presentation/screens/team_home_screen.dart';
+import 'package:mulearn_app/features/team/presentation/team_routes.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fake_secure_storage.dart';
@@ -83,44 +82,43 @@ Future<GoRouter> pumpTeam(
     initialLocation: location,
     routes: [
       GoRoute(
-        path: RoutePaths.team,
-        builder: (_, __) => const TeamHomeScreen(),
+        path: RoutePaths.admin,
+        builder: (_, __) => const Text('admin home'),
       ),
       GoRoute(
-        path: RoutePaths.teamAnnouncements,
+        path: RoutePaths.adminAnnouncements,
         builder: (_, __) => const AnnouncementsScreen(),
       ),
       GoRoute(
-        path: RoutePaths.teamAnnouncementNew,
+        path: RoutePaths.adminAnnouncementNew,
         builder: (_, __) => const AnnouncementFormScreen(),
       ),
       GoRoute(
-        path: RoutePaths.teamAnnouncement,
+        path: RoutePaths.adminAnnouncement,
         builder: (_, state) => AnnouncementDetailScreen(
           announcementId: state.pathParameters['id']!,
         ),
       ),
       GoRoute(
-        path: RoutePaths.teamAnnouncementEdit,
+        path: RoutePaths.adminAnnouncementEdit,
         builder: (_, state) =>
             AnnouncementFormScreen(announcementId: state.pathParameters['id']),
       ),
       GoRoute(
-        path: RoutePaths.teamLog,
+        path: RoutePaths.adminSentHistory,
         builder: (_, __) => const ActivityLogScreen(),
       ),
       GoRoute(
-        path: RoutePaths.teamCampaigns,
+        path: RoutePaths.adminPushCampaigns,
         builder: (_, __) => const CampaignsScreen(),
       ),
       GoRoute(
-        path: RoutePaths.teamCampaignNew,
+        path: RoutePaths.adminPushCampaignNew,
         builder: (_, __) => const CampaignFormScreen(),
       ),
       GoRoute(
-        path: RoutePaths.teamCampaign,
-        builder: (_, state) =>
-            CampaignDetailScreen(campaignId: state.pathParameters['id']!),
+        path: RoutePaths.adminPushCampaign,
+        builder: (_, state) => campaignDetailPage(state),
       ),
     ],
   );
