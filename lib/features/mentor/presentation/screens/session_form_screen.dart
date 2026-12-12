@@ -16,7 +16,6 @@ import 'package:mulearn_app/features/mentor/domain/entities/session_draft.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/session_enums.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/mentor_sessions_controller.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/persona_controller.dart';
-import 'package:mulearn_app/features/mentor/presentation/widgets/pick_field.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/session_labels.dart';
 
 /// Create a session, or edit one when [sessionId] is given. An edit changes
@@ -484,14 +483,14 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
             ),
           ],
           const SizedBox(height: MuSpacing.space4),
-          PickField(
+          MuPickField(
             label: 'Starts',
             value: starts == null ? null : formatDayTime(starts),
             icon: LucideIcons.calendar,
             onTap: () => unawaited(_pickDateTime(start: true)),
           ),
           const SizedBox(height: MuSpacing.space4),
-          PickField(
+          MuPickField(
             label: 'Ends',
             value: ends == null ? null : formatDayTime(ends),
             icon: LucideIcons.clock,
@@ -546,7 +545,7 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
                 keyboardType: TextInputType.number,
               ),
               const SizedBox(height: MuSpacing.space4),
-              PickField(
+              MuPickField(
                 label: 'Until',
                 value: until == null ? null : formatDay(until),
                 placeholder: 'Pick a date',

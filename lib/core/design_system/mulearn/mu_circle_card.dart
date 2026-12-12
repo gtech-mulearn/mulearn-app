@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:mulearn_app/core/design_system/content/mu_ig_sticker.dart';
 import 'package:mulearn_app/core/design_system/foundation/mu_avatar.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_tones.dart';
@@ -94,10 +95,13 @@ class MuCircleCard extends StatelessWidget {
                     ],
                   ),
                 const SizedBox(height: 6),
-                Text(title, style: mu.text.title3),
+                // The card's label says the title and caption.
+                ExcludeSemantics(child: Text(title, style: mu.text.title3)),
                 if (caption != null) ...[
                   const SizedBox(height: 2),
-                  Text(caption!, style: mu.text.caption),
+                  ExcludeSemantics(
+                    child: Text(caption!, style: mu.text.caption),
+                  ),
                 ],
                 if (action != null) ...[
                   const SizedBox(height: MuSpacing.space3),
@@ -120,10 +124,21 @@ class MuCircleCard extends StatelessWidget {
         if (live) 'meeting live now',
         ?caption,
       ].join(', '),
-      explicitChildNodes: true,
+      // A card that opens is one node: what it says, its tap and its
+      // keyboard focus, with an action button as a node of its own. A card
+      // that doesn't open keeps its parts apart, so its action never stands
+      // in for it.
+      explicitChildNodes: onTap == null,
+      // Tab reaches the card, then its action; Enter or Space opens it. The
+      // ring hugs the card, so a list keeps its spacing.
       child: onTap == null
           ? card
-          : MuPressable(onTap: onTap, pressedScale: 0.99, child: card),
+          : MuFocusRing(
+              onActivate: onTap,
+              outside: true,
+              radius: MuRadii.card,
+              child: MuPressable(onTap: onTap, pressedScale: 0.99, child: card),
+            ),
     );
   }
 }

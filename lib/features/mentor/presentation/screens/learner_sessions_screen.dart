@@ -790,7 +790,6 @@ class _RequestSheetState extends ConsumerState<_RequestSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final mu = context.mu;
     final igs = ref.watch(myIgChoicesProvider);
     final busy = ref.watch(learnerSessionActionsProvider).isLoading;
     final groups = igs.value ?? const <IgChoice>[];
@@ -850,26 +849,18 @@ class _RequestSheetState extends ConsumerState<_RequestSheet> {
             validator: (v) =>
                 (v ?? '').trim().isEmpty ? 'Add a line or two.' : null,
           ),
-          MuFieldChrome(
+          MuPickField(
             label: 'Starts',
+            value: formatDayTime(_starts),
+            icon: LucideIcons.calendar,
             onTap: () => _pick(start: true),
-            trailing: Icon(
-              LucideIcons.calendar,
-              size: MuSizes.iconSm,
-              color: mu.colors.ink3,
-            ),
-            child: Text(formatDayTime(_starts), style: mu.text.body),
           ),
-          MuFieldChrome(
+          MuPickField(
             label: 'Ends',
-            onTap: () => _pick(start: false),
+            value: formatDayTime(_ends),
+            icon: LucideIcons.clock,
             error: _timeError,
-            trailing: Icon(
-              LucideIcons.clock,
-              size: MuSizes.iconSm,
-              color: mu.colors.ink3,
-            ),
-            child: Text(formatDayTime(_ends), style: mu.text.body),
+            onTap: () => _pick(start: false),
           ),
           MuSegmented<SessionMode>(
             values: const [

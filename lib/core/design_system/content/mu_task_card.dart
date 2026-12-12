@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/input/mu_pill.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/mulearn/mu_leaderboard.dart';
@@ -119,6 +120,13 @@ class MuTaskCard extends StatelessWidget {
         : hashtag!.trim();
     final locked = state == MuTaskState.locked;
     const gap = SizedBox(height: 10);
+    // The top-left corner is flattened under the tab.
+    const corners = BorderRadius.only(
+      topLeft: Radius.circular(6),
+      topRight: Radius.circular(MuRadii.card),
+      bottomLeft: Radius.circular(MuRadii.card),
+      bottomRight: Radius.circular(MuRadii.card),
+    );
 
     final body = Container(
       width: double.infinity,
@@ -128,15 +136,7 @@ class MuTaskCard extends StatelessWidget {
         MuSpacing.space5,
         MuSpacing.space5,
       ),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(6),
-          topRight: Radius.circular(MuRadii.card),
-          bottomLeft: Radius.circular(MuRadii.card),
-          bottomRight: Radius.circular(MuRadii.card),
-        ),
-      ),
+      decoration: BoxDecoration(color: c.surface, borderRadius: corners),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -181,7 +181,12 @@ class MuTaskCard extends StatelessWidget {
             gap,
             Wrap(spacing: 6, runSpacing: 6, children: pills),
           ],
-          if (footer != null) ...[gap, footer!],
+          // The footer is a node of its own, so a button in it stays one
+          // and never stands in for the card.
+          if (footer != null) ...[
+            gap,
+            Semantics(container: true, child: footer),
+          ],
         ],
       ),
     );
@@ -197,7 +202,19 @@ class MuTaskCard extends StatelessWidget {
     final card = Stack(
       clipBehavior: Clip.none,
       children: [
-        Padding(padding: const EdgeInsets.only(top: 14), child: body),
+        Padding(
+          padding: const EdgeInsets.only(top: 14),
+          // Tab reaches the card and Enter or Space opens it. The ring hugs
+          // the card's body under the tab, so a list keeps its spacing.
+          child: onTap == null
+              ? body
+              : MuFocusRing(
+                  onActivate: onTap,
+                  outside: true,
+                  borderRadius: corners,
+                  child: body,
+                ),
+        ),
         PositionedDirectional(
           start: MuSpacing.space5,
           top: 0,
@@ -242,6 +259,9 @@ class MuTaskCard extends StatelessWidget {
       button: onTap != null,
       label: '$title, $tag, $stateWord',
       excludeSemantics: footer == null,
+      // Excluding the children drops the pressable's tap, so the card takes
+      // it here for screen readers; with a footer it keeps the pressable's.
+      onTap: footer == null ? onTap : null,
       child: onTap == null
           ? card
           : MuPressable(onTap: onTap, pressedScale: 0.98, child: card),

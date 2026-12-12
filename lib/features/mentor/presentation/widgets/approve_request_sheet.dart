@@ -7,7 +7,6 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/session_enums.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/student_request.dart';
-import 'package:mulearn_app/features/mentor/presentation/widgets/pick_field.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/session_labels.dart';
 
 /// What the mentor settled on when approving.
@@ -125,13 +124,13 @@ class _ApproveSheetState extends State<_ApproveSheet> {
               )),
       ),
       children: [
-        PickField(
+        MuPickField(
           label: 'Starts',
           value: formatDayTime(_starts),
           icon: LucideIcons.calendar,
           onTap: () => unawaited(_pick(start: true)),
         ),
-        PickField(
+        MuPickField(
           label: 'Ends',
           value: formatDayTime(_ends),
           icon: LucideIcons.clock,

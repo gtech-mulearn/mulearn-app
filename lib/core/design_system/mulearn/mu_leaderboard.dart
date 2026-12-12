@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mulearn_app/core/design_system/foundation/mu_avatar.dart';
 import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
@@ -38,6 +39,12 @@ String muGrouped(int n) {
   return b.toString();
 }
 
+/// A podium place's block: round on top, nearly square at its foot.
+const _placeCorners = BorderRadius.vertical(
+  top: Radius.circular(20),
+  bottom: Radius.circular(6),
+);
+
 /// The top three on podium blocks (2 · 1 · 3) with giant rank numerals:
 /// #1 volt, #2 cobalt, #3 night.
 class MuPodium extends StatelessWidget {
@@ -57,54 +64,68 @@ class MuPodium extends StatelessWidget {
     final c = mu.colors;
     Widget place(int rank, int flex, double height, Color fill, Color fg) {
       final e = top[rank - 1];
+      final open = onOpen;
+      final press = open == null ? null : () => open(e);
       return Expanded(
         flex: flex,
         child: Semantics(
           container: true,
-          button: onOpen != null,
+          button: press != null,
           label: 'Rank $rank, ${e.name}, ${muGrouped(e.karma)} karma',
           excludeSemantics: true,
-          child: GestureDetector(
-            onTap: onOpen == null ? null : () => onOpen!(e),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                MuAvatar(name: e.name, url: e.photoUrl, size: MuSizes.avatarMd),
-                const SizedBox(height: 6),
-                MuKeepWords(
-                  child: Text(
-                    e.name,
-                    style: mu.text.label,
-                    textAlign: TextAlign.center,
+          // Excluding the detector's semantics drops its tap, so the place
+          // takes it here for screen readers. Tab reaches each place and
+          // Enter or Space opens it; the ring runs round the face, the name
+          // and the block.
+          onTap: press,
+          child: MuFocusRing(
+            onActivate: press,
+            enabled: press != null,
+            outside: true,
+            borderRadius: _placeCorners,
+            child: GestureDetector(
+              onTap: press,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  MuAvatar(
+                    name: e.name,
+                    url: e.photoUrl,
+                    size: MuSizes.avatarMd,
                   ),
-                ),
-                Text(
-                  muGrouped(e.karma),
-                  style: mu.text.codeSm.copyWith(color: c.ink3),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  height: height,
-                  width: double.infinity,
-                  alignment: Alignment.topCenter,
-                  padding: const EdgeInsets.only(top: 10),
-                  decoration: BoxDecoration(
-                    color: fill,
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(20),
-                      bottom: Radius.circular(6),
+                  const SizedBox(height: 6),
+                  MuKeepWords(
+                    child: Text(
+                      e.name,
+                      style: mu.text.label,
+                      textAlign: TextAlign.center,
                     ),
                   ),
-                  child: Text(
-                    '$rank',
-                    style: mu.text.poster.copyWith(
-                      fontSize: 54,
-                      height: 1,
-                      color: fg,
+                  Text(
+                    muGrouped(e.karma),
+                    style: mu.text.codeSm.copyWith(color: c.ink3),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    height: height,
+                    width: double.infinity,
+                    alignment: Alignment.topCenter,
+                    padding: const EdgeInsets.only(top: 10),
+                    decoration: BoxDecoration(
+                      color: fill,
+                      borderRadius: _placeCorners,
+                    ),
+                    child: Text(
+                      '$rank',
+                      style: mu.text.poster.copyWith(
+                        fontSize: 54,
+                        height: 1,
+                        color: fg,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -245,10 +266,20 @@ class MuRankRow extends StatelessWidget {
       label:
           'Rank $rank, $name${entry.subtitle == null ? '' : ', ${entry.subtitle}'}, ${muGrouped(entry.karma)} karma',
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: row,
+      // Excluding the detector's semantics drops its tap, so the row takes
+      // it here for screen readers. Tab reaches the row and Enter or Space
+      // opens it; the ring hugs the row, round like your own row's tint.
+      onTap: onTap,
+      child: MuFocusRing(
+        onActivate: onTap,
+        enabled: onTap != null,
+        outside: true,
+        radius: 14,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: row,
+        ),
       ),
     );
   }

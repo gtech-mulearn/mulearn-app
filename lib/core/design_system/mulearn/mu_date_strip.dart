@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
@@ -135,67 +136,78 @@ class _MuDateStripState extends State<MuDateStrip> {
       if (count == 1) '1 item' else if (count > 1) '$count items',
     ].join(', ');
 
+    void pick() {
+      HapticFeedback.selectionClick();
+      widget.onSelect(day);
+    }
+
     return Semantics(
       button: true,
       selected: on,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          HapticFeedback.selectionClick();
-          widget.onSelect(day);
-        },
-        child: Opacity(
-          opacity: past && !on ? 0.55 : 1,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            decoration: BoxDecoration(
-              color: on ? c.night : null,
-              borderRadius: BorderRadius.circular(MuRadii.round),
-              border: on
-                  ? Border.all(color: c.ink2, width: 1.5)
-                  : Border.all(color: c.lineStrong),
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Under the date, clear of the weekday.
-                if (count > 0)
-                  Positioned(
-                    bottom: 8,
-                    child: Container(
-                      width: 5,
-                      height: 5,
-                      decoration: BoxDecoration(
-                        color: on ? c.volt : c.ink,
-                        shape: BoxShape.circle,
+      // Excluding the detector's semantics drops its tap, so the day takes
+      // it here for screen readers. Tab reaches each day of the week shown
+      // and Enter or Space picks it; the ring sits inside the day, which
+      // fills the strip's clipped height.
+      onTap: pick,
+      child: MuFocusRing(
+        onActivate: pick,
+        inside: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: pick,
+          child: Opacity(
+            opacity: past && !on ? 0.55 : 1,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              decoration: BoxDecoration(
+                color: on ? c.night : null,
+                borderRadius: BorderRadius.circular(MuRadii.round),
+                border: on
+                    ? Border.all(color: c.ink2, width: 1.5)
+                    : Border.all(color: c.lineStrong),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Under the date, clear of the weekday.
+                  if (count > 0)
+                    Positioned(
+                      bottom: 8,
+                      child: Container(
+                        width: 5,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: on ? c.volt : c.ink,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ),
-                  ),
-                // Lifted a little so the dot below has room.
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        _weekdays[day.weekday - 1],
-                        style: mu.text.caption.copyWith(
-                          color: on ? c.onNight2 : c.ink3,
+                  // Lifted a little so the dot below has room.
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          _weekdays[day.weekday - 1],
+                          style: mu.text.caption.copyWith(
+                            color: on ? c.onNight2 : c.ink3,
+                          ),
                         ),
-                      ),
-                      Text(
-                        '${day.day}',
-                        style: mu.text.title3.copyWith(
-                          fontSize: 15,
-                          color: on ? c.onNight : c.ink,
+                        Text(
+                          '${day.day}',
+                          style: mu.text.title3.copyWith(
+                            fontSize: 15,
+                            color: on ? c.onNight : c.ink,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

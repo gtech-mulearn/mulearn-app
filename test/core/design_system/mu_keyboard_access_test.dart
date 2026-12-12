@@ -1,0 +1,609 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
+
+import '../../support/focus_rings.dart';
+
+// Every tappable kit control can be pressed without a pointer: Tab reaches
+// it, the kit's focus ring shows on it, Enter or Space presses it, and a
+// screen reader's double tap presses it too.
+
+Widget _host(Widget child) => MaterialApp(
+  home: Scaffold(
+    body: Center(child: SizedBox(width: 340, child: child)),
+  ),
+);
+
+/// Lets a press finish: a spring back, a slide's "Done" pause.
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 2));
+  await tester.pumpAndSettle();
+}
+
+const _ranks = [
+  MuRankEntry(name: 'Aysha', karma: 300),
+  MuRankEntry(name: 'Ben', karma: 200),
+  MuRankEntry(name: 'Chitra', karma: 100),
+];
+
+/// A control, built to call `press`, and what a screen reader calls it.
+final List<(String, Widget Function(VoidCallback press), Pattern)> _controls = [
+  (
+    'MuIconButton',
+    (press) => MuIconButton(
+      icon: LucideIcons.bell,
+      tooltip: 'Notifications',
+      onPressed: press,
+    ),
+    'Notifications',
+  ),
+  (
+    'MuRadioCard',
+    (press) => MuRadioCard<String>(
+      value: 'mentor',
+      groupValue: 'student',
+      title: 'Mentor',
+      subtitle: 'Guide learners',
+      onChanged: (_) => press(),
+    ),
+    'Mentor, Guide learners',
+  ),
+  (
+    'MuChoiceTile',
+    (press) => MuChoiceTile<String>(
+      value: 'college',
+      groupValue: null,
+      title: 'College',
+      icon: LucideIcons.school,
+      onChanged: (_) => press(),
+    ),
+    'College',
+  ),
+  (
+    'MuSlideToConfirm',
+    (press) => MuSlideToConfirm(
+      label: 'Slide to check in',
+      onConfirmed: () async => press(),
+    ),
+    'Slide to check in',
+  ),
+  (
+    'MuFeedRow',
+    (press) => MuFeedRow(
+      leading: const MuFeedIcon(LucideIcons.bell),
+      subject: 'Aysha',
+      body: 'joined your circle',
+      onTap: press,
+    ),
+    'Aysha, joined your circle',
+  ),
+  (
+    'MuOpportunityRow',
+    (press) =>
+        MuOpportunityRow(org: 'Acme', role: 'Design intern', onTap: press),
+    RegExp('^Design intern, Acme'),
+  ),
+  (
+    'MuDoorCard',
+    (press) => MuDoorCard(
+      icon: LucideIcons.users,
+      title: 'Mentor workspace',
+      subtitle: 'Sessions and requests',
+      onTap: press,
+    ),
+    'Mentor workspace, Sessions and requests',
+  ),
+  (
+    'MuTaskCard',
+    (press) => MuTaskCard(
+      title: 'Build a portfolio',
+      karma: 200,
+      hashtag: '#portfolio',
+      onTap: press,
+    ),
+    'Build a portfolio, #portfolio, 200 karma',
+  ),
+  (
+    'MuTaskCard with a footer',
+    (press) => MuTaskCard(
+      title: 'Build a portfolio',
+      karma: 200,
+      hashtag: '#portfolio',
+      footer: const Text('Due Friday'),
+      onTap: press,
+    ),
+    RegExp('^Build a portfolio, #portfolio, 200 karma'),
+  ),
+  (
+    'MuCircleCard',
+    (press) => MuCircleCard(title: 'Web Wizards', total: 8, onTap: press),
+    RegExp('^Web Wizards, 8 members'),
+  ),
+  (
+    'MuSlab',
+    (press) => MuSlab(
+      title: 'Karma week',
+      body: 'Double karma on every task',
+      onTap: press,
+    ),
+    RegExp('Karma week'),
+  ),
+  (
+    'MuTile',
+    (press) =>
+        MuTile(title: 'Design sprint', meta: 'Sat · Online', onTap: press),
+    RegExp('Design sprint'),
+  ),
+  (
+    'MuEventTicket',
+    (press) => MuEventTicket(
+      title: 'Hack night',
+      when: 'Sat 19 Dec · 6 PM',
+      stub: const SizedBox(height: 56),
+      onTap: press,
+    ),
+    RegExp(r'^Hack night\. Sat 19 Dec'),
+  ),
+  (
+    'MuIgSticker',
+    (press) => MuIgSticker(
+      name: 'Web Development',
+      category: IgCategory.coder,
+      onTap: press,
+    ),
+    RegExp('^Web Development, coder Interest Group'),
+  ),
+  (
+    "MuIgSticker's Join",
+    (press) => MuIgSticker(
+      name: 'Web Development',
+      category: IgCategory.coder,
+      onJoin: press,
+    ),
+    'Join Web Development',
+  ),
+  (
+    'MuIgChip',
+    (press) => MuIgChip(
+      name: 'Web Development',
+      category: IgCategory.coder,
+      onTap: press,
+    ),
+    'Web Development Interest Group',
+  ),
+  (
+    'MuNavCapsule',
+    (press) => MuNavCapsule(
+      items: const [
+        MuNavItem(icon: LucideIcons.home, label: 'Home'),
+        MuNavItem(icon: LucideIcons.calendar, label: 'Events'),
+      ],
+      currentIndex: 1,
+      onSelect: (_) => press(),
+    ),
+    'Home',
+  ),
+  (
+    'MuSwitchboard',
+    (press) => MuSwitchboard(
+      doors: [
+        for (final door in ['Events', 'Interest Groups', 'Circles', 'Jobs'])
+          MuDoor(
+            label: door,
+            icon: LucideIcons.hash,
+            tone: IgCategory.coder,
+            onTap: press,
+          ),
+      ],
+    ),
+    'Events',
+  ),
+  (
+    'MuDateStrip',
+    (press) =>
+        MuDateStrip(selected: DateTime(2026, 12, 9), onSelect: (_) => press()),
+    RegExp('^Monday 7 December'),
+  ),
+  (
+    'MuKarmaMeter',
+    (press) => MuKarmaMeter(total: 1250, onTap: press),
+    '1,250 karma',
+  ),
+  (
+    "MuSectionTitle's See all",
+    (press) => MuSectionTitle('Up next', onSeeAll: press),
+    'See all Up next',
+  ),
+  (
+    'MuCampusCrest',
+    (press) => MuCampusCrest(
+      code: 'CET',
+      name: 'College of Engineering Trivandrum',
+      onTap: press,
+    ),
+    'College of Engineering Trivandrum',
+  ),
+  (
+    'MuCampusPodium',
+    (press) => MuCampusPodium(
+      top: const [
+        MuCampusRank(name: 'CET', karma: 1200, detail: '120 learners'),
+      ],
+      onOpen: (_) => press(),
+    ),
+    RegExp('^Rank 1, CET'),
+  ),
+  (
+    'MuCampusRankRow',
+    (press) => MuCampusRankRow(
+      rank: 4,
+      entry: const MuCampusRank(
+        name: 'GEC Thrissur',
+        karma: 900,
+        detail: '80 learners',
+      ),
+      maxKarma: 1200,
+      onTap: press,
+    ),
+    RegExp('^Rank 4, GEC Thrissur'),
+  ),
+  (
+    'MuLevelPath',
+    (press) => MuLevelPath(
+      stops: const [
+        MuLevelStop(number: 4, title: 'Level 4', state: MuStopState.now),
+      ],
+      onOpen: (_) => press(),
+    ),
+    "Level 4, you're here",
+  ),
+  (
+    'MuPodium',
+    (press) => MuPodium(top: _ranks, onOpen: (_) => press()),
+    'Rank 1, Aysha, 300 karma',
+  ),
+  (
+    'MuRankRow',
+    (press) => MuRankRow(
+      rank: 4,
+      entry: const MuRankEntry(name: 'Dev', karma: 90),
+      maxKarma: 300,
+      onTap: press,
+    ),
+    'Rank 4, Dev, 90 karma',
+  ),
+  (
+    "MuNudge's Dismiss",
+    (press) => MuNudge(
+      message: 'You have 2 circle meetings today.',
+      icon: LucideIcons.calendar,
+      onDismiss: press,
+    ),
+    'Dismiss',
+  ),
+];
+
+void main() {
+  for (final (name, build, reads) in _controls) {
+    testWidgets('$name: Tab rings it, Enter and Space press it, and so does a '
+        'screen reader', (tester) async {
+      keyboardHighlights();
+      var presses = 0;
+      await tester.pumpWidget(_host(build(() => presses++)));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await focusMoved(tester);
+      expect(ringsShown(tester), hasLength(1), reason: 'Tab rings it');
+      final ring = ringsShown(tester).single;
+      expect(
+        ring.outside || ring.inside,
+        isTrue,
+        reason: 'the ring leaves the layout alone',
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await _settle(tester);
+      expect(presses, 1, reason: 'Enter presses it');
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await _settle(tester);
+      expect(presses, 2, reason: 'Space presses it');
+
+      tester.semantics.tap(find.semantics.byLabel(reads));
+      await _settle(tester);
+      expect(presses, 3, reason: 'a screen reader presses it');
+    });
+  }
+
+  testWidgets("a search field's clear button: Tab after the text, Enter clears "
+      'and hands the keyboard back to the field', (tester) async {
+    keyboardHighlights();
+    String? query;
+    await tester.pumpWidget(
+      _host(MuSearchField(hint: 'Search', onChanged: (v) => query = v)),
+    );
+    await tester.enterText(find.byType(TextField), 'react');
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(ringsShown(tester), hasLength(1), reason: 'Tab rings it');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await focusMoved(tester);
+    expect(query, '');
+    expect(find.text('react'), findsNothing);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
+      isTrue,
+      reason: 'the button leaves with the text',
+    );
+
+    await tester.enterText(find.byType(TextField), 'flutter');
+    await tester.pump();
+    tester.semantics.tap(find.semantics.byLabel('Clear search'));
+    await tester.pump();
+    expect(query, '', reason: 'a screen reader clears it');
+  });
+
+  testWidgets("a password field's show toggle: Tab after the text, Space flips "
+      'it', (tester) async {
+    keyboardHighlights();
+    bool hidden() =>
+        tester.widget<TextField>(find.byType(TextField)).obscureText;
+    await tester.pumpWidget(
+      _host(const MuTextField(label: 'Password', obscure: true)),
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(ringsShown(tester), hasLength(1), reason: 'Tab rings it');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(hidden(), isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(hidden(), isTrue);
+
+    tester.semantics.tap(find.semantics.byLabel('Show password'));
+    await tester.pump();
+    expect(hidden(), isFalse, reason: 'a screen reader flips it');
+  });
+
+  testWidgets("a disabled password field's toggle takes no focus and does "
+      'nothing', (tester) async {
+    keyboardHighlights();
+    bool hidden() =>
+        tester.widget<TextField>(find.byType(TextField)).obscureText;
+    await tester.pumpWidget(
+      _host(
+        const MuTextField(label: 'Password', obscure: true, enabled: false),
+      ),
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(ringsShown(tester), isEmpty, reason: 'no Tab stop');
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.tap(find.byType(MuFocusRing));
+    await tester.pump();
+    expect(hidden(), isTrue, reason: 'the password stays hidden');
+
+    expect(
+      find.semantics.byLabel('Show password').evaluate().single,
+      isSemantics(
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+        hasTapAction: false,
+      ),
+      reason: 'a screen reader hears it is off',
+    );
+  });
+
+  testWidgets("a feed row's inline action is a stop of its own after the row", (
+    tester,
+  ) async {
+    keyboardHighlights();
+    var opened = 0;
+    var accepted = 0;
+    await tester.pumpWidget(
+      _host(
+        MuFeedRow(
+          leading: const MuFeedIcon(LucideIcons.users),
+          subject: 'Web Wizards',
+          body: 'invited you',
+          onTap: () => opened++,
+          actions: [
+            MuButton(
+              label: 'Accept',
+              size: MuButtonSize.small,
+              onPressed: () => accepted++,
+            ),
+          ],
+        ),
+      ),
+    );
+    MuFocusRing ringOf(String text) => tester.widget<MuFocusRing>(
+      find
+          .ancestor(of: find.text(text), matching: find.byType(MuFocusRing))
+          .first,
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(ringsShown(tester), [ringOf('Web Wizards invited you')]);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(ringsShown(tester), [
+      ringOf('Accept'),
+    ], reason: 'the row leaves the ring to its action');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect((opened, accepted), (0, 1));
+  });
+
+  // A card that holds its own button: the card, then the button.
+  final cardsWithAButton =
+      <(String, Widget Function(VoidCallback open, VoidCallback act))>[
+        (
+          'MuCircleCard',
+          (open, act) => MuCircleCard(
+            title: 'Web Wizards',
+            total: 8,
+            action: MuButton(
+              label: 'Act',
+              size: MuButtonSize.small,
+              onPressed: act,
+            ),
+            onTap: open,
+          ),
+        ),
+        (
+          'MuTaskCard',
+          (open, act) => MuTaskCard(
+            title: 'Build a portfolio',
+            karma: 200,
+            footer: MuButton(
+              label: 'Act',
+              size: MuButtonSize.small,
+              onPressed: act,
+            ),
+            onTap: open,
+          ),
+        ),
+        (
+          'MuEventTicket',
+          (open, act) => MuEventTicket(
+            title: 'Hack night',
+            when: 'Sat 19 Dec',
+            stub: MuButton(label: 'Act', block: true, onPressed: act),
+            onTap: open,
+          ),
+        ),
+      ];
+  for (final (name, build) in cardsWithAButton) {
+    testWidgets("$name's own button is the next stop and a node of its own", (
+      tester,
+    ) async {
+      keyboardHighlights();
+      var opened = 0;
+      var acted = 0;
+      await tester.pumpWidget(_host(build(() => opened++, () => acted++)));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await focusMoved(tester);
+      expect(ringsShown(tester), hasLength(1));
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await _settle(tester);
+      expect((opened, acted), (0, 1), reason: 'Enter presses the button');
+
+      tester.semantics.tap(find.semantics.byLabel('Act'));
+      await _settle(tester);
+      expect(
+        (opened, acted),
+        (0, 2),
+        reason: 'a screen reader finds the button on its own',
+      );
+    });
+  }
+
+  testWidgets("a toast's action: Enter presses it once the keyboard is on it, "
+      'and a screen reader finds it on its own', (tester) async {
+    keyboardHighlights();
+    var undone = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: TextButton(
+                onPressed: () => MuToast.show(
+                  context,
+                  message: 'Left Web Development',
+                  action: MuToastAction('Undo', () => undone++),
+                ),
+                child: const Text('go'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+
+    // The toast floats over every route, outside the page's Tab order, so
+    // the keyboard is put on its action directly.
+    Focus.of(tester.element(find.text('Undo'))).requestFocus();
+    await focusMoved(tester);
+    expect(ringsShown(tester), hasLength(1), reason: 'the ring shows on it');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(undone, 1, reason: 'Enter presses it');
+    expect(find.text('Left Web Development'), findsNothing);
+
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    tester.semantics.tap(find.semantics.byLabel('Undo'));
+    await tester.pumpAndSettle();
+    expect(undone, 2, reason: 'a screen reader presses it');
+  });
+
+  testWidgets("an icon button's ring hugs its circle inside the 48dp target", (
+    tester,
+  ) async {
+    keyboardHighlights();
+    await tester.pumpWidget(
+      _host(
+        Center(
+          child: MuIconButton(
+            icon: LucideIcons.bell,
+            tooltip: 'Notifications',
+            onPressed: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+
+    expect(tester.getSize(find.byType(MuIconButton)), const Size.square(48));
+    final ring = find.descendant(
+      of: find.byType(MuFocusRing),
+      matching: find.byType(CustomPaint),
+    );
+    expect(tester.getSize(ring.first), const Size.square(MuSizes.iconBtn));
+    expect(
+      tester.renderObject(ring.first),
+      paints..rrect(
+        // 2dp around the 44dp circle: exactly the 48dp target.
+        rrect: RRect.fromLTRBR(-1, -1, 45, 45, const Radius.circular(1000)),
+        strokeWidth: 2,
+      ),
+    );
+  });
+
+  testWidgets('a disabled icon button takes no focus', (tester) async {
+    keyboardHighlights();
+    await tester.pumpWidget(
+      _host(
+        const MuIconButton(
+          icon: LucideIcons.bell,
+          tooltip: 'Notifications',
+          onPressed: null,
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(ringsShown(tester), isEmpty);
+  });
+}
