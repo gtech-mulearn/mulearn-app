@@ -147,6 +147,8 @@ class _MuTextFieldState extends State<MuTextField> {
   Widget build(BuildContext context) {
     final mu = context.mu;
     final c = mu.colors;
+    // A disabled field's show/hide toggle is off too.
+    final toggle = widget.enabled ? _toggleHidden : null;
 
     return FormField<String>(
       key: _fieldKey,
@@ -207,16 +209,18 @@ class _MuTextFieldState extends State<MuTextField> {
           trailing: widget.obscure
               ? Semantics(
                   button: true,
+                  enabled: widget.enabled,
                   label: _hidden ? 'Show password' : 'Hide password',
                   excludeSemantics: true,
-                  onTap: _toggleHidden,
+                  onTap: toggle,
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: _toggleHidden,
+                    onTap: toggle,
                     // Tab reaches the toggle and Enter or Space flips it. The
                     // ring circles the 48dp target, inside the field.
                     child: MuFocusRing(
-                      onActivate: _toggleHidden,
+                      onActivate: toggle,
+                      enabled: widget.enabled,
                       inside: true,
                       child: SizedBox.square(
                         dimension: MuSizes.touchMin,

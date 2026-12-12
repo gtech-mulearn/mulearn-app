@@ -373,6 +373,39 @@ void main() {
     expect(hidden(), isFalse, reason: 'a screen reader flips it');
   });
 
+  testWidgets("a disabled password field's toggle takes no focus and does "
+      'nothing', (tester) async {
+    keyboardHighlights();
+    bool hidden() =>
+        tester.widget<TextField>(find.byType(TextField)).obscureText;
+    await tester.pumpWidget(
+      _host(
+        const MuTextField(label: 'Password', obscure: true, enabled: false),
+      ),
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(ringsShown(tester), isEmpty, reason: 'no Tab stop');
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.tap(find.byType(MuFocusRing));
+    await tester.pump();
+    expect(hidden(), isTrue, reason: 'the password stays hidden');
+
+    expect(
+      find.semantics.byLabel('Show password').evaluate().single,
+      containsSemantics(
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+        hasTapAction: false,
+      ),
+      reason: 'a screen reader hears it is off',
+    );
+  });
+
   testWidgets("a feed row's inline action is a stop of its own after the row", (
     tester,
   ) async {
