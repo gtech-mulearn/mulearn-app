@@ -3,6 +3,7 @@ import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
 import 'package:mulearn_app/core/utils/recent_results.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/admin_interest_groups/data/admin_interest_groups_repository_provider.dart';
 import 'package:mulearn_app/features/admin_interest_groups/domain/entities/admin_interest_group.dart';
 import 'package:mulearn_app/features/admin_interest_groups/domain/entities/interest_group_changes.dart';
@@ -18,7 +19,7 @@ typedef AdminIgListView = ({PagedState<AdminInterestGroup> paged, int count});
 @Riverpod(retry: noRetry)
 class AdminInterestGroupsController extends _$AdminInterestGroupsController {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   /// Bumped by every load from page 1, so a page asked for before it can't
   /// land on the fresh list.
@@ -28,7 +29,7 @@ class AdminInterestGroupsController extends _$AdminInterestGroupsController {
   Future<AdminIgListView> build(String search) async {
     ref.keepRecent();
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     _generation++;
     stopWaitingForDroppedPage(state, (rows) => state = rows);
     final page = await ref
@@ -40,8 +41,7 @@ class AdminInterestGroupsController extends _$AdminInterestGroupsController {
     );
   }
 
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;

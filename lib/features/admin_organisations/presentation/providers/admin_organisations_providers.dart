@@ -4,6 +4,7 @@ import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
 import 'package:mulearn_app/core/utils/recent_results.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/admin_organisations/data/admin_organisations_data.dart';
 import 'package:mulearn_app/features/admin_organisations/domain/entities/admin_organisation.dart';
 import 'package:mulearn_app/features/admin_organisations/domain/repositories/admin_organisations_repository.dart';
@@ -27,7 +28,7 @@ typedef OrganisationsView = ({PagedState<AdminOrgRow> paged, int count});
 @Riverpod(retry: noRetry)
 class AdminOrganisationsController extends _$AdminOrganisationsController {
   int _pageIndex = 1;
-  Future<void>? _inFlight;
+  final _inFlight = SingleFlight();
 
   /// Bumped by every load from page 1, so a page asked for before it can't
   /// land on the fresh list.
@@ -40,7 +41,7 @@ class AdminOrganisationsController extends _$AdminOrganisationsController {
   }) async {
     ref.keepRecent();
     _pageIndex = 1;
-    _inFlight = null;
+    _inFlight.reset();
     _generation++;
     stopWaitingForDroppedPage(state, (rows) => state = rows);
     final page = await ref
@@ -54,8 +55,7 @@ class AdminOrganisationsController extends _$AdminOrganisationsController {
 
   /// Loads the next page, or retries it after a failure. Calls made while a
   /// page is in flight share it.
-  Future<void> loadMore() =>
-      _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {
     final current = state.value;
