@@ -200,6 +200,16 @@ final List<(String, Widget Function(VoidCallback press), Pattern)> _controls = [
         MuDateStrip(selected: DateTime(2026, 12, 9), onSelect: (_) => press()),
     RegExp('^Monday 7 December'),
   ),
+  (
+    'MuKarmaMeter',
+    (press) => MuKarmaMeter(total: 1250, onTap: press),
+    '1,250 karma',
+  ),
+  (
+    "MuSectionTitle's See all",
+    (press) => MuSectionTitle('Up next', onSeeAll: press),
+    'See all Up next',
+  ),
 ];
 
 void main() {

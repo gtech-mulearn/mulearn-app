@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/mulearn/mu_leaderboard.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
@@ -179,9 +180,18 @@ class MuKarmaMeter extends StatelessWidget {
       button: onTap != null,
       label: ['${muGrouped(total)} karma', ?level, ?rank, ?toNext].join(', '),
       excludeSemantics: true,
+      // Excluding the pressable's semantics drops its tap, so the meter
+      // takes it here for screen readers. Tab reaches it and Enter or Space
+      // opens it; the ring hugs the card.
+      onTap: onTap,
       child: onTap == null
           ? card
-          : MuPressable(onTap: onTap, pressedScale: 0.98, child: card),
+          : MuFocusRing(
+              onActivate: onTap,
+              outside: true,
+              radius: MuRadii.panel,
+              child: MuPressable(onTap: onTap, pressedScale: 0.98, child: card),
+            ),
     );
   }
 }
@@ -218,17 +228,25 @@ class MuSectionTitle extends StatelessWidget {
             button: true,
             label: 'See all $title',
             excludeSemantics: true,
-            child: MuPressable(
-              onTap: onSeeAll,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  minHeight: MuSizes.touchMin,
-                  minWidth: MuSizes.touchMin,
-                ),
-                child: Center(
-                  child: Text(
-                    'See all',
-                    style: mu.text.label.copyWith(color: c.cobaltText),
+            // Excluding the pressable's semantics drops its tap, so the link
+            // takes it here for screen readers. Tab reaches it and Enter or
+            // Space opens it; the ring hugs its 48dp target.
+            onTap: onSeeAll,
+            child: MuFocusRing(
+              onActivate: onSeeAll,
+              outside: true,
+              child: MuPressable(
+                onTap: onSeeAll,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minHeight: MuSizes.touchMin,
+                    minWidth: MuSizes.touchMin,
+                  ),
+                  child: Center(
+                    child: Text(
+                      'See all',
+                      style: mu.text.label.copyWith(color: c.cobaltText),
+                    ),
                   ),
                 ),
               ),
