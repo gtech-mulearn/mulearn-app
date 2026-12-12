@@ -9,26 +9,25 @@ import 'package:mulearn_app/features/team/presentation/campaign_labels.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/campaign_status_pill.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/fact_row.dart';
 
-/// What one Sent history row was: a summary (title, who, when, audience)
-/// and what changed. A push campaign that still exists opens as itself
-/// instead, so here a campaign row is one that no longer exists, or one
-/// its campaign's page can't show as itself ([asLogged]).
+/// What one Sent history row was: a summary (title, who, when, audience),
+/// for a push campaign its live status and counts with a way to open it,
+/// and what changed. The counts are as of the page load; pull-to-refresh on
+/// Sent history updates them.
 class ActivityDetailSheet extends StatelessWidget {
   const ActivityDetailSheet({
     required this.entry,
     required this.now,
-    this.asLogged,
+    required this.onOpenCampaign,
     super.key,
   });
 
   final ActivityEntry entry;
 
-  /// Why the campaign, which exists, is shown as Sent history last loaded
-  /// it (status and counts too), where Send now and Cancel can't be offered.
-  final String? asLogged;
-
   /// The local time the log was last shown at, for "3h ago".
   final DateTime now;
+
+  /// Called with the campaign's id when "Open campaign" is tapped.
+  final ValueChanged<String> onOpenCampaign;
 
   @override
   Widget build(BuildContext context) {
@@ -36,8 +35,8 @@ class ActivityDetailSheet extends StatelessWidget {
     final c = mu.colors;
     final e = entry;
     final campaign = e.campaign;
-    final gone = e.entityName == kCampaignEntity && campaign == null;
-    final note = gone ? 'This campaign no longer exists' : asLogged;
+    final isCampaign = e.entityName == kCampaignEntity;
+    final campaignId = e.entityId;
     final changes = activityChangeLines(e);
     final audience = activityAudience(e);
     final at = e.createdAt.toLocal();
@@ -70,7 +69,7 @@ class ActivityDetailSheet extends StatelessWidget {
               if (audience != null) FactRow('Audience', audience, last: true),
             ],
           ),
-          if (asLogged != null && campaign != null) ...[
+          if (isCampaign && campaign != null) ...[
             const SizedBox(height: MuSpacing.space4),
             Align(
               alignment: Alignment.centerLeft,
@@ -79,9 +78,12 @@ class ActivityDetailSheet extends StatelessWidget {
             const SizedBox(height: MuSpacing.space2),
             _CampaignCounts(campaign),
           ],
-          if (note != null) ...[
+          if (isCampaign && campaign == null) ...[
             const SizedBox(height: MuSpacing.space4),
-            Text(note, style: mu.text.body.copyWith(color: c.ink2)),
+            Text(
+              'This campaign no longer exists',
+              style: mu.text.body.copyWith(color: c.ink2),
+            ),
           ],
           if (changes.isNotEmpty) ...[
             const SizedBox(height: MuSpacing.space5),
@@ -92,6 +94,14 @@ class ActivityDetailSheet extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: MuSpacing.space1),
                 child: Text(line, style: mu.text.body.copyWith(color: c.ink)),
               ),
+          ],
+          if (isCampaign && campaign != null && campaignId != null) ...[
+            const SizedBox(height: MuSpacing.space5),
+            MuButton(
+              label: 'Open campaign',
+              block: true,
+              onPressed: () => onOpenCampaign(campaignId),
+            ),
           ],
         ],
       ),

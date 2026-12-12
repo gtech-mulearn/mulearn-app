@@ -1,9 +1,7 @@
-import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/router/admin_route.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
-import 'package:mulearn_app/features/team/domain/entities/activity_entry.dart';
 import 'package:mulearn_app/features/team/presentation/screens/activity_log_screen.dart';
 import 'package:mulearn_app/features/team/presentation/screens/announcement_detail_screen.dart';
 import 'package:mulearn_app/features/team/presentation/screens/announcement_form_screen.dart';
@@ -51,7 +49,8 @@ List<RouteBase> teamRoutes() => [
   adminToolRoute(
     path: RoutePaths.adminPushCampaign,
     tool: AdminTool.pushCampaigns,
-    build: campaignDetailPage,
+    build: (state) =>
+        CampaignDetailScreen(campaignId: state.pathParameters['id']!),
   ),
   adminToolRoute(
     path: RoutePaths.adminSentHistory,
@@ -59,13 +58,3 @@ List<RouteBase> teamRoutes() => [
     build: (_) => const ActivityLogScreen(),
   ),
 ];
-
-/// A push campaign's page. Opened from Sent history, [GoRouterState.extra]
-/// is the row it came from, shown if the campaign is too old to be listed.
-Widget campaignDetailPage(GoRouterState state) => CampaignDetailScreen(
-  campaignId: state.pathParameters['id']!,
-  logged: switch (state.extra) {
-    final ActivityEntry e => e,
-    _ => null,
-  },
-);
