@@ -81,7 +81,7 @@ void main() {
       'Approvals',
       'Members',
       'Organisations',
-      'Interest Groups',
+      'Interest groups',
       'Tasks',
       'Karma vouchers',
       'Achievements',
@@ -123,7 +123,7 @@ void main() {
     for (final label in [
       'Approvals',
       'Members',
-      'Interest Groups',
+      'Interest groups',
       'Achievements',
       'Announcements',
       'Push settings',

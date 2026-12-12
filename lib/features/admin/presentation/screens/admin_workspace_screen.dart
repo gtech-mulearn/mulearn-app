@@ -58,7 +58,7 @@ const List<(String?, List<AdminRow>)> adminSections = [
       (
         tool: AdminTool.interestGroups,
         icon: LucideIcons.layers,
-        label: 'Interest Groups',
+        label: 'Interest groups',
         body: 'Edit, activate or deactivate',
         route: RoutePaths.adminInterestGroups,
       ),

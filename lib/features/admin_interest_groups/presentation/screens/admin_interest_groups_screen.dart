@@ -47,7 +47,7 @@ class _AdminInterestGroupsScreenState
     final mu = context.mu;
     final provider = adminInterestGroupsControllerProvider(_query);
     return MuWorkspacePage(
-      title: 'Interest Groups',
+      title: 'Interest groups',
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
