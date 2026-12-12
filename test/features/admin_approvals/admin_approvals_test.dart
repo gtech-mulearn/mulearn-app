@@ -8,6 +8,9 @@ import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/core/session/current_user.dart';
+import 'package:mulearn_app/core/session/my_profile_payload.dart';
+import 'package:mulearn_app/core/session/session_providers.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/features/admin_approvals/presentation/admin_approvals_routes.dart';
@@ -25,6 +28,10 @@ const _organisations = '/api/v1/dashboard/organisation/verify/list/';
 const _organisationVerify = '/api/v1/dashboard/organisation/verify/';
 const _colleges = '/api/v1/dashboard/organisation/institutes/college/';
 const _igs = '/api/v1/dashboard/ig/request/';
+
+/// The signed-in admin.
+const _myId = 'user-admin';
+const _myMuid = 'test-admin@mulearn';
 
 Map<String, dynamic> _envelope(
   Map<String, dynamic> response, {
@@ -79,18 +86,26 @@ Map<String, dynamic> _roleRow(String id, String role, String name) => {
   ],
 };
 
-Map<String, dynamic> _mentorRow(String id, String name) => {
+Map<String, dynamic> _mentorRow(
+  String id,
+  String name, {
+  String muid = 'test-mentor@mulearn',
+}) => {
   'id': id,
   'user_full_name': name,
   'user_email': 'user@example.com',
-  'muid': 'test-mentor@mulearn',
+  'muid': muid,
   'reason': 'I like helping people learn.',
   'mentor_tier': 'IG_MENTOR',
   'org_name': null,
   'created_at': '2026-11-12T09:00:00Z',
 };
 
-Map<String, dynamic> _taskRow(String id, String title) => {
+Map<String, dynamic> _taskRow(
+  String id,
+  String title, {
+  String requesterId = 'user-mentor',
+}) => {
   'id': id,
   'title': title,
   'karma': 200,
@@ -98,7 +113,7 @@ Map<String, dynamic> _taskRow(String id, String title) => {
   'description': 'Ship something small.',
   'ig': {'name': 'Coders'},
   'type': {'title': 'Task'},
-  'requested_by': {'full_name': 'Test Mentor'},
+  'requested_by': {'id': requesterId, 'full_name': 'Test Mentor'},
   'company_name': null,
   'requested_at': '2026-11-13T08:30:00Z',
   'created_at': '2026-11-13T08:30:00Z',
@@ -229,6 +244,11 @@ void main() {
       overrides: [
         dioProvider.overrideWithValue(fakeDio(adapter)),
         clockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 13, 9)),
+        currentUserProvider.overrideWith(
+          (ref) async =>
+              const CurrentUser(muid: _myMuid, fullName: 'Test Admin'),
+        ),
+        myProfilePayloadProvider.overrideWith((ref) async => {'id': _myId}),
         workspaceAccessProvider.overrideWith(
           (ref) async => WorkspaceAccess(
             mentor: WorkspaceState.hidden,
@@ -430,6 +450,61 @@ void main() {
       'status': 'APPROVED',
     });
     expect(find.text('Request approved'), findsOneWidget);
+    await drainToast(tester);
+  });
+
+  testWidgets('your own request has no decisions, and says why', (
+    tester,
+  ) async {
+    // Matched by muID (in any case) for a mentor application, by user id
+    // for a task.
+    mentors = [
+      _mentorRow('mentor-1', 'Ben Sample'),
+      _mentorRow('mentor-2', 'Cara Admin', muid: 'Test-Admin@mulearn'),
+    ];
+    tasks = [
+      _taskRow('task-1', 'Build a CLI'),
+      _taskRow('task-2', 'Run a workshop', requesterId: _myId),
+    ];
+    await pump(tester);
+
+    Finder buttonIn(Finder row, String label) => find.descendant(
+      of: row,
+      matching: find.widgetWithText(MuButton, label),
+    );
+    Finder noteIn(Finder row) =>
+        find.descendant(of: row, matching: find.text(ownRequestNote));
+
+    for (final own in ['Cara Admin', 'Run a workshop']) {
+      expect(buttonIn(rowOf(own), 'Approve'), findsNothing, reason: own);
+      expect(buttonIn(rowOf(own), 'Reject'), findsNothing, reason: own);
+      expect(noteIn(rowOf(own)), findsOneWidget, reason: own);
+    }
+    // Everyone else's still have theirs.
+    for (final other in ['Ben Sample', 'Build a CLI']) {
+      expect(buttonIn(rowOf(other), 'Approve'), findsOneWidget, reason: other);
+      expect(noteIn(rowOf(other)), findsNothing, reason: other);
+    }
+
+    // The whole request says so too, with nothing to press.
+    final own = find.descendant(
+      of: rowOf('Cara Admin'),
+      matching: find.textContaining('Cara Admin'),
+    );
+    await tester.ensureVisible(own.first);
+    await tester.tap(own.first);
+    await settle(tester);
+    final details = sheet<RequestDetailsSheet>();
+    expect(details, findsOneWidget);
+    expect(
+      find.descendant(of: details, matching: find.text(ownRequestNote)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: details, matching: find.byType(MuButton)),
+      findsNothing,
+    );
+    expect(sent('PATCH', '${_mentorVerify}mentor-2/'), isEmpty);
     await drainToast(tester);
   });
 

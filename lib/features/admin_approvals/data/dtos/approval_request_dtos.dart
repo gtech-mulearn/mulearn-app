@@ -129,6 +129,7 @@ abstract class TaskRequestDto with _$TaskRequestDto {
     interestGroup: _text(ig?['name']),
     type: _text(type?['title']),
     requester: _text(requestedBy?['full_name']),
+    requesterId: _text(requestedBy?['id']),
     company: _text(companyName),
   );
 }

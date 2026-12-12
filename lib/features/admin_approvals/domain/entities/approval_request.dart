@@ -80,6 +80,7 @@ final class TaskRequest extends ApprovalRequest {
     this.interestGroup,
     this.type,
     this.requester,
+    this.requesterId,
     this.company,
   });
 
@@ -92,6 +93,9 @@ final class TaskRequest extends ApprovalRequest {
 
   /// Who asked for it.
   final String? requester;
+
+  /// Their user id: tells an admin's own request apart.
+  final String? requesterId;
 
   /// The requester's company, for a company task.
   final String? company;

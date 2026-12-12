@@ -6,6 +6,8 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/admin/approval_paths.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/session/my_profile_payload.dart';
+import 'package:mulearn_app/core/session/session_providers.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/features/admin_approvals/domain/entities/approval_request.dart';
@@ -220,16 +222,20 @@ class _ApprovalRowState extends ConsumerState<ApprovalRow> {
     };
   }
 
-  Future<void> _showDetails(_RowView view, List<ApprovalChoice> choices) =>
-      showMuSheet<void>(
-        context,
-        builder: (_) => RequestDetailsSheet(
-          title: view.subject,
-          lead: _sentence(view.body),
-          facts: view.facts,
-          choices: choices,
-        ),
-      );
+  Future<void> _showDetails(
+    _RowView view,
+    List<ApprovalChoice> choices, {
+    String? note,
+  }) => showMuSheet<void>(
+    context,
+    builder: (_) => RequestDetailsSheet(
+      title: view.subject,
+      lead: _sentence(view.body),
+      facts: view.facts,
+      choices: choices,
+      note: note,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -239,7 +245,14 @@ class _ApprovalRowState extends ConsumerState<ApprovalRow> {
       widget.request,
       at == null ? null : formatAgo(at, now),
     );
-    final choices = _choices(widget.request);
+    final myId = ref.watch(myProfilePayloadProvider).value?['id'];
+    final mine = isOwnRequest(
+      widget.request,
+      myMuid: ref.watch(currentUserProvider).value?.muid,
+      myId: myId is String ? myId : null,
+    );
+    // Nobody decides their own request: no buttons, and a line saying so.
+    final choices = mine ? const <ApprovalChoice>[] : _choices(widget.request);
     final busy = _busy;
     return MuFeedRow(
       // The row's label names the person already.
@@ -250,8 +263,13 @@ class _ApprovalRowState extends ConsumerState<ApprovalRow> {
       trailing: view.trailing,
       trailingLabel: view.trailingLabel,
       divider: widget.divider,
-      onTap: busy == null ? () => unawaited(_showDetails(view, choices)) : null,
+      onTap: busy == null
+          ? () => unawaited(
+              _showDetails(view, choices, note: mine ? ownRequestNote : null),
+            )
+          : null,
       actions: [
+        if (mine) Text(ownRequestNote, style: context.mu.text.caption),
         for (final c in choices)
           MuButton(
             label: c.label,
@@ -265,6 +283,28 @@ class _ApprovalRowState extends ConsumerState<ApprovalRow> {
       ],
     );
   }
+}
+
+/// Said where an admin's own request would have its decisions.
+const ownRequestNote = 'You can’t decide your own request. Another admin will.';
+
+/// Whether [request] is the signed-in admin's own: matched by muID, or by
+/// user id for a task, whose requester has no muID here. Unknown either way
+/// is not theirs, so the backend still has the last word.
+bool isOwnRequest(ApprovalRequest request, {String? myMuid, String? myId}) {
+  bool same(String? a, String? b) =>
+      a != null &&
+      a.isNotEmpty &&
+      b != null &&
+      b.isNotEmpty &&
+      a.toLowerCase() == b.toLowerCase();
+  return switch (request) {
+    RoleRequest(:final muid) ||
+    MentorRequest(:final muid) => same(muid, myMuid),
+    OrganisationRequest(:final requesterMuid) ||
+    IgRequest(:final requesterMuid) => same(requesterMuid, myMuid),
+    TaskRequest(:final requesterId) => same(requesterId, myId),
+  };
 }
 
 String _nameOf(String fullName, String muid) =>

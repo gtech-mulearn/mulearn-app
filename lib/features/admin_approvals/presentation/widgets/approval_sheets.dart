@@ -22,6 +22,7 @@ class RequestDetailsSheet extends StatelessWidget {
     required this.facts,
     required this.choices,
     this.lead,
+    this.note,
     super.key,
   });
 
@@ -30,8 +31,12 @@ class RequestDetailsSheet extends StatelessWidget {
   final List<(String, String)> facts;
   final List<ApprovalChoice> choices;
 
+  /// Said above the choices: why there are none, on an admin's own request.
+  final String? note;
+
   @override
   Widget build(BuildContext context) {
+    final note = this.note;
     return MuFormSheet(
       title: title,
       lead: lead,
@@ -39,6 +44,12 @@ class RequestDetailsSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (note != null)
+            Text(
+              note,
+              style: context.mu.text.caption,
+              textAlign: TextAlign.center,
+            ),
           for (var i = 0; i < choices.length; i++) ...[
             if (i > 0) const SizedBox(height: MuSpacing.space2),
             MuButton(
