@@ -18,8 +18,8 @@ import 'package:mulearn_app/features/admin_organisations/presentation/widgets/or
 ///
 /// The row tapped in the list arrives as [row] (route `extra`) and says its
 /// kind, which an edit must send back unchanged. A page opened from a link
-/// finds its kind by searching each list for the code; until it does, the
-/// page can't be edited.
+/// finds its kind by searching each list for the code; until it does, Edit
+/// details waits, and if the search fails the page says so, with Retry.
 class AdminOrganisationScreen extends ConsumerWidget {
   const AdminOrganisationScreen({required this.code, this.row, super.key});
 
@@ -29,28 +29,10 @@ class AdminOrganisationScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final organisation = ref.watch(adminOrganisationProvider(code));
-    final AdminOrgType? type;
-    if (row case final r?) {
-      type = r.type;
-    } else {
-      type = ref.watch(adminOrganisationRowProvider(code)).value?.type;
-    }
     return MuWorkspacePage(
-      bottom: switch ((organisation.value, type)) {
-        (final AdminOrganisation shown, final AdminOrgType kind) => MuButton(
-          label: 'Edit details',
-          icon: LucideIcons.pencil,
-          block: true,
-          variant: MuButtonVariant.ink,
-          onPressed: () => unawaited(
-            OrganisationEditSheet.show(
-              context,
-              organisation: shown,
-              type: kind,
-            ),
-          ),
-        ),
-        _ => null,
+      bottom: switch (organisation.value) {
+        final AdminOrganisation shown => _editAction(context, ref, shown),
+        null => null,
       },
       body: organisation.when(
         skipError: true,
@@ -78,8 +60,79 @@ class AdminOrganisationScreen extends ConsumerWidget {
                   description: 'No organisation has the code $code.',
                 ),
               )
-            : _OrganisationBody(organisation: o, type: type),
+            : _OrganisationBody(
+                organisation: o,
+                type:
+                    row?.type ??
+                    ref.watch(adminOrganisationRowProvider(code)).value?.type,
+              ),
       ),
+    );
+  }
+
+  /// Edit details, once the organisation's kind is known.
+  Widget _editAction(
+    BuildContext context,
+    WidgetRef ref,
+    AdminOrganisation shown,
+  ) {
+    Widget edit(AdminOrgType? type) => MuButton(
+      label: 'Edit details',
+      icon: LucideIcons.pencil,
+      block: true,
+      variant: MuButtonVariant.ink,
+      loading: type == null,
+      onPressed: type == null
+          ? null
+          : () => unawaited(
+              OrganisationEditSheet.show(
+                context,
+                organisation: shown,
+                type: type,
+              ),
+            ),
+    );
+    if (row case final r?) return edit(r.type);
+    final lookup = adminOrganisationRowProvider(code);
+    return switch (ref.watch(lookup)) {
+      AsyncValue(value: final AdminOrgRow found) => edit(found.type),
+      AsyncValue(isLoading: true) => edit(null),
+      AsyncValue(hasError: true) => _RetryLine(
+        message: "Couldn't find its type, so it can't be edited yet.",
+        onRetry: () => ref.invalidate(lookup),
+      ),
+      _ => const MuEmptyLine(
+        "Its type wasn't found in any list, so it can't be edited here.",
+      ),
+    };
+  }
+}
+
+/// A line saying what couldn't load, with Retry.
+class _RetryLine extends StatelessWidget {
+  const _RetryLine({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final mu = context.mu;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            message,
+            style: mu.text.body.copyWith(color: mu.colors.ink3),
+          ),
+        ),
+        MuButton(
+          label: 'Retry',
+          variant: MuButtonVariant.ghost,
+          size: MuButtonSize.small,
+          onPressed: onRetry,
+        ),
+      ],
     );
   }
 }

@@ -388,6 +388,33 @@ void main() {
     expect(find.widgetWithText(MuButton, 'Edit details'), findsOneWidget);
   });
 
+  testWidgets(
+    "a page opened from a link says when it can't find its kind, with Retry",
+    (tester) async {
+      const message = "Couldn't find its type, so it can't be edited yet.";
+      for (final type in ['College', 'Company', 'Community', 'School']) {
+        adapter.routes['GET ${_list(type, 'dist-1')}'] = (_) =>
+            const FakeResponse(-1, null);
+      }
+      await pump(tester, RoutePaths.adminOrganisationPath('TCE'));
+
+      expect(find.text(message), findsOneWidget);
+      expect(find.widgetWithText(MuButton, 'Edit details'), findsNothing);
+
+      for (final type in ['College', 'Company', 'Community', 'School']) {
+        adapter.routes['GET ${_list(type, 'dist-1')}'] = (_) => _page([
+          if (type == 'College')
+            _row('org-1', 'Test College of Engineering', 'TCE'),
+        ]).reply;
+      }
+      await tester.tap(find.widgetWithText(MuButton, 'Retry'));
+      await settle(tester);
+
+      expect(find.text(message), findsNothing);
+      expect(find.widgetWithText(MuButton, 'Edit details'), findsOneWidget);
+    },
+  );
+
   testWidgets('when the affiliations fail, Retry asks again', (tester) async {
     adapter.routes['GET $_affiliations'] = (_) => const FakeResponse(-1, null);
     await open(tester, 'Colleges', 'Test College of Engineering');
