@@ -140,6 +140,33 @@ final List<(String, Widget Function(VoidCallback press), Pattern)> _controls = [
     ),
     RegExp(r'^Hack night\. Sat 19 Dec'),
   ),
+  (
+    'MuIgSticker',
+    (press) => MuIgSticker(
+      name: 'Web Development',
+      category: IgCategory.coder,
+      onTap: press,
+    ),
+    RegExp('^Web Development, coder Interest Group'),
+  ),
+  (
+    "MuIgSticker's Join",
+    (press) => MuIgSticker(
+      name: 'Web Development',
+      category: IgCategory.coder,
+      onJoin: press,
+    ),
+    'Join Web Development',
+  ),
+  (
+    'MuIgChip',
+    (press) => MuIgChip(
+      name: 'Web Development',
+      category: IgCategory.coder,
+      onTap: press,
+    ),
+    'Web Development Interest Group',
+  ),
 ];
 
 void main() {
