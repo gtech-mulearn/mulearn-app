@@ -410,6 +410,41 @@ void main() {
     expect(find.text('Failed'), findsOneWidget);
   });
 
+  testWidgets("a campaign opened while the campaigns can't load shows what "
+      'Sent history logged, with Retry', (tester) async {
+    final campaigns = _campaigns();
+    var reachable = false;
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.activityLog}': _ok([
+        _sendRow(campaign: _liveCampaign()),
+      ]),
+      'GET ${TeamPaths.campaigns}': (o) =>
+          reachable ? campaigns(o) : const FakeResponse(-1, null),
+    });
+    final router = await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
+    await _settle(tester);
+
+    await tester.tap(_rich('Asha Nair'));
+    await _settle(tester, 20);
+
+    expect(
+      router.routerDelegate.currentConfiguration.last.matchedLocation,
+      RoutePaths.adminPushCampaignPath('c1'),
+    );
+    expect(find.text('Something went wrong'), findsNothing);
+    expect(find.textContaining("couldn't be loaded"), findsOneWidget);
+    expect(find.text('Title'), findsOneWidget);
+    expect(find.widgetWithText(MuPill, 'Sent'), findsOneWidget);
+    expect(find.text('3,900'), findsOneWidget);
+
+    reachable = true;
+    await tester.tap(find.text('Retry'));
+    await _settle(tester, 20);
+    // The campaign itself now, with what only the list has.
+    expect(find.textContaining("couldn't be loaded"), findsNothing);
+    expect(find.text('Seven days in a row earns a badge.'), findsOneWidget);
+  });
+
   testWidgets('a send from the linked campaign reloads Sent history', (
     tester,
   ) async {
