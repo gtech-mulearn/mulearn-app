@@ -22,6 +22,12 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+const _ranks = [
+  MuRankEntry(name: 'Aysha', karma: 300),
+  MuRankEntry(name: 'Ben', karma: 200),
+  MuRankEntry(name: 'Chitra', karma: 100),
+];
+
 /// A control, built to call `press`, and what a screen reader calls it.
 final List<(String, Widget Function(VoidCallback press), Pattern)> _controls = [
   (
@@ -209,6 +215,64 @@ final List<(String, Widget Function(VoidCallback press), Pattern)> _controls = [
     "MuSectionTitle's See all",
     (press) => MuSectionTitle('Up next', onSeeAll: press),
     'See all Up next',
+  ),
+  (
+    'MuCampusCrest',
+    (press) => MuCampusCrest(
+      code: 'CET',
+      name: 'College of Engineering Trivandrum',
+      onTap: press,
+    ),
+    'College of Engineering Trivandrum',
+  ),
+  (
+    'MuCampusPodium',
+    (press) => MuCampusPodium(
+      top: const [
+        MuCampusRank(name: 'CET', karma: 1200, detail: '120 learners'),
+      ],
+      onOpen: (_) => press(),
+    ),
+    RegExp('^Rank 1, CET'),
+  ),
+  (
+    'MuCampusRankRow',
+    (press) => MuCampusRankRow(
+      rank: 4,
+      entry: const MuCampusRank(
+        name: 'GEC Thrissur',
+        karma: 900,
+        detail: '80 learners',
+      ),
+      maxKarma: 1200,
+      onTap: press,
+    ),
+    RegExp('^Rank 4, GEC Thrissur'),
+  ),
+  (
+    'MuLevelPath',
+    (press) => MuLevelPath(
+      stops: const [
+        MuLevelStop(number: 4, title: 'Level 4', state: MuStopState.now),
+      ],
+      onOpen: (_) => press(),
+    ),
+    "Level 4, you're here",
+  ),
+  (
+    'MuPodium',
+    (press) => MuPodium(top: _ranks, onOpen: (_) => press()),
+    'Rank 1, Aysha, 300 karma',
+  ),
+  (
+    'MuRankRow',
+    (press) => MuRankRow(
+      rank: 4,
+      entry: const MuRankEntry(name: 'Dev', karma: 90),
+      maxKarma: 300,
+      onTap: press,
+    ),
+    'Rank 4, Dev, 90 karma',
   ),
 ];
 

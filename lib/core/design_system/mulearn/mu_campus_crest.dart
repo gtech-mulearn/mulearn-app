@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_tones.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -178,14 +179,25 @@ class MuCampusCrest extends StatelessWidget {
         if (rank != null) 'rank $rank${scope == null ? '' : ' $scope'}',
       ].join(', '),
       excludeSemantics: true,
+      // Excluding the ink's semantics drops its tap, so the crest takes it
+      // here for screen readers. Tab reaches it and Enter or Space opens
+      // it. The ring is the kit's, not the ink's: the row's own fill covers
+      // the ink, where a focus highlight can't show.
+      onTap: onTap,
       child: onTap == null
           ? row
-          : Material(
-              type: MaterialType.transparency,
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: BorderRadius.circular(MuRadii.card),
-                child: row,
+          : MuFocusRing(
+              onActivate: onTap,
+              outside: true,
+              radius: MuRadii.card,
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: onTap,
+                  canRequestFocus: false,
+                  borderRadius: BorderRadius.circular(MuRadii.card),
+                  child: row,
+                ),
               ),
             ),
     );
