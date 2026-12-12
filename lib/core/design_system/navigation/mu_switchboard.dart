@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_tones.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -95,40 +96,49 @@ class _DoorState extends State<_Door> {
       button: true,
       label: widget.door.label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        onTap: widget.door.onTap,
-        child: Container(
-          height: 76,
-          padding: const EdgeInsets.symmetric(horizontal: MuSpacing.space4),
-          decoration: BoxDecoration(
-            color: _down ? c.surfaceSunk : null,
-            border: widget.border,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  widget.door.label,
-                  style: mu.text.title3.copyWith(fontSize: 15, height: 1.2),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+      // Excluding the detector's semantics drops its tap, so the door takes
+      // it here for screen readers. Tab reaches each door and Enter or Space
+      // opens it; the ring sits inside the door's rules, square like them.
+      onTap: widget.door.onTap,
+      child: MuFocusRing(
+        onActivate: widget.door.onTap,
+        inside: true,
+        radius: 0,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (_) => setState(() => _down = true),
+          onTapCancel: () => setState(() => _down = false),
+          onTapUp: (_) => setState(() => _down = false),
+          onTap: widget.door.onTap,
+          child: Container(
+            height: 76,
+            padding: const EdgeInsets.symmetric(horizontal: MuSpacing.space4),
+            decoration: BoxDecoration(
+              color: _down ? c.surfaceSunk : null,
+              border: widget.border,
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.door.label,
+                    style: mu.text.title3.copyWith(fontSize: 15, height: 1.2),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-              const SizedBox(width: MuSpacing.space2),
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: MuTones.forIgCategory(c, widget.door.tone),
-                  borderRadius: BorderRadius.circular(10),
+                const SizedBox(width: MuSpacing.space2),
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: MuTones.forIgCategory(c, widget.door.tone),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(widget.door.icon, size: 18, color: c.inkPrint),
                 ),
-                child: Icon(widget.door.icon, size: 18, color: c.inkPrint),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

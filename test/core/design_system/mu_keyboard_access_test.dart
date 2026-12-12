@@ -167,6 +167,39 @@ final List<(String, Widget Function(VoidCallback press), Pattern)> _controls = [
     ),
     'Web Development Interest Group',
   ),
+  (
+    'MuNavCapsule',
+    (press) => MuNavCapsule(
+      items: const [
+        MuNavItem(icon: LucideIcons.home, label: 'Home'),
+        MuNavItem(icon: LucideIcons.calendar, label: 'Events'),
+      ],
+      currentIndex: 1,
+      onSelect: (_) => press(),
+    ),
+    'Home',
+  ),
+  (
+    'MuSwitchboard',
+    (press) => MuSwitchboard(
+      doors: [
+        for (final door in ['Events', 'Interest Groups', 'Circles', 'Jobs'])
+          MuDoor(
+            label: door,
+            icon: LucideIcons.hash,
+            tone: IgCategory.coder,
+            onTap: press,
+          ),
+      ],
+    ),
+    'Events',
+  ),
+  (
+    'MuDateStrip',
+    (press) =>
+        MuDateStrip(selected: DateTime(2026, 12, 9), onSelect: (_) => press()),
+    RegExp('^Monday 7 December'),
+  ),
 ];
 
 void main() {
