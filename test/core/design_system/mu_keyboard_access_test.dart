@@ -515,46 +515,333 @@ void main() {
     });
   }
 
-  testWidgets("a toast's action: Enter presses it once the keyboard is on it, "
-      'and a screen reader finds it on its own', (tester) async {
+  // What a screen reader hears from a row or card: its label once, then
+  // only what the label leaves out, with its own button a node apart.
+  final saidOnce = <(String, Widget, String, String?)>[
+    (
+      'MuOpportunityRow',
+      MuOpportunityRow(
+        org: 'Acme',
+        role: 'Design intern',
+        terms: 'Remote',
+        status: const MuPill('Applied'),
+        onTap: () {},
+      ),
+      'Design intern, Acme, Remote\nApplied',
+      null,
+    ),
+    (
+      'MuEventTicket',
+      MuEventTicket(
+        title: 'Hack night',
+        when: 'Sat 19 Dec · 6 PM',
+        pills: const [MuPill('Earn karma')],
+        going: const Text('3 going from your campus'),
+        stub: MuButton(label: 'Register', block: true, onPressed: () {}),
+        onTap: () {},
+      ),
+      'Hack night. Sat 19 Dec · 6 PM\nEarn karma\n3 going from your campus',
+      'Register',
+    ),
+    (
+      'MuTaskCard with a footer',
+      MuTaskCard(
+        title: 'Build a portfolio',
+        karma: 200,
+        hashtag: '#portfolio',
+        eyebrow: 'Level 3',
+        footer: MuButton(label: 'Post on Discord', onPressed: () {}),
+        onTap: () {},
+      ),
+      'Build a portfolio, #portfolio, 200 karma\nLEVEL 3',
+      'Post on Discord',
+    ),
+  ];
+  for (final (name, widget, says, button) in saidOnce) {
+    testWidgets('$name says each thing once', (tester) async {
+      await tester.pumpWidget(_host(widget));
+
+      expect(find.semantics.byLabel(says), findsOne);
+      if (button != null) {
+        expect(
+          find.semantics.byLabel(button),
+          findsOne,
+          reason: 'its button is a node of its own',
+        );
+      }
+    });
+  }
+
+  // A Leave button that shows a toast with Undo, the way a screen does.
+  Widget leaveWithUndo(VoidCallback undo) => Builder(
+    builder: (context) => MuButton(
+      label: 'Leave',
+      onPressed: () => MuToast.show(
+        context,
+        message: 'Left Web Development',
+        action: MuToastAction('Undo', undo),
+      ),
+    ),
+  );
+  MuFocusRing ringOf(WidgetTester tester, String text) =>
+      tester.widget<MuFocusRing>(
+        find
+            .ancestor(of: find.text(text), matching: find.byType(MuFocusRing))
+            .first,
+      );
+
+  testWidgets("a toast's action: Tab goes on to it after the page, Enter "
+      'presses it and the keyboard goes back where it was, and a screen '
+      'reader finds it on its own', (tester) async {
     keyboardHighlights();
     var undone = 0;
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => Center(
-              child: TextButton(
-                onPressed: () => MuToast.show(
-                  context,
-                  message: 'Left Web Development',
-                  action: MuToastAction('Undo', () => undone++),
-                ),
-                child: const Text('go'),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('go'));
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(_host(leaveWithUndo(() => undone++)));
 
-    // The toast floats over every route, outside the page's Tab order, so
-    // the keyboard is put on its action directly.
-    Focus.of(tester.element(find.text('Undo'))).requestFocus();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Left Web Development'), findsOneWidget);
+    expect(ringsShown(tester), [
+      ringOf(tester, 'Leave'),
+    ], reason: 'the toast leaves the keyboard where it is');
+
+    // The toast floats over the page in the root overlay: Tab goes on to its
+    // action after the page's last stop.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await focusMoved(tester);
-    expect(ringsShown(tester), hasLength(1), reason: 'the ring shows on it');
+    expect(ringsShown(tester), [ringOf(tester, 'Undo')]);
+
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(undone, 1, reason: 'Enter presses it');
     expect(find.text('Left Web Development'), findsNothing);
+    expect(ringsShown(tester), [
+      ringOf(tester, 'Leave'),
+    ], reason: 'the keyboard goes back where it was');
 
-    await tester.tap(find.text('go'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     tester.semantics.tap(find.semantics.byLabel('Undo'));
     await tester.pumpAndSettle();
     expect(undone, 2, reason: 'a screen reader presses it');
+  });
+
+  testWidgets('a toast waits while the keyboard is on its action, and Escape '
+      'closes it', (tester) async {
+    keyboardHighlights();
+    var undone = 0;
+    await tester.pumpWidget(_host(leaveWithUndo(() => undone++)));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(ringsShown(tester), [ringOf(tester, 'Undo')]);
+
+    await tester.pump(const Duration(seconds: 20));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Left Web Development'),
+      findsOneWidget,
+      reason: 'it waits while the keyboard is on it',
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Left Web Development'), findsNothing);
+    expect(undone, 0, reason: 'Escape closes it without the action');
+    expect(ringsShown(tester), [
+      ringOf(tester, 'Leave'),
+    ], reason: 'the keyboard goes back where it was');
+
+    // Once the keyboard moves on, the toast goes in its own time again.
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(ringsShown(tester), [ringOf(tester, 'Leave')]);
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(find.text('Left Web Development'), findsNothing);
+  });
+
+  // The day the keyboard is on in a date strip, as it reads ("Mon 16").
+  String dayShown(WidgetTester tester) => [
+    for (final text in tester.widgetList<Text>(
+      find.descendant(
+        of: find.byWidget(ringsShown(tester).single),
+        matching: find.byType(Text),
+      ),
+    ))
+      text.data,
+  ].join(' ');
+
+  testWidgets("a date strip's Page Down and Page Up turn the week and keep "
+      'the weekday', (tester) async {
+    keyboardHighlights();
+    DateTime? week;
+    DateTime? picked;
+    await tester.pumpWidget(
+      _host(
+        MuDateStrip(
+          selected: DateTime(2026, 11, 12),
+          onSelect: (day) => picked = day,
+          onWeekChanged: (monday) => week = monday,
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    expect(dayShown(tester), 'Mon 9');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+    await tester.pumpAndSettle();
+    expect((week, dayShown(tester)), (DateTime(2026, 11, 16), 'Mon 16'));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageUp);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageUp);
+    await tester.pumpAndSettle();
+    expect((week, dayShown(tester)), (DateTime(2026, 11, 2), 'Mon 2'));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(picked, DateTime(2026, 11, 2), reason: 'Enter picks the day');
+  });
+
+  testWidgets("a date strip's arrow keys step a day, into the next or last "
+      'week at its ends', (tester) async {
+    keyboardHighlights();
+    DateTime? week;
+    await tester.pumpWidget(
+      _host(
+        MuDateStrip(
+          selected: DateTime(2026, 11, 12),
+          onSelect: (_) {},
+          onWeekChanged: (monday) => week = monday,
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await focusMoved(tester);
+    expect(dayShown(tester), 'Tue 10');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await focusMoved(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect((week, dayShown(tester)), (DateTime(2026, 11, 2), 'Sun 8'));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect((week, dayShown(tester)), (DateTime(2026, 11, 9), 'Mon 9'));
+  });
+
+  testWidgets('a date strip turns the week by calendar days, across a '
+      'clock change', (tester) async {
+    // Clocks go forward on 8 March 2026 in the US and on 29 March in Europe:
+    // those weeks are an hour short where the tests run in such a zone.
+    keyboardHighlights();
+    DateTime? week;
+    await tester.pumpWidget(
+      _host(
+        MuDateStrip(
+          selected: DateTime(2026, 3, 4),
+          onSelect: (_) {},
+          onWeekChanged: (monday) => week = monday,
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    for (final (monday, shown) in [
+      (DateTime(2026, 3, 9), 'Mon 9'),
+      (DateTime(2026, 3, 16), 'Mon 16'),
+      (DateTime(2026, 3, 23), 'Mon 23'),
+      (DateTime(2026, 3, 30), 'Mon 30'),
+    ]) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+      await tester.pumpAndSettle();
+      expect((week, dayShown(tester)), (monday, shown));
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(
+      (week, dayShown(tester)),
+      (DateTime(2026, 3, 23), 'Sun 29'),
+      reason: 'the day a clock change shortens',
+    );
+  });
+
+  testWidgets('a date strip turns back when a key reverses mid-turn', (
+    tester,
+  ) async {
+    keyboardHighlights();
+    DateTime? week;
+    await tester.pumpWidget(
+      _host(
+        MuDateStrip(
+          selected: DateTime(2026, 11, 12),
+          onSelect: (_) {},
+          onWeekChanged: (monday) => week = monday,
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+
+    // Left from Monday turns to last week; Right comes back before the turn
+    // is halfway.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(dayShown(tester), 'Mon 9');
+    expect(
+      week,
+      anyOf(isNull, DateTime(2026, 11, 9)),
+      reason: 'the strip settles on this week again',
+    );
+  });
+
+  testWidgets("a date strip doesn't take the keyboard back once it has moved "
+      'on', (tester) async {
+    keyboardHighlights();
+    await tester.pumpWidget(
+      _host(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            MuDateStrip(selected: DateTime(2026, 11, 12), onSelect: (_) {}),
+            MuButton(label: 'After', onPressed: () {}),
+          ],
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+
+    // Page Down asks for next Monday, which isn't built yet; the keyboard
+    // moves on before it is.
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+    Focus.of(tester.element(find.text('After'))).requestFocus();
+    await tester.pumpAndSettle();
+
+    expect(ringsShown(tester), [
+      tester.widget<MuFocusRing>(
+        find
+            .ancestor(
+              of: find.text('After'),
+              matching: find.byType(MuFocusRing),
+            )
+            .first,
+      ),
+    ]);
   });
 
   testWidgets("an icon button's ring hugs its circle inside the 48dp target", (

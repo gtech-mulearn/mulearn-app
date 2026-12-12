@@ -154,18 +154,21 @@ class MuTaskCard extends StatelessWidget {
                       ),
                       const SizedBox(height: MuSpacing.space1),
                     ],
-                    Text(
-                      title,
-                      style: mu.text.title3.copyWith(
-                        fontSize: 19,
-                        color: locked ? c.ink2 : c.ink,
+                    // The card's label says the title, tag and state.
+                    ExcludeSemantics(
+                      child: Text(
+                        title,
+                        style: mu.text.title3.copyWith(
+                          fontSize: 19,
+                          color: locked ? c.ink2 : c.ink,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: MuSpacing.space3),
-              status,
+              ExcludeSemantics(child: status),
             ],
           ),
           if (description != null && description!.trim().isNotEmpty) ...[
@@ -231,15 +234,17 @@ class MuTaskCard extends StatelessWidget {
                   ? null
                   : Border(top: tabEdge, left: tabEdge, right: tabEdge),
             ),
-            child: Text(
-              tag,
-              style: mu.text.code.copyWith(
-                color: tabFg,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                height: 1,
+            child: ExcludeSemantics(
+              child: Text(
+                tag,
+                style: mu.text.code.copyWith(
+                  color: tabFg,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  height: 1,
+                ),
+                maxLines: 1,
               ),
-              maxLines: 1,
             ),
           ),
         ),

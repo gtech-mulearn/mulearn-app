@@ -122,14 +122,14 @@ class MuCampusCrest extends StatelessWidget {
   Widget build(BuildContext context) {
     final mu = context.mu;
     final c = mu.colors;
-    final row = Container(
+    final fill = BoxDecoration(
+      color: c.surface,
+      borderRadius: BorderRadius.circular(MuRadii.card),
+    );
+    final content = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: MuSpacing.space4,
         vertical: 14,
-      ),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(MuRadii.card),
       ),
       child: Row(
         children: [
@@ -181,11 +181,11 @@ class MuCampusCrest extends StatelessWidget {
       excludeSemantics: true,
       // Excluding the ink's semantics drops its tap, so the crest takes it
       // here for screen readers. Tab reaches it and Enter or Space opens
-      // it. The ring is the kit's, not the ink's: the row's own fill covers
-      // the ink, where a focus highlight can't show.
+      // it, with the kit's ring. The fill is Ink on the crest's own
+      // material, so the ripple shows over it.
       onTap: onTap,
       child: onTap == null
-          ? row
+          ? DecoratedBox(decoration: fill, child: content)
           : MuFocusRing(
               onActivate: onTap,
               outside: true,
@@ -196,7 +196,7 @@ class MuCampusCrest extends StatelessWidget {
                   onTap: onTap,
                   canRequestFocus: false,
                   borderRadius: BorderRadius.circular(MuRadii.card),
-                  child: row,
+                  child: Ink(decoration: fill, child: content),
                 ),
               ),
             ),

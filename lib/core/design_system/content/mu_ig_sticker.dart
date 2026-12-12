@@ -79,9 +79,14 @@ class MuIgSticker extends StatelessWidget {
       bottomRight: Radius.circular(24),
       bottomLeft: Radius.circular(MuRadii.tag),
     );
+    // The Join pill is 30dp tall but its target is 48dp, reaching
+    // [_JoinButton.reach] above and below it; the sticker gives that room
+    // back from the gap above the row and its bottom padding, so it looks
+    // the same.
+    final reach = onJoin == null ? 0.0 : _JoinButton.reach;
     final body = Container(
       width: width,
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.fromLTRB(14, 14, 14, 14 - reach),
       decoration: BoxDecoration(
         color: MuTones.forIgCategory(c, category),
         borderRadius: corners,
@@ -113,7 +118,7 @@ class MuIgSticker extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: MuSpacing.space5),
+          SizedBox(height: MuSpacing.space5 - reach),
           Row(
             children: [
               Expanded(
@@ -184,6 +189,11 @@ class _JoinButton extends StatelessWidget {
   final String name;
   final VoidCallback onPressed;
 
+  static const double _pill = 30;
+
+  /// How far the 48dp target reaches past the pill, above and below.
+  static const double reach = (MuSizes.touchMin - _pill) / 2;
+
   @override
   Widget build(BuildContext context) {
     final mu = context.mu;
@@ -201,32 +211,46 @@ class _JoinButton extends StatelessWidget {
       excludeSemantics: true,
       // Excluding the pressable's semantics drops its tap, so the button
       // takes it here for screen readers. Tab reaches it and Enter or Space
-      // presses it; the ring hugs the pill.
+      // presses it; the ring hugs the pill, inside the 48dp target.
       onTap: press,
-      child: MuFocusRing(
-        onActivate: press,
-        enabled: press != null,
-        outside: true,
-        child: MuPressable(
-          onTap: press,
-          pressedScale: 0.94,
-          child: Container(
-            height: 30,
-            padding: const EdgeInsets.symmetric(horizontal: MuSpacing.space3),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: bg,
-              borderRadius: BorderRadius.circular(MuRadii.round),
+      child: MuPressable(
+        onTap: press,
+        pressedScale: 0.94,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: MuSizes.touchMin,
+            minWidth: MuSizes.touchMin,
+          ),
+          child: Center(
+            widthFactor: 1,
+            child: MuFocusRing(
+              onActivate: press,
+              enabled: press != null,
+              outside: true,
+              child: Container(
+                height: _pill,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: MuSpacing.space3,
+                ),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(MuRadii.round),
+                ),
+                child: joining
+                    ? SizedBox.square(
+                        dimension: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: fg,
+                        ),
+                      )
+                    : Text(
+                        joined ? 'Joined' : 'Join',
+                        style: mu.text.label.copyWith(color: fg, fontSize: 12),
+                      ),
+              ),
             ),
-            child: joining
-                ? SizedBox.square(
-                    dimension: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: fg),
-                  )
-                : Text(
-                    joined ? 'Joined' : 'Join',
-                    style: mu.text.label.copyWith(color: fg, fontSize: 12),
-                  ),
           ),
         ),
       ),
