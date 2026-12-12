@@ -1,3 +1,4 @@
+import 'package:mulearn_app/core/network/paged_reload.dart';
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
@@ -43,6 +44,15 @@ class AdminTasksController extends _$AdminTasksController {
   Future<void> loadMore() =>
       _inFlight ??= _loadNextPage().whenComplete(() => _inFlight = null);
 
+  /// A reload dropped the page on its way: see [rowsAfterDroppedPage].
+  Future<void> _afterDroppedPage() async {
+    final rows = await rowsAfterDroppedPage(
+      future,
+      () => ref.mounted ? state : null,
+    );
+    if (rows != null && ref.mounted) state = AsyncData(rows);
+  }
+
   Future<void> _loadNextPage() async {
     final current = state.value;
     // Not while page 1 (re)loads: the rows held are about to be replaced.
@@ -59,7 +69,8 @@ class AdminTasksController extends _$AdminTasksController {
       final page = await ref
           .read(adminTasksRepositoryProvider)
           .list(pageIndex: next, filter: filter);
-      if (!ref.mounted || generation != _generation) return;
+      if (!ref.mounted) return;
+      if (generation != _generation) return await _afterDroppedPage();
       _pageIndex = next;
       state = AsyncData((
         paged: PagedState(
@@ -70,7 +81,8 @@ class AdminTasksController extends _$AdminTasksController {
       ));
     } on Object catch (e, st) {
       appLogger.w('Loading more tasks failed', error: e, stackTrace: st);
-      if (!ref.mounted || generation != _generation) return;
+      if (!ref.mounted) return;
+      if (generation != _generation) return _afterDroppedPage();
       state = AsyncData((
         paged: current.paged.copyWith(isLoadingMore: false, loadMoreError: e),
         count: current.count,

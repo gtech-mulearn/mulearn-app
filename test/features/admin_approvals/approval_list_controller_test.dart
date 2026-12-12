@@ -317,4 +317,37 @@ void main() {
       '/api/v1/dashboard/task/task-5/review/',
     );
   });
+
+  test('a page dropped by a reload that fails leaves the list free to load '
+      'more', () async {
+    final (:c, :notifier, :ids) = await opened();
+    final provider = approvalListControllerProvider(ApprovalList.tasks);
+    final serve = adapter.routes['GET $_tasks']!;
+    final page = Completer<void>();
+    adapter.holds['GET $_tasks'] = page.future;
+    final loading = notifier.loadMore();
+    await pumpEventQueue();
+    expect(c.read(provider).value!.paged.isLoadingMore, isTrue);
+
+    // Pulled to refresh while page 2 is on its way, and the reload fails.
+    unawaited(adapter.holds.remove('GET $_tasks'));
+    adapter.routes['GET $_tasks'] = (_) => const FakeResponse(500, {
+      'hasError': true,
+      'statusCode': 500,
+      'message': {
+        'general': ['Something went wrong'],
+      },
+      'response': <String, dynamic>{},
+    });
+    await expectLater(c.refresh(provider.future), throwsA(anything));
+
+    page.complete();
+    await loading;
+    expect(ids(), tasks(20));
+    expect(c.read(provider).value!.paged.isLoadingMore, isFalse);
+
+    adapter.routes['GET $_tasks'] = serve;
+    await notifier.loadMore();
+    expect(ids(), tasks(40));
+  });
 }
