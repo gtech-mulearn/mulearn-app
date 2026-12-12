@@ -63,7 +63,9 @@ class MuFieldChrome extends StatelessWidget {
     };
 
     // The border sits inside the box and pushes the content in, so the
-    // padding gives back what a thicker ring takes: the text stays put.
+    // padding gives back what a thicker ring takes: the text stays put. A
+    // single line keeps 2dp above and below too, so a line taller than the
+    // box (large text) doesn't move or grow the box either.
     final edge = focused || hasError ? 2.0 : 1.5;
     final give = edge - 1.5;
     final box = AnimatedContainer(
@@ -72,8 +74,8 @@ class MuFieldChrome extends StatelessWidget {
       padding: EdgeInsetsDirectional.only(
         start: 18 - give,
         end: (trailing == null ? 18 : 4) - give,
-        top: multiline ? 16 - give : 0,
-        bottom: multiline ? 16 - give : 0,
+        top: multiline ? 16 - give : 0.5 - give,
+        bottom: multiline ? 16 - give : 0.5 - give,
       ),
       decoration: BoxDecoration(
         color: fill,

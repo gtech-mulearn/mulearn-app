@@ -7,18 +7,26 @@ Widget _field({
   String? error,
   bool readOnly = false,
   bool multiline = false,
+  double textScale = 1,
 }) => MaterialApp(
-  home: Scaffold(
-    body: Center(
-      child: SizedBox(
-        width: 320,
-        child: MuFieldChrome(
-          label: 'Name',
-          focused: focused,
-          error: error,
-          readOnly: readOnly,
-          multiline: multiline,
-          child: const Text('Aysha'),
+  home: Builder(
+    builder: (context) => MediaQuery(
+      data: MediaQuery.of(
+        context,
+      ).copyWith(textScaler: TextScaler.linear(textScale)),
+      child: Scaffold(
+        body: Center(
+          child: SizedBox(
+            width: 320,
+            child: MuFieldChrome(
+              label: 'Name',
+              focused: focused,
+              error: error,
+              readOnly: readOnly,
+              multiline: multiline,
+              child: const Text('Aysha'),
+            ),
+          ),
         ),
       ),
     ),
@@ -26,33 +34,47 @@ Widget _field({
 );
 
 void main() {
-  for (final multiline in [false, true]) {
-    testWidgets('the text stays put when the ring thickens'
-        '${multiline ? ', on many lines' : ''}', (tester) async {
-      Future<Offset> textAt(Widget field) async {
-        await tester.pumpWidget(field);
+  // At large text sizes a single line outgrows the box's 56dp minimum.
+  final cases = <(String, bool, double)>[
+    ('', false, 1),
+    (', on many lines', true, 1),
+    (', on one tall line', false, 4),
+  ];
+  for (final (name, multiline, textScale) in cases) {
+    testWidgets('the text and box stay put when the ring thickens$name', (
+      tester,
+    ) async {
+      Future<(Offset, Size)> shown({
+        bool focused = false,
+        String? error,
+        bool readOnly = false,
+      }) async {
+        await tester.pumpWidget(
+          _field(
+            multiline: multiline,
+            textScale: textScale,
+            focused: focused,
+            error: error,
+            readOnly: readOnly,
+          ),
+        );
         await tester.pumpAndSettle();
         // From the label, since an error line below moves the field.
-        return tester.getTopLeft(find.text('Aysha')) -
-            tester.getTopLeft(find.text('Name'));
+        return (
+          tester.getTopLeft(find.text('Aysha')) -
+              tester.getTopLeft(find.text('Name')),
+          tester.getSize(find.byType(AnimatedContainer)),
+        );
       }
 
-      final rest = await textAt(_field(multiline: multiline));
+      final rest = await shown();
+      expect(await shown(focused: true), rest, reason: 'focused');
       expect(
-        await textAt(_field(multiline: multiline, focused: true)),
-        rest,
-        reason: 'focused',
-      );
-      expect(
-        await textAt(_field(multiline: multiline, error: 'Add your name')),
+        await shown(error: 'Add your name'),
         rest,
         reason: 'with an error',
       );
-      expect(
-        await textAt(_field(multiline: multiline, readOnly: true)),
-        rest,
-        reason: 'read-only',
-      );
+      expect(await shown(readOnly: true), rest, reason: 'read-only');
     });
   }
 }
