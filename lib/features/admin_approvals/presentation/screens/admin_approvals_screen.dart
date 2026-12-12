@@ -349,8 +349,9 @@ class _QueueView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final waiting = _listsWaiting(ref, queue);
     final shown = [
-      for (final list in _listsWaiting(ref, queue))
+      for (final list in waiting)
         (list, ref.watch(approvalListControllerProvider(list))),
     ].where((s) => !_done(s.$2)).toList();
     final headed = queue.lists.length > 1;
@@ -359,8 +360,10 @@ class _QueueView extends ConsumerWidget {
       for (final list in queue.lists) {
         ref.invalidate(approvalListCountProvider(list));
       }
+      // An emptied list too: a request that came in after its last one was
+      // decided shows only once the list reloads.
       await Future.wait([
-        for (final (list, _) in shown)
+        for (final list in waiting)
           ref.refresh(approvalListControllerProvider(list).future),
       ]);
     }

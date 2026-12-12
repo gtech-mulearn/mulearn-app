@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -13,6 +14,7 @@ import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
+import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/features/admin_approvals/presentation/admin_approvals_routes.dart';
 import 'package:mulearn_app/features/admin_approvals/presentation/widgets/approval_row.dart';
 import 'package:mulearn_app/features/admin_approvals/presentation/widgets/approval_sheets.dart';
@@ -618,6 +620,28 @@ void main() {
     expect(find.textContaining('New Test College'), findsNothing);
     await drainToast(tester);
   });
+
+  testWidgets(
+    'pull to refresh shows a request that came in as the list emptied',
+    (tester) async {
+      await pump(tester);
+      await openChip(tester, 'Tasks (1)');
+
+      // A new request arrives as the last one is approved: the recount finds
+      // it, but the list on screen has just emptied.
+      adapter.routes['PATCH /api/v1/dashboard/task/task-1/review/'] = (_) {
+        tasks = [_taskRow('task-2', 'Write a parser')];
+        return FakeResponse(200, _envelope({}, message: 'Done'));
+      };
+      await tapIn(tester, rowOf('Build a CLI'), 'Approve');
+      expect(find.textContaining('Write a parser'), findsNothing);
+
+      unawaited(tester.widget<MuRefresh>(find.byType(MuRefresh)).onRefresh());
+      await settle(tester);
+      expect(find.textContaining('Write a parser'), findsOneWidget);
+      await drainToast(tester);
+    },
+  );
 
   testWidgets('rejecting an organisation asks first', (tester) async {
     await pump(tester);
