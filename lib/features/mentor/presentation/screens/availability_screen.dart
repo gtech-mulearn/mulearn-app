@@ -188,8 +188,8 @@ class _SlotRow extends ConsumerWidget {
 
 /// A slot's switch, on its own 48dp target and read as a toggle named for
 /// what it does. Enter or Space flips it too, and the kit's focus ring shows
-/// while a keyboard is on it, as on the kit's buttons.
-class _PauseSwitch extends StatefulWidget {
+/// while a keyboard is on it.
+class _PauseSwitch extends StatelessWidget {
   const _PauseSwitch({
     required this.label,
     required this.on,
@@ -201,52 +201,24 @@ class _PauseSwitch extends StatefulWidget {
   final VoidCallback onToggle;
 
   @override
-  State<_PauseSwitch> createState() => _PauseSwitchState();
-}
-
-class _PauseSwitchState extends State<_PauseSwitch> {
-  bool _focused = false;
-
-  @override
   Widget build(BuildContext context) {
-    final c = context.mu.colors;
     return Semantics(
       container: true,
-      label: widget.label,
-      toggled: widget.on,
+      label: label,
+      toggled: on,
       excludeSemantics: true,
-      onTap: widget.onToggle,
-      child: FocusableActionDetector(
-        onShowFocusHighlight: (v) => setState(() => _focused = v),
-        actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) => widget.onToggle(),
-          ),
-        },
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: widget.onToggle,
-          child: SizedBox(
-            width: 52 + MuSpacing.space4,
-            height: MuSizes.touchMin,
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(MuRadii.round),
-                  border: _focused
-                      ? Border.all(color: c.focusRing, width: 2)
-                      : null,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(2),
-                  child: MuSwitch(
-                    value: widget.on,
-                    onChanged: (_) => widget.onToggle(),
-                  ),
-                ),
-              ),
+      onTap: onToggle,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onToggle,
+        child: SizedBox(
+          width: 52 + MuSpacing.space4,
+          height: MuSizes.touchMin,
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: MuFocusRing(
+              onActivate: onToggle,
+              child: MuSwitch(value: on, onChanged: (_) => onToggle()),
             ),
           ),
         ),

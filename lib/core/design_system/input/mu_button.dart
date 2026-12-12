@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/motion/mu_pressable.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -173,10 +174,9 @@ class MuButton extends StatelessWidget {
       excludeSemantics: true,
       child: Opacity(
         opacity: onPressed == null ? MuOpacity.disabled : 1,
-        child: _FocusRing(
+        child: MuFocusRing(
           enabled: enabled,
           onActivate: onPressed,
-          color: c.focusRing,
           child: MuPressable(
             onTap: enabled ? onPressed : null,
             child: ConstrainedBox(
@@ -186,50 +186,6 @@ class MuButton extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Keyboard and switch-access focus: Enter/Space activate, and a 2dp ring
-/// offset 2dp shows while focused by keyboard.
-class _FocusRing extends StatefulWidget {
-  const _FocusRing({
-    required this.enabled,
-    required this.onActivate,
-    required this.color,
-    required this.child,
-  });
-
-  final bool enabled;
-  final VoidCallback? onActivate;
-  final Color color;
-  final Widget child;
-
-  @override
-  State<_FocusRing> createState() => _FocusRingState();
-}
-
-class _FocusRingState extends State<_FocusRing> {
-  bool _highlight = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return FocusableActionDetector(
-      enabled: widget.enabled,
-      onShowFocusHighlight: (v) => setState(() => _highlight = v),
-      actions: {
-        ActivateIntent: CallbackAction<ActivateIntent>(
-          onInvoke: (_) => widget.onActivate?.call(),
-        ),
-      },
-      child: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(MuRadii.round),
-          border: _highlight ? Border.all(color: widget.color, width: 2) : null,
-        ),
-        child: Padding(padding: const EdgeInsets.all(2), child: widget.child),
       ),
     );
   }
