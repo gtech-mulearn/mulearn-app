@@ -10,7 +10,6 @@ import 'package:mulearn_app/features/mentor/domain/entities/availability_slot.da
 import 'package:mulearn_app/features/mentor/domain/entities/session_draft.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/availability_controller.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/mentor_sessions_controller.dart';
-import 'package:mulearn_app/features/mentor/presentation/widgets/pick_field.dart';
 
 /// Add a slot, or edit [slot] (with Delete). Saves itself and closes; the
 /// backend's field errors stay on the sheet.
@@ -191,13 +190,13 @@ class _SlotSheetState extends ConsumerState<_SlotSheet> {
               ),
           ],
         ),
-        PickField(
+        MuPickField(
           label: 'From',
           value: clockLabel(_input.startMinutes),
           icon: LucideIcons.clock,
           onTap: () => unawaited(_pickTime(start: true)),
         ),
-        PickField(
+        MuPickField(
           label: 'To',
           value: clockLabel(_input.endMinutes),
           icon: LucideIcons.clock,
