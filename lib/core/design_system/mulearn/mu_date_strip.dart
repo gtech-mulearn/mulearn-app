@@ -33,7 +33,18 @@ DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
 /// The Monday of [d]'s week.
 DateTime muWeekStart(DateTime d) =>
-    _day(d).subtract(Duration(days: d.weekday - 1));
+    DateTime(d.year, d.month, d.day - (d.weekday - 1));
+
+// Days are counted on the calendar, not in elapsed time: a week with a clock
+// change is an hour short or long.
+DateTime _plusDays(DateTime d, int days) =>
+    DateTime(d.year, d.month, d.day + days);
+
+int _daysBetween(DateTime from, DateTime to) => DateTime.utc(
+  to.year,
+  to.month,
+  to.day,
+).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 
 /// Seven days as tall stadium cells (artifact DateStrip): weekday over the
 /// date, a dot under it for days with something on ([counts]); the selected day in
@@ -80,11 +91,10 @@ class _MuDateStripState extends State<MuDateStrip> {
     skipTraversal: true,
   );
 
-  DateTime _weekAt(int page) =>
-      _anchor.add(Duration(days: 7 * (page - _origin)));
+  DateTime _weekAt(int page) => _plusDays(_anchor, 7 * (page - _origin));
 
   int _pageOf(DateTime day) =>
-      _origin + muWeekStart(day).difference(_anchor).inDays ~/ 7;
+      _origin + _daysBetween(_anchor, muWeekStart(day)) ~/ 7;
 
   void _showPage(int page) {
     if (!_pages.hasClients || (_pages.page?.round() ?? _origin) == page) {
@@ -199,7 +209,7 @@ class _MuDateStripState extends State<MuDateStrip> {
               children: [
                 for (var i = 0; i < 7; i++) ...[
                   if (i > 0) const SizedBox(width: 6),
-                  Expanded(child: _cell(context, start.add(Duration(days: i)))),
+                  Expanded(child: _cell(context, _plusDays(start, i))),
                 ],
               ],
             );

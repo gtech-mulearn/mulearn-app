@@ -741,6 +741,42 @@ void main() {
     expect((week, dayShown(tester)), (DateTime(2026, 11, 9), 'Mon 9'));
   });
 
+  testWidgets('a date strip turns the week by calendar days, across a '
+      'clock change', (tester) async {
+    // Clocks go forward on 8 March 2026 in the US and on 29 March in Europe:
+    // those weeks are an hour short where the tests run in such a zone.
+    keyboardHighlights();
+    DateTime? week;
+    await tester.pumpWidget(
+      _host(
+        MuDateStrip(
+          selected: DateTime(2026, 3, 4),
+          onSelect: (_) {},
+          onWeekChanged: (monday) => week = monday,
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await focusMoved(tester);
+    for (final (monday, shown) in [
+      (DateTime(2026, 3, 9), 'Mon 9'),
+      (DateTime(2026, 3, 16), 'Mon 16'),
+      (DateTime(2026, 3, 23), 'Mon 23'),
+      (DateTime(2026, 3, 30), 'Mon 30'),
+    ]) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+      await tester.pumpAndSettle();
+      expect((week, dayShown(tester)), (monday, shown));
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(
+      (week, dayShown(tester)),
+      (DateTime(2026, 3, 23), 'Sun 29'),
+      reason: 'the day a clock change shortens',
+    );
+  });
+
   testWidgets("a date strip doesn't take the keyboard back once it has moved "
       'on', (tester) async {
     keyboardHighlights();
