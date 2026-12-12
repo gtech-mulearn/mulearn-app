@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +19,7 @@ import 'package:mulearn_app/features/mentor/presentation/screens/learner_session
 import '../../support/fake_http_adapter.dart';
 import '../../support/fake_secure_storage.dart';
 import '../../support/fixtures.dart';
+import '../../support/focus_rings.dart';
 
 const _m = '/api/v1/dashboard/mentor/session';
 const _flutterClinic =
@@ -281,6 +283,28 @@ void main() {
       expect(patch.data, {'rating': 4});
     },
   );
+
+  testWidgets("a request's start opens its picker from the keyboard", (
+    tester,
+  ) async {
+    keyboardHighlights();
+    await pump(tester);
+    await tester.tap(find.widgetWithText(MuButton, 'Ask for a session'));
+    await settle(tester);
+
+    Focus.of(tester.element(find.text('Starts'))).requestFocus();
+    await settle(tester);
+    expect(
+      tester
+          .widget<MuFieldChrome>(find.widgetWithText(MuFieldChrome, 'Starts'))
+          .focused,
+      isTrue,
+      reason: 'framed like a focused field',
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+    expect(find.text('Select date'), findsOneWidget);
+  });
 
   testWidgets('ask for a session in one of your groups', (tester) async {
     await pump(tester);
