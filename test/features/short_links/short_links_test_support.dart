@@ -109,18 +109,20 @@ Future<void> drainToasts(WidgetTester tester) =>
     tester.pump(const Duration(seconds: 7));
 
 /// The Short links routes as the app has them, opened at [location], for
-/// an Admin with the Short links tool, on a 360dp-wide phone.
+/// an Admin with the Short links tool, on a 360dp-wide phone, with the
+/// clock at [now] ([shortLinksNow] by default).
 Future<void> pumpShortLinks(
   WidgetTester tester,
   FakeHttpAdapter adapter, {
   String location = RoutePaths.adminShortLinks,
   double height = 780,
+  DateTime? now,
 }) async {
   final container = ProviderContainer(
     retry: (_, _) => null,
     overrides: [
       dioProvider.overrideWithValue(fakeDio(adapter)),
-      clockProvider.overrideWithValue(() => shortLinksNow),
+      clockProvider.overrideWithValue(() => now ?? shortLinksNow),
       workspaceAccessProvider.overrideWith(
         (ref) async => const WorkspaceAccess(
           mentor: WorkspaceState.hidden,

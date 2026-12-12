@@ -10,6 +10,11 @@ import 'short_links_test_support.dart';
 void main() {
   late FakeHttpAdapter adapter;
 
+  /// Noon on Friday 11 December where the test runs: clicks are counted
+  /// by the phone's own days, so each one is placed by local time.
+  final now = DateTime(2026, 12, 11, 12);
+  String at(DateTime local) => local.toUtc().toIso8601String();
+
   /// Six clicks; the backend also sends each visitor's IP address.
   Map<String, dynamic> stats() => {
     'total_clicks': 6,
@@ -28,12 +33,12 @@ void main() {
     'countries': {'India': 6},
     'time_based_data': {
       'all_time': [
-        ['2026-12-11T08:30:00.000Z', 1],
-        ['2026-12-10T12:00:00.000Z', 1],
-        ['2026-12-10T13:00:00.000Z', 1],
-        ['2026-12-05T09:00:00.000Z', 1],
-        ['2026-11-20T09:00:00.000Z', 1],
-        ['2026-10-01T09:00:00.000Z', 1],
+        [at(now.subtract(const Duration(minutes: 30))), 1],
+        [at(DateTime(2026, 12, 10, 12)), 1],
+        [at(DateTime(2026, 12, 10, 13)), 1],
+        [at(DateTime(2026, 12, 5, 9)), 1],
+        [at(DateTime(2026, 11, 20, 9)), 1],
+        [at(DateTime(2026, 10, 1, 9)), 1],
       ],
     },
     'long_url': 'https://forms.gle/abc123',
@@ -59,6 +64,7 @@ void main() {
       tester,
       adapter,
       location: RoutePaths.adminShortLinkPath('link-1'),
+      now: now,
       height: 3000,
     );
 
@@ -132,6 +138,7 @@ void main() {
       tester,
       adapter,
       location: RoutePaths.adminShortLinkPath('link-1'),
+      now: now,
     );
 
     expect(
@@ -150,6 +157,7 @@ void main() {
       tester,
       adapter,
       location: RoutePaths.adminShortLinkPath('link-1'),
+      now: now,
     );
 
     expect(find.text('Link not found'), findsOneWidget);
@@ -162,6 +170,7 @@ void main() {
       tester,
       adapter,
       location: RoutePaths.adminShortLinkPath('link-1'),
+      now: now,
     );
 
     await tester.tap(find.text('Copy link'));
