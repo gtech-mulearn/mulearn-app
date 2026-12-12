@@ -66,7 +66,7 @@ class ProfileKarmaTab extends ConsumerWidget {
           _Card(
             title: 'Karma history',
             child: logState.when(
-              loading: () => const SizedBox.shrink(),
+              loading: () => const _LedgerSkeleton(),
               error: (_, _) => const SizedBox.shrink(),
               data: (entries) => entries.isEmpty
                   ? Text(
@@ -321,6 +321,70 @@ class _Heatmap extends StatelessWidget {
 
 /// The Activity card while the log loads: the total, the day grid and its
 /// legend as skeleton blocks, as tall as the heatmap that replaces them.
+/// The ledger while the log loads: three rows sketched at a row's real
+/// height (the zap disc, the task and when, the amount), so the card
+/// holds its shape.
+class _LedgerSkeleton extends StatelessWidget {
+  const _LedgerSkeleton();
+
+  /// How much of its line each row's task name takes.
+  static const _names = [0.7, 0.5, 0.6];
+
+  /// A line of [type]: its size times its line height.
+  static double _line(MuTypeSpec type) => type.size * type.height;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.mu.colors;
+    return Column(
+      children: [
+        for (var i = 0; i < _names.length; i++) ...[
+          if (i > 0) Divider(color: c.line, height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: MuSpacing.space3),
+            child: Row(
+              children: [
+                const MuSkeletonBox(
+                  width: 36,
+                  height: 36,
+                  radius: MuRadii.round,
+                ),
+                const SizedBox(width: MuSpacing.space3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        height: _line(MuTypeTokens.bodyStrong),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: FractionallySizedBox(
+                            widthFactor: _names[i],
+                            child: const MuSkeletonBox(height: 12),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        height: _line(MuTypeTokens.caption),
+                        child: const Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: MuSkeletonBox(width: 56, height: 10),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: MuSpacing.space2),
+                const MuSkeletonBox(width: 40, height: 12),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
 class _HeatmapSkeleton extends StatelessWidget {
   const _HeatmapSkeleton();
 
