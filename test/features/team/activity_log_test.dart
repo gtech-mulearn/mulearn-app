@@ -350,7 +350,56 @@ void main() {
     expect(_rich('No details were recorded.'), findsNothing);
   });
 
-  testWidgets('a push campaign row opens that campaign with its counts', (
+  testWidgets('a campaign row opens what happened: who, exactly when, what '
+      'changed, and the counts', (tester) async {
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.activityLog}': _ok([
+        _entry(
+          'l1',
+          'PUSH_CAMPAIGN_CREATE',
+          'Created push campaign',
+          actor: 'Ravi Menon',
+          title: 'Streak week',
+          audienceSize: 4120,
+          entityName: 'push_campaign',
+          entityId: 'c1',
+          campaign: _liveCampaign(),
+          newData: const {'title': 'Streak week'},
+        ),
+      ]),
+    });
+    final router = await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
+    await _settle(tester);
+
+    await tester.tap(_rich('Ravi Menon'));
+    await _settle(tester);
+
+    expect(
+      router.routerDelegate.currentConfiguration.last.matchedLocation,
+      RoutePaths.adminSentHistory,
+    );
+    // Whoever did it, who needn't be who created the campaign.
+    expect(find.text('Ravi Menon · a@mulearn · Admin'), findsOneWidget);
+    final at = DateTime.utc(2026, 11, 18, 6).toLocal();
+    expect(
+      find.text(
+        '${formatDayTime(at)} · ${formatAgo(at, teamTestNow.toLocal())}',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('4,120 people'), findsOneWidget);
+    expect(find.text('Title: Streak week'), findsOneWidget);
+    expect(find.widgetWithText(MuPill, 'Sent'), findsOneWidget);
+    expect(find.text('4,120'), findsOneWidget);
+    expect(find.text('3,900'), findsOneWidget);
+    expect(find.text('150'), findsOneWidget);
+    expect(find.text('70'), findsOneWidget);
+    expect(find.text('Open campaign'), findsOneWidget);
+    // Nothing more to load: the row has it all.
+    expect(callsTo(adapter, 'GET', TeamPaths.campaigns), isEmpty);
+  });
+
+  testWidgets('Open campaign closes the sheet and opens that campaign', (
     tester,
   ) async {
     final adapter = teamAdapter({
@@ -361,88 +410,44 @@ void main() {
     });
     final router = await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
     await _settle(tester);
-
     await tester.tap(_rich('Asha Nair'));
+    await _settle(tester);
+
+    await tester.tap(find.text('Open campaign'));
     await _settle(tester, 20);
 
     expect(
       router.routerDelegate.currentConfiguration.last.matchedLocation,
       RoutePaths.adminPushCampaignPath('c1'),
     );
-    // No sheet in between: the campaign itself, with its live numbers.
-    expect(find.text('What changed'), findsNothing);
-    expect(find.widgetWithText(MuPill, 'Sent'), findsOneWidget);
+    expect(find.text('Open campaign'), findsNothing);
     expect(find.text('Seven days in a row earns a badge.'), findsOneWidget);
-    expect(find.text('3,900'), findsOneWidget);
-    expect(find.text('Delivered'), findsOneWidget);
   });
 
-  testWidgets('an older campaign opens what Sent history logged, with its '
-      'status and counts', (tester) async {
+  testWidgets('a campaign logged without its id shows its counts, with no '
+      'link', (tester) async {
     final adapter = teamAdapter({
       'GET ${TeamPaths.activityLog}': _ok([
-        _sendRow(campaign: _liveCampaign()),
+        _entry(
+          'l1',
+          'PUSH_CAMPAIGN_SEND',
+          'Sent push campaign',
+          title: 'Streak week',
+          entityName: 'push_campaign',
+          campaign: _liveCampaign(),
+        ),
       ]),
-      // Only the newest 100 are listed, and this one isn't among them.
-      'GET ${TeamPaths.campaigns}': (_) =>
-          FakeResponse(200, okEnvelope({'campaigns': <Object>[]})),
     });
-    final router = await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
+    await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
     await _settle(tester);
 
     await tester.tap(_rich('Asha Nair'));
-    await _settle(tester, 20);
-
-    expect(
-      router.routerDelegate.currentConfiguration.last.matchedLocation,
-      RoutePaths.adminPushCampaignPath('c1'),
-    );
-    expect(find.text('Campaign not found'), findsNothing);
-    expect(
-      find.textContaining("can't be sent or cancelled here"),
-      findsOneWidget,
-    );
-    expect(find.text('Title'), findsOneWidget);
-    expect(find.text('When'), findsOneWidget);
-    expect(find.widgetWithText(MuPill, 'Sent'), findsOneWidget);
-    expect(find.text('4,120'), findsOneWidget);
-    expect(find.text('3,900'), findsOneWidget);
-    expect(find.text('Failed'), findsOneWidget);
-  });
-
-  testWidgets("a campaign opened while the campaigns can't load shows what "
-      'Sent history logged, with Retry', (tester) async {
-    final campaigns = _campaigns();
-    var reachable = false;
-    final adapter = teamAdapter({
-      'GET ${TeamPaths.activityLog}': _ok([
-        _sendRow(campaign: _liveCampaign()),
-      ]),
-      'GET ${TeamPaths.campaigns}': (o) =>
-          reachable ? campaigns(o) : const FakeResponse(-1, null),
-    });
-    final router = await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
     await _settle(tester);
 
-    await tester.tap(_rich('Asha Nair'));
-    await _settle(tester, 20);
-
-    expect(
-      router.routerDelegate.currentConfiguration.last.matchedLocation,
-      RoutePaths.adminPushCampaignPath('c1'),
-    );
-    expect(find.text('Something went wrong'), findsNothing);
-    expect(find.textContaining("couldn't be loaded"), findsOneWidget);
-    expect(find.text('Title'), findsOneWidget);
     expect(find.widgetWithText(MuPill, 'Sent'), findsOneWidget);
     expect(find.text('3,900'), findsOneWidget);
-
-    reachable = true;
-    await tester.tap(find.text('Retry'));
-    await _settle(tester, 20);
-    // The campaign itself now, with what only the list has.
-    expect(find.textContaining("couldn't be loaded"), findsNothing);
-    expect(find.text('Seven days in a row earns a badge.'), findsOneWidget);
+    expect(find.text('This campaign no longer exists'), findsNothing);
+    expect(find.text('Open campaign'), findsNothing);
   });
 
   testWidgets('a send from the linked campaign reloads Sent history', (
@@ -469,6 +474,8 @@ void main() {
     expect(callsTo(adapter, 'GET', TeamPaths.activityLog), hasLength(1));
 
     await tester.tap(_rich('Asha Nair'));
+    await _settle(tester);
+    await tester.tap(find.text('Open campaign'));
     await _settle(tester, 20);
     await tester.tap(find.text('Send now'));
     await _settle(tester, 12);
