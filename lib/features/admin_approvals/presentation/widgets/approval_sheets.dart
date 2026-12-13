@@ -212,7 +212,7 @@ class _MapOrganisationSheetState extends ConsumerState<MapOrganisationSheet> {
   Widget build(BuildContext context) {
     final r = widget.request;
     final type = r.orgType.isEmpty ? 'organisation' : r.orgType.toLowerCase();
-    return MuFormSheet(
+    final content = MuFormSheet(
       title: 'Approve “${r.title}”?',
       lead: [
         'Pick the $type in the directory it matches.',
@@ -247,5 +247,6 @@ class _MapOrganisationSheetState extends ConsumerState<MapOrganisationSheet> {
         ),
       ],
     );
+    return MuDiscardGuard(dirty: _picked != null, child: content);
   }
 }
