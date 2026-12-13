@@ -76,6 +76,8 @@ void main() {
       entry(thisYear - 1, 120),
       entry(thisYear - 1, 30),
       entry(thisYear - 3, 40),
+      // Dated after the phone's clock, as at New Year with the clock behind.
+      entry(thisYear + 1, 5),
     ]);
 
     // Recent first, then the years with karma, newest first; no chip for
@@ -84,6 +86,7 @@ void main() {
     expect(chip('${thisYear - 1}'), findsOneWidget);
     expect(chip('${thisYear - 3}'), findsOneWidget);
     expect(chip('${thisYear - 2}'), findsNothing);
+    expect(chip('${thisYear + 1}'), findsNothing);
     expect(
       tester.getTopLeft(chip('${thisYear - 1}')).dx,
       lessThan(tester.getTopLeft(chip('${thisYear - 3}')).dx),

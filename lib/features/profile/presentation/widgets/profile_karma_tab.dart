@@ -213,9 +213,11 @@ class _HeatmapState extends State<_Heatmap> {
 
     // Years with karma, newest first. The chips only show when one of them
     // is before this year: otherwise the recent weeks already cover it all.
+    // A year after this one (a phone clock behind the server's at New Year)
+    // has no days to show yet, so it gets no chip.
     final years = {
       for (final e in _totals.entries)
-        if (e.value > 0) e.key.year,
+        if (e.value > 0 && e.key.year <= today.year) e.key.year,
     }.toList()..sort((a, b) => b.compareTo(a));
     final showYears = years.any((y) => y < today.year);
     final year = showYears && years.contains(_year) ? _year : null;
