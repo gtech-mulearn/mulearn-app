@@ -115,6 +115,45 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
   });
 
+  testWidgets('while saving, a drag down on the sheet does nothing, even '
+      'with the text typed back to the start', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MuThemeData.light(),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showMuSheet<void>(
+                context,
+                builder: (_) => MuDiscardGuard(
+                  controllers: [name],
+                  saving: true,
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: TextField(controller: name),
+                  ),
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    final top = tester.getRect(find.byType(MuDiscardGuard)).topCenter;
+    await tester.flingFrom(
+      top - const Offset(0, 12),
+      const Offset(0, 400),
+      1500,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+  });
+
   testWidgets('typing back to the start counts as no changes', (tester) async {
     final nav = await pumpPage(tester);
     await tester.enterText(find.byType(TextField), 'Asha Test');

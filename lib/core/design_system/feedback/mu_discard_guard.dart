@@ -73,7 +73,7 @@ class _MuDiscardGuardState extends State<MuDiscardGuard> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ask = _sheetAsk;
       if (!mounted || ask == null) return;
-      final want = _changed ? _askFromSheet : null;
+      final want = _blocking ? _askFromSheet : null;
       if (ask.value != want) ask.value = want;
     });
   }
@@ -129,6 +129,10 @@ class _MuDiscardGuardState extends State<MuDiscardGuard> {
     if (changed != _changed) setState(() => _changed = changed);
   }
 
+  /// Leaving is held: there are changes, or a save is on its way (even
+  /// one whose fields were typed back to how they started).
+  bool get _blocking => _changed || widget.saving;
+
   Future<void> _askToLeave() async {
     if (_asking || widget.saving) return;
     _asking = true;
@@ -158,7 +162,7 @@ class _MuDiscardGuardState extends State<MuDiscardGuard> {
       // the drag is caught here (scrolling inside the sheet still wins).
       child = _DragToAsk(
         axis: Axis.vertical,
-        enabled: _changed,
+        enabled: _blocking,
         onAsk: _askToLeave,
         child: child,
       );
@@ -176,7 +180,7 @@ class _MuDiscardGuardState extends State<MuDiscardGuard> {
             width: 20,
             child: _DragToAsk(
               axis: Axis.horizontal,
-              enabled: _changed && !route.isFirst,
+              enabled: _blocking && !route.isFirst,
               onAsk: _askToLeave,
               child: const SizedBox.expand(),
             ),
