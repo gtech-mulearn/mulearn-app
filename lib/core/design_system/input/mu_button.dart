@@ -45,6 +45,7 @@ class MuButton extends StatelessWidget {
     this.variant = MuButtonVariant.cobalt,
     this.size = MuButtonSize.regular,
     this.icon,
+    this.leading,
     this.knob = false,
     this.block = false,
     this.loading = false,
@@ -66,6 +67,10 @@ class MuButton extends StatelessWidget {
 
   /// Optional leading icon.
   final IconData? icon;
+
+  /// A leading graphic in place of [icon], such as a brand mark that isn't
+  /// an icon glyph. It sits in an [IconTheme] of the button's text colour.
+  final Widget? leading;
 
   /// A volt disc with an arrow at the trailing end (the forward move).
   final bool knob;
@@ -111,6 +116,12 @@ class MuButton extends StatelessWidget {
           SizedBox.square(
             dimension: 18,
             child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+          ),
+          const SizedBox(width: MuSpacing.space2),
+        ] else if (leading != null) ...[
+          IconTheme(
+            data: IconThemeData(color: fg),
+            child: leading!,
           ),
           const SizedBox(width: MuSpacing.space2),
         ] else if (icon != null) ...[
