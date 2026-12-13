@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
@@ -33,7 +35,7 @@ class MeetingFormFields extends StatefulWidget {
   final bool isSubmitting;
   final String submitLabel;
   final String? errorMessage;
-  final ValueChanged<MeetingForm> onSubmit;
+  final Future<void> Function(MeetingForm form) onSubmit;
 
   @override
   State<MeetingFormFields> createState() => _MeetingFormFieldsState();
@@ -59,6 +61,9 @@ class _MeetingFormFieldsState extends State<MeetingFormFields> {
   late int _hours = (widget.initial?.duration ?? 1).clamp(1, 24);
   late bool _reportNeeded = widget.initial?.isReportNeeded ?? false;
   bool _timeMissing = false;
+
+  /// This form's own request on its way (not another meeting action).
+  bool _submitting = false;
 
   // The choices as the form opened, to tell when it has changes.
   late final _Mode _startMode;
@@ -123,30 +128,34 @@ class _MeetingFormFieldsState extends State<MeetingFormFields> {
     });
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final valid = _formKey.currentState?.validate() ?? false;
     setState(() => _timeMissing = _meetTime == null);
     if (!valid || _meetTime == null) return;
     final online = _mode == _Mode.online;
-    widget.onSubmit(
-      MeetingForm(
-        title: _title.text.trim(),
-        description: _description.text.trim(),
-        mode: online ? 'online' : 'offline',
-        meetPlace: _place.text.trim(),
-        meetTime: _meetTime!.toUtc().toIso8601String(),
-        duration: _hours,
-        isRecurring: widget.initial?.isRecurring ?? false,
-        isReportNeeded: _reportNeeded,
-        platform: online ? _platform : null,
-        meetLink: online && _link.text.trim().isNotEmpty
-            ? _link.text.trim()
-            : null,
-        recurrenceType: widget.initial?.recurrenceType,
-        recurrence: widget.initial?.recurrence,
-        reportDescription: widget.initial?.reportDescription,
-      ),
+    final form = MeetingForm(
+      title: _title.text.trim(),
+      description: _description.text.trim(),
+      mode: online ? 'online' : 'offline',
+      meetPlace: _place.text.trim(),
+      meetTime: _meetTime!.toUtc().toIso8601String(),
+      duration: _hours,
+      isRecurring: widget.initial?.isRecurring ?? false,
+      isReportNeeded: _reportNeeded,
+      platform: online ? _platform : null,
+      meetLink: online && _link.text.trim().isNotEmpty
+          ? _link.text.trim()
+          : null,
+      recurrenceType: widget.initial?.recurrenceType,
+      recurrence: widget.initial?.recurrence,
+      reportDescription: widget.initial?.reportDescription,
     );
+    setState(() => _submitting = true);
+    try {
+      await widget.onSubmit(form);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 
   static String? _required(String? v) =>
@@ -324,7 +333,9 @@ class _MeetingFormFieldsState extends State<MeetingFormFields> {
                   label: widget.submitLabel,
                   block: true,
                   loading: widget.isSubmitting,
-                  onPressed: widget.isSubmitting ? null : _submit,
+                  onPressed: widget.isSubmitting
+                      ? null
+                      : () => unawaited(_submit()),
                 ),
               ],
             ),
@@ -335,7 +346,7 @@ class _MeetingFormFieldsState extends State<MeetingFormFields> {
     return MuDiscardGuard(
       controllers: [_title, _description, _place, _link],
       dirty: _changedChoices,
-      saving: widget.isSubmitting,
+      saving: _submitting,
       child: content,
     );
   }

@@ -81,7 +81,7 @@ class _RegisterBasicInfoScreenState
       _passwordController,
       _confirmPasswordController,
     ].any((c) => c.text.isNotEmpty);
-    if (typed && !await confirmDiscardChanges(context)) return;
+    if ((typed || _agreed) && !await confirmDiscardChanges(context)) return;
     if (mounted) context.go(RoutePaths.signIn);
   }
 
@@ -201,6 +201,7 @@ class _RegisterBasicInfoScreenState
         _passwordController,
         _confirmPasswordController,
       ],
+      dirty: _agreed,
       child: content,
     );
   }

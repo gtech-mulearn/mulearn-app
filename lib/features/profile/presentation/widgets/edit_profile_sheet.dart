@@ -132,6 +132,8 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
       gender: _gender,
       dob: _dob,
       communities: {..._communities},
+      countryId: _countryId,
+      stateId: _stateId,
       districtId: _districtId,
       orgId: _orgId,
       departmentId: _departmentId,
@@ -143,6 +145,8 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
     String? gender,
     String dob,
     Set<String> communities,
+    String? countryId,
+    String? stateId,
     String? districtId,
     String? orgId,
     String? departmentId,
@@ -155,6 +159,8 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
     return _gender != s.gender ||
         _dob != s.dob ||
         !setEquals(_communities, s.communities) ||
+        _countryId != s.countryId ||
+        _stateId != s.stateId ||
         _districtId != s.districtId ||
         _orgId != s.orgId ||
         _departmentId != s.departmentId;

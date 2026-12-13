@@ -21,7 +21,7 @@ void main() {
             title: 'New meeting',
             isSubmitting: false,
             submitLabel: 'Create meeting',
-            onSubmit: (_) {},
+            onSubmit: (_) async {},
           ),
         ),
       ),

@@ -29,8 +29,10 @@ Future<T?> showMuSheet<T>(
       duration: Duration(milliseconds: 380),
       reverseDuration: Duration(milliseconds: 260),
     ),
-    builder: (context) =>
-        MuSheetDragGuard(child: _SheetFrame(child: builder(context))),
+    builder: (context) => MuSheetDragGuard(
+      dismissible: dismissible,
+      child: _SheetFrame(child: builder(context)),
+    ),
   );
 }
 

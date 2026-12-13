@@ -33,6 +33,9 @@ class _CreateLearningCircleScreenState
     super.dispose();
   }
 
+  /// This form's create on its way (not another circle action, a join).
+  bool _creating = false;
+
   Future<void> _submit(String? orgId) async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (orgId == null) {
@@ -44,14 +47,20 @@ class _CreateLearningCircleScreenState
       );
       return;
     }
-    final circleId = await ref
-        .read(circleActionsControllerProvider.notifier)
-        .createCircle(
-          igId: _igId!,
-          orgId: orgId,
-          title: _title.text.trim(),
-          description: _description.text.trim(),
-        );
+    setState(() => _creating = true);
+    final String? circleId;
+    try {
+      circleId = await ref
+          .read(circleActionsControllerProvider.notifier)
+          .createCircle(
+            igId: _igId!,
+            orgId: orgId,
+            title: _title.text.trim(),
+            description: _description.text.trim(),
+          );
+    } finally {
+      if (mounted) setState(() => _creating = false);
+    }
     if (!mounted) return;
     if (circleId != null) {
       ref
@@ -231,7 +240,7 @@ class _CreateLearningCircleScreenState
     return MuDiscardGuard(
       controllers: [_title, _description],
       dirty: _igId != null,
-      saving: ref.watch(circleActionsControllerProvider).isLoading,
+      saving: _creating,
       child: content,
     );
   }

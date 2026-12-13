@@ -117,6 +117,8 @@ void main() {
 
   testWidgets('while saving, a drag down on the sheet does nothing, even '
       'with the text typed back to the start', (tester) async {
+    final saving = ValueNotifier(false);
+    addTearDown(saving.dispose);
     await tester.pumpWidget(
       MaterialApp(
         theme: MuThemeData.light(),
@@ -125,9 +127,58 @@ void main() {
             body: TextButton(
               onPressed: () => showMuSheet<void>(
                 context,
+                builder: (_) => ValueListenableBuilder(
+                  valueListenable: saving,
+                  builder: (_, busy, _) => MuDiscardGuard(
+                    controllers: [name],
+                    saving: busy,
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: TextField(controller: name),
+                    ),
+                  ),
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Asha Test');
+    await tester.pumpAndSettle();
+    saving.value = true; // Save tapped
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Asha'); // typed back
+    await tester.pumpAndSettle();
+
+    final top = tester.getRect(find.byType(MuDiscardGuard)).topCenter;
+    await tester.flingFrom(
+      top - const Offset(0, 12),
+      const Offset(0, 400),
+      1500,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+  });
+
+  testWidgets('a sheet that is not dismissible never asks on a drag', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MuThemeData.light(),
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showMuSheet<void>(
+                context,
+                dismissible: false,
                 builder: (_) => MuDiscardGuard(
                   controllers: [name],
-                  saving: true,
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: TextField(controller: name),
@@ -142,13 +193,10 @@ void main() {
     );
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Asha Test');
+    await tester.pumpAndSettle();
 
-    final top = tester.getRect(find.byType(MuDiscardGuard)).topCenter;
-    await tester.flingFrom(
-      top - const Offset(0, 12),
-      const Offset(0, 400),
-      1500,
-    );
+    await tester.fling(find.byType(TextField), const Offset(0, 400), 1500);
     await tester.pumpAndSettle();
     expect(find.text('Discard your changes?'), findsNothing);
     expect(find.byType(TextField), findsOneWidget);

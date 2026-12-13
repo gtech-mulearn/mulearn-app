@@ -215,9 +215,17 @@ class _MuDiscardGuardState extends State<MuDiscardGuard> {
 /// [MuDiscardGuard] inside has unsaved changes, a drag down anywhere on the
 /// sheet asks before closing it, instead of closing it straight away.
 class MuSheetDragGuard extends StatefulWidget {
-  const MuSheetDragGuard({required this.child, super.key});
+  const MuSheetDragGuard({
+    required this.child,
+    this.dismissible = true,
+    super.key,
+  });
 
   final Widget child;
+
+  /// False for a sheet that doesn't close on a drag at all: a drag never
+  /// asks to discard it either.
+  final bool dismissible;
 
   @override
   State<MuSheetDragGuard> createState() => _MuSheetDragGuardState();
@@ -239,7 +247,7 @@ class _MuSheetDragGuardState extends State<MuSheetDragGuard> {
       valueListenable: _ask,
       builder: (context, ask, child) => _DragToAsk(
         axis: Axis.vertical,
-        enabled: ask != null,
+        enabled: ask != null && widget.dismissible,
         onAsk: () => ask?.call(),
         child: child!,
       ),
