@@ -21,6 +21,9 @@ void main() {
     WidgetTester tester, {
     required List<String> roles,
     String at = '/me',
+    int karma = 0,
+    int rank = 9,
+    Size? screen,
   }) async {
     FakeResponse profile() {
       final body = loadFixture('dev/user_profile');
@@ -29,7 +32,8 @@ void main() {
       );
       response['roles'] = roles;
       response['role_verification'] = <dynamic>[];
-      response['rank'] = 9;
+      response['rank'] = rank;
+      response['karma'] = karma;
       return FakeResponse(200, {...body, 'response': response});
     }
 
@@ -68,8 +72,14 @@ void main() {
       ],
     );
     addTearDown(router.dispose);
-    tester.view.physicalSize = const Size(1080, 6000);
-    addTearDown(tester.view.resetPhysicalSize);
+    if (screen != null) {
+      tester.view.devicePixelRatio = 3;
+      tester.view.physicalSize = screen * 3;
+      addTearDown(tester.view.reset);
+    } else {
+      tester.view.physicalSize = const Size(1080, 6000);
+      addTearDown(tester.view.resetPhysicalSize);
+    }
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -97,6 +107,29 @@ void main() {
     await tester.drag(find.text('Karma').first, const Offset(0, -400));
     await settle(tester);
 
+    expect(tester.takeException(), isNull);
+  });
+
+  // A long number shrinks to fit its tile, which left that tile shorter
+  // than the others on an iPhone 13 mini.
+  testWidgets('the three stat tiles share one height', (tester) async {
+    await pump(
+      tester,
+      roles: ['Student', 'Mentor'],
+      karma: 1284500,
+      rank: 12345,
+      screen: const Size(375, 812),
+    );
+
+    double tile(String label) => tester
+        .getSize(
+          find
+              .ancestor(of: find.text(label), matching: find.byType(Container))
+              .first,
+        )
+        .height;
+    expect(tile('Karma'), tile('Badges'));
+    expect(tile('Mentor rank'), tile('Badges'));
     expect(tester.takeException(), isNull);
   });
 
