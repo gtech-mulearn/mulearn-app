@@ -59,6 +59,15 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
   /// the page change after a save never lands under an open picker.
   bool get _busy => _saving || _testing;
 
+  /// Choices away from a new campaign's, for the discard guard.
+  bool get _changedChoices =>
+      _link != kCampaignNoLink ||
+      _type != AudienceType.all ||
+      _selected.isNotEmpty ||
+      _schedule ||
+      _when != null ||
+      !_quietHours;
+
   @override
   void dispose() {
     _title.dispose();
@@ -253,7 +262,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
     final mu = context.mu;
     final c = mu.colors;
     final when = _when;
-    return MuWorkspacePage(
+    final content = MuWorkspacePage(
       title: 'New push',
       bottom: Row(
         children: [
@@ -399,6 +408,11 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
           ],
         ),
       ),
+    );
+    return MuDiscardGuard(
+      controllers: [_title, _message, _path],
+      dirty: _changedChoices,
+      child: content,
     );
   }
 }

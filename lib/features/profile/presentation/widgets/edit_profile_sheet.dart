@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -127,6 +128,36 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
     _districtId = editable.district?.id;
     _stateId = editable.district?.state.id;
     _countryId = editable.district?.state.country.id;
+    _start = (
+      gender: _gender,
+      dob: _dob,
+      communities: {..._communities},
+      districtId: _districtId,
+      orgId: _orgId,
+      departmentId: _departmentId,
+    );
+  }
+
+  /// The choices once prefilled, to tell when the sheet has changes.
+  ({
+    String? gender,
+    String dob,
+    Set<String> communities,
+    String? districtId,
+    String? orgId,
+    String? departmentId,
+  })?
+  _start;
+
+  bool get _changedChoices {
+    final s = _start;
+    if (s == null) return false;
+    return _gender != s.gender ||
+        _dob != s.dob ||
+        !setEquals(_communities, s.communities) ||
+        _districtId != s.districtId ||
+        _orgId != s.orgId ||
+        _departmentId != s.departmentId;
   }
 
   Future<void> _pickDob() async {
@@ -255,7 +286,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
       );
     }
 
-    return MuFormSheet(
+    final content = MuFormSheet(
       title: 'Edit profile',
       lead: 'Your name shows on your profile, leaderboards and certificates.',
       action: MuButton(
@@ -319,6 +350,11 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
         ],
         ..._collegeFields(),
       ],
+    );
+    return MuDiscardGuard(
+      controllers: [_fullName, _email, _mobile],
+      dirty: _changedChoices,
+      child: content,
     );
   }
 

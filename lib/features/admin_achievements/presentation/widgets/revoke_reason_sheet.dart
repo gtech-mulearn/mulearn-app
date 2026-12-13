@@ -40,7 +40,7 @@ class _RevokeReasonSheetState extends State<RevokeReasonSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return MuFormSheet(
+    final content = MuFormSheet(
       title: 'Revoke ${widget.achievementName}',
       lead: 'The reason is kept in the achievement audit log.',
       action: MuButton(
@@ -64,5 +64,6 @@ class _RevokeReasonSheetState extends State<RevokeReasonSheet> {
         ),
       ],
     );
+    return MuDiscardGuard(controllers: [_reason], child: content);
   }
 }

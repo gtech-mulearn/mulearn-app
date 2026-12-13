@@ -267,7 +267,7 @@ class _AnnouncementFormState extends ConsumerState<_AnnouncementForm> {
   Widget build(BuildContext context) {
     final mu = context.mu;
     final c = mu.colors;
-    return MuWorkspacePage(
+    final content = MuWorkspacePage(
       title: _editing ? 'Edit announcement' : 'New announcement',
       bottom: MuButton(
         label: _editing ? 'Save' : 'Send to everyone',
@@ -331,6 +331,11 @@ class _AnnouncementFormState extends ConsumerState<_AnnouncementForm> {
           ],
         ),
       ),
+    );
+    return MuDiscardGuard(
+      controllers: [_title, _message, _link, _days],
+      dirty: _expires != _original?.expiresAt.toLocal(),
+      child: content,
     );
   }
 }

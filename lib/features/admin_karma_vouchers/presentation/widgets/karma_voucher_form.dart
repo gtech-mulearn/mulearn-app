@@ -142,7 +142,7 @@ class _KarmaVoucherFormState extends ConsumerState<KarmaVoucherForm> {
 
   @override
   Widget build(BuildContext context) {
-    return Form(
+    final content = Form(
       key: _formKey,
       child: MuFormSheet(
         title: _editing ? 'Edit voucher' : 'Issue a voucher',
@@ -221,6 +221,11 @@ class _KarmaVoucherFormState extends ConsumerState<KarmaVoucherForm> {
           ),
         ],
       ),
+    );
+    return MuDiscardGuard(
+      controllers: [_member, _hashtag, _karma],
+      dirty: _month != _start.month || _week != _start.week,
+      child: content,
     );
   }
 }

@@ -141,7 +141,7 @@ class _ReasonSheetState extends State<ReasonSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return MuFormSheet(
+    final content = MuFormSheet(
       title: widget.title,
       lead: widget.lead,
       action: MuButton(
@@ -175,6 +175,7 @@ class _ReasonSheetState extends State<ReasonSheet> {
         ),
       ],
     );
+    return MuDiscardGuard(controllers: [_reason], child: content);
   }
 }
 

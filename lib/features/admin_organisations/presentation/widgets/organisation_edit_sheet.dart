@@ -116,7 +116,7 @@ class _OrganisationEditSheetState extends ConsumerState<OrganisationEditSheet> {
   Widget build(BuildContext context) {
     final o = widget.organisation;
     final affiliations = _college ? ref.watch(adminAffiliationsProvider) : null;
-    return Form(
+    final content = Form(
       key: _formKey,
       child: MuFormSheet(
         title: 'Edit ${widget.type.value.toLowerCase()}',
@@ -201,6 +201,13 @@ class _OrganisationEditSheetState extends ConsumerState<OrganisationEditSheet> {
           ),
         ],
       ),
+    );
+    return MuDiscardGuard(
+      controllers: [_title],
+      dirty:
+          _affiliationId != widget.organisation.affiliationId ||
+          _districtId != widget.organisation.districtId,
+      child: content,
     );
   }
 }

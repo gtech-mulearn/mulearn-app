@@ -75,7 +75,7 @@ class _CreateLearningCircleScreenState
     final action = ref.watch(circleActionsControllerProvider);
     final orgId = college.value?.id;
 
-    return Scaffold(
+    final content = Scaffold(
       backgroundColor: c.chalk,
       body: SafeArea(
         child: Column(
@@ -227,6 +227,11 @@ class _CreateLearningCircleScreenState
           ],
         ),
       ),
+    );
+    return MuDiscardGuard(
+      controllers: [_title, _description],
+      dirty: _igId != null,
+      child: content,
     );
   }
 }

@@ -60,12 +60,31 @@ class _MeetingFormFieldsState extends State<MeetingFormFields> {
   late bool _reportNeeded = widget.initial?.isReportNeeded ?? false;
   bool _timeMissing = false;
 
+  // The choices as the form opened, to tell when it has changes.
+  late final _Mode _startMode;
+  late final String? _startPlatform;
+  late final DateTime? _startMeetTime;
+  late final int _startHours;
+  late final bool _startReportNeeded;
+
+  bool get _changedChoices =>
+      _mode != _startMode ||
+      _platform != _startPlatform ||
+      _meetTime != _startMeetTime ||
+      _hours != _startHours ||
+      _reportNeeded != _startReportNeeded;
+
   @override
   void initState() {
     super.initState();
     if (_place.text.isEmpty && _mode == _Mode.online) {
       _place.text = _platform ?? '';
     }
+    _startMode = _mode;
+    _startPlatform = _platform;
+    _startMeetTime = _meetTime;
+    _startHours = _hours;
+    _startReportNeeded = _reportNeeded;
   }
 
   @override
@@ -140,7 +159,7 @@ class _MeetingFormFieldsState extends State<MeetingFormFields> {
     final online = _mode == _Mode.online;
     final hourChoices = {1, 2, 3, 4, _hours}.toList()..sort();
 
-    return Column(
+    final content = Column(
       children: [
         Expanded(
           child: Form(
@@ -312,6 +331,11 @@ class _MeetingFormFieldsState extends State<MeetingFormFields> {
           ),
         ),
       ],
+    );
+    return MuDiscardGuard(
+      controllers: [_title, _description, _place, _link],
+      dirty: _changedChoices,
+      child: content,
     );
   }
 }

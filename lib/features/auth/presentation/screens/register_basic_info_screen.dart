@@ -67,7 +67,7 @@ class _RegisterBasicInfoScreenState
   @override
   Widget build(BuildContext context) {
     final isGoogle = _isGoogleSignUp;
-    return AuthPage(
+    final content = AuthPage(
       step: 1,
       steps: 4,
       eyebrow: 'Create your account',
@@ -172,6 +172,15 @@ class _RegisterBasicInfoScreenState
           onPressed: () => context.pop(),
         ),
       ],
+    );
+    return MuDiscardGuard(
+      controllers: [
+        _fullNameController,
+        _emailController,
+        _passwordController,
+        _confirmPasswordController,
+      ],
+      child: content,
     );
   }
 }

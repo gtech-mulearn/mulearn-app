@@ -78,7 +78,7 @@ class _AwardAchievementFormState extends ConsumerState<AwardAchievementForm> {
     // fix it; Retry here can.
     final failed =
         catalogue.hasError && !catalogue.hasValue && !catalogue.isLoading;
-    return Form(
+    final content = Form(
       key: _formKey,
       child: MuFormSheet(
         title: 'Award an achievement',
@@ -127,6 +127,11 @@ class _AwardAchievementFormState extends ConsumerState<AwardAchievementForm> {
             ),
         ],
       ),
+    );
+    return MuDiscardGuard(
+      controllers: [_muid],
+      dirty: _achievementId != widget.achievement?.id,
+      child: content,
     );
   }
 }

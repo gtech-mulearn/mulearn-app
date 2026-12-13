@@ -171,7 +171,7 @@ class _TaskEditSheetState extends ConsumerState<TaskEditSheet> {
   @override
   Widget build(BuildContext context) {
     final choices = widget.choices;
-    return Form(
+    final content = Form(
       key: _formKey,
       child: MuFormSheet(
         title: 'Edit task',
@@ -268,6 +268,15 @@ class _TaskEditSheetState extends ConsumerState<TaskEditSheet> {
           ),
         ],
       ),
+    );
+    return MuDiscardGuard(
+      controllers: [_title, _hashtag, _description, _karma, _usage],
+      dirty:
+          _ig != (_original.interestGroupId ?? _none) ||
+          _type != _original.typeId ||
+          _level != (_original.levelId ?? _none) ||
+          _variableKarma != _original.variableKarma,
+      child: content,
     );
   }
 }
