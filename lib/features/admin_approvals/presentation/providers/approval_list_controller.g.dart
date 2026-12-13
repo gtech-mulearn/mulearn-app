@@ -8,6 +8,68 @@ part of 'approval_list_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// What the Approvals page searches for: '' for every request. Each list
+/// loads again with it, so its rows and its count are the matches.
+
+@ProviderFor(ApprovalSearch)
+final approvalSearchProvider = ApprovalSearchProvider._();
+
+/// What the Approvals page searches for: '' for every request. Each list
+/// loads again with it, so its rows and its count are the matches.
+final class ApprovalSearchProvider
+    extends $NotifierProvider<ApprovalSearch, String> {
+  /// What the Approvals page searches for: '' for every request. Each list
+  /// loads again with it, so its rows and its count are the matches.
+  ApprovalSearchProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'approvalSearchProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$approvalSearchHash();
+
+  @$internal
+  @override
+  ApprovalSearch create() => ApprovalSearch();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String>(value),
+    );
+  }
+}
+
+String _$approvalSearchHash() => r'ed2815640a30ec55481ee2ed2779280b8f3a90d0';
+
+/// What the Approvals page searches for: '' for every request. Each list
+/// loads again with it, so its rows and its count are the matches.
+
+abstract class _$ApprovalSearch extends $Notifier<String> {
+  String build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<String, String>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<String, String>,
+              String,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// One of the inbox's lists, page by page. A decision takes its row out
 /// where it is, so an Admin working down the list keeps their place; a
 /// refusal (usually someone else decided first) reloads the list.
@@ -61,7 +123,7 @@ final class ApprovalListControllerProvider
 }
 
 String _$approvalListControllerHash() =>
-    r'51323c5133e5279de3d96f29b296c4a8286b5605';
+    r'8554facc537a275b79f3cc6d7e71d7ea08ed1dcd';
 
 /// One of the inbox's lists, page by page. A decision takes its row out
 /// where it is, so an Admin working down the list keeps their place; a

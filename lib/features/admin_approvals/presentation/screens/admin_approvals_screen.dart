@@ -4,6 +4,7 @@ import 'package:mulearn_app/core/admin/approval_paths.dart';
 import 'package:mulearn_app/core/admin/approvals_count.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/utils/search_debouncer.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/mu_paged_list.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
@@ -48,17 +49,31 @@ extension on ApprovalList {
 }
 
 /// Admin workspace: Approvals (docs/admin-workspace.md). One inbox for role,
-/// mentor, task, organisation and IG requests: a filter chip per queue with
-/// its count (a queue with nothing waiting has none), All showing the first
-/// few of each. Every request is a row with its decisions.
-class AdminApprovalsScreen extends StatefulWidget {
+/// mentor, task, organisation and IG requests: a search over all of them, a
+/// filter chip per queue with its count (a queue with nothing waiting has
+/// none), All showing the first few of each. Every request is a row with
+/// its decisions.
+class AdminApprovalsScreen extends ConsumerStatefulWidget {
   const AdminApprovalsScreen({super.key});
 
   @override
-  State<AdminApprovalsScreen> createState() => _AdminApprovalsScreenState();
+  ConsumerState<AdminApprovalsScreen> createState() =>
+      _AdminApprovalsScreenState();
 }
 
-class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> {
+class _AdminApprovalsScreenState extends ConsumerState<AdminApprovalsScreen> {
+  final _search = TextEditingController();
+  late final _debouncer = SearchDebouncer((q) {
+    if (mounted) ref.read(approvalSearchProvider.notifier).set(q);
+  });
+
+  @override
+  void dispose() {
+    _debouncer.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
   /// The queue picked; null for All.
   ApprovalQueue? _queue;
 
@@ -79,6 +94,20 @@ class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> {
       title: 'Approvals',
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              MuSpacing.space5,
+              MuSpacing.space2,
+              MuSpacing.space5,
+              0,
+            ),
+            child: MuSearchField(
+              controller: _search,
+              hint: 'Name, email, muID, task or organisation',
+              onChanged: _debouncer.onChanged,
+              onSubmitted: _debouncer.submit,
+            ),
+          ),
           _QueueChips(selected: queue, onSelect: _open),
           if (queue != null && queue.lists.length > 1)
             _ListChips(
@@ -237,6 +266,16 @@ class _AllQueues extends ConsumerWidget {
     ];
     final loading = counts.values.any((c) => !c.hasValue && !c.hasError);
     final failed = counts.values.every((c) => c.hasError && !c.hasValue);
+    final search = ref.watch(approvalSearchProvider);
+    // Searching, every waiting queue's lists came back with no match.
+    final noMatches =
+        search.isNotEmpty &&
+        waiting.isNotEmpty &&
+        [
+          for (final queue in waiting)
+            for (final list in _listsWaiting(ref, queue))
+              ref.watch(approvalListControllerProvider(list)),
+        ].every(_QueueView._done);
 
     if (failed) {
       return ErrorRetryView(
@@ -255,7 +294,9 @@ class _AllQueues extends ConsumerWidget {
         ),
         padding: muListPadding,
         children: [
-          if (waiting.isEmpty)
+          if (noMatches)
+            _NoMatches(search: search)
+          else if (waiting.isEmpty)
             const MuStateDisplay(
               variant: MuStateVariant.noResults,
               title: 'Nothing waiting',
@@ -376,6 +417,20 @@ class _QueuePreview extends ConsumerWidget {
   }
 }
 
+/// Searching found nothing here.
+class _NoMatches extends StatelessWidget {
+  const _NoMatches({required this.search});
+
+  final String search;
+
+  @override
+  Widget build(BuildContext context) => MuStateDisplay(
+    variant: MuStateVariant.noResults,
+    title: 'No matches',
+    description: 'No request waiting matches “$search”.',
+  );
+}
+
 /// A list that didn't load, in a line, with Retry.
 class _LoadFailed extends StatelessWidget {
   const _LoadFailed({required this.error, required this.onRetry});
@@ -434,6 +489,7 @@ class _QueueView extends ConsumerWidget {
         (list, ref.watch(approvalListControllerProvider(list))),
     ].where((s) => !_done(s.$2)).toList();
     final headed = queue.lists.length > 1 && only == null;
+    final search = ref.watch(approvalSearchProvider);
 
     Future<void> refresh() async {
       for (final list in only == null ? queue.lists : [only]) {
@@ -460,11 +516,13 @@ class _QueueView extends ConsumerWidget {
               slivers: [
                 if (shown.isEmpty)
                   SliverToBoxAdapter(
-                    child: MuStateDisplay(
-                      variant: MuStateVariant.noResults,
-                      title: 'Nothing waiting',
-                      description: queue.description,
-                    ),
+                    child: search.isNotEmpty
+                        ? _NoMatches(search: search)
+                        : MuStateDisplay(
+                            variant: MuStateVariant.noResults,
+                            title: 'Nothing waiting',
+                            description: queue.description,
+                          ),
                   ),
                 for (var i = 0; i < shown.length; i++)
                   ..._listSlivers(

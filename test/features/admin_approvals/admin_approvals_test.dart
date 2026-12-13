@@ -50,11 +50,23 @@ Map<String, dynamic> _envelope(
 
 /// [rows] paged as `CommonUtils.get_paginated_queryset` pages them.
 FakeResponse _page(
-  List<Map<String, dynamic>> rows,
+  List<Map<String, dynamic>> all,
   RequestOptions o, {
   String key = 'data',
 }) {
   final q = o.uri.queryParameters;
+  // The backend's search: any text on the row containing it.
+  var rows = all;
+  if (q['search'] case final search?) {
+    final needle = search.toLowerCase();
+    rows = [
+      for (final r in all)
+        if (r.values.any(
+          (v) => v is String && v.toLowerCase().contains(needle),
+        ))
+          r,
+    ];
+  }
   final perPage = int.parse(q['perPage']!);
   final index = int.parse(q['pageIndex']!);
   final pages = rows.isEmpty ? 1 : (rows.length / perPage).ceil();
@@ -817,6 +829,44 @@ void main() {
       find.textContaining('Dev Sample asked to change their IG Mentor'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the search narrows every queue to the matching requests', (
+    tester,
+  ) async {
+    roles.add(_roleRow('link-2', 'Campus Lead', 'Chitra Test'));
+    await pump(tester);
+    final field = find.descendant(
+      of: find.byType(MuSearchField),
+      matching: find.byType(TextField),
+    );
+
+    await tester.enterText(field, 'chitra');
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle(tester);
+    expect(find.textContaining('Chitra Test asked'), findsOneWidget);
+    expect(find.textContaining('Asha Test asked'), findsNothing);
+    expect(find.textContaining('Ben Sample applied'), findsNothing);
+    expect(
+      adapter.requests.where(
+        (r) => r.uri.queryParameters['search'] == 'chitra',
+      ),
+      isNotEmpty,
+    );
+
+    await tester.enterText(field, 'nobody');
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle(tester);
+    expect(find.text('No matches'), findsOneWidget);
+
+    await openChip(tester, 'Roles (2)');
+    expect(find.text('No matches'), findsOneWidget);
+
+    await tester.enterText(field, '');
+    await tester.pump();
+    await settle(tester);
+    expect(find.textContaining('Asha Test asked'), findsOneWidget);
+    expect(find.textContaining('Chitra Test asked'), findsOneWidget);
   });
 
   testWidgets('Roles can be narrowed to one role', (tester) async {
