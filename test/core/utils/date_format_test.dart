@@ -38,4 +38,9 @@ void main() {
       'Fri 20 Nov · 11:00 PM – Sat 21 Nov · 1:00 AM',
     );
   });
+
+  test('a date that may be from another year carries the year', () {
+    expect(formatDate(DateTime(2025, 3, 7, 9)), '7 Mar 2025');
+    expect(formatDateTime(DateTime(2025, 3, 7, 18, 5)), 'Fri 7 Mar 2025 · 6:05 PM');
+  });
 }
