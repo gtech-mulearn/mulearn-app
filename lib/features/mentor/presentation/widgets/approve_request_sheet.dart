@@ -40,9 +40,10 @@ class _ApproveSheet extends StatefulWidget {
 class _ApproveSheetState extends State<_ApproveSheet> {
   late DateTime _starts = widget.request.startsAt.toLocal();
   late DateTime _ends = widget.request.endsAt.toLocal();
-  late SessionMode _mode = widget.request.mode == SessionMode.unknown
+  late final SessionMode _startMode = widget.request.mode == SessionMode.unknown
       ? SessionMode.online
       : widget.request.mode;
+  late SessionMode _mode = _startMode;
   late final _link = TextEditingController(
     text: widget.request.meetingLink ?? '',
   );
@@ -105,7 +106,7 @@ class _ApproveSheetState extends State<_ApproveSheet> {
     final r = widget.request;
     final needsLink = _mode != SessionMode.offline && _link.text.trim().isEmpty;
     final endsBeforeStart = !_ends.isAfter(_starts);
-    return MuFormSheet(
+    final content = MuFormSheet(
       title: 'Approve session request',
       lead:
           'Requested by ${r.requesterName.isEmpty ? r.requesterMuid : r.requesterName}',
@@ -177,6 +178,14 @@ class _ApproveSheetState extends State<_ApproveSheet> {
             hint: 'e.g. Room 1',
           ),
       ],
+    );
+    return MuDiscardGuard(
+      controllers: [_link, _venue],
+      dirty:
+          _starts != widget.request.startsAt.toLocal() ||
+          _ends != widget.request.endsAt.toLocal() ||
+          _mode != _startMode,
+      child: content,
     );
   }
 }

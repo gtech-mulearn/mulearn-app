@@ -30,6 +30,7 @@ class _AttendanceSheet extends StatefulWidget {
 
 class _AttendanceSheetState extends State<_AttendanceSheet> {
   late AttendanceStatus _attendance;
+  late final AttendanceStatus _startAttendance;
   late final TextEditingController _minutes;
   late final TextEditingController _note;
   String? _minutesError;
@@ -41,6 +42,7 @@ class _AttendanceSheetState extends State<_AttendanceSheet> {
     _attendance = p.attendance == AttendanceStatus.absent
         ? AttendanceStatus.absent
         : AttendanceStatus.attended;
+    _startAttendance = _attendance;
     _minutes = TextEditingController(
       text: p.contributedMinutes?.toString() ?? '',
     );
@@ -74,7 +76,7 @@ class _AttendanceSheetState extends State<_AttendanceSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return MuFormSheet(
+    final content = MuFormSheet(
       title: widget.participant.fullName,
       action: MuButton(label: 'Save', block: true, onPressed: _save),
       children: [
@@ -102,6 +104,11 @@ class _AttendanceSheetState extends State<_AttendanceSheet> {
           textCapitalization: TextCapitalization.sentences,
         ),
       ],
+    );
+    return MuDiscardGuard(
+      controllers: [_minutes, _note],
+      dirty: _attendance != _startAttendance,
+      child: content,
     );
   }
 }

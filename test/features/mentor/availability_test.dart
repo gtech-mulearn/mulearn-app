@@ -201,6 +201,23 @@ void main() {
     await drainToast(tester);
   });
 
+  testWidgets('a changed slot asks before tapping outside drops it', (
+    tester,
+  ) async {
+    await pumpMentor(tester, adapter, '/mentor/availability');
+    await tester.tap(find.text('Add slot'));
+    await settleMentor(tester);
+    await tester.tap(find.text('Tue'));
+    await tester.pump();
+
+    await tester.tapAt(const Offset(10, 10)); // behind the sheet
+    await settleMentor(tester);
+    expect(find.text('Discard your changes?'), findsOneWidget);
+    await tester.tap(find.text('Discard'));
+    await settleMentor(tester);
+    expect(find.text('Save'), findsNothing);
+  });
+
   testWidgets("the backend's zone error shows under the zone", (tester) async {
     adapter.routes['POST $_list'] = (_) =>
         FakeResponse(400, loadFixture('dev/mentor_availability_bad_tz'));

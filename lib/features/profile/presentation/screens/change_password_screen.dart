@@ -80,7 +80,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     final c = mu.colors;
     final saving = ref.watch(changePasswordControllerProvider).isLoading;
 
-    return Scaffold(
+    final content = Scaffold(
       backgroundColor: c.chalk,
       body: SafeArea(
         child: Column(
@@ -167,6 +167,11 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           ],
         ),
       ),
+    );
+    return MuDiscardGuard(
+      controllers: [_current, _next, _confirm],
+      saving: ref.watch(changePasswordControllerProvider).isLoading,
+      child: content,
     );
   }
 }

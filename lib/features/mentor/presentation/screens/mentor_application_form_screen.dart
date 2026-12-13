@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -107,16 +108,37 @@ class _FormState extends ConsumerState<_Form> {
   Map<MentorField, String> _errors = const {};
   bool _busy = false;
 
+  // The choices as the form opened, to tell when it has changes.
+  late final MentorTier _startTier;
+  late final MentorChoice? _startOrg;
+  late final List<String> _startExpertise;
+  late Set<String> _startIgs;
+  late final String? _startHours;
+
+  bool get _changedChoices =>
+      _tier != _startTier ||
+      _org != _startOrg ||
+      !listEquals(_expertise, _startExpertise) ||
+      !setEquals(_igs, _startIgs) ||
+      _hours != _startHours;
+
   bool get _editing => widget.editId != null;
 
   @override
   void initState() {
     super.initState();
+    _startTier = _tier;
+    _startOrg = _org;
+    _startExpertise = [..._expertise];
+    _startIgs = {..._igs};
+    _startHours = _hours;
     // Once the list is in, saved groups take its spelling, so each one shows
     // on its chip and counts once (#274).
     ref.listenManual(mentorIgChoicesProvider, (_, next) {
       final list = next.value;
       if (list == null) return;
+      // Respelling isn't an edit.
+      _startIgs = {...matchIgIds(_startIgs, list)};
       final matched = matchIgIds(_igs, list);
       if (matched.length == _igs.length && matched.every(_igs.contains)) {
         return;
@@ -230,7 +252,7 @@ class _FormState extends ConsumerState<_Form> {
         : widget.fromId != null
         ? 'Apply again'
         : 'Apply to mentor';
-    return MuWorkspacePage(
+    final content = MuWorkspacePage(
       bottom: MuButton(
         label: _editing ? 'Save changes' : 'Send application',
         block: true,
@@ -325,6 +347,12 @@ class _FormState extends ConsumerState<_Form> {
           ),
         ],
       ),
+    );
+    return MuDiscardGuard(
+      controllers: [_about, _reason, _linkedin, _expertiseInput],
+      dirty: _changedChoices,
+      saving: _busy,
+      child: content,
     );
   }
 

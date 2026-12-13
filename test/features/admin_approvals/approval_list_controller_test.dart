@@ -244,6 +244,44 @@ void main() {
     expect(ids(), tasks(21, skip: 5));
   });
 
+  test('a decision that lands after the search changed reloads the list '
+      'on show for the new search', () async {
+    final (:c, :notifier, :ids) = await opened();
+    const review = 'PATCH /api/v1/dashboard/task/task-5/review/';
+    final decision = Completer<void>();
+    adapter.holds[review] = decision.future;
+    final deciding = notifier.decide(
+      c
+          .read(approvalListControllerProvider(ApprovalList.tasks))
+          .value!
+          .paged
+          .items[4],
+      const Approve(),
+    );
+    await pumpEventQueue();
+
+    // The page watches the search, so it stays put.
+    final searching = c.listen(approvalSearchProvider, (_, __) {});
+    addTearDown(searching.close);
+    c.read(approvalSearchProvider.notifier).set('Task');
+    final searched = approvalListControllerProvider(
+      ApprovalList.tasks,
+      search: 'Task',
+    );
+    final sub = c.listen(searched, (_, __) {});
+    addTearDown(sub.close);
+    await c.read(searched.future);
+    List<String> shown() => [
+      for (final r in c.read(searched).value!.paged.items) r.id,
+    ];
+    expect(shown(), contains('task-5'));
+
+    decision.complete();
+    await deciding;
+    await c.read(searched.future);
+    expect(shown(), isNot(contains('task-5')));
+  });
+
   test('a page asked for before a reload is dropped when it lands', () async {
     final (:c, :notifier, :ids) = await opened();
     final provider = approvalListControllerProvider(ApprovalList.tasks);

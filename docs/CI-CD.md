@@ -332,10 +332,12 @@ commit**, one patch each, so their patch numbers stay equal. Releases in use:
 
 | Store | Release | Shorebird app |
 |---|---|---|
-| Google Play | `1.3.3+10` | `prod` flavor |
-| App Store | `1.3.3+10` (built on a Mac) | default (iOS has no flavors) |
+| Google Play | `1.4.0+11` | `prod` flavor |
+| App Store | `1.4.0+11` (built by CI) | default (iOS has no flavors) |
 
-Both stores get the same version and build number.
+Both stores get the same version and build number. Until most installs have
+1.4.0, a fix that matters to everyone is also patched onto `1.3.3+10` (built on
+a Mac for the App Store), the same way.
 
 1. **Merge the fix to `master`** through the usual `dev` → `staging` → `master`
    flow. Take only what you mean to ship: if `dev` also holds unfinished or

@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -82,19 +82,33 @@ class _FormState extends ConsumerState<_Form> {
   final _formKey = GlobalKey<FormState>();
   late final _title = TextEditingController(text: widget.initial?.title);
   late final _about = TextEditingController(text: widget.initial?.description);
-  late ProjectStatus _status = widget.initial?.status == ProjectStatus.published
+  late final ProjectStatus _startStatus =
+      widget.initial?.status == ProjectStatus.published
       ? ProjectStatus.published
       : ProjectStatus.draft;
+  late ProjectStatus _status = _startStatus;
   late final List<_LinkRow> _links = [
     for (final l in widget.initial?.links ?? const <ProjectLink>[]) _LinkRow(l),
     for (var i = widget.initial?.links.length ?? 0; i < 2; i++) _LinkRow(),
   ];
-  late final Set<String> _skills = {
+  late final Set<String> _startSkills = {
     for (final s in widget.initial?.skills ?? const <ProjectSkill>[]) s.id,
   };
+  late final Set<String> _skills = {..._startSkills};
+  // The starting rows themselves, so removing one and adding a blank row
+  // still counts as a change.
+  late final List<_LinkRow> _startLinks = [..._links];
   _Picked? _logo;
   List<_Picked> _images = const [];
   String? _linksError;
+
+  /// Changes other than typing, for the discard guard.
+  bool get _changedChoices =>
+      _status != _startStatus ||
+      !setEquals(_skills, _startSkills) ||
+      !listEquals(_links, _startLinks) ||
+      _logo != null ||
+      _images.isNotEmpty;
 
   @override
   void dispose() {
@@ -195,7 +209,7 @@ class _FormState extends ConsumerState<_Form> {
     final busy = ref.watch(projectActionsProvider).isLoading;
     final skills = ref.watch(projectSkillsProvider);
     final existing = widget.initial?.images ?? const <String>[];
-    return Form(
+    final content = Form(
       key: _formKey,
       child: Column(
         children: [
@@ -454,6 +468,16 @@ class _FormState extends ConsumerState<_Form> {
           ),
         ],
       ),
+    );
+    return MuDiscardGuard(
+      controllers: [
+        _title,
+        _about,
+        for (final l in _links) ...[l.label, l.url],
+      ],
+      dirty: _changedChoices,
+      saving: ref.watch(projectActionsProvider).isLoading,
+      child: content,
     );
   }
 }

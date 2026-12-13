@@ -98,7 +98,7 @@ class _EditSocialsSheetState extends ConsumerState<EditSocialsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return MuFormSheet(
+    final content = MuFormSheet(
       title: 'Social links',
       lead: 'Shown on your profile so peers and mentors can find your work.',
       action: MuButton(
@@ -120,6 +120,11 @@ class _EditSocialsSheetState extends ConsumerState<EditSocialsSheet> {
                 : TextInputAction.next,
           ),
       ],
+    );
+    return MuDiscardGuard(
+      controllers: _controllers.values.toList(),
+      saving: _saving,
+      child: content,
     );
   }
 }
