@@ -191,8 +191,19 @@ class _HeatmapState extends State<_Heatmap> {
     return totals;
   }
 
+  /// The Monday of [day]'s week, at midnight. Built from the date rather
+  /// than by subtracting a Duration, which lands an hour off midnight (on
+  /// the wrong day) across a daylight-saving change.
   static DateTime _mondayOf(DateTime day) =>
-      day.subtract(Duration(days: day.weekday - 1));
+      DateTime(day.year, day.month, day.day - (day.weekday - 1));
+
+  /// Whole calendar days from [from] to [to], whatever the time zone does
+  /// in between (local time can make a day 23 or 25 hours).
+  static int _daysBetween(DateTime from, DateTime to) => DateTime.utc(
+    to.year,
+    to.month,
+    to.day,
+  ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 
   @override
   Widget build(BuildContext context) {
@@ -236,9 +247,12 @@ class _HeatmapState extends State<_Heatmap> {
             builder: (context, box) {
               final width = box.maxWidth;
               final (weeks, cell) = _Heatmap._fit(width);
-              final first = _mondayOf(
-                today,
-              ).subtract(Duration(days: (weeks - 1) * 7));
+              final monday = _mondayOf(today);
+              final first = DateTime(
+                monday.year,
+                monday.month,
+                monday.day - (weeks - 1) * 7,
+              );
               final monthsShown = (weeks * 7 / 30.4).round();
               return _grid(
                 context,
@@ -265,7 +279,7 @@ class _HeatmapState extends State<_Heatmap> {
     final dec31 = DateTime(year, 12, 31);
     final end = dec31.isAfter(today) ? today : dec31;
     final first = _mondayOf(start);
-    final weeks = _mondayOf(end).difference(first).inDays ~/ 7 + 1;
+    final weeks = _daysBetween(first, _mondayOf(end)) ~/ 7 + 1;
     return SingleChildScrollView(
       key: ValueKey(year),
       scrollDirection: Axis.horizontal,
@@ -313,13 +327,24 @@ class _HeatmapState extends State<_Heatmap> {
     int bucket(num v) =>
         (v <= 0 || busiest <= 0) ? 0 : ((v / busiest) * 4).ceil().clamp(1, 4);
 
-    // Month labels sit over the first week that starts in that month;
-    // a label is skipped when it would collide with the previous one.
+    // Month labels sit over the first week that starts in that month,
+    // counting only the days shown (a year's first week can start in
+    // December); a label is skipped when it would collide with the
+    // previous one.
+    int? monthOf(List<DateTime> week) {
+      for (final day in week) {
+        if (shows(day)) return day.month;
+      }
+      return null;
+    }
+
     final labels = <Widget>[];
     var lastEnd = -100.0;
+    int? previous;
     for (var i = 0; i < columns.length; i++) {
-      final m = columns[i].first.month;
-      if (i > 0 && columns[i - 1].first.month == m) continue;
+      final m = monthOf(columns[i]);
+      if (m == null || m == previous) continue;
+      previous = m;
       final x = i * (cell + gap);
       if (x < lastEnd + 4 || x > width - 22) continue;
       labels.add(

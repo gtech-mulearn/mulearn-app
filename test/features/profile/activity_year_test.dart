@@ -98,6 +98,14 @@ void main() {
       isTrue,
     );
 
+    // A year's first week often starts in December; January still gets
+    // its label, ahead of February's.
+    expect(find.text('Jan'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Jan')).dx,
+      lessThan(tester.getTopLeft(find.text('Feb')).dx),
+    );
+
     await tester.tap(chip('${thisYear - 3}'));
     await tester.pumpAndSettle();
     expect(caption('40  karma in ${thisYear - 3}'), findsOneWidget);
@@ -105,5 +113,28 @@ void main() {
     await tester.tap(chip('Recent'));
     await tester.pumpAndSettle();
     expect(caption('karma in the last'), findsOneWidget);
+  });
+
+  testWidgets("this year's chip counts up to today, this week included", (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    await show(tester, [
+      entry(thisYear - 1, 10),
+      UserLogEntry(
+        taskName: 'Today',
+        karma: 7,
+        createdDate: DateTime(
+          now.year,
+          now.month,
+          now.day,
+          12,
+        ).toIso8601String(),
+      ),
+    ]);
+
+    await tester.tap(chip('$thisYear'));
+    await tester.pumpAndSettle();
+    expect(caption('7  karma in $thisYear'), findsOneWidget);
   });
 }
