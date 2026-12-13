@@ -53,6 +53,9 @@ class _ShortLinkFormSheetState extends ConsumerState<ShortLinkFormSheet> {
   Map<ShortLinkField, String> _errors = const {};
   bool _busy = false;
 
+  /// Saving, not deleting: a delete carries on if the sheet is swiped away.
+  bool _saving = false;
+
   bool get _editing => widget.link != null;
 
   /// The backend's field names (`ShortenUrlsCreateUpdateSerializer`).
@@ -102,7 +105,7 @@ class _ShortLinkFormSheetState extends ConsumerState<ShortLinkFormSheet> {
       return;
     }
     setState(() {
-      _busy = true;
+      _busy = _saving = true;
       _errors = const {};
     });
     final actions = ref.read(shortLinkActionsProvider.notifier);
@@ -129,7 +132,7 @@ class _ShortLinkFormSheetState extends ConsumerState<ShortLinkFormSheet> {
             field: _plain(field, message),
     };
     setState(() {
-      _busy = false;
+      _busy = _saving = false;
       _errors = errors;
     });
     // A field's own error says what to fix, right under it.
@@ -253,7 +256,7 @@ class _ShortLinkFormSheetState extends ConsumerState<ShortLinkFormSheet> {
     );
     return MuDiscardGuard(
       controllers: [_title, _code, _longUrl],
-      saving: _busy,
+      saving: _saving,
       child: content,
     );
   }
