@@ -340,23 +340,23 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text('Test College of Engineering · Asked 2h ago'),
+      find.text('Test College of Engineering · Asked 13 Nov 2026'),
       findsOneWidget,
     );
     expect(
       find.textContaining('Ben Sample applied as an IG Mentor'),
       findsOneWidget,
     );
-    expect(find.text('Applied Yesterday'), findsOneWidget);
+    expect(find.text('Applied 12 Nov 2026'), findsOneWidget);
     expect(find.textContaining('Build a CLI from Test Mentor'), findsOneWidget);
-    expect(find.text('#task-1 · Coders · Asked 30 min ago'), findsOneWidget);
+    expect(find.text('#task-1 · Coders · Asked 13 Nov 2026'), findsOneWidget);
     expect(find.text('+200'), findsOneWidget);
     expect(
       find.textContaining('New Test College added by Test Learner'),
       findsOneWidget,
     );
     expect(
-      find.text('College · Computer Science · Asked Tue 10 Nov'),
+      find.text('College · Computer Science · Asked 10 Nov 2026'),
       findsOneWidget,
     );
 
@@ -367,7 +367,7 @@ void main() {
       row.label,
       startsWith(
         'Asha Test, asked for the Enabler role, '
-        'Test College of Engineering · Asked 2h ago',
+        'Test College of Engineering · Asked 13 Nov 2026',
       ),
     );
     final buttons = <String>[];
@@ -390,6 +390,8 @@ void main() {
     expect(details, findsOneWidget);
     expect(find.text('I like helping people learn.'), findsOneWidget);
     expect(find.text('user@example.com'), findsOneWidget);
+    // When they applied, with the year and the time.
+    expect(find.textContaining('Thu 12 Nov 2026 · '), findsOneWidget);
 
     await tapIn(tester, details, 'Approve');
     expect(details, findsNothing);
@@ -814,6 +816,45 @@ void main() {
     expect(
       find.textContaining('Dev Sample asked to change their IG Mentor'),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('Roles can be narrowed to one role', (tester) async {
+    roles
+      ..add(_roleRow('link-2', 'Campus Lead', 'Chitra Test'))
+      ..add(_roleRow('link-3', 'Campus Lead', 'Divya Test'));
+    await pump(tester);
+
+    await openChip(tester, 'Roles (3)');
+    // A chip per role with requests waiting; none for the empty ones.
+    expect(find.widgetWithText(MuFilterChip, 'All roles'), findsOneWidget);
+    expect(
+      find.widgetWithText(MuFilterChip, 'Campus Lead (2)'),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(MuFilterChip, 'Enabler (1)'), findsOneWidget);
+    expect(find.textContaining('Lead Enabler'), findsNothing);
+
+    await openChip(tester, 'Campus Lead (2)');
+    expect(find.textContaining('Chitra Test asked'), findsOneWidget);
+    expect(find.textContaining('Divya Test asked'), findsOneWidget);
+    expect(find.textContaining('Asha Test asked'), findsNothing);
+    // One role needs no heading.
+    expect(find.text('CAMPUS LEAD (2)'), findsNothing);
+
+    await openChip(tester, 'All roles');
+    expect(find.textContaining('Asha Test asked'), findsOneWidget);
+    expect(find.text('CAMPUS LEAD (2)'), findsOneWidget);
+
+    // Another queue starts on all its lists again.
+    await openChip(tester, 'Campus Lead (2)');
+    await openChip(tester, 'Mentors (1)');
+    await openChip(tester, 'Roles (3)');
+    expect(
+      tester
+          .widget<MuFilterChip>(find.widgetWithText(MuFilterChip, 'All roles'))
+          .selected,
+      isTrue,
     );
   });
 
