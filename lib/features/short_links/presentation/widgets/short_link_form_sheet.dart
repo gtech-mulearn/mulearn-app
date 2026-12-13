@@ -257,6 +257,7 @@ class _ShortLinkFormSheetState extends ConsumerState<ShortLinkFormSheet> {
     return MuDiscardGuard(
       controllers: [_title, _code, _longUrl],
       saving: _saving,
+      busy: _busy,
       child: content,
     );
   }

@@ -23,6 +23,7 @@ class MuDiscardGuard extends StatefulWidget {
     this.controllers = const [],
     this.dirty = false,
     this.saving = false,
+    this.busy = false,
     super.key,
   });
 
@@ -31,6 +32,12 @@ class MuDiscardGuard extends StatefulWidget {
 
   /// A save is on its way: back actions wait for it.
   final bool saving;
+
+  /// Something else that closes the form itself is on its way (a delete
+  /// that carries on if the form goes): back actions never ask, so they
+  /// can't open what its `pop` would close. With changes they wait for it;
+  /// without, they leave as usual.
+  final bool busy;
   final Widget child;
 
   @override
@@ -134,7 +141,7 @@ class _MuDiscardGuardState extends State<MuDiscardGuard> {
   bool get _blocking => _changed || widget.saving;
 
   Future<void> _askToLeave() async {
-    if (_asking || widget.saving) return;
+    if (_asking || widget.saving || widget.busy) return;
     _asking = true;
     final discard = await confirmDiscardChanges(context);
     _asking = false;

@@ -154,6 +154,43 @@ void main() {
     expect(find.byType(TextField), findsOneWidget);
   });
 
+  testWidgets('while busy, back never asks: with changes it waits, '
+      'without it leaves', (tester) async {
+    final key = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MuThemeData.light(),
+        navigatorKey: key,
+        home: const Scaffold(body: Text('Home')),
+      ),
+    );
+    unawaited(
+      key.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => MuDiscardGuard(
+            controllers: [name],
+            busy: true,
+            child: Scaffold(body: TextField(controller: name)),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Asha Test');
+    await tester.pump();
+
+    unawaited(key.currentState!.maybePop());
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Asha');
+    await tester.pump();
+    unawaited(key.currentState!.maybePop());
+    await tester.pumpAndSettle();
+    expect(find.text('Home'), findsOneWidget);
+  });
+
   testWidgets('typing back to the start counts as no changes', (tester) async {
     final nav = await pumpPage(tester);
     await tester.enterText(find.byType(TextField), 'Asha Test');
