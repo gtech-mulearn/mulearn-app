@@ -120,7 +120,7 @@ class _InterestGroupEditSheetState
 
   @override
   Widget build(BuildContext context) {
-    return Form(
+    final content = Form(
       key: _formKey,
       child: MuFormSheet(
         title: 'Edit ${_original.name}',
@@ -187,6 +187,12 @@ class _InterestGroupEditSheetState
           ),
         ],
       ),
+    );
+    return MuDiscardGuard(
+      controllers: [_name, _code, _about, _resource, _hours],
+      dirty: _category != _original.category,
+      saving: _busy,
+      child: content,
     );
   }
 }

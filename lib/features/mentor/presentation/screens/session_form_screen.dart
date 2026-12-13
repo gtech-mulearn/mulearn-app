@@ -106,6 +106,9 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
   late final TextEditingController _max;
   late final TextEditingController _interval;
   late SessionDraft _draft;
+
+  /// The draft as the form opened, to tell when it has changes.
+  late final SessionDraft _startDraft;
   bool _busy = false;
   String? _formError;
   Map<String, String> _fieldErrors = const {};
@@ -156,6 +159,7 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
     _venue = TextEditingController(text: _draft.venue);
     _max = TextEditingController();
     _interval = TextEditingController(text: '1');
+    _startDraft = _draft;
   }
 
   @override
@@ -358,7 +362,7 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
     final starts = _draft.startsLocal;
     final ends = _draft.endsLocal;
     final until = _draft.recurrenceEndDate;
-    return MuWorkspacePage(
+    final content = MuWorkspacePage(
       title: widget.title,
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
@@ -556,6 +560,12 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
           ],
         ],
       ),
+    );
+    return MuDiscardGuard(
+      controllers: [_title, _description, _link, _venue, _max, _interval],
+      dirty: _draft != _startDraft,
+      saving: _busy,
+      child: content,
     );
   }
 }

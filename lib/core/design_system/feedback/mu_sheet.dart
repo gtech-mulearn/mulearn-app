@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mulearn_app/core/design_system/feedback/mu_discard_guard.dart';
 import 'package:mulearn_app/core/design_system/input/mu_button.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
@@ -28,7 +29,10 @@ Future<T?> showMuSheet<T>(
       duration: Duration(milliseconds: 380),
       reverseDuration: Duration(milliseconds: 260),
     ),
-    builder: (context) => _SheetFrame(child: builder(context)),
+    builder: (context) => MuSheetDragGuard(
+      dismissible: dismissible,
+      child: _SheetFrame(child: builder(context)),
+    ),
   );
 }
 

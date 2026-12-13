@@ -6,6 +6,7 @@ import 'package:mulearn_app/app/journey_task_route.dart';
 import 'package:mulearn_app/app/widgets/main_shell.dart';
 import 'package:mulearn_app/app/widgets/not_found_screen.dart';
 import 'package:mulearn_app/core/auth/app_auth_controller.dart';
+import 'package:mulearn_app/core/router/material_pages.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/role_titles.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
@@ -129,7 +130,8 @@ GoRouter goRouter(Ref ref) {
     ),
     // A path the app doesn't know (e.g. an old link): the dashboard's 404.
     errorBuilder: (_, __) => const NotFoundScreen(),
-    routes: [
+    // Each route slides in, and swipes back on iOS: see withMaterialPages.
+    routes: withMaterialPages([
       GoRoute(
         path: RoutePaths.splash,
         builder: (_, __) => const SplashScreen(),
@@ -508,49 +510,49 @@ GoRouter goRouter(Ref ref) {
             MainShell(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
-            routes: [
+            routes: withMaterialPages([
               GoRoute(
                 path: RoutePaths.home,
                 builder: (_, __) => const HomeScreen(),
               ),
-            ],
+            ]),
           ),
           StatefulShellBranch(
-            routes: [
+            routes: withMaterialPages([
               GoRoute(
                 path: RoutePaths.tasks,
                 builder: (_, __) => const TasksScreen(),
               ),
-            ],
+            ]),
           ),
           StatefulShellBranch(
-            routes: [
+            routes: withMaterialPages([
               GoRoute(
                 path: RoutePaths.journey,
                 builder: (_, __) =>
                     const JourneyScreen(taskRouteFor: journeyTaskRoute),
               ),
-            ],
+            ]),
           ),
           StatefulShellBranch(
-            routes: [
+            routes: withMaterialPages([
               GoRoute(
                 path: RoutePaths.leaderboard,
                 builder: (_, __) => const LeaderboardScreen(),
               ),
-            ],
+            ]),
           ),
           StatefulShellBranch(
-            routes: [
+            routes: withMaterialPages([
               GoRoute(
                 path: RoutePaths.profile,
                 builder: (_, __) => const ProfileScreen(),
               ),
-            ],
+            ]),
           ),
         ],
       ),
-    ],
+    ]),
   );
 }
 
