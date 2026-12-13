@@ -123,11 +123,15 @@ class _Card extends StatelessWidget {
   }
 }
 
-/// Recent karma as a day grid (one column per week, Monday on top), shaded
-/// by the day's karma relative to the busiest day. As many whole weeks as
-/// fit the card's width, ending this week, so the grid fills the card edge
-/// to edge with no horizontal scroll.
-class _Heatmap extends StatelessWidget {
+/// Karma as a day grid (one column per week, Monday on top), shaded by the
+/// day's karma relative to the busiest day shown.
+///
+/// By default it shows recent weeks: as many whole weeks as fit the card's
+/// width, ending this week, so the grid fills the card edge to edge with no
+/// horizontal scroll. When the log reaches back past this year, a row of
+/// year chips lets anyone look at a whole past year (scrolling sideways),
+/// so a quiet year doesn't hide the active ones before it.
+class _Heatmap extends StatefulWidget {
   const _Heatmap({required this.entries});
 
   final List<UserLogEntry> entries;
@@ -158,15 +162,25 @@ class _Heatmap extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final mu = context.mu;
-    final c = mu.colors;
-    final scale = [
-      c.surfaceSunk,
-      for (final t in const [0.3, 0.55, 0.8, 1.0])
-        Color.lerp(c.surfaceSunk, c.cobalt, t)!,
-    ];
+  State<_Heatmap> createState() => _HeatmapState();
+}
 
+class _HeatmapState extends State<_Heatmap> {
+  /// The whole year shown, or null for the recent weeks.
+  int? _year;
+
+  late Map<DateTime, num> _totals = _dayTotals(widget.entries);
+
+  @override
+  void didUpdateWidget(_Heatmap old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.entries, widget.entries)) {
+      _totals = _dayTotals(widget.entries);
+    }
+  }
+
+  /// Karma per local calendar day.
+  static Map<DateTime, num> _dayTotals(List<UserLogEntry> entries) {
     final totals = <DateTime, num>{};
     for (final e in entries) {
       final d = DateTime.tryParse(e.createdDate)?.toLocal();
@@ -174,149 +188,279 @@ class _Heatmap extends StatelessWidget {
       final day = DateTime(d.year, d.month, d.day);
       totals.update(day, (v) => v + e.karma, ifAbsent: () => e.karma);
     }
+    return totals;
+  }
+
+  /// The Monday of [day]'s week, at midnight. Built from the date rather
+  /// than by subtracting a Duration, which lands an hour off midnight (on
+  /// the wrong day) across a daylight-saving change.
+  static DateTime _mondayOf(DateTime day) =>
+      DateTime(day.year, day.month, day.day - (day.weekday - 1));
+
+  /// Whole calendar days from [from] to [to], whatever the time zone does
+  /// in between (local time can make a day 23 or 25 hours).
+  static int _daysBetween(DateTime from, DateTime to) => DateTime.utc(
+    to.year,
+    to.month,
+    to.day,
+  ).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+
+  @override
+  Widget build(BuildContext context) {
+    final mu = context.mu;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final thisMonday = today.subtract(Duration(days: today.weekday - 1));
 
-    return LayoutBuilder(
-      builder: (context, box) {
-        final width = box.maxWidth;
-        final (weeks, cell) = _fit(width);
-        final first = thisMonday.subtract(Duration(days: (weeks - 1) * 7));
-        final columns = [
-          for (var w = 0; w < weeks; w++)
-            [for (var d = 0; d < 7; d++) first.add(Duration(days: w * 7 + d))],
-        ];
-        final inRange = totals.entries.where(
-          (e) => !e.key.isBefore(first) && !e.key.isAfter(today),
-        );
-        final busiest = inRange.fold<num>(
-          0,
-          (a, e) => e.value > a ? e.value : a,
-        );
-        final total = inRange.fold<num>(0, (a, e) => a + e.value);
-        int bucket(num v) => (v <= 0 || busiest <= 0)
-            ? 0
-            : ((v / busiest) * 4).ceil().clamp(1, 4);
-        final monthsShown = (weeks * 7 / 30.4).round();
+    // Years with karma, newest first. The chips only show when one of them
+    // is before this year: otherwise the recent weeks already cover it all.
+    // A year after this one (a phone clock behind the server's at New Year)
+    // has no days to show yet, so it gets no chip.
+    final years = {
+      for (final e in _totals.entries)
+        if (e.value > 0 && e.key.year <= today.year) e.key.year,
+    }.toList()..sort((a, b) => b.compareTo(a));
+    final showYears = years.any((y) => y < today.year);
+    final year = showYears && years.contains(_year) ? _year : null;
 
-        // Month labels sit over the first week that starts in that month;
-        // a label is skipped when it would collide with the previous one.
-        final labels = <Widget>[];
-        var lastEnd = -100.0;
-        for (var i = 0; i < columns.length; i++) {
-          final m = columns[i].first.month;
-          if (i > 0 && columns[i - 1].first.month == m) continue;
-          final x = i * (cell + _gap);
-          if (x < lastEnd + 4 || x > width - 22) continue;
-          labels.add(
-            Positioned(
-              left: x,
-              top: 0,
-              child: Text(
-                _months[m - 1],
-                style: mu.text.caption.copyWith(fontSize: 10),
-              ),
-            ),
-          );
-          lastEnd = x + 24;
-        }
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: muGrouped(total.round()),
-                    style: mu.text.numeral.copyWith(
-                      fontSize: 22,
-                      color: c.voltText,
-                    ),
-                  ),
-                  TextSpan(
-                    text: '  karma in the last $monthsShown months',
-                    style: mu.text.label.copyWith(color: c.ink2),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: MuSpacing.space3),
-            ExcludeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    height: _labelH,
-                    width: width,
-                    child: Stack(clipBehavior: Clip.none, children: labels),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (var w = 0; w < columns.length; w++)
-                        Padding(
-                          padding: EdgeInsets.only(
-                            right: w == columns.length - 1 ? 0 : _gap,
-                          ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              for (var d = 0; d < 7; d++)
-                                Padding(
-                                  padding: EdgeInsets.only(
-                                    bottom: d == 6 ? 0 : _gap,
-                                  ),
-                                  child: Container(
-                                    width: cell,
-                                    height: cell,
-                                    decoration: BoxDecoration(
-                                      color: columns[w][d].isAfter(today)
-                                          ? Colors.transparent
-                                          : scale[bucket(
-                                              totals[columns[w][d]] ?? 0,
-                                            )],
-                                      borderRadius: BorderRadius.circular(
-                                        cell / 4,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: MuSpacing.space3),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showYears) ...[
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            child: Row(
               children: [
-                Text('Less', style: mu.text.caption),
-                const SizedBox(width: 6),
-                for (final color in scale)
-                  Container(
-                    width: 11,
-                    height: 11,
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: color,
-                      borderRadius: BorderRadius.circular(3),
-                    ),
+                for (final y in [null, ...years]) ...[
+                  MuFilterChip(
+                    label: y == null ? 'Recent' : '$y',
+                    selected: year == y,
+                    onTap: () => setState(() => _year = y),
                   ),
-                const SizedBox(width: 6),
-                Text('More', style: mu.text.caption),
+                  if (y != years.last) const SizedBox(width: MuSpacing.space2),
+                ],
               ],
             ),
-          ],
-        );
-      },
+          ),
+          const SizedBox(height: MuSpacing.space3),
+        ],
+        if (year == null)
+          LayoutBuilder(
+            builder: (context, box) {
+              final width = box.maxWidth;
+              final (weeks, cell) = _Heatmap._fit(width);
+              final monday = _mondayOf(today);
+              final first = DateTime(
+                monday.year,
+                monday.month,
+                monday.day - (weeks - 1) * 7,
+              );
+              final monthsShown = (weeks * 7 / 30.4).round();
+              return _grid(
+                context,
+                first: first,
+                weeks: weeks,
+                cell: cell,
+                shows: (day) => !day.isAfter(today),
+                caption: 'karma in the last $monthsShown months',
+              );
+            },
+          )
+        else
+          _yearGrid(context, year, today),
+        const SizedBox(height: MuSpacing.space3),
+        _legend(mu),
+      ],
     );
   }
+
+  /// All of [year], Jan 1 to Dec 31 (to today for this year), at the usual
+  /// cell size, scrolling sideways.
+  Widget _yearGrid(BuildContext context, int year, DateTime today) {
+    final start = DateTime(year);
+    final dec31 = DateTime(year, 12, 31);
+    final end = dec31.isAfter(today) ? today : dec31;
+    final first = _mondayOf(start);
+    final weeks = _daysBetween(first, _mondayOf(end)) ~/ 7 + 1;
+    return SingleChildScrollView(
+      key: ValueKey(year),
+      scrollDirection: Axis.horizontal,
+      child: _grid(
+        context,
+        first: first,
+        weeks: weeks,
+        cell: _Heatmap._targetCell,
+        shows: (day) => day.year == year && !day.isAfter(end),
+        caption: 'karma in $year',
+      ),
+    );
+  }
+
+  /// The total for the days that [shows] keeps, then [weeks] columns of
+  /// days from the Monday [first], with month labels over them.
+  Widget _grid(
+    BuildContext context, {
+    required DateTime first,
+    required int weeks,
+    required double cell,
+    required bool Function(DateTime day) shows,
+    required String caption,
+  }) {
+    const gap = _Heatmap._gap;
+    final mu = context.mu;
+    final c = mu.colors;
+    final scale = _scale(c);
+    final width = weeks * cell + (weeks - 1) * gap;
+    final columns = [
+      for (var w = 0; w < weeks; w++)
+        [
+          // Built from the date, not by adding days, so a daylight-saving
+          // change can't shift a day off midnight.
+          for (var d = 0; d < 7; d++)
+            DateTime(first.year, first.month, first.day + w * 7 + d),
+        ],
+    ];
+    final last = columns.last.last;
+    final inRange = _totals.entries.where(
+      (e) => !e.key.isBefore(first) && !e.key.isAfter(last) && shows(e.key),
+    );
+    final busiest = inRange.fold<num>(0, (a, e) => e.value > a ? e.value : a);
+    final total = inRange.fold<num>(0, (a, e) => a + e.value);
+    int bucket(num v) =>
+        (v <= 0 || busiest <= 0) ? 0 : ((v / busiest) * 4).ceil().clamp(1, 4);
+
+    // Month labels sit over the first week that starts in that month,
+    // counting only the days shown (a year's first week can start in
+    // December); a label is skipped when it would collide with the
+    // previous one.
+    int? monthOf(List<DateTime> week) {
+      for (final day in week) {
+        if (shows(day)) return day.month;
+      }
+      return null;
+    }
+
+    final labels = <Widget>[];
+    var lastEnd = -100.0;
+    int? previous;
+    for (var i = 0; i < columns.length; i++) {
+      final m = monthOf(columns[i]);
+      if (m == null || m == previous) continue;
+      previous = m;
+      final x = i * (cell + gap);
+      if (x < lastEnd + 4 || x > width - 22) continue;
+      labels.add(
+        Positioned(
+          left: x,
+          top: 0,
+          child: Text(
+            _Heatmap._months[m - 1],
+            style: mu.text.caption.copyWith(fontSize: 10),
+          ),
+        ),
+      );
+      lastEnd = x + 24;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: muGrouped(total.round()),
+                style: mu.text.numeral.copyWith(
+                  fontSize: 22,
+                  color: c.voltText,
+                ),
+              ),
+              TextSpan(
+                text: '  $caption',
+                style: mu.text.label.copyWith(color: c.ink2),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: MuSpacing.space3),
+        ExcludeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: _Heatmap._labelH,
+                width: width,
+                child: Stack(clipBehavior: Clip.none, children: labels),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var w = 0; w < columns.length; w++)
+                    Padding(
+                      padding: EdgeInsets.only(
+                        right: w == columns.length - 1 ? 0 : gap,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var d = 0; d < 7; d++)
+                            Padding(
+                              padding: EdgeInsets.only(
+                                bottom: d == 6 ? 0 : gap,
+                              ),
+                              child: Container(
+                                width: cell,
+                                height: cell,
+                                decoration: BoxDecoration(
+                                  color: shows(columns[w][d])
+                                      ? scale[bucket(
+                                          _totals[columns[w][d]] ?? 0,
+                                        )]
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(cell / 4),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// No karma, then four steps up to the busiest day.
+  static List<Color> _scale(MuPalette c) => [
+    c.surfaceSunk,
+    for (final t in const [0.3, 0.55, 0.8, 1.0])
+      Color.lerp(c.surfaceSunk, c.cobalt, t)!,
+  ];
+
+  Widget _legend(MuTheme mu) => Row(
+    mainAxisAlignment: MainAxisAlignment.end,
+    children: [
+      Text('Less', style: mu.text.caption),
+      const SizedBox(width: 6),
+      for (final color in _scale(mu.colors))
+        Container(
+          width: 11,
+          height: 11,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+      const SizedBox(width: 6),
+      Text('More', style: mu.text.caption),
+    ],
+  );
 }
 
 /// The Activity card while the log loads: the total, the day grid and its
