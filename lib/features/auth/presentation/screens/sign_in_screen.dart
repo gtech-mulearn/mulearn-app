@@ -14,6 +14,7 @@ import 'package:mulearn_app/features/auth/domain/entities/social_sign_in_outcome
 import 'package:mulearn_app/features/auth/presentation/providers/auth_controller.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/register_wizard_controller.dart';
 import 'package:mulearn_app/features/auth/presentation/widgets/auth_switch_prompt.dart';
+import 'package:mulearn_app/features/auth/presentation/widgets/social_marks.dart';
 
 /// Sign in (artifact Screen patterns → Authentication): one column on
 /// `chalk`, "Welcome to μLearn", social sign-in first (Google in ink, Apple
@@ -329,7 +330,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   if (showGoogle) ...[
                     MuButton(
                       label: 'Continue with Google',
-                      icon: LucideIcons.chrome,
+                      leading: const GoogleMark(),
                       variant: MuButtonVariant.ink,
                       block: true,
                       onPressed: loading ? null : _signInWithGoogle,
@@ -340,7 +341,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   if (showApple) ...[
                     MuButton(
                       label: 'Continue with Apple',
-                      icon: LucideIcons.apple,
+                      leading: const AppleMark(),
                       variant: MuButtonVariant.outline,
                       block: true,
                       onPressed: loading ? null : _signInWithApple,

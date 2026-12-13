@@ -53,6 +53,9 @@ class _ShortLinkFormSheetState extends ConsumerState<ShortLinkFormSheet> {
   Map<ShortLinkField, String> _errors = const {};
   bool _busy = false;
 
+  /// Saving, not deleting: a delete carries on if the sheet is swiped away.
+  bool _saving = false;
+
   bool get _editing => widget.link != null;
 
   /// The backend's field names (`ShortenUrlsCreateUpdateSerializer`).
@@ -102,7 +105,7 @@ class _ShortLinkFormSheetState extends ConsumerState<ShortLinkFormSheet> {
       return;
     }
     setState(() {
-      _busy = true;
+      _busy = _saving = true;
       _errors = const {};
     });
     final actions = ref.read(shortLinkActionsProvider.notifier);
@@ -129,7 +132,7 @@ class _ShortLinkFormSheetState extends ConsumerState<ShortLinkFormSheet> {
             field: _plain(field, message),
     };
     setState(() {
-      _busy = false;
+      _busy = _saving = false;
       _errors = errors;
     });
     // A field's own error says what to fix, right under it.
@@ -184,7 +187,7 @@ class _ShortLinkFormSheetState extends ConsumerState<ShortLinkFormSheet> {
     final code = _code.text.trim();
     final old = widget.link?.code;
     final opens = 'Opens as ${shortLinkLabel(code.isEmpty ? '…' : code)}';
-    return MuFormSheet(
+    final content = MuFormSheet(
       title: _editing ? 'Edit short link' : 'New short link',
       lead: _editing ? null : 'A mulearn.org/r/ link that opens a longer one.',
       action: MuButton(
@@ -250,6 +253,12 @@ class _ShortLinkFormSheetState extends ConsumerState<ShortLinkFormSheet> {
             onPressed: _busy ? null : () => unawaited(_delete()),
           ),
       ],
+    );
+    return MuDiscardGuard(
+      controllers: [_title, _code, _longUrl],
+      saving: _saving,
+      busy: _busy,
+      child: content,
     );
   }
 }

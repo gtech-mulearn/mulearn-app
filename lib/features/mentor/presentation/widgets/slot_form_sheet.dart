@@ -40,7 +40,11 @@ class _SlotSheetState extends ConsumerState<_SlotSheet> {
           timezone: defaultTimezone,
         )
       : SlotInput.from(widget.slot!);
+  late final SlotInput _start = _input;
   bool _busy = false;
+
+  /// A delete on its way: it closes the sheet itself.
+  bool _deleting = false;
   String? _error;
   Map<String, String> _fieldErrors = const {};
 
@@ -120,6 +124,7 @@ class _SlotSheetState extends ConsumerState<_SlotSheet> {
       destructive: true,
     );
     if (!ok || !mounted) return;
+    setState(() => _deleting = true);
     try {
       final message = await ref
           .read(availabilityControllerProvider.notifier)
@@ -132,7 +137,12 @@ class _SlotSheetState extends ConsumerState<_SlotSheet> {
       );
       Navigator.pop(context);
     } on Object catch (e) {
-      if (mounted) setState(() => _error = ApiException.messageFor(e));
+      if (mounted) {
+        setState(() {
+          _deleting = false;
+          _error = ApiException.messageFor(e);
+        });
+      }
     }
   }
 
@@ -157,7 +167,7 @@ class _SlotSheetState extends ConsumerState<_SlotSheet> {
     final slots = ref.watch(availabilityControllerProvider).value ?? const [];
     final overlap = _input.overlapWith(slots, editingId: widget.slot?.id);
     final zones = {...mentorTimezones, _input.timezone}.toList();
-    return MuFormSheet(
+    final content = MuFormSheet(
       title: widget.slot == null ? 'Add slot' : 'Edit slot',
       action: Column(
         mainAxisSize: MainAxisSize.min,
@@ -240,6 +250,12 @@ class _SlotSheetState extends ConsumerState<_SlotSheet> {
             ),
           ),
       ],
+    );
+    return MuDiscardGuard(
+      dirty: _input != _start,
+      saving: _busy,
+      busy: _deleting,
+      child: content,
     );
   }
 }

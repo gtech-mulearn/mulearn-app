@@ -8,7 +8,6 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
-import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/features/admin_approvals/domain/entities/approval_request.dart';
 import 'package:mulearn_app/features/admin_approvals/presentation/providers/approval_list_controller.dart';
@@ -57,7 +56,12 @@ class _ApprovalRowState extends ConsumerState<ApprovalRow> {
     setState(() => _busy = label);
     try {
       await ref
-          .read(approvalListControllerProvider(widget.list).notifier)
+          .read(
+            approvalListControllerProvider(
+              widget.list,
+              search: ref.read(approvalSearchProvider),
+            ).notifier,
+          )
           .decide(widget.request, decision);
       if (mounted) {
         MuToast.show(context, message: done, type: MuToastType.success);
@@ -239,12 +243,7 @@ class _ApprovalRowState extends ConsumerState<ApprovalRow> {
 
   @override
   Widget build(BuildContext context) {
-    final now = ref.watch(clockProvider)().toLocal();
-    final at = widget.request.requestedAt?.toLocal();
-    final view = _viewOf(
-      widget.request,
-      at == null ? null : formatAgo(at, now),
-    );
+    final view = _viewOf(widget.request, widget.request.requestedAt?.toLocal());
     final myId = ref.watch(myProfilePayloadProvider).value?['id'];
     // Decisions only on a request known to be someone else's; otherwise no
     // buttons, and a line saying why.
@@ -351,8 +350,12 @@ List<(String, String)> _facts(List<(String, String?)> facts) => [
     if (value != null && value.isNotEmpty) (label, value),
 ];
 
-_RowView _viewOf(ApprovalRequest request, String? asked) {
-  final askedFact = ('Asked', asked);
+/// [at] is when it was asked for, local. The row gives the date with its
+/// year (requests can wait into a new year); the details add the time.
+_RowView _viewOf(ApprovalRequest request, DateTime? at) {
+  final asked = at == null ? null : formatDate(at);
+  final askedAt = at == null ? null : formatDateTime(at);
+  final askedFact = ('Asked', askedAt);
   switch (request) {
     case RoleRequest():
       final r = request;
@@ -398,7 +401,7 @@ _RowView _viewOf(ApprovalRequest request, String? asked) {
           ('Why they want to mentor', r.reason),
           ('μID', r.muid),
           ('Email', r.email),
-          ('Applied', asked),
+          ('Applied', askedAt),
         ]),
       );
     case TaskRequest():
