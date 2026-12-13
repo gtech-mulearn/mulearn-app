@@ -69,21 +69,34 @@ void main() {
     );
   });
 
-  testWidgets('the Apple mark takes the button text colour', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: MuThemeData.light(),
-        home: Scaffold(
-          body: MuButton(
-            label: 'Continue with Apple',
-            leading: const AppleMark(),
-            variant: MuButtonVariant.outline,
-            onPressed: () {},
+  for (final (name, theme) in [
+    ('light', MuThemeData.light()),
+    ('dark', MuThemeData.dark()),
+  ]) {
+    testWidgets('the Apple mark is drawn in the button text colour ($name)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: MuButton(
+              label: 'Continue with Apple',
+              leading: const AppleMark(),
+              variant: MuButtonVariant.outline,
+              onPressed: () {},
+            ),
           ),
         ),
-      ),
-    );
-    final context = tester.element(find.byType(AppleMark));
-    expect(IconTheme.of(context).color, context.mu.colors.ink);
-  });
+      );
+      final ink = tester.element(find.byType(AppleMark)).mu.colors.ink;
+      final picture = tester.widget<SvgPicture>(
+        find.descendant(
+          of: find.byType(AppleMark),
+          matching: find.byType(SvgPicture),
+        ),
+      );
+      expect(picture.colorFilter, ColorFilter.mode(ink, BlendMode.srcIn));
+    });
+  }
 }
