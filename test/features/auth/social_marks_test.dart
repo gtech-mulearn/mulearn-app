@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/config/flavor_config.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
@@ -45,8 +46,10 @@ void main() {
 
     final google = button('Continue with Google');
     final apple = button('Continue with Apple');
-    expect(tester.widget<MuButton>(google).icon, isNull);
-    expect(tester.widget<MuButton>(apple).icon, isNull);
+    // The old glyphs stay passed (never drawn) so release builds keep them
+    // in the icon font and it matches the 1.4.0+11 release for patches.
+    expect(tester.widget<MuButton>(google).icon, LucideIcons.chrome);
+    expect(tester.widget<MuButton>(apple).icon, LucideIcons.apple);
     expect(
       find.descendant(of: google, matching: find.byType(GoogleMark)),
       findsOneWidget,
