@@ -492,7 +492,9 @@ class _QueueView extends ConsumerWidget {
     final search = ref.watch(approvalSearchProvider);
 
     Future<void> refresh() async {
-      for (final list in only == null ? queue.lists : [only]) {
+      // Every list's count, so a role that just got its first request gets
+      // its chip even while another role is picked.
+      for (final list in queue.lists) {
         ref.invalidate(approvalListCountProvider(list));
       }
       // An emptied list too: a request that came in after its last one was
