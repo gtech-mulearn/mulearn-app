@@ -869,6 +869,31 @@ void main() {
     expect(find.textContaining('Chitra Test asked'), findsOneWidget);
   });
 
+  testWidgets('a search that fails shows no rows from the one before', (
+    tester,
+  ) async {
+    for (final path in [_roles, _mentors, _mentorChanges, _tasks]) {
+      final ok = adapter.routes['GET $path']!;
+      adapter.routes['GET $path'] = (o) =>
+          o.uri.queryParameters['search'] == 'broken'
+          ? FakeResponse(500, _envelope({}))
+          : ok(o);
+    }
+    await pump(tester);
+    expect(find.textContaining('Asha Test asked'), findsOneWidget);
+    final field = find.descendant(
+      of: find.byType(MuSearchField),
+      matching: find.byType(TextField),
+    );
+
+    await tester.enterText(field, 'broken');
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle(tester);
+    expect(find.textContaining('Asha Test asked'), findsNothing);
+    expect(find.textContaining('Ben Sample applied'), findsNothing);
+    expect(find.text('Retry'), findsWidgets);
+  });
+
   testWidgets('Roles can be narrowed to one role', (tester) async {
     roles
       ..add(_roleRow('link-2', 'Campus Lead', 'Chitra Test'))

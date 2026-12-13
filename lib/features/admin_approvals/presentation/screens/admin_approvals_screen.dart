@@ -274,7 +274,7 @@ class _AllQueues extends ConsumerWidget {
         [
           for (final queue in waiting)
             for (final list in _listsWaiting(ref, queue))
-              ref.watch(approvalListControllerProvider(list)),
+              ref.watch(approvalListControllerProvider(list, search: search)),
         ].every(_QueueView._done);
 
     if (failed) {
@@ -348,10 +348,11 @@ class _QueuePreview extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final search = ref.watch(approvalSearchProvider);
     final lists = _listsWaiting(ref, queue);
     final views = [
       for (final list in lists)
-        (list, ref.watch(approvalListControllerProvider(list))),
+        (list, ref.watch(approvalListControllerProvider(list, search: search))),
     ];
     final rows = <(ApprovalList, ApprovalRequest)>[
       for (final (list, state) in views)
@@ -408,7 +409,9 @@ class _QueuePreview extends ConsumerWidget {
               for (final list in queue.lists) {
                 ref
                   ..invalidate(approvalListCountProvider(list))
-                  ..invalidate(approvalListControllerProvider(list));
+                  ..invalidate(
+                    approvalListControllerProvider(list, search: search),
+                  );
               }
             },
           ),
@@ -483,13 +486,13 @@ class _QueueView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final only = this.only;
+    final search = ref.watch(approvalSearchProvider);
     final waiting = only == null ? _listsWaiting(ref, queue) : [only];
     final shown = [
       for (final list in waiting)
-        (list, ref.watch(approvalListControllerProvider(list))),
+        (list, ref.watch(approvalListControllerProvider(list, search: search))),
     ].where((s) => !_done(s.$2)).toList();
     final headed = queue.lists.length > 1 && only == null;
-    final search = ref.watch(approvalSearchProvider);
 
     Future<void> refresh() async {
       // Every list's count, so a role that just got its first request gets
@@ -501,7 +504,9 @@ class _QueueView extends ConsumerWidget {
       // decided shows only once the list reloads.
       await Future.wait([
         for (final list in waiting)
-          ref.refresh(approvalListControllerProvider(list).future),
+          ref.refresh(
+            approvalListControllerProvider(list, search: search).future,
+          ),
       ]);
     }
 
@@ -549,9 +554,11 @@ class _QueueView extends ConsumerWidget {
     required bool heading,
     required double top,
   }) {
+    // Watched by build, which calls this.
+    final search = ref.read(approvalSearchProvider);
     void retry() => ref
       ..invalidate(approvalListCountProvider(list))
-      ..invalidate(approvalListControllerProvider(list));
+      ..invalidate(approvalListControllerProvider(list, search: search));
     final view = state.value;
     return [
       if (heading)
@@ -566,7 +573,9 @@ class _QueueView extends ConsumerWidget {
           state: view.paged,
           grouped: true,
           onLoadMore: () => ref
-              .read(approvalListControllerProvider(list).notifier)
+              .read(
+                approvalListControllerProvider(list, search: search).notifier,
+              )
               .loadMore(),
           itemBuilder: (context, request, i) => ApprovalRow(
             key: ValueKey('${list.name}/${request.id}'),

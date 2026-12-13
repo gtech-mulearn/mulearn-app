@@ -56,7 +56,12 @@ class _ApprovalRowState extends ConsumerState<ApprovalRow> {
     setState(() => _busy = label);
     try {
       await ref
-          .read(approvalListControllerProvider(widget.list).notifier)
+          .read(
+            approvalListControllerProvider(
+              widget.list,
+              search: ref.read(approvalSearchProvider),
+            ).notifier,
+          )
           .decide(widget.request, decision);
       if (mounted) {
         MuToast.show(context, message: done, type: MuToastType.success);
