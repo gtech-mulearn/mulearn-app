@@ -93,36 +93,41 @@ class ProfileSheet extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (isOwn) const PendingRoleBanners(),
-          Row(
-            children: [
-              Expanded(
-                child: _Stat(
-                  value: muGrouped(profile.karma),
-                  label: 'Karma',
-                  karma: true,
-                  onTap: onKarma,
+          // One height for the three tiles: a long number shrinks to fit,
+          // which made its tile shorter than the others.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _Stat(
+                    value: muGrouped(profile.karma),
+                    label: 'Karma',
+                    karma: true,
+                    onTap: onKarma,
+                  ),
                 ),
-              ),
-              const SizedBox(width: MuSpacing.space2),
-              Expanded(
-                child: _Stat(
-                  value: badgeCount == null ? '—' : '$badgeCount',
-                  label: 'Badges',
+                const SizedBox(width: MuSpacing.space2),
+                Expanded(
+                  child: _Stat(
+                    value: badgeCount == null ? '—' : '$badgeCount',
+                    label: 'Badges',
+                  ),
                 ),
-              ),
-              const SizedBox(width: MuSpacing.space2),
-              Expanded(
-                child: _Stat(
-                  value: profile.rank == null ? '—' : '#${profile.rank}',
-                  label: rankLabel(profile.roles),
-                  // The Students board only holds your rank when it isn't
-                  // counted within a role group.
-                  onTap: isOwn && rankRoleGroup(profile.roles) == null
-                      ? () => context.openTab(RoutePaths.leaderboard)
-                      : null,
+                const SizedBox(width: MuSpacing.space2),
+                Expanded(
+                  child: _Stat(
+                    value: profile.rank == null ? '—' : '#${profile.rank}',
+                    label: rankLabel(profile.roles),
+                    // The Students board only holds your rank when it isn't
+                    // counted within a role group.
+                    onTap: isOwn && rankRoleGroup(profile.roles) == null
+                        ? () => context.openTab(RoutePaths.leaderboard)
+                        : null,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: MuSpacing.space6),
           _Heading(
@@ -294,11 +299,16 @@ class _Stat extends StatelessWidget {
         borderRadius: BorderRadius.circular(MuRadii.control),
       ),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
               value,
+              // One line: measuring the row's height must not wrap the
+              // number at its commas.
+              maxLines: 1,
+              softWrap: false,
               style: mu.text.numeral.copyWith(
                 fontSize: 26,
                 color: karma ? c.voltText : c.ink,
