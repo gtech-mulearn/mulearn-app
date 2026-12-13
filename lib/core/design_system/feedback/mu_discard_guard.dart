@@ -1,0 +1,219 @@
+import 'package:flutter/material.dart';
+import 'package:mulearn_app/core/design_system/feedback/mu_sheet.dart';
+
+/// Asks "Discard your changes?" before leaving a form with unsaved changes,
+/// however the person leaves: the back button, Android's back gesture, the
+/// swipe from the left edge on iOS, or dragging a sheet down or tapping
+/// behind it. Without changes, leaving works as usual.
+///
+/// Put it around a screen's or a sheet's content. It counts as changed when
+/// any of [controllers] reads differently from when the guard was built, or
+/// when [dirty] is true (for what isn't text: dates, chips, pickers). Build
+/// it once the form has its starting values, so loaded data isn't taken for
+/// an edit.
+///
+/// Saving and then closing with `Navigator.pop` or `context.pop()` doesn't
+/// ask: only leaving through a back action does.
+class MuDiscardGuard extends StatefulWidget {
+  const MuDiscardGuard({
+    required this.child,
+    this.controllers = const [],
+    this.dirty = false,
+    super.key,
+  });
+
+  final List<TextEditingController> controllers;
+  final bool dirty;
+  final Widget child;
+
+  @override
+  State<MuDiscardGuard> createState() => _MuDiscardGuardState();
+}
+
+class _MuDiscardGuardState extends State<MuDiscardGuard> {
+  /// Each field's text when the guard first saw it. A field added later
+  /// (a new row) starts from its own text then; earlier fields keep theirs.
+  final Map<TextEditingController, String> _baseline = {};
+  bool _changed = false;
+  bool _asking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _watch(widget.controllers);
+    _changed = _hasChanges;
+  }
+
+  @override
+  void didUpdateWidget(MuDiscardGuard old) {
+    super.didUpdateWidget(old);
+    if (!_sameControllers(old.controllers, widget.controllers)) {
+      for (final c in old.controllers) {
+        c.removeListener(_onText);
+      }
+      _watch(widget.controllers);
+    }
+    _changed = _hasChanges;
+  }
+
+  @override
+  void dispose() {
+    for (final c in widget.controllers) {
+      c.removeListener(_onText);
+    }
+    super.dispose();
+  }
+
+  void _watch(List<TextEditingController> controllers) {
+    for (final c in controllers) {
+      _baseline.putIfAbsent(c, () => c.text);
+      c.addListener(_onText);
+    }
+  }
+
+  static bool _sameControllers(
+    List<TextEditingController> a,
+    List<TextEditingController> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) return false;
+    }
+    return true;
+  }
+
+  bool get _hasChanges {
+    if (widget.dirty) return true;
+    for (final c in widget.controllers) {
+      if (c.text != _baseline[c]) return true;
+    }
+    return false;
+  }
+
+  void _onText() {
+    final changed = _hasChanges;
+    if (changed != _changed) setState(() => _changed = changed);
+  }
+
+  Future<void> _askToLeave() async {
+    if (_asking) return;
+    _asking = true;
+    final discard = await confirmDiscardChanges(context);
+    _asking = false;
+    if (discard && mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // The wrapping depends only on the kind of route, never on [_changed],
+    // so the form below keeps its state as changes come and go.
+    var child = widget.child;
+    final route = ModalRoute.of(context);
+    if (route is PopupRoute) {
+      // A sheet closes on a drag down without asking its route first, so
+      // the drag is caught here (scrolling inside the sheet still wins).
+      child = _DragToAsk(
+        axis: Axis.vertical,
+        enabled: _changed,
+        onAsk: _askToLeave,
+        child: child,
+      );
+    } else if (route is PageRoute && _swipesBack(context)) {
+      // While leaving would lose changes, iOS turns its edge swipe off;
+      // this edge asks instead.
+      child = Stack(
+        fit: StackFit.passthrough,
+        children: [
+          child,
+          PositionedDirectional(
+            start: 0,
+            top: 0,
+            bottom: 0,
+            width: 20,
+            child: _DragToAsk(
+              axis: Axis.horizontal,
+              enabled: _changed,
+              onAsk: _askToLeave,
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ],
+      );
+    }
+    return PopScope(
+      canPop: !_changed,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _askToLeave();
+      },
+      child: child,
+    );
+  }
+
+  static bool _swipesBack(BuildContext context) =>
+      switch (Theme.of(context).platform) {
+        TargetPlatform.iOS || TargetPlatform.macOS => true,
+        _ => false,
+      };
+}
+
+/// Asks once a drag goes far or fast enough toward closing: rightward for
+/// [Axis.horizontal] (the iOS back swipe), downward for [Axis.vertical] (a
+/// sheet). Catches nothing while not [enabled].
+class _DragToAsk extends StatefulWidget {
+  const _DragToAsk({
+    required this.axis,
+    required this.enabled,
+    required this.onAsk,
+    required this.child,
+  });
+
+  final Axis axis;
+  final bool enabled;
+  final VoidCallback onAsk;
+  final Widget child;
+
+  @override
+  State<_DragToAsk> createState() => _DragToAskState();
+}
+
+class _DragToAskState extends State<_DragToAsk> {
+  double _distance = 0;
+
+  void _start(DragStartDetails _) => _distance = 0;
+
+  void _update(DragUpdateDetails d) => _distance += d.primaryDelta ?? 0;
+
+  void _end(DragEndDetails d) {
+    if (_distance > 60 || (d.primaryVelocity ?? 0) > 300) widget.onAsk();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final on = widget.enabled;
+    return widget.axis == Axis.horizontal
+        ? GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragStart: on ? _start : null,
+            onHorizontalDragUpdate: on ? _update : null,
+            onHorizontalDragEnd: on ? _end : null,
+            child: widget.child,
+          )
+        : GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onVerticalDragStart: on ? _start : null,
+            onVerticalDragUpdate: on ? _update : null,
+            onVerticalDragEnd: on ? _end : null,
+            child: widget.child,
+          );
+  }
+}
+
+/// "Discard your changes?": `true` when the person chooses Discard.
+Future<bool> confirmDiscardChanges(BuildContext context) => showMuConfirm(
+  context,
+  title: 'Discard your changes?',
+  body: "What you've changed here won't be saved.",
+  confirmLabel: 'Discard',
+  cancelLabel: 'Keep editing',
+  destructive: true,
+);

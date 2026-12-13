@@ -13,6 +13,7 @@ export 'content/mu_slab.dart';
 export 'content/mu_task_card.dart';
 export 'content/mu_workspace.dart';
 export 'events/mu_event_ticket.dart';
+export 'feedback/mu_discard_guard.dart';
 export 'feedback/mu_loading.dart';
 export 'feedback/mu_sheet.dart';
 export 'feedback/mu_toast.dart';
