@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -24,8 +23,6 @@ void main() {
   testWidgets('the Google and Apple buttons carry their brand marks', (
     tester,
   ) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     await tester.binding.setSurfaceSize(const Size(390, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
@@ -67,7 +64,7 @@ void main() {
       find.descendant(of: google, matching: find.byType(Icon)),
       findsNothing,
     );
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   for (final (name, theme) in [
     ('light', MuThemeData.light()),
