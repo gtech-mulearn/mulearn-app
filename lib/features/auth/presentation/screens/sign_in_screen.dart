@@ -331,6 +331,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     MuButton(
                       label: 'Continue with Google',
                       leading: const GoogleMark(),
+                      // Never drawn (leading wins), but it keeps this glyph in
+                      // release builds' icon font, so the font matches the
+                      // 1.4.0+11 release and patches on it carry no asset change.
+                      icon: LucideIcons.chrome,
                       variant: MuButtonVariant.ink,
                       block: true,
                       onPressed: loading ? null : _signInWithGoogle,
@@ -342,6 +346,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     MuButton(
                       label: 'Continue with Apple',
                       leading: const AppleMark(),
+                      // Never drawn (leading wins), but it keeps this glyph in
+                      // release builds' icon font, so the font matches the
+                      // 1.4.0+11 release and patches on it carry no asset change.
+                      icon: LucideIcons.apple,
                       variant: MuButtonVariant.outline,
                       block: true,
                       onPressed: loading ? null : _signInWithApple,
