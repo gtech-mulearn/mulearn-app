@@ -130,9 +130,22 @@ void main() {
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Asha Test');
-    await tester.pump();
+    await tester.pumpAndSettle();
 
     await tester.fling(find.byType(TextField), const Offset(0, 400), 1500);
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsOneWidget);
+    await tester.tap(find.text('Keep editing'));
+    await tester.pumpAndSettle();
+    expect(find.text('Asha Test'), findsOneWidget);
+
+    // The grabber, above the guarded content, asks too.
+    final top = tester.getRect(find.byType(MuDiscardGuard)).topCenter;
+    await tester.flingFrom(
+      top - const Offset(0, 12),
+      const Offset(0, 400),
+      1500,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Discard your changes?'), findsOneWidget);
     await tester.tap(find.text('Keep editing'));

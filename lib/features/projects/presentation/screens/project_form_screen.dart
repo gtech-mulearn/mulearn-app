@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
@@ -96,11 +95,9 @@ class _FormState extends ConsumerState<_Form> {
     for (final s in widget.initial?.skills ?? const <ProjectSkill>[]) s.id,
   };
   late final Set<String> _skills = {..._startSkills};
-  // The starting rows: the project's links, and at least two.
-  late final int _startLinkCount = math.max(
-    widget.initial?.links.length ?? 0,
-    2,
-  );
+  // The starting rows themselves, so removing one and adding a blank row
+  // still counts as a change.
+  late final List<_LinkRow> _startLinks = [..._links];
   _Picked? _logo;
   List<_Picked> _images = const [];
   String? _linksError;
@@ -109,7 +106,7 @@ class _FormState extends ConsumerState<_Form> {
   bool get _changedChoices =>
       _status != _startStatus ||
       !setEquals(_skills, _startSkills) ||
-      _links.length != _startLinkCount ||
+      !listEquals(_links, _startLinks) ||
       _logo != null ||
       _images.isNotEmpty;
 

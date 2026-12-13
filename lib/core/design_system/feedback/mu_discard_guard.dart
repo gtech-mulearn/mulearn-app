@@ -37,11 +37,38 @@ class _MuDiscardGuardState extends State<MuDiscardGuard> {
   bool _changed = false;
   bool _asking = false;
 
+  /// The sheet frame around this guard, when there is one: it catches a
+  /// drag anywhere on the sheet, grabber included.
+  ValueNotifier<VoidCallback?>? _sheetAsk;
+  void _askFromSheet() {
+    if (mounted) _askToLeave();
+  }
+
   @override
   void initState() {
     super.initState();
     _watch(widget.controllers);
     _changed = _hasChanges;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sheetAsk = context
+        .dependOnInheritedWidgetOfExactType<_SheetDragScope>()
+        ?.ask;
+  }
+
+  /// Tells the sheet frame whether to ask, after this frame: the frame is
+  /// above this guard, so it can't rebuild while this guard builds.
+  void _syncSheet() {
+    if (_sheetAsk == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ask = _sheetAsk;
+      if (!mounted || ask == null) return;
+      final want = _changed ? _askFromSheet : null;
+      if (ask.value != want) ask.value = want;
+    });
   }
 
   @override
@@ -107,9 +134,12 @@ class _MuDiscardGuardState extends State<MuDiscardGuard> {
   Widget build(BuildContext context) {
     // The wrapping depends only on the kind of route, never on [_changed],
     // so the form below keeps its state as changes come and go.
+    _syncSheet();
     var child = widget.child;
     final route = ModalRoute.of(context);
-    if (route is PopupRoute) {
+    if (_sheetAsk != null) {
+      // The sheet frame catches the drag down (see MuSheetDragGuard).
+    } else if (route is PopupRoute) {
       // A sheet closes on a drag down without asking its route first, so
       // the drag is caught here (scrolling inside the sheet still wins).
       child = _DragToAsk(
@@ -154,6 +184,52 @@ class _MuDiscardGuardState extends State<MuDiscardGuard> {
         TargetPlatform.iOS || TargetPlatform.macOS => true,
         _ => false,
       };
+}
+
+/// Put by `showMuSheet` around the whole sheet, grabber included. While a
+/// [MuDiscardGuard] inside has unsaved changes, a drag down anywhere on the
+/// sheet asks before closing it, instead of closing it straight away.
+class MuSheetDragGuard extends StatefulWidget {
+  const MuSheetDragGuard({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<MuSheetDragGuard> createState() => _MuSheetDragGuardState();
+}
+
+class _MuSheetDragGuardState extends State<MuSheetDragGuard> {
+  final _ask = ValueNotifier<VoidCallback?>(null);
+
+  @override
+  void dispose() {
+    _ask.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _SheetDragScope(
+    ask: _ask,
+    child: ValueListenableBuilder<VoidCallback?>(
+      valueListenable: _ask,
+      builder: (context, ask, child) => _DragToAsk(
+        axis: Axis.vertical,
+        enabled: ask != null,
+        onAsk: () => ask?.call(),
+        child: child!,
+      ),
+      child: widget.child,
+    ),
+  );
+}
+
+class _SheetDragScope extends InheritedWidget {
+  const _SheetDragScope({required this.ask, required super.child});
+
+  final ValueNotifier<VoidCallback?> ask;
+
+  @override
+  bool updateShouldNotify(_SheetDragScope old) => ask != old.ask;
 }
 
 /// Asks once a drag goes far or fast enough toward closing: rightward for

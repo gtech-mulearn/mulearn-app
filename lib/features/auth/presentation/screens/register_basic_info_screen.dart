@@ -169,7 +169,8 @@ class _RegisterBasicInfoScreenState
         AuthSwitchPrompt(
           question: 'Already on μLearn?',
           action: 'Sign in',
-          onPressed: () => context.pop(),
+          // A back action, so typed details ask before they're dropped.
+          onPressed: () => Navigator.of(context).maybePop(),
         ),
       ],
     );
