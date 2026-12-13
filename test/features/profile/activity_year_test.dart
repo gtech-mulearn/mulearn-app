@@ -218,4 +218,45 @@ void main() {
       expect(chip('Older'), findsNothing);
     });
   });
+
+  testWidgets('three years that fit all get chips, with no Older', (
+    tester,
+  ) async {
+    final three = [
+      entry(thisYear, 20),
+      entry(thisYear - 1, 30),
+      entry(thisYear - 2, 40),
+    ];
+    // Measure the row of Recent and three years on a wide screen, then
+    // give it exactly that much room: the Older chip (wider than a year)
+    // must not take a year's place.
+    await show(tester, three, width: 600);
+    final left = tester.getTopLeft(chip('Recent')).dx;
+    final needed = tester.getTopRight(chip('${thisYear - 2}')).dx - left;
+
+    // The fit allows a selected chip's border on each chip (a little over
+    // the real width), so tapping a year never reflows the row.
+    await show(tester, three, width: (2 * left + needed + 4).ceilToDouble());
+    expect(chip('${thisYear - 2}'), findsOneWidget);
+    expect(chip('Older'), findsNothing);
+  });
+
+  testWidgets('a screen reader picks an older year', (tester) async {
+    final handle = tester.ensureSemantics();
+    await show(tester, [
+      entry(thisYear, 20),
+      entry(thisYear - 1, 30),
+      entry(thisYear - 2, 40),
+      entry(thisYear - 4, 50),
+    ], width: 375);
+
+    await tester.tap(chip('Older'));
+    await tester.pumpAndSettle();
+    tester.semantics.tap(find.semantics.byLabel('Karma in ${thisYear - 4}'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Older years'), findsNothing);
+    expect(caption('50  karma in ${thisYear - 4}'), findsOneWidget);
+    handle.dispose();
+  });
 }

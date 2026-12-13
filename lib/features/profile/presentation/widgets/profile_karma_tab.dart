@@ -845,15 +845,28 @@ class _YearChips extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, box) {
-        final older = chip('Older', icon: true);
-        var used = chip('Recent');
+        // Recent and the first [k] years, side by side.
+        final widths = [for (final y in years) chip('$y')];
+        double row(int k) =>
+            chip('Recent') +
+            widths.take(k).fold(0.0, (sum, w) => sum + _gap + w);
+        final older = _gap + chip('Older', icon: true);
+
+        // Every year when they all fit with no Older chip; otherwise as many
+        // as fit with Older after them.
         var shown = 0;
-        while (shown < years.length && shown < _maxShown) {
-          final next = used + _gap + chip('${years[shown]}');
-          final restLeft = shown + 1 < years.length;
-          if (next + (restLeft ? _gap + older : 0) > box.maxWidth) break;
-          used = next;
-          shown++;
+        if (years.length <= _maxShown && row(years.length) <= box.maxWidth) {
+          shown = years.length;
+        } else {
+          final most = years.length - 1 < _maxShown
+              ? years.length - 1
+              : _maxShown;
+          for (var k = most; k > 0; k--) {
+            if (row(k) + older <= box.maxWidth) {
+              shown = k;
+              break;
+            }
+          }
         }
         // Always one year of its own when there are any, so the chips say
         // what they're for; a narrow card wraps.
@@ -937,6 +950,9 @@ class _OlderYearsSheet extends StatelessWidget {
                     button: true,
                     selected: y == selected,
                     label: 'Karma in $y',
+                    // excludeSemantics drops the InkWell's tap, so a screen
+                    // reader picks the year through this one.
+                    onTap: () => Navigator.of(context).pop(y),
                     excludeSemantics: true,
                     child: InkWell(
                       onTap: () => Navigator.of(context).pop(y),
