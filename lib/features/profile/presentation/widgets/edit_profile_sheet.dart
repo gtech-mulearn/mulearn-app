@@ -354,6 +354,7 @@ class _EditProfileSheetState extends ConsumerState<EditProfileSheet> {
     return MuDiscardGuard(
       controllers: [_fullName, _email, _mobile],
       dirty: _changedChoices,
+      saving: _saving,
       child: content,
     );
   }

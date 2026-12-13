@@ -476,6 +476,7 @@ class _FormState extends ConsumerState<_Form> {
         for (final l in _links) ...[l.label, l.url],
       ],
       dirty: _changedChoices,
+      saving: ref.watch(projectActionsProvider).isLoading,
       child: content,
     );
   }

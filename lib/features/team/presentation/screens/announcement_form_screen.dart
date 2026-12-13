@@ -334,8 +334,14 @@ class _AnnouncementFormState extends ConsumerState<_AnnouncementForm> {
     );
     return MuDiscardGuard(
       controllers: [_title, _message, _link, _days],
-      dirty: _expires != _original?.expiresAt.toLocal(),
+      dirty: !_sameDay(_expires, _original?.expiresAt.toLocal()),
+      saving: _busy,
       child: content,
     );
   }
+
+  /// The same date, as Save compares them (the picker keeps only minutes).
+  static bool _sameDay(DateTime? a, DateTime? b) => a == null || b == null
+      ? a == b
+      : a.year == b.year && a.month == b.month && a.day == b.day;
 }

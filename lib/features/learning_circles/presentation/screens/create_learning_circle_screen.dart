@@ -231,6 +231,7 @@ class _CreateLearningCircleScreenState
     return MuDiscardGuard(
       controllers: [_title, _description],
       dirty: _igId != null,
+      saving: ref.watch(circleActionsControllerProvider).isLoading,
       child: content,
     );
   }

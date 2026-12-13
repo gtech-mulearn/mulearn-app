@@ -225,6 +225,7 @@ class _KarmaVoucherFormState extends ConsumerState<KarmaVoucherForm> {
     return MuDiscardGuard(
       controllers: [_member, _hashtag, _karma],
       dirty: _month != _start.month || _week != _start.week,
+      saving: _busy,
       child: content,
     );
   }

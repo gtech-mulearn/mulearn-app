@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:mulearn_app/core/design_system/feedback/mu_sheet.dart';
 
 /// Asks "Discard your changes?" before leaving a form with unsaved changes,
@@ -13,17 +14,23 @@ import 'package:mulearn_app/core/design_system/feedback/mu_sheet.dart';
 /// an edit.
 ///
 /// Saving and then closing with `Navigator.pop` or `context.pop()` doesn't
-/// ask: only leaving through a back action does.
+/// ask: only leaving through a back action does. While [saving], back
+/// actions do nothing at all: a confirmation opened then would be what the
+/// save's own `pop` closes, leaving the saved form open.
 class MuDiscardGuard extends StatefulWidget {
   const MuDiscardGuard({
     required this.child,
     this.controllers = const [],
     this.dirty = false,
+    this.saving = false,
     super.key,
   });
 
   final List<TextEditingController> controllers;
   final bool dirty;
+
+  /// A save is on its way: back actions wait for it.
+  final bool saving;
   final Widget child;
 
   @override
@@ -123,11 +130,18 @@ class _MuDiscardGuardState extends State<MuDiscardGuard> {
   }
 
   Future<void> _askToLeave() async {
-    if (_asking) return;
+    if (_asking || widget.saving) return;
     _asking = true;
     final discard = await confirmDiscardChanges(context);
     _asking = false;
-    if (discard && mounted) Navigator.of(context).pop();
+    if (!discard || !mounted) return;
+    final navigator = Navigator.of(context);
+    // The first page (Android's back there leaves the app): leave the app.
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      await SystemNavigator.pop();
+    }
   }
 
   @override
@@ -150,7 +164,7 @@ class _MuDiscardGuardState extends State<MuDiscardGuard> {
       );
     } else if (route is PageRoute && _swipesBack(context)) {
       // While leaving would lose changes, iOS turns its edge swipe off;
-      // this edge asks instead.
+      // this edge asks instead, when there's a page to go back to.
       child = Stack(
         fit: StackFit.passthrough,
         children: [
@@ -162,7 +176,7 @@ class _MuDiscardGuardState extends State<MuDiscardGuard> {
             width: 20,
             child: _DragToAsk(
               axis: Axis.horizontal,
-              enabled: _changed,
+              enabled: _changed && !route.isFirst,
               onAsk: _askToLeave,
               child: const SizedBox.expand(),
             ),
@@ -171,7 +185,7 @@ class _MuDiscardGuardState extends State<MuDiscardGuard> {
       );
     }
     return PopScope(
-      canPop: !_changed,
+      canPop: !_changed && !widget.saving,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _askToLeave();
       },

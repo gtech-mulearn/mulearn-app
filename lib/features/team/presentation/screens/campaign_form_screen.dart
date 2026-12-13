@@ -412,6 +412,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
     return MuDiscardGuard(
       controllers: [_title, _message, _path],
       dirty: _changedChoices,
+      saving: _saving,
       child: content,
     );
   }

@@ -564,6 +564,7 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
     return MuDiscardGuard(
       controllers: [_title, _description, _link, _venue, _max, _interval],
       dirty: _draft != _startDraft,
+      saving: _busy,
       child: content,
     );
   }

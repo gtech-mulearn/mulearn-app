@@ -131,6 +131,7 @@ class _AwardAchievementFormState extends ConsumerState<AwardAchievementForm> {
     return MuDiscardGuard(
       controllers: [_muid],
       dirty: _achievementId != widget.achievement?.id,
+      saving: _busy,
       child: content,
     );
   }

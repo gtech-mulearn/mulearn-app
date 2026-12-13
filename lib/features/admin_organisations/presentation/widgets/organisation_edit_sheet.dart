@@ -207,6 +207,7 @@ class _OrganisationEditSheetState extends ConsumerState<OrganisationEditSheet> {
       dirty:
           _affiliationId != widget.organisation.affiliationId ||
           _districtId != widget.organisation.districtId,
+      saving: _busy,
       child: content,
     );
   }

@@ -276,6 +276,7 @@ class _TaskEditSheetState extends ConsumerState<TaskEditSheet> {
           _type != _original.typeId ||
           _level != (_original.levelId ?? _none) ||
           _variableKarma != _original.variableKarma,
+      saving: _busy,
       child: content,
     );
   }

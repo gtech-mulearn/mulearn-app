@@ -73,6 +73,48 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
   });
 
+  testWidgets('while saving, back does nothing and the save closes the form', (
+    tester,
+  ) async {
+    final key = GlobalKey<NavigatorState>();
+    final saving = ValueNotifier(false);
+    addTearDown(saving.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: MuThemeData.light(),
+        navigatorKey: key,
+        home: const Scaffold(body: Text('Home')),
+      ),
+    );
+    unawaited(
+      key.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => ValueListenableBuilder(
+            valueListenable: saving,
+            builder: (_, busy, _) => MuDiscardGuard(
+              controllers: [name],
+              saving: busy,
+              child: Scaffold(body: TextField(controller: name)),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Asha Test');
+    saving.value = true;
+    await tester.pump();
+
+    unawaited(key.currentState!.maybePop());
+    await tester.pumpAndSettle();
+    expect(find.text('Discard your changes?'), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+
+    key.currentState!.pop(); // the save landed
+    await tester.pumpAndSettle();
+    expect(find.text('Home'), findsOneWidget);
+  });
+
   testWidgets('typing back to the start counts as no changes', (tester) async {
     final nav = await pumpPage(tester);
     await tester.enterText(find.byType(TextField), 'Asha Test');

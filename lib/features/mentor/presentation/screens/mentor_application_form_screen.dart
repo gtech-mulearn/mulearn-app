@@ -351,6 +351,7 @@ class _FormState extends ConsumerState<_Form> {
     return MuDiscardGuard(
       controllers: [_about, _reason, _linkedin, _expertiseInput],
       dirty: _changedChoices,
+      saving: _busy,
       child: content,
     );
   }

@@ -335,6 +335,7 @@ class _MeetingFormFieldsState extends State<MeetingFormFields> {
     return MuDiscardGuard(
       controllers: [_title, _description, _place, _link],
       dirty: _changedChoices,
+      saving: widget.isSubmitting,
       child: content,
     );
   }

@@ -191,6 +191,7 @@ class _InterestGroupEditSheetState
     return MuDiscardGuard(
       controllers: [_name, _code, _about, _resource, _hours],
       dirty: _category != _original.category,
+      saving: _busy,
       child: content,
     );
   }

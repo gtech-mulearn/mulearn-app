@@ -123,6 +123,7 @@ class _EditSocialsSheetState extends ConsumerState<EditSocialsSheet> {
     );
     return MuDiscardGuard(
       controllers: _controllers.values.toList(),
+      saving: _saving,
       child: content,
     );
   }

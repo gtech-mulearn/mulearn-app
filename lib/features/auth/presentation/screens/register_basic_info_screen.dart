@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -62,6 +64,25 @@ class _RegisterBasicInfoScreenState
           password: _isGoogleSignUp ? null : _passwordController.text,
         );
     context.push(RoutePaths.registerRoleSelection);
+  }
+
+  /// Back to sign in. A back action when there's a page to go back to, so
+  /// typed details ask before they're dropped; else (the wizard restarted
+  /// here) straight to sign in, asking first if anything was typed.
+  Future<void> _signIn() async {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      await navigator.maybePop();
+      return;
+    }
+    final typed = [
+      _fullNameController,
+      _emailController,
+      _passwordController,
+      _confirmPasswordController,
+    ].any((c) => c.text.isNotEmpty);
+    if (typed && !await confirmDiscardChanges(context)) return;
+    if (mounted) context.go(RoutePaths.signIn);
   }
 
   @override
@@ -169,8 +190,7 @@ class _RegisterBasicInfoScreenState
         AuthSwitchPrompt(
           question: 'Already on μLearn?',
           action: 'Sign in',
-          // A back action, so typed details ask before they're dropped.
-          onPressed: () => Navigator.of(context).maybePop(),
+          onPressed: () => unawaited(_signIn()),
         ),
       ],
     );
