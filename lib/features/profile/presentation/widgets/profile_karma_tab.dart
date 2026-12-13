@@ -128,9 +128,10 @@ class _Card extends StatelessWidget {
 ///
 /// By default it shows recent weeks: as many whole weeks as fit the card's
 /// width, ending this week, so the grid fills the card edge to edge with no
-/// horizontal scroll. When the log reaches back past this year, a row of
-/// year chips lets anyone look at a whole past year (scrolling sideways),
-/// so a quiet year doesn't hide the active ones before it.
+/// horizontal scroll. When the log reaches back past this year, year
+/// chips let anyone look at a whole past year, so a quiet year doesn't hide
+/// the active ones before it: Recent, the latest years that fit the card on
+/// one line, then Older, which opens a list of the rest.
 class _Heatmap extends StatefulWidget {
   const _Heatmap({required this.entries});
 
@@ -226,21 +227,10 @@ class _HeatmapState extends State<_Heatmap> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (showYears) ...[
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            child: Row(
-              children: [
-                for (final y in [null, ...years]) ...[
-                  MuFilterChip(
-                    label: y == null ? 'Recent' : '$y',
-                    selected: year == y,
-                    onTap: () => setState(() => _year = y),
-                  ),
-                  if (y != years.last) const SizedBox(width: MuSpacing.space2),
-                ],
-              ],
-            ),
+          _YearChips(
+            years: years,
+            selected: year,
+            onSelect: (y) => setState(() => _year = y),
           ),
           const SizedBox(height: MuSpacing.space3),
         ],
@@ -807,6 +797,183 @@ class _LedgerState extends State<_Ledger> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Recent, then the latest [years] that fit the card's width on one line,
+/// then Older (opening a list of the rest) when some don't fit. Wraps rather
+/// than spilling past the card if even that doesn't fit, at a large text
+/// size.
+class _YearChips extends StatelessWidget {
+  const _YearChips({
+    required this.years,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  /// Years with karma, newest first.
+  final List<int> years;
+
+  /// The year shown, or null for Recent.
+  final int? selected;
+
+  final ValueChanged<int?> onSelect;
+
+  static const _gap = MuSpacing.space2;
+
+  /// Up to this many years get their own chip on a wide screen.
+  static const _maxShown = 3;
+
+  @override
+  Widget build(BuildContext context) {
+    final mu = context.mu;
+    final scaler = MediaQuery.textScalerOf(context);
+
+    // A chip's width: its label, 14 a side and the border (MuFilterChip).
+    double chip(String label, {bool icon = false}) {
+      final text = TextPainter(
+        text: TextSpan(text: label, style: mu.text.label),
+        textScaler: scaler,
+        maxLines: 1,
+        textDirection: TextDirection.ltr,
+      )..layout();
+      final width = text.width + 28 + 3 + (icon ? MuSizes.iconSm + 6 : 0);
+      text.dispose();
+      return width;
+    }
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final older = chip('Older', icon: true);
+        var used = chip('Recent');
+        var shown = 0;
+        while (shown < years.length && shown < _maxShown) {
+          final next = used + _gap + chip('${years[shown]}');
+          final restLeft = shown + 1 < years.length;
+          if (next + (restLeft ? _gap + older : 0) > box.maxWidth) break;
+          used = next;
+          shown++;
+        }
+        // Always one year of its own when there are any, so the chips say
+        // what they're for; a narrow card wraps.
+        if (shown == 0 && years.isNotEmpty) shown = 1;
+        final rest = years.sublist(shown);
+        final pickedOlder = selected != null && rest.contains(selected);
+
+        return Wrap(
+          spacing: _gap,
+          runSpacing: _gap,
+          children: [
+            MuFilterChip(
+              label: 'Recent',
+              selected: selected == null,
+              onTap: () => onSelect(null),
+            ),
+            for (final y in years.take(shown))
+              MuFilterChip(
+                label: '$y',
+                selected: selected == y,
+                onTap: () => onSelect(y),
+              ),
+            if (rest.isNotEmpty)
+              MuFilterChip(
+                label: pickedOlder ? '$selected' : 'Older',
+                icon: LucideIcons.chevronDown,
+                selected: pickedOlder,
+                onTap: () async {
+                  final picked = await showMuSheet<int>(
+                    context,
+                    builder: (_) =>
+                        _OlderYearsSheet(years: rest, selected: selected),
+                  );
+                  if (picked != null) onSelect(picked);
+                },
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// The years that didn't get a chip, newest first; a tap shows that year.
+class _OlderYearsSheet extends StatelessWidget {
+  const _OlderYearsSheet({required this.years, required this.selected});
+
+  final List<int> years;
+  final int? selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final mu = context.mu;
+    final c = mu.colors;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              MuSpacing.space5,
+              0,
+              MuSpacing.space5,
+              MuSpacing.space3,
+            ),
+            child: Semantics(
+              header: true,
+              child: Text('Older years', style: mu.text.title2),
+            ),
+          ),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final y in years)
+                  Semantics(
+                    button: true,
+                    selected: y == selected,
+                    label: 'Karma in $y',
+                    excludeSemantics: true,
+                    child: InkWell(
+                      onTap: () => Navigator.of(context).pop(y),
+                      child: Container(
+                        constraints: const BoxConstraints(minHeight: 52),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: MuSpacing.space5,
+                        ),
+                        decoration: BoxDecoration(
+                          border: Border(bottom: BorderSide(color: c.line)),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '$y',
+                                style: y == selected
+                                    ? mu.text.bodyStrong
+                                    : mu.text.body,
+                              ),
+                            ),
+                            if (y == selected)
+                              Icon(
+                                LucideIcons.check,
+                                size: MuSizes.iconMd,
+                                color: c.cobaltText,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

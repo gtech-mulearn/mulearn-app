@@ -22,8 +22,13 @@ void main() {
     createdDate: DateTime(year, 6, 15, 12).toIso8601String(),
   );
 
-  Future<void> show(WidgetTester tester, List<UserLogEntry> log) async {
-    await tester.binding.setSurfaceSize(const Size(420, 4000));
+  Future<void> show(
+    WidgetTester tester,
+    List<UserLogEntry> log, {
+    double width = 420,
+    double textScale = 1,
+  }) async {
+    await tester.binding.setSurfaceSize(Size(width, 4000));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
@@ -35,6 +40,12 @@ void main() {
         ],
         child: MaterialApp(
           theme: MuThemeData.light(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: const Scaffold(
             body: SingleChildScrollView(
               child: ProfileKarmaTab(
@@ -139,5 +150,72 @@ void main() {
     await tester.tap(chip('$thisYear'));
     await tester.pumpAndSettle();
     expect(caption('7  karma in $thisYear'), findsOneWidget);
+  });
+
+  // The chips scrolled sideways past the card on an iPhone 13 mini (375pt).
+  group('on an iPhone 13 mini', () {
+    final log = [
+      entry(thisYear, 20),
+      entry(thisYear - 1, 30),
+      entry(thisYear - 2, 40),
+      entry(thisYear - 4, 50),
+    ];
+
+    for (final scale in [1.0, 1.3]) {
+      testWidgets('no chip goes past the screen (text x$scale)', (
+        tester,
+      ) async {
+        await show(tester, log, width: 375, textScale: scale);
+
+        expect(find.byType(MuFilterChip), findsWidgets);
+        for (final e in find.byType(MuFilterChip).evaluate()) {
+          final box = e.renderObject! as RenderBox;
+          final right = box.localToGlobal(Offset(box.size.width, 0)).dx;
+          expect(right, lessThanOrEqualTo(375 - 20));
+        }
+      });
+    }
+
+    testWidgets('Recent and the latest year, then Older for the rest', (
+      tester,
+    ) async {
+      await show(tester, log, width: 375);
+
+      expect(chip('Recent'), findsOneWidget);
+      expect(chip('$thisYear'), findsOneWidget);
+      expect(chip('${thisYear - 1}'), findsNothing);
+      expect(chip('Older'), findsOneWidget);
+
+      await tester.tap(chip('Older'));
+      await tester.pumpAndSettle();
+      expect(find.text('Older years'), findsOneWidget);
+      for (final y in [thisYear - 1, thisYear - 2, thisYear - 4]) {
+        expect(find.text('$y'), findsOneWidget);
+      }
+      expect(find.text('${thisYear - 3}'), findsNothing);
+
+      await tester.tap(find.text('${thisYear - 2}'));
+      await tester.pumpAndSettle();
+      expect(find.text('Older years'), findsNothing);
+      expect(caption('40  karma in ${thisYear - 2}'), findsOneWidget);
+      // The Older chip names the year it's showing.
+      expect(chip('Older'), findsNothing);
+      expect(
+        tester.widget<MuFilterChip>(chip('${thisYear - 2}')).selected,
+        isTrue,
+      );
+
+      await tester.tap(chip('Recent'));
+      await tester.pumpAndSettle();
+      expect(caption('karma in the last'), findsOneWidget);
+      expect(chip('Older'), findsOneWidget);
+    });
+
+    testWidgets('no Older chip when every year fits', (tester) async {
+      await show(tester, [entry(thisYear - 1, 30)], width: 375);
+
+      expect(chip('${thisYear - 1}'), findsOneWidget);
+      expect(chip('Older'), findsNothing);
+    });
   });
 }
