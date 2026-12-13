@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
@@ -28,7 +27,9 @@ void main() {
         home: const Scaffold(body: Text('Home')),
       ),
     );
-    unawaited(key.currentState!.push(MaterialPageRoute<void>(builder: (_) => form())));
+    unawaited(
+      key.currentState!.push(MaterialPageRoute<void>(builder: (_) => form())),
+    );
     await tester.pumpAndSettle();
     return key.currentState!;
   }
@@ -85,9 +86,6 @@ void main() {
 
   testWidgets('on iOS the edge swipe goes back, or asks once there are '
       'changes', (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-
     await pumpPage(tester);
     await tester.enterText(find.byType(TextField), 'Asha Test');
     await tester.pump();
@@ -102,7 +100,7 @@ void main() {
     await swipeFromLeftEdge(tester);
     expect(find.text('Discard your changes?'), findsNothing);
     expect(find.text('Home'), findsOneWidget);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('a sheet with changes asks before a drag down closes it', (
     tester,

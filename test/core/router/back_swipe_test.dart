@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -43,8 +42,6 @@ void main() {
   testWidgets('a pushed screen swipes back from the left edge on iOS', (
     tester,
   ) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final r = router();
     await tester.pumpWidget(MaterialApp.router(routerConfig: r));
 
@@ -59,5 +56,5 @@ void main() {
     await swipeFromLeftEdge(tester);
     expect(find.text('Detail'), findsNothing);
     expect(find.text('Home'), findsOneWidget);
-  });
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }
