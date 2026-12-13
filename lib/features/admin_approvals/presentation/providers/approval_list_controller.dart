@@ -187,6 +187,15 @@ class ApprovalListController extends _$ApprovalListController {
       // (approvalsWaitingProvider, on the Admin home and Home), which are
       // built on it. Invalidating the total itself would recount all ten.
       container.invalidate(approvalListCountProvider(list));
+      // The search may have changed while this went out, and the list on
+      // show for it may have loaded the request before the server let go
+      // of it: that one reloads too.
+      final shown = container.read(approvalSearchProvider);
+      if (shown != search) {
+        container.invalidate(
+          approvalListControllerProvider(list, search: shown),
+        );
+      }
       link.close();
     }
   }
