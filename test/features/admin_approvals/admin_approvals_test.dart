@@ -50,11 +50,23 @@ Map<String, dynamic> _envelope(
 
 /// [rows] paged as `CommonUtils.get_paginated_queryset` pages them.
 FakeResponse _page(
-  List<Map<String, dynamic>> rows,
+  List<Map<String, dynamic>> all,
   RequestOptions o, {
   String key = 'data',
 }) {
   final q = o.uri.queryParameters;
+  // The backend's search: any text on the row containing it.
+  var rows = all;
+  if (q['search'] case final search?) {
+    final needle = search.toLowerCase();
+    rows = [
+      for (final r in all)
+        if (r.values.any(
+          (v) => v is String && v.toLowerCase().contains(needle),
+        ))
+          r,
+    ];
+  }
   final perPage = int.parse(q['perPage']!);
   final index = int.parse(q['pageIndex']!);
   final pages = rows.isEmpty ? 1 : (rows.length / perPage).ceil();
@@ -340,23 +352,23 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.text('Test College of Engineering · Asked 2h ago'),
+      find.text('Test College of Engineering · Asked 13 Nov 2026'),
       findsOneWidget,
     );
     expect(
       find.textContaining('Ben Sample applied as an IG Mentor'),
       findsOneWidget,
     );
-    expect(find.text('Applied Yesterday'), findsOneWidget);
+    expect(find.text('Applied 12 Nov 2026'), findsOneWidget);
     expect(find.textContaining('Build a CLI from Test Mentor'), findsOneWidget);
-    expect(find.text('#task-1 · Coders · Asked 30 min ago'), findsOneWidget);
+    expect(find.text('#task-1 · Coders · Asked 13 Nov 2026'), findsOneWidget);
     expect(find.text('+200'), findsOneWidget);
     expect(
       find.textContaining('New Test College added by Test Learner'),
       findsOneWidget,
     );
     expect(
-      find.text('College · Computer Science · Asked Tue 10 Nov'),
+      find.text('College · Computer Science · Asked 10 Nov 2026'),
       findsOneWidget,
     );
 
@@ -367,7 +379,7 @@ void main() {
       row.label,
       startsWith(
         'Asha Test, asked for the Enabler role, '
-        'Test College of Engineering · Asked 2h ago',
+        'Test College of Engineering · Asked 13 Nov 2026',
       ),
     );
     final buttons = <String>[];
@@ -390,6 +402,8 @@ void main() {
     expect(details, findsOneWidget);
     expect(find.text('I like helping people learn.'), findsOneWidget);
     expect(find.text('user@example.com'), findsOneWidget);
+    // When they applied, with the year and the time.
+    expect(find.textContaining('Thu 12 Nov 2026 · '), findsOneWidget);
 
     await tapIn(tester, details, 'Approve');
     expect(details, findsNothing);
@@ -814,6 +828,108 @@ void main() {
     expect(
       find.textContaining('Dev Sample asked to change their IG Mentor'),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('the search narrows every queue to the matching requests', (
+    tester,
+  ) async {
+    roles.add(_roleRow('link-2', 'Campus Lead', 'Chitra Test'));
+    await pump(tester);
+    final field = find.descendant(
+      of: find.byType(MuSearchField),
+      matching: find.byType(TextField),
+    );
+
+    await tester.enterText(field, 'chitra');
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle(tester);
+    expect(find.textContaining('Chitra Test asked'), findsOneWidget);
+    expect(find.textContaining('Asha Test asked'), findsNothing);
+    expect(find.textContaining('Ben Sample applied'), findsNothing);
+    expect(
+      adapter.requests.where(
+        (r) => r.uri.queryParameters['search'] == 'chitra',
+      ),
+      isNotEmpty,
+    );
+
+    await tester.enterText(field, 'nobody');
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle(tester);
+    expect(find.text('No matches'), findsOneWidget);
+
+    await openChip(tester, 'Roles (2)');
+    expect(find.text('No matches'), findsOneWidget);
+
+    await tester.enterText(field, '');
+    await tester.pump();
+    await settle(tester);
+    expect(find.textContaining('Asha Test asked'), findsOneWidget);
+    expect(find.textContaining('Chitra Test asked'), findsOneWidget);
+  });
+
+  testWidgets('a search that fails shows no rows from the one before', (
+    tester,
+  ) async {
+    for (final path in [_roles, _mentors, _mentorChanges, _tasks]) {
+      final ok = adapter.routes['GET $path']!;
+      adapter.routes['GET $path'] = (o) =>
+          o.uri.queryParameters['search'] == 'broken'
+          ? FakeResponse(500, _envelope({}))
+          : ok(o);
+    }
+    await pump(tester);
+    expect(find.textContaining('Asha Test asked'), findsOneWidget);
+    final field = find.descendant(
+      of: find.byType(MuSearchField),
+      matching: find.byType(TextField),
+    );
+
+    await tester.enterText(field, 'broken');
+    await tester.pump(const Duration(milliseconds: 400));
+    await settle(tester);
+    expect(find.textContaining('Asha Test asked'), findsNothing);
+    expect(find.textContaining('Ben Sample applied'), findsNothing);
+    expect(find.text('Retry'), findsWidgets);
+  });
+
+  testWidgets('Roles can be narrowed to one role', (tester) async {
+    roles
+      ..add(_roleRow('link-2', 'Campus Lead', 'Chitra Test'))
+      ..add(_roleRow('link-3', 'Campus Lead', 'Divya Test'));
+    await pump(tester);
+
+    await openChip(tester, 'Roles (3)');
+    // A chip per role with requests waiting; none for the empty ones.
+    expect(find.widgetWithText(MuFilterChip, 'All roles'), findsOneWidget);
+    expect(
+      find.widgetWithText(MuFilterChip, 'Campus Lead (2)'),
+      findsOneWidget,
+    );
+    expect(find.widgetWithText(MuFilterChip, 'Enabler (1)'), findsOneWidget);
+    expect(find.textContaining('Lead Enabler'), findsNothing);
+
+    await openChip(tester, 'Campus Lead (2)');
+    expect(find.textContaining('Chitra Test asked'), findsOneWidget);
+    expect(find.textContaining('Divya Test asked'), findsOneWidget);
+    expect(find.textContaining('Asha Test asked'), findsNothing);
+    // One role needs no heading.
+    expect(find.text('CAMPUS LEAD (2)'), findsNothing);
+
+    await openChip(tester, 'All roles');
+    expect(find.textContaining('Asha Test asked'), findsOneWidget);
+    expect(find.text('CAMPUS LEAD (2)'), findsOneWidget);
+
+    // Another queue starts on all its lists again.
+    await openChip(tester, 'Campus Lead (2)');
+    await openChip(tester, 'Mentors (1)');
+    await openChip(tester, 'Roles (3)');
+    expect(
+      tester
+          .widget<MuFilterChip>(find.widgetWithText(MuFilterChip, 'All roles'))
+          .selected,
+      isTrue,
     );
   });
 

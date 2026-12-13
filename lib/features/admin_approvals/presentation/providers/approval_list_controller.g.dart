@@ -8,6 +8,76 @@ part of 'approval_list_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// What the Approvals page searches for: '' for every request. Each list is
+/// loaded for it apart (`approvalListControllerProvider(list, search: …)`),
+/// so its rows and its count are the matches, and one search's rows never
+/// show under another.
+
+@ProviderFor(ApprovalSearch)
+final approvalSearchProvider = ApprovalSearchProvider._();
+
+/// What the Approvals page searches for: '' for every request. Each list is
+/// loaded for it apart (`approvalListControllerProvider(list, search: …)`),
+/// so its rows and its count are the matches, and one search's rows never
+/// show under another.
+final class ApprovalSearchProvider
+    extends $NotifierProvider<ApprovalSearch, String> {
+  /// What the Approvals page searches for: '' for every request. Each list is
+  /// loaded for it apart (`approvalListControllerProvider(list, search: …)`),
+  /// so its rows and its count are the matches, and one search's rows never
+  /// show under another.
+  ApprovalSearchProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'approvalSearchProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$approvalSearchHash();
+
+  @$internal
+  @override
+  ApprovalSearch create() => ApprovalSearch();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String>(value),
+    );
+  }
+}
+
+String _$approvalSearchHash() => r'ed2815640a30ec55481ee2ed2779280b8f3a90d0';
+
+/// What the Approvals page searches for: '' for every request. Each list is
+/// loaded for it apart (`approvalListControllerProvider(list, search: …)`),
+/// so its rows and its count are the matches, and one search's rows never
+/// show under another.
+
+abstract class _$ApprovalSearch extends $Notifier<String> {
+  String build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<String, String>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<String, String>,
+              String,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// One of the inbox's lists, page by page. A decision takes its row out
 /// where it is, so an Admin working down the list keeps their place; a
 /// refusal (usually someone else decided first) reloads the list.
@@ -25,7 +95,7 @@ final class ApprovalListControllerProvider
   /// refusal (usually someone else decided first) reloads the list.
   ApprovalListControllerProvider._({
     required ApprovalListControllerFamily super.from,
-    required ApprovalList super.argument,
+    required (ApprovalList, {String search}) super.argument,
   }) : super(
          retry: noRetry,
          name: r'approvalListControllerProvider',
@@ -41,7 +111,7 @@ final class ApprovalListControllerProvider
   String toString() {
     return r'approvalListControllerProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -61,7 +131,7 @@ final class ApprovalListControllerProvider
 }
 
 String _$approvalListControllerHash() =>
-    r'51323c5133e5279de3d96f29b296c4a8286b5605';
+    r'61be91d68c8e233dd4d1f295a1fb78197104ab78';
 
 /// One of the inbox's lists, page by page. A decision takes its row out
 /// where it is, so an Admin working down the list keeps their place; a
@@ -74,7 +144,7 @@ final class ApprovalListControllerFamily extends $Family
           AsyncValue<ApprovalListView>,
           ApprovalListView,
           FutureOr<ApprovalListView>,
-          ApprovalList
+          (ApprovalList, {String search})
         > {
   ApprovalListControllerFamily._()
     : super(
@@ -89,8 +159,13 @@ final class ApprovalListControllerFamily extends $Family
   /// where it is, so an Admin working down the list keeps their place; a
   /// refusal (usually someone else decided first) reloads the list.
 
-  ApprovalListControllerProvider call(ApprovalList list) =>
-      ApprovalListControllerProvider._(argument: list, from: this);
+  ApprovalListControllerProvider call(
+    ApprovalList list, {
+    String search = '',
+  }) => ApprovalListControllerProvider._(
+    argument: (list, search: search),
+    from: this,
+  );
 
   @override
   String toString() => r'approvalListControllerProvider';
@@ -102,10 +177,11 @@ final class ApprovalListControllerFamily extends $Family
 
 abstract class _$ApprovalListController
     extends $AsyncNotifier<ApprovalListView> {
-  late final _$args = ref.$arg as ApprovalList;
-  ApprovalList get list => _$args;
+  late final _$args = ref.$arg as (ApprovalList, {String search});
+  ApprovalList get list => _$args.$1;
+  String get search => _$args.search;
 
-  FutureOr<ApprovalListView> build(ApprovalList list);
+  FutureOr<ApprovalListView> build(ApprovalList list, {String search = ''});
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -119,6 +195,9 @@ abstract class _$ApprovalListController
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(
+      ref,
+      () => build(_$args.$1, search: _$args.search),
+    );
   }
 }

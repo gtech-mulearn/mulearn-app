@@ -19,9 +19,11 @@ class AdminApprovalsRepositoryImpl implements AdminApprovalsRepository {
     ApprovalList list, {
     required int pageIndex,
     required int perPage,
+    String search = '',
   }) => _guard(() async {
     final body = await _remote.fetch(list.path, {
       ...list.filter,
+      if (search.isNotEmpty) 'search': search,
       ...PageIndexPaging.query(pageIndex, perPage: perPage),
       // Unsorted, interest groups come back in id order; newest first, as
       // the other lists are.

@@ -4,6 +4,7 @@ import 'package:mulearn_app/core/admin/approval_paths.dart';
 import 'package:mulearn_app/core/admin/approvals_count.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/utils/search_debouncer.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/mu_paged_list.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
@@ -48,37 +49,154 @@ extension on ApprovalList {
 }
 
 /// Admin workspace: Approvals (docs/admin-workspace.md). One inbox for role,
-/// mentor, task, organisation and IG requests: a filter chip per queue with
-/// its count (a queue with nothing waiting has none), All showing the first
-/// few of each. Every request is a row with its decisions.
-class AdminApprovalsScreen extends StatefulWidget {
+/// mentor, task, organisation and IG requests: a search over all of them, a
+/// filter chip per queue with its count (a queue with nothing waiting has
+/// none), All showing the first few of each. Every request is a row with
+/// its decisions.
+class AdminApprovalsScreen extends ConsumerStatefulWidget {
   const AdminApprovalsScreen({super.key});
 
   @override
-  State<AdminApprovalsScreen> createState() => _AdminApprovalsScreenState();
+  ConsumerState<AdminApprovalsScreen> createState() =>
+      _AdminApprovalsScreenState();
 }
 
-class _AdminApprovalsScreenState extends State<AdminApprovalsScreen> {
+class _AdminApprovalsScreenState extends ConsumerState<AdminApprovalsScreen> {
+  final _search = TextEditingController();
+  late final _debouncer = SearchDebouncer((q) {
+    if (mounted) ref.read(approvalSearchProvider.notifier).set(q);
+  });
+
+  @override
+  void dispose() {
+    _debouncer.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
   /// The queue picked; null for All.
   ApprovalQueue? _queue;
 
-  void _open(ApprovalQueue? queue) => setState(() => _queue = queue);
+  /// Within a queue of several lists (Roles by role, Mentors by kind), the
+  /// one picked; null for all of them.
+  ApprovalList? _list;
+
+  void _open(ApprovalQueue? queue) => setState(() {
+    _queue = queue;
+    _list = null;
+  });
 
   @override
   Widget build(BuildContext context) {
     final queue = _queue;
+    final list = _list;
     return MuWorkspacePage(
       title: 'Approvals',
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              MuSpacing.space5,
+              MuSpacing.space2,
+              MuSpacing.space5,
+              0,
+            ),
+            child: MuSearchField(
+              controller: _search,
+              hint: 'Name, email, muID, task or organisation',
+              onChanged: _debouncer.onChanged,
+              onSubmitted: _debouncer.submit,
+            ),
+          ),
           _QueueChips(selected: queue, onSelect: _open),
+          if (queue != null && queue.lists.length > 1)
+            _ListChips(
+              queue: queue,
+              selected: list,
+              onSelect: (list) => setState(() => _list = list),
+            ),
           Expanded(
             child: queue == null
                 ? _AllQueues(onOpen: _open)
-                : _QueueView(key: ValueKey(queue), queue: queue),
+                : _QueueView(
+                    key: ValueKey((queue, list)),
+                    queue: queue,
+                    only: list,
+                  ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// A row of chips, scrolling sideways in the page's gutter.
+class _ChipRow extends StatelessWidget {
+  const _ChipRow({required this.chips, this.top = MuSpacing.space2});
+
+  final List<Widget> chips;
+  final double top;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    padding: EdgeInsets.fromLTRB(
+      MuSpacing.space5,
+      top,
+      MuSpacing.space5,
+      MuSpacing.space2,
+    ),
+    child: Row(
+      children: [
+        for (var i = 0; i < chips.length; i++) ...[
+          if (i > 0) const SizedBox(width: MuSpacing.space2),
+          chips[i],
+        ],
+      ],
+    ),
+  );
+}
+
+/// In a queue of several lists, "All" then a chip per list with requests
+/// waiting (Campus Lead, Enabler… in Roles), to show just that one.
+class _ListChips extends ConsumerWidget {
+  const _ListChips({
+    required this.queue,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  final ApprovalQueue queue;
+  final ApprovalList? selected;
+  final ValueChanged<ApprovalList?> onSelect;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chips = <Widget>[
+      MuFilterChip(
+        label: switch (queue) {
+          ApprovalQueue.roles => 'All roles',
+          _ => 'All',
+        },
+        selected: selected == null,
+        onTap: () => onSelect(null),
+      ),
+      for (final list in queue.lists)
+        if (_chip(list, ref.watch(approvalListCountProvider(list)))
+            case final chip?)
+          chip,
+    ];
+    return _ChipRow(chips: chips, top: 0);
+  }
+
+  Widget? _chip(ApprovalList list, AsyncValue<int> count) {
+    final n = count.value;
+    final failed = count.hasError && n == null;
+    if (selected != list && !failed && (n == null || n == 0)) return null;
+    return MuFilterChip(
+      label: n == null || n == 0 ? list.label : '${list.label} ($n)',
+      selected: selected == list,
+      onTap: () => onSelect(list),
     );
   }
 }
@@ -105,21 +223,7 @@ class _QueueChips extends ConsumerWidget {
             case final chip?)
           chip,
     ];
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(
-        horizontal: MuSpacing.space5,
-        vertical: MuSpacing.space2,
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < chips.length; i++) ...[
-            if (i > 0) const SizedBox(width: MuSpacing.space2),
-            chips[i],
-          ],
-        ],
-      ),
-    );
+    return _ChipRow(chips: chips);
   }
 
   Widget? _chip(ApprovalQueue queue, AsyncValue<int> count) {
@@ -162,6 +266,16 @@ class _AllQueues extends ConsumerWidget {
     ];
     final loading = counts.values.any((c) => !c.hasValue && !c.hasError);
     final failed = counts.values.every((c) => c.hasError && !c.hasValue);
+    final search = ref.watch(approvalSearchProvider);
+    // Searching, every waiting queue's lists came back with no match.
+    final noMatches =
+        search.isNotEmpty &&
+        waiting.isNotEmpty &&
+        [
+          for (final queue in waiting)
+            for (final list in _listsWaiting(ref, queue))
+              ref.watch(approvalListControllerProvider(list, search: search)),
+        ].every(_QueueView._done);
 
     if (failed) {
       return ErrorRetryView(
@@ -180,7 +294,9 @@ class _AllQueues extends ConsumerWidget {
         ),
         padding: muListPadding,
         children: [
-          if (waiting.isEmpty)
+          if (noMatches)
+            _NoMatches(search: search)
+          else if (waiting.isEmpty)
             const MuStateDisplay(
               variant: MuStateVariant.noResults,
               title: 'Nothing waiting',
@@ -232,10 +348,11 @@ class _QueuePreview extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final search = ref.watch(approvalSearchProvider);
     final lists = _listsWaiting(ref, queue);
     final views = [
       for (final list in lists)
-        (list, ref.watch(approvalListControllerProvider(list))),
+        (list, ref.watch(approvalListControllerProvider(list, search: search))),
     ];
     final rows = <(ApprovalList, ApprovalRequest)>[
       for (final (list, state) in views)
@@ -292,13 +409,29 @@ class _QueuePreview extends ConsumerWidget {
               for (final list in queue.lists) {
                 ref
                   ..invalidate(approvalListCountProvider(list))
-                  ..invalidate(approvalListControllerProvider(list));
+                  ..invalidate(
+                    approvalListControllerProvider(list, search: search),
+                  );
               }
             },
           ),
       ],
     );
   }
+}
+
+/// Searching found nothing here.
+class _NoMatches extends StatelessWidget {
+  const _NoMatches({required this.search});
+
+  final String search;
+
+  @override
+  Widget build(BuildContext context) => MuStateDisplay(
+    variant: MuStateVariant.noResults,
+    title: 'No matches',
+    description: 'No request waiting matches “$search”.',
+  );
 }
 
 /// A list that didn't load, in a line, with Retry.
@@ -335,11 +468,14 @@ class _LoadFailed extends StatelessWidget {
 }
 
 /// One queue in full: each of its lists paged in turn, under a heading when
-/// there are several (Roles by role, Mentors by kind).
+/// there are several (Roles by role, Mentors by kind), or just [only].
 class _QueueView extends ConsumerWidget {
-  const _QueueView({required this.queue, super.key});
+  const _QueueView({required this.queue, this.only, super.key});
 
   final ApprovalQueue queue;
+
+  /// The one list to show, picked from the list chips; null for all.
+  final ApprovalList? only;
 
   /// Loaded, and nothing in it or still to come.
   static bool _done(AsyncValue<ApprovalListView> state) {
@@ -349,14 +485,18 @@ class _QueueView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final waiting = _listsWaiting(ref, queue);
+    final only = this.only;
+    final search = ref.watch(approvalSearchProvider);
+    final waiting = only == null ? _listsWaiting(ref, queue) : [only];
     final shown = [
       for (final list in waiting)
-        (list, ref.watch(approvalListControllerProvider(list))),
+        (list, ref.watch(approvalListControllerProvider(list, search: search))),
     ].where((s) => !_done(s.$2)).toList();
-    final headed = queue.lists.length > 1;
+    final headed = queue.lists.length > 1 && only == null;
 
     Future<void> refresh() async {
+      // Every list's count, so a role that just got its first request gets
+      // its chip even while another role is picked.
       for (final list in queue.lists) {
         ref.invalidate(approvalListCountProvider(list));
       }
@@ -364,7 +504,9 @@ class _QueueView extends ConsumerWidget {
       // decided shows only once the list reloads.
       await Future.wait([
         for (final list in waiting)
-          ref.refresh(approvalListControllerProvider(list).future),
+          ref.refresh(
+            approvalListControllerProvider(list, search: search).future,
+          ),
       ]);
     }
 
@@ -381,11 +523,13 @@ class _QueueView extends ConsumerWidget {
               slivers: [
                 if (shown.isEmpty)
                   SliverToBoxAdapter(
-                    child: MuStateDisplay(
-                      variant: MuStateVariant.noResults,
-                      title: 'Nothing waiting',
-                      description: queue.description,
-                    ),
+                    child: search.isNotEmpty
+                        ? _NoMatches(search: search)
+                        : MuStateDisplay(
+                            variant: MuStateVariant.noResults,
+                            title: 'Nothing waiting',
+                            description: queue.description,
+                          ),
                   ),
                 for (var i = 0; i < shown.length; i++)
                   ..._listSlivers(
@@ -410,9 +554,11 @@ class _QueueView extends ConsumerWidget {
     required bool heading,
     required double top,
   }) {
+    // Watched by build, which calls this.
+    final search = ref.read(approvalSearchProvider);
     void retry() => ref
       ..invalidate(approvalListCountProvider(list))
-      ..invalidate(approvalListControllerProvider(list));
+      ..invalidate(approvalListControllerProvider(list, search: search));
     final view = state.value;
     return [
       if (heading)
@@ -427,7 +573,9 @@ class _QueueView extends ConsumerWidget {
           state: view.paged,
           grouped: true,
           onLoadMore: () => ref
-              .read(approvalListControllerProvider(list).notifier)
+              .read(
+                approvalListControllerProvider(list, search: search).notifier,
+              )
               .loadMore(),
           itemBuilder: (context, request, i) => ApprovalRow(
             key: ValueKey('${list.name}/${request.id}'),

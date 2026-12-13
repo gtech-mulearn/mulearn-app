@@ -17,6 +17,20 @@ part 'approval_list_controller.g.dart';
 /// Rows per page in the inbox's lists.
 const approvalPageSize = 20;
 
+/// What the Approvals page searches for: '' for every request. Each list is
+/// loaded for it apart (`approvalListControllerProvider(list, search: …)`),
+/// so its rows and its count are the matches, and one search's rows never
+/// show under another.
+@riverpod
+class ApprovalSearch extends _$ApprovalSearch {
+  @override
+  String build() => '';
+
+  // A notifier's setter would read as a field; this is the page's action.
+  // ignore: use_setters_to_change_properties
+  void set(String query) => state = query.trim();
+}
+
 /// A list's rows so far, and how many wait in it.
 typedef ApprovalListView = ({PagedState<ApprovalRequest> paged, int count});
 
@@ -43,7 +57,10 @@ class ApprovalListController extends _$ApprovalListController {
   Completer<void>? _decisionsIn;
 
   @override
-  Future<ApprovalListView> build(ApprovalList list) async {
+  Future<ApprovalListView> build(
+    ApprovalList list, {
+    String search = '',
+  }) async {
     _decided.clear();
     _lastPage = 1;
     _stalled = false;
@@ -52,7 +69,7 @@ class ApprovalListController extends _$ApprovalListController {
     stopWaitingForDroppedPage(state, (rows) => state = rows);
     final page = await ref
         .watch(adminApprovalsRepositoryProvider)
-        .page(list, pageIndex: 1, perPage: approvalPageSize);
+        .page(list, pageIndex: 1, perPage: approvalPageSize, search: search);
     // A decision that went out before this load can land while page 1 is
     // on its way, and page 1 may have been read before the server let go of
     // the request: it stays out, as a decision takes its row out anywhere.
@@ -92,7 +109,12 @@ class ApprovalListController extends _$ApprovalListController {
     try {
       final page = await ref
           .read(adminApprovalsRepositoryProvider)
-          .page(list, pageIndex: next, perPage: approvalPageSize);
+          .page(
+            list,
+            pageIndex: next,
+            perPage: approvalPageSize,
+            search: search,
+          );
       if (!ref.mounted || generation != _generation) return;
       final held = (state.value ?? current).paged.items;
       final items = mergeUniqueBy(held, [
@@ -165,6 +187,15 @@ class ApprovalListController extends _$ApprovalListController {
       // (approvalsWaitingProvider, on the Admin home and Home), which are
       // built on it. Invalidating the total itself would recount all ten.
       container.invalidate(approvalListCountProvider(list));
+      // The search may have changed while this went out, and the list on
+      // show for it may have loaded the request before the server let go
+      // of it: that one reloads too.
+      final shown = container.read(approvalSearchProvider);
+      if (shown != search) {
+        container.invalidate(
+          approvalListControllerProvider(list, search: shown),
+        );
+      }
       link.close();
     }
   }
