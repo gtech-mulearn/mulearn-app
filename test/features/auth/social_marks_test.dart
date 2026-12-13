@@ -80,11 +80,16 @@ void main() {
         MaterialApp(
           theme: theme,
           home: Scaffold(
-            body: MuButton(
-              label: 'Continue with Apple',
-              leading: const AppleMark(),
-              variant: MuButtonVariant.outline,
-              onPressed: () {},
+            // An ambient icon colour unlike the button's, so the test sees
+            // the button's own colour reach the mark.
+            body: IconTheme(
+              data: const IconThemeData(color: Color(0xFFFF00FF)),
+              child: MuButton(
+                label: 'Continue with Apple',
+                leading: const AppleMark(),
+                variant: MuButtonVariant.outline,
+                onPressed: () {},
+              ),
             ),
           ),
         ),
