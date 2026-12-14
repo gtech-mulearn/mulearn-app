@@ -237,6 +237,44 @@ void main() {
     },
   );
 
+  testWidgets('a change on its way: another join or leave sends nothing', (
+    tester,
+  ) async {
+    await pump(tester, level: 'lvl5', joined: 3, inProfile: 3, serverLimit: 6);
+    final answer = Completer<void>();
+    adapter.holds['POST /api/v1/dashboard/ig/g7/join/'] = answer.future;
+
+    await join7(tester);
+    expect(joinRequests(), 1);
+    Navigator.of(tester.element(find.text('Join Group 7'))).pop();
+    await settle(tester);
+    expect(find.text('Join Group 7'), findsNothing);
+
+    await join7(tester);
+    expect(joinRequests(), 1, reason: 'the first join is still on its way');
+    expect(find.text('Join Group 7'), findsOneWidget, reason: 'slid back');
+    Navigator.of(tester.element(find.text('Join Group 7'))).pop();
+    await settle(tester);
+
+    // Leaving another group waits too (the fake server has no leave route,
+    // so a request would fail the test).
+    final group1 = find.ancestor(
+      of: find.text('Group 1'),
+      matching: find.byType(MuIgSticker),
+    );
+    await tester.tap(
+      find.descendant(of: group1, matching: find.text('Joined')),
+    );
+    await settle(tester);
+    expect(find.text('Leave Group 1?'), findsNothing, reason: 'not asked');
+
+    answer.complete();
+    await settle(tester);
+    expect(joinRequests(), 1);
+    expect(find.byType(InterestGroupsScreen), findsOneWidget);
+    await dismissToast(tester);
+  });
+
   testWidgets('a join the server refuses slides back; the sheet stays', (
     tester,
   ) async {

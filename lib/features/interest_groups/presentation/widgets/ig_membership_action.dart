@@ -7,6 +7,10 @@ import 'package:mulearn_app/features/interest_groups/presentation/providers/inte
 /// Joins or leaves [name] (id [id]) from anywhere it is offered: confirms a
 /// leave (you lose its tasks and events), then reports the outcome as a toast,
 /// including why a join isn't possible. True when it happened.
+///
+/// One change at a time, from any screen: while one is on its way (even
+/// from a sheet already closed, or a slide rebuilt since), this sends
+/// nothing and returns false.
 Future<bool> toggleIgMembership(
   BuildContext context,
   WidgetRef ref, {
@@ -14,6 +18,9 @@ Future<bool> toggleIgMembership(
   required String name,
   required bool join,
 }) async {
+  InterestGroupMembershipController membership() =>
+      ref.read(interestGroupMembershipControllerProvider.notifier);
+  if (membership().isInFlight()) return false;
   if (!join) {
     final confirmed = await showMuConfirm(
       context,
@@ -23,11 +30,11 @@ Future<bool> toggleIgMembership(
       confirmLabel: 'Leave',
       destructive: true,
     );
-    if (!confirmed || !context.mounted) return false;
+    if (!confirmed || !context.mounted || membership().isInFlight()) {
+      return false;
+    }
   }
-  await ref
-      .read(interestGroupMembershipControllerProvider.notifier)
-      .toggle(id, join: join);
+  await membership().toggle(id, join: join);
   // The screen is gone: no one is waiting for the answer.
   if (!context.mounted) return false;
   final error = ref.read(interestGroupMembershipControllerProvider).error;

@@ -1,7 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/features/interest_groups/presentation/providers/interest_groups_controller.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/widgets/ig_membership_action.dart';
 
 /// Joining [name] as a slide, like submitting on a task's page: a group
@@ -31,13 +30,6 @@ class IgJoinSlide extends ConsumerWidget {
       label: 'Slide to join',
       confirmedLabel: 'Joined',
       onConfirmed: () async {
-        // A join is already on its way (this slide may be a rebuilt copy of
-        // the one that sent it): don't send another.
-        if (ref
-            .read(interestGroupMembershipControllerProvider.notifier)
-            .isInFlight()) {
-          throw const MuSlideNotConfirmed();
-        }
         final joined = await toggleIgMembership(
           context,
           ref,
@@ -76,10 +68,10 @@ Future<void> showIgJoinSheet(
         IgJoinSlide(
           id: id,
           name: name,
-          // Only if the sheet is still on top: one already being dismissed
-          // would otherwise take the page under it along.
+          // Only if the sheet is still open and on top: one already being
+          // dismissed would otherwise take the page under it along.
           onJoined: () {
-            if (ModalRoute.of(sheet)?.isCurrent ?? false) {
+            if (sheet.mounted && (ModalRoute.of(sheet)?.isCurrent ?? false)) {
               Navigator.of(sheet).pop();
             }
           },
