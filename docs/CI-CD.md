@@ -429,6 +429,11 @@ bash .github/scripts/check_icon_font.sh --update \
   build/app/outputs/flutter-apk/app-prod-release.apk 1.5.0+12
 ```
 
+From then on PRs are checked against that release, before it is published.
+If the release stalls and patches must go to the old one again, revert the
+recorded font in a PR first. Shorebird's dry run checks the real target
+either way; this check only catches it earlier.
+
 ### Checklist for every patch
 
 - [ ] Dart only: no change under `android/`, `ios/` or the assets, and no new
