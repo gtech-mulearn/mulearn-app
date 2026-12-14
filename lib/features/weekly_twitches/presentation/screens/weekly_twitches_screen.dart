@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/mu_paged_list.dart';
@@ -123,30 +124,45 @@ class _WeeklyTwitchesScreenState extends ConsumerState<WeeklyTwitchesScreen> {
                           'COMING UP',
                           top: MuSpacing.space5,
                         ),
-                        ...comingUp.when(
-                          skipError: true,
-                          loading: () => [const _Loading()],
-                          error: (e, _) => [
-                            _Problem(
-                              error: e,
-                              onRetry: () => ref.invalidate(
-                                twitchesComingUpProvider(_show),
+                      ],
+                    ),
+                    // Built row by row too: a show can announce a season.
+                    comingUp.when(
+                      skipError: true,
+                      loading: () =>
+                          const SliverToBoxAdapter(child: _Loading()),
+                      error: (e, _) => SliverToBoxAdapter(
+                        child: _Problem(
+                          error: e,
+                          onRetry: () =>
+                              ref.invalidate(twitchesComingUpProvider(_show)),
+                        ),
+                      ),
+                      data: (paged) => paged.items.isEmpty && !paged.hasMore
+                          ? SliverToBoxAdapter(
+                              child: MuEmptyLine(
+                                'Nothing announced yet. New ${_show.label} episodes show up here.',
+                              ),
+                            )
+                          : MuPagedSliverList<TwitchEpisode>(
+                              state: _withRefreshError(paged, comingUp),
+                              grouped: true,
+                              onLoadMore: () => ref
+                                  .read(
+                                    twitchesComingUpProvider(_show).notifier,
+                                  )
+                                  .loadMore(),
+                              itemBuilder: (_, episode, i) => EpisodeRow(
+                                episode: episode,
+                                last: i == paged.items.length - 1,
                               ),
                             ),
-                          ],
-                          data: (items) => items.isEmpty
-                              ? [
-                                  MuEmptyLine(
-                                    'Nothing announced yet. New ${_show.label} episodes show up here.',
-                                  ),
-                                ]
-                              : [_Episodes(items)],
-                        ),
-                        const MuSectionEyebrow(
-                          'PAST EPISODES',
-                          top: MuSpacing.space6,
-                        ),
-                      ],
+                    ),
+                    const SliverToBoxAdapter(
+                      child: MuSectionEyebrow(
+                        'PAST EPISODES',
+                        top: MuSpacing.space6,
+                      ),
                     ),
                     // Years of episodes: built row by row as they scroll in.
                     past.when(
@@ -165,7 +181,7 @@ class _WeeklyTwitchesScreenState extends ConsumerState<WeeklyTwitchesScreen> {
                               child: MuEmptyLine('No past episodes yet.'),
                             )
                           : MuPagedSliverList<TwitchEpisode>(
-                              state: paged,
+                              state: _withRefreshError(paged, past),
                               grouped: true,
                               onLoadMore: () => ref
                                   .read(twitchesPastProvider(_show).notifier)
@@ -197,6 +213,15 @@ class _Loading extends StatelessWidget {
   );
 }
 
+/// A refresh that failed keeps the rows on screen: its error goes in the
+/// footer, whose retry (`loadMore`) then reloads page 1.
+PagedState<TwitchEpisode> _withRefreshError(
+  PagedState<TwitchEpisode> paged,
+  AsyncValue<PagedState<TwitchEpisode>> list,
+) => list.hasError && !list.isLoading
+    ? paged.copyWith(isLoadingMore: false, loadMoreError: list.error)
+    : paged;
+
 class _Problem extends StatelessWidget {
   const _Problem({required this.error, required this.onRetry});
 
@@ -213,20 +238,6 @@ class _Problem extends StatelessWidget {
         size: MuButtonSize.small,
         onPressed: onRetry,
       ),
-    ],
-  );
-}
-
-class _Episodes extends StatelessWidget {
-  const _Episodes(this.items);
-
-  final List<TwitchEpisode> items;
-
-  @override
-  Widget build(BuildContext context) => MuFeedGroup(
-    children: [
-      for (var i = 0; i < items.length; i++)
-        EpisodeRow(episode: items[i], last: i == items.length - 1),
     ],
   );
 }

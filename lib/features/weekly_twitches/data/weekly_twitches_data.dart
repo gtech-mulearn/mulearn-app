@@ -131,11 +131,14 @@ class WeeklyTwitchesRepositoryImpl implements WeeklyTwitchesRepository {
     Set<TwitchStatus> statuses = const {},
     int pageIndex = 1,
     int perPage = PageIndexPaging.defaultPerPage,
+    bool soonestFirst = false,
   }) => _guard(() async {
     final query = {
       ...PageIndexPaging.query(pageIndex, perPage: perPage),
       // The list accepts comma-separated statuses (`_filter_by_status`).
       if (statuses.isNotEmpty) 'status': statuses.map((s) => s.name).join(','),
+      // Its `sort_fields` has `date`; without it the list is newest first.
+      if (soonestFirst) 'sortBy': 'date',
     };
     return parsePage(show, await _remote.fetchList(show, query));
   });
