@@ -3,6 +3,14 @@ import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_test_result.dart';
 
+/// Shown on the composer and on a campaign still to go out while the push
+/// settings pause every push (`kill_switch`): the backend then skips
+/// everyone, and the campaign still ends as sent.
+const kPushesPausedNotice =
+    'All pushes are paused. Anything that goes out now reaches no one and '
+    'is not sent again later. An Admin can turn them back on in Push '
+    'settings.';
+
 /// What a test push did, for its toast. The backend accepts a test push
 /// only when it reached a phone; every other outcome comes back as an
 /// error that carries its own sentence.

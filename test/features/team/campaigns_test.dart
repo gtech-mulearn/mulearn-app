@@ -7,6 +7,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_paths.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/features/push_admin/data/push_admin_paths.dart';
 import 'package:mulearn_app/features/team/data/outreach_paths.dart';
 
 import '../../support/fake_http_adapter.dart';
@@ -765,6 +766,85 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('while every push is paused', () {
+    const notice = 'All pushes are paused.';
+    FakeResponse paused(RequestOptions _) =>
+        FakeResponse(200, okEnvelope(pushConfigBody(killSwitch: true)));
+
+    testWidgets('the composer says so', (tester) async {
+      await pumpTeam(
+        tester,
+        teamAdapter({..._options(), 'GET ${PushAdminPaths.config}': paused}),
+        RoutePaths.adminPushCampaignNew,
+      );
+
+      expect(find.textContaining(notice), findsOneWidget);
+    });
+
+    testWidgets('a campaign still to go out says so; a sent one does not', (
+      tester,
+    ) async {
+      final adapter = teamAdapter({
+        'GET ${PushAdminPaths.config}': paused,
+        'GET ${TeamPaths.campaigns}': (_) => _list([
+          _campaign(),
+          _campaign(id: 'c-sent', title: 'Gone out', status: 'sent'),
+        ]),
+      });
+      final router = await pumpTeam(
+        tester,
+        adapter,
+        RoutePaths.adminPushCampaignPath('c-new'),
+      );
+      expect(find.textContaining(notice), findsOneWidget);
+
+      router.go(RoutePaths.adminPushCampaignPath('c-sent'));
+      await _settle(tester);
+      expect(find.text('Gone out'), findsOneWidget);
+      expect(find.textContaining(notice), findsNothing);
+    });
+
+    testWidgets('Send now says it reaches no one, not about quiet hours', (
+      tester,
+    ) async {
+      final adapter = teamAdapter({
+        'GET ${PushAdminPaths.config}': paused,
+        'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+      });
+      // 11:30 PM in Asia/Kolkata: quiet hours, which don't come into it.
+      await pumpTeam(
+        tester,
+        adapter,
+        RoutePaths.adminPushCampaignPath('c-new'),
+        now: DateTime.utc(2026, 11, 18, 18),
+      );
+
+      await tester.tap(find.text('Send now'));
+      await _settle(tester, 12);
+
+      expect(
+        find.text(
+          'This goes to about 4,120 people. All pushes are paused, so it '
+          'reaches no one and is not sent again later.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('nothing says so while pushes are on', (tester) async {
+      final adapter = teamAdapter({
+        'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+      });
+      await pumpTeam(
+        tester,
+        adapter,
+        RoutePaths.adminPushCampaignPath('c-new'),
+      );
+
+      expect(find.textContaining(notice), findsNothing);
     });
   });
 

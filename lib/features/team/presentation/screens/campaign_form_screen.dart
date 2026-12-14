@@ -304,6 +304,13 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
           padding: muListPadding,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
+            if (global?.killSwitch ?? false) ...[
+              const MuNudge(
+                icon: LucideIcons.pauseCircle,
+                message: kPushesPausedNotice,
+              ),
+              const SizedBox(height: MuSpacing.space4),
+            ],
             MuTextField(
               label: 'Title',
               controller: _title,

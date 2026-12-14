@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
@@ -79,10 +80,14 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
         ? ' It replaces the schedule.'
         : '';
     final global = ref.read(pushSettingsControllerProvider).value?.global;
-    final quiet =
-        global != null &&
-            c.respectQuietHours &&
-            inDefaultQuietHours(ref.read(clockProvider)(), global)
+    // Paused, nobody gets it, so quiet hours don't come into it.
+    final caveat = global == null
+        ? ''
+        : global.killSwitch
+        ? ' All pushes are paused, so it reaches no one and is not sent '
+              'again later.'
+        : c.respectQuietHours &&
+              inDefaultQuietHours(ref.read(clockProvider)(), global)
         ? " It's the default quiet hours now "
               '(${defaultQuietHoursLabel(global)}): people on them are '
               'skipped.'
@@ -92,7 +97,7 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
       title: 'Send now?',
       body:
           'This goes to about '
-          '${countOf(c.targetCount, 'person', 'people')}.$replaces$quiet',
+          '${countOf(c.targetCount, 'person', 'people')}.$replaces$caveat',
       confirmLabel: 'Send',
     );
     if (!confirmed || !mounted) return;
@@ -129,7 +134,8 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(campaignsControllerProvider);
-    // Loaded for Send now's confirm (the default quiet hours).
+    // Loaded for the paused notice and Send now's confirm (paused, the
+    // default quiet hours).
     ref.watch(pushSettingsControllerProvider);
     return async.when(
       skipError: true,
@@ -183,7 +189,17 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
       title: _title,
       body: MuRefresh(
         onRefresh: onRefresh,
-        child: _Body(campaign: c, now: now),
+        child: _Body(
+          campaign: c,
+          now: now,
+          paused:
+              ref
+                  .watch(pushSettingsControllerProvider)
+                  .value
+                  ?.global
+                  .killSwitch ??
+              false,
+        ),
       ),
       bottom: canCancel
           ? Row(
@@ -213,10 +229,17 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.campaign, required this.now});
+  const _Body({
+    required this.campaign,
+    required this.now,
+    required this.paused,
+  });
 
   final PushCampaign campaign;
   final DateTime now;
+
+  /// Every push is paused: one that goes out now reaches no one.
+  final bool paused;
 
   String _audience() {
     final c = campaign;
@@ -245,10 +268,21 @@ class _Body extends StatelessWidget {
     final mu = context.mu;
     final c = mu.colors;
     final k = campaign;
+    final stillToGo =
+        k.status == CampaignStatus.draft ||
+        k.status == CampaignStatus.scheduled ||
+        k.status == CampaignStatus.sending;
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: muListPadding,
       children: [
+        if (paused && stillToGo) ...[
+          const MuNudge(
+            icon: LucideIcons.pauseCircle,
+            message: kPushesPausedNotice,
+          ),
+          const SizedBox(height: MuSpacing.space4),
+        ],
         Semantics(header: true, child: Text(k.title, style: mu.text.title2)),
         const SizedBox(height: MuSpacing.space2),
         Align(
