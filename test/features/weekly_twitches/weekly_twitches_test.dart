@@ -110,8 +110,11 @@ void main() {
   });
 
   late FakeHttpAdapter adapter;
+  // Salt Mango Tree's lists fail (a refresh that doesn't get through).
+  var saltDown = false;
 
   setUp(() {
+    saltDown = false;
     adapter = FakeHttpAdapter({
       'GET $_base/office-hours/': (RequestOptions r) => FakeResponse(
         200,
@@ -168,7 +171,9 @@ void main() {
           status: 'ongoing',
         ),
       }),
-      'GET $_base/salt-mango-tree/': (_) => FakeResponse(200, _page(const [])),
+      'GET $_base/salt-mango-tree/': (_) => saltDown
+          ? const FakeResponse(500, null)
+          : FakeResponse(200, _page(const [])),
     });
   });
 
@@ -241,6 +246,40 @@ void main() {
       expect(find.text('No past episodes yet.'), findsOneWidget);
     },
   );
+
+  testWidgets('an empty show whose refresh fails offers a retry', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.text('Salt Mango Tree'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('No past episodes yet.'), findsOneWidget);
+
+    saltDown = true;
+    await tester.fling(
+      find.byType(CustomScrollView),
+      const Offset(0, 600),
+      1500,
+    );
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(find.textContaining('Nothing announced yet'), findsNothing);
+    expect(find.text('No past episodes yet.'), findsNothing);
+    expect(find.text('Retry'), findsNWidgets(2));
+
+    saltDown = false;
+    await tester.tap(find.text('Retry').first);
+    await tester.tap(find.text('Retry').last);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.textContaining('Nothing announced yet'), findsOneWidget);
+    expect(find.text('No past episodes yet.'), findsOneWidget);
+  });
 
   testWidgets('coming up is asked for soonest first and loads its next page', (
     tester,

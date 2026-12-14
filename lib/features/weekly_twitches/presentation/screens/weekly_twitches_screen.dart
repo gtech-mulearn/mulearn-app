@@ -140,9 +140,18 @@ class _WeeklyTwitchesScreenState extends ConsumerState<WeeklyTwitchesScreen> {
                       ),
                       data: (paged) => paged.items.isEmpty && !paged.hasMore
                           ? SliverToBoxAdapter(
-                              child: MuEmptyLine(
-                                'Nothing announced yet. New ${_show.label} episodes show up here.',
-                              ),
+                              // Empty before a refresh that failed: say so,
+                              // with a retry, rather than "nothing announced".
+                              child: comingUp.hasError && !comingUp.isLoading
+                                  ? _Problem(
+                                      error: comingUp.error!,
+                                      onRetry: () => ref.invalidate(
+                                        twitchesComingUpProvider(_show),
+                                      ),
+                                    )
+                                  : MuEmptyLine(
+                                      'Nothing announced yet. New ${_show.label} episodes show up here.',
+                                    ),
                             )
                           : MuPagedSliverList<TwitchEpisode>(
                               state: _withRefreshError(paged, comingUp),
@@ -177,8 +186,15 @@ class _WeeklyTwitchesScreenState extends ConsumerState<WeeklyTwitchesScreen> {
                         ),
                       ),
                       data: (paged) => paged.items.isEmpty && !paged.hasMore
-                          ? const SliverToBoxAdapter(
-                              child: MuEmptyLine('No past episodes yet.'),
+                          ? SliverToBoxAdapter(
+                              child: past.hasError && !past.isLoading
+                                  ? _Problem(
+                                      error: past.error!,
+                                      onRetry: () => ref.invalidate(
+                                        twitchesPastProvider(_show),
+                                      ),
+                                    )
+                                  : const MuEmptyLine('No past episodes yet.'),
                             )
                           : MuPagedSliverList<TwitchEpisode>(
                               state: _withRefreshError(paged, past),
