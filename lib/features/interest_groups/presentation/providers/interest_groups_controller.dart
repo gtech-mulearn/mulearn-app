@@ -1,8 +1,12 @@
+import 'dart:async';
+
+import 'package:mulearn_app/core/auth/jwt_claims.dart';
 import 'package:mulearn_app/core/interest_groups/ig_limit.dart';
 import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/session/my_profile_payload.dart';
+import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/features/interest_groups/data/datasources/interest_groups_remote_datasource.dart';
 import 'package:mulearn_app/features/interest_groups/data/repositories/interest_groups_repository_impl.dart';
 import 'package:mulearn_app/features/interest_groups/domain/entities/ig_related.dart';
@@ -92,21 +96,56 @@ class InterestGroupMembershipController
       if (!result.hasError || refused) {
         ref
           ..invalidate(myProfilePayloadProvider)
-          // Member counts: the group's page and the list of all groups.
-          ..invalidate(interestGroupDetailProvider(groupId))
-          ..invalidate(interestGroupsCatalogProvider);
+          ..invalidate(interestGroupDetailProvider(groupId)); // member count
         try {
           await ref.read(myInterestGroupIdsProvider.future);
         } on Object catch (_) {
           // A saved change stays saved; a failed refresh shows on the screens
           // that read the profile, with their own Retry.
         }
+        // Not awaited: the slide needn't wait for the list of all groups.
+        unawaited(_refreshCatalog(repo));
       }
       if (ref.mounted) state = result;
     } finally {
       _inFlight = false;
       link.close();
     }
+  }
+
+  /// The list of all groups shows member counts, and the app keeps it for
+  /// ten minutes (the server's `max-age`). Fetch it past that cache, which
+  /// stores the new copy, then let the list read it again.
+  ///
+  /// One at a time, in order: a join's fetch answered after a later leave's
+  /// would otherwise store the older count over the newer one.
+  ///
+  /// Dropped if, by its turn, the user has signed out or switched accounts.
+  Future<void> _refreshCatalog(InterestGroupsRepository repo) {
+    final link = ref.keepAlive(); // outlives the join that started it
+    final tokens = ref.read(tokenStorageProvider);
+    final previous = _catalogRefresh;
+    return _catalogRefresh = () async {
+      try {
+        final user = await _userId(tokens);
+        await previous;
+        if (user == null || await _userId(tokens) != user) return;
+        await repo.getCatalog(fresh: true);
+        ref.invalidate(interestGroupsCatalogProvider);
+      } on Object catch (_) {
+        // The list keeps what it shows, and its own pull-to-refresh.
+      } finally {
+        link.close();
+      }
+    }();
+  }
+
+  Future<void>? _catalogRefresh;
+
+  static Future<String?> _userId(TokenStorage tokens) async {
+    final token = await tokens.readAccessToken();
+    if (token == null || token.isEmpty) return null; // signed out
+    return jwtClaim(token, 'id') ?? '';
   }
 
   /// Whether there's room to join one more, asking the server again when the

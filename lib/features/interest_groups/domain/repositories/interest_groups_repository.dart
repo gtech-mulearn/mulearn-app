@@ -15,7 +15,8 @@ abstract interface class InterestGroupsRepository {
 
   Future<IgPreview<IgEventRef>> getEventsInGroup(String igId);
 
-  Future<List<InterestGroupSummary>> getCatalog();
+  /// [fresh] skips the cached copy (after a join or leave changed a count).
+  Future<List<InterestGroupSummary>> getCatalog({bool fresh = false});
 
   Future<InterestGroupSummary> getDetail(String id);
 }

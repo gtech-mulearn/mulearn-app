@@ -13,29 +13,30 @@ class InterestGroupsRepositoryImpl implements InterestGroupsRepository {
   final InterestGroupsRemoteDataSource _remote;
 
   @override
-  Future<List<InterestGroupSummary>> getCatalog() => _guard(() async {
-    final items = await _remote.fetchCatalog();
-    final results = <InterestGroupSummary>[];
-    for (final item in items) {
-      try {
-        results.add(
-          InterestGroupSummaryDto.fromJson(
-            item as Map<String, dynamic>,
-          ).toDomain(),
-        );
-      } on Object catch (e, st) {
-        // One malformed catalog row (confirmed live, rules.md §3/§9:
-        // `prerequisites` sent as a bare string on at least one record)
-        // shouldn't take down the whole directory — skip and log it.
-        appLogger.e(
-          'Skipping malformed interest-group catalog row',
-          error: e,
-          stackTrace: st,
-        );
-      }
-    }
-    return results;
-  });
+  Future<List<InterestGroupSummary>> getCatalog({bool fresh = false}) =>
+      _guard(() async {
+        final items = await _remote.fetchCatalog(fresh: fresh);
+        final results = <InterestGroupSummary>[];
+        for (final item in items) {
+          try {
+            results.add(
+              InterestGroupSummaryDto.fromJson(
+                item as Map<String, dynamic>,
+              ).toDomain(),
+            );
+          } on Object catch (e, st) {
+            // One malformed catalog row (confirmed live, rules.md §3/§9:
+            // `prerequisites` sent as a bare string on at least one record)
+            // shouldn't take down the whole directory — skip and log it.
+            appLogger.e(
+              'Skipping malformed interest-group catalog row',
+              error: e,
+              stackTrace: st,
+            );
+          }
+        }
+        return results;
+      });
 
   @override
   Future<InterestGroupSummary> getDetail(String id) => _guard(() async {
