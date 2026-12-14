@@ -19,6 +19,7 @@ import 'package:mulearn_app/features/interest_groups/domain/entities/ig_person_r
 import 'package:mulearn_app/features/interest_groups/domain/entities/ig_related.dart';
 import 'package:mulearn_app/features/interest_groups/domain/entities/interest_group_summary.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/providers/interest_groups_controller.dart';
+import 'package:mulearn_app/features/interest_groups/presentation/widgets/ig_join_slide.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/widgets/ig_membership_action.dart';
 
 /// One interest group: the group as a big sticker (its category colour,
@@ -509,8 +510,9 @@ class _People extends StatelessWidget {
   }
 }
 
-/// Join (ink with the knob), or Joined · Leave once in. At the limit the
-/// reason sits above Join, which stays: tapping it asks the server again.
+/// Slide to join, as on a task's page, or Joined · Leave once in. At the
+/// limit the reason sits above the slide, which stays: sliding asks the
+/// server again.
 class _JoinBar extends ConsumerWidget {
   const _JoinBar({required this.id, required this.name});
 
@@ -545,29 +547,23 @@ class _JoinBar extends ConsumerWidget {
         onPressed: busy ? null : toggle,
       );
     } else {
-      final join = MuButton(
-        label: 'Join $name',
-        variant: MuButtonVariant.ink,
-        knob: true,
-        block: true,
-        loading: busy,
-        onPressed: busy ? null : toggle,
+      // One shape with or without the limit note, so the slide keeps its
+      // place (and its state) when a refresh changes the limit mid-join.
+      child = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (atCap) ...[
+            Text(
+              igCapMessage(joined: myIds.length, allowance: allowance),
+              textAlign: TextAlign.center,
+              style: mu.text.body.copyWith(color: c.ink2),
+            ),
+            const SizedBox(height: MuSpacing.space3),
+          ],
+          IgJoinSlide(key: ValueKey('join-$id'), id: id, name: name),
+        ],
       );
-      child = atCap
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  igCapMessage(joined: myIds.length, allowance: allowance),
-                  textAlign: TextAlign.center,
-                  style: mu.text.body.copyWith(color: c.ink2),
-                ),
-                const SizedBox(height: MuSpacing.space3),
-                join,
-              ],
-            )
-          : join;
     }
 
     return DecoratedBox(

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
+import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
@@ -11,12 +12,14 @@ import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/interest_groups/domain/entities/interest_group_summary.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/providers/interest_groups_controller.dart';
+import 'package:mulearn_app/features/interest_groups/presentation/widgets/ig_join_slide.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/widgets/ig_membership_action.dart';
 
 /// Every interest group as a sticker wall (artifact IGSticker, "Pick your
 /// corner"): search and category chips on top, your own groups first, then
-/// the rest, two to a row. Each sticker opens its group and joins or leaves
-/// in place.
+/// the rest, two to a row. Each sticker opens its group; its Join opens a
+/// sheet to slide to join (at the limit it says why instead), and Leave
+/// asks first.
 class InterestGroupsScreen extends ConsumerStatefulWidget {
   const InterestGroupsScreen({super.key});
 
@@ -39,7 +42,43 @@ class _InterestGroupsScreenState extends ConsumerState<InterestGroupsScreen> {
     super.dispose();
   }
 
+  /// Asks for a fresh standing; says why when there's still no room.
+  Future<bool> _roomToJoin(InterestGroupSummary group) async {
+    final membership = ref.read(
+      interestGroupMembershipControllerProvider.notifier,
+    );
+    if (membership.isInFlight()) return false;
+    setState(() => _pending = group.id);
+    try {
+      await membership.checkRoom();
+      return true;
+    } on Object catch (e) {
+      if (mounted) {
+        MuToast.show(
+          context,
+          message: ApiException.messageFor(e),
+          type: MuToastType.error,
+        );
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => _pending = null);
+    }
+  }
+
   Future<void> _toggle(InterestGroupSummary group, {required bool join}) async {
+    final myIds =
+        ref.read(myInterestGroupIdsProvider).value ?? const <String>[];
+    final allowance = ref.read(myIgAllowanceProvider).value;
+    final atCap = allowance != null && myIds.length >= allowance.limit;
+    // Joining is always a slide. At the limit the server is asked again
+    // first: the reason shows without a sheet that can't succeed, and a
+    // slot freed since opens the sheet like any other join.
+    if (join) {
+      if (atCap && !await _roomToJoin(group)) return;
+      if (!mounted) return;
+      return showIgJoinSheet(context, id: group.id, name: group.name);
+    }
     setState(() => _pending = group.id);
     try {
       await toggleIgMembership(
