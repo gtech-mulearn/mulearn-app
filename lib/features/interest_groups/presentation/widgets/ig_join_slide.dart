@@ -69,16 +69,26 @@ Future<void> showIgJoinSheet(
         // Opened before an earlier join of this group landed: say so rather
         // than offer a slide that would join again. Every slide still goes
         // to the server; nothing is taken as done from what the app knows.
+        // While a join is on its way the slide stays, even if the groups
+        // refresh first: it reports the outcome and closes the sheet.
+        // (Watching the controller rebuilds this once that join settles.)
         Consumer(
-          builder: (_, ref, slide) =>
-              (ref.watch(myInterestGroupIdsProvider).value ?? const [])
-                  .contains(id)
-              ? Text(
-                  "You're in $name.",
-                  textAlign: TextAlign.center,
-                  style: mu.text.body,
-                )
-              : slide!,
+          builder: (_, ref, slide) {
+            ref.watch(interestGroupMembershipControllerProvider);
+            final joined =
+                (ref.watch(myInterestGroupIdsProvider).value ?? const [])
+                    .contains(id);
+            final busy = ref
+                .read(interestGroupMembershipControllerProvider.notifier)
+                .isInFlight();
+            return joined && !busy
+                ? Text(
+                    "You're in $name.",
+                    textAlign: TextAlign.center,
+                    style: mu.text.body,
+                  )
+                : slide!;
+          },
           child: IgJoinSlide(
             id: id,
             name: name,
