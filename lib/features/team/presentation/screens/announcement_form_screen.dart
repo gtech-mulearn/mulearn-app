@@ -163,10 +163,10 @@ class _AnnouncementFormState extends ConsumerState<_AnnouncementForm> {
     }
   }
 
-  Future<void> _pickExpiry() async {
-    final current = _expires ?? ref.read(clockProvider)().toLocal();
+  Future<void> _pickExpiryDay() async {
     final today = ref.read(clockProvider)().toLocal();
     final first = DateTime(today.year, today.month, today.day);
+    final current = _expires ?? today;
     final picked = await showDatePicker(
       context: context,
       initialDate: current.isBefore(first) ? first : current,
@@ -175,13 +175,30 @@ class _AnnouncementFormState extends ConsumerState<_AnnouncementForm> {
     );
     if (picked == null || !mounted) return;
     setState(() {
-      // Keep the time of day the announcement already has.
       _expires = DateTime(
         picked.year,
         picked.month,
         picked.day,
         current.hour,
         current.minute,
+      );
+    });
+  }
+
+  Future<void> _pickExpiryTime() async {
+    final current = _expires ?? ref.read(clockProvider)().toLocal();
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: current.hour, minute: current.minute),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _expires = DateTime(
+        current.year,
+        current.month,
+        current.day,
+        picked.hour,
+        picked.minute,
       );
     });
   }
@@ -232,15 +249,18 @@ class _AnnouncementFormState extends ConsumerState<_AnnouncementForm> {
     final message = _message.text.trim();
     final link = _link.text.trim();
     final expires = _expires!;
-    final oldExpires = original.expiresAt.toLocal();
-    final sameDay =
-        expires.year == oldExpires.year &&
-        expires.month == oldExpires.month &&
-        expires.day == oldExpires.day;
+    final expiryChanged = !_sameMinute(expires, original.expiresAt.toLocal());
+    // The backend takes a past expiry, which would end the announcement
+    // now; that is Delete's job.
+    if (expiryChanged &&
+        !expires.isAfter(ref.read(clockProvider)().toLocal())) {
+      _toast('Pick an expiry in the future.', MuToastType.error);
+      return;
+    }
     final newTitle = title == original.title ? null : title;
     final newMessage = message == original.description ? null : message;
     final newLink = link == (original.url ?? '') ? null : link;
-    final newExpires = sameDay ? null : expires;
+    final newExpires = expiryChanged ? expires : null;
     if (newTitle == null &&
         newMessage == null &&
         newLink == null &&
@@ -320,12 +340,30 @@ class _AnnouncementFormState extends ConsumerState<_AnnouncementForm> {
             if (_editing) ...[
               Text('Expires', style: mu.text.label.copyWith(color: c.ink2)),
               const SizedBox(height: MuSpacing.space2),
-              MuButton(
-                label: formatDay(_expires!),
-                variant: MuButtonVariant.outline,
-                icon: LucideIcons.calendarDays,
-                block: true,
-                onPressed: () => unawaited(_pickExpiry()),
+              Row(
+                children: [
+                  Expanded(
+                    child: MuButton(
+                      label: formatDay(_expires!),
+                      variant: MuButtonVariant.outline,
+                      icon: LucideIcons.calendarDays,
+                      onPressed: _busy
+                          ? null
+                          : () => unawaited(_pickExpiryDay()),
+                    ),
+                  ),
+                  const SizedBox(width: MuSpacing.space3),
+                  Expanded(
+                    child: MuButton(
+                      label: formatTime(_expires!),
+                      variant: MuButtonVariant.outline,
+                      icon: LucideIcons.clock,
+                      onPressed: _busy
+                          ? null
+                          : () => unawaited(_pickExpiryTime()),
+                    ),
+                  ),
+                ],
               ),
             ] else
               MuTextField(
@@ -342,14 +380,19 @@ class _AnnouncementFormState extends ConsumerState<_AnnouncementForm> {
     );
     return MuDiscardGuard(
       controllers: [_title, _message, _link, _days],
-      dirty: !_sameDay(_expires, _original?.expiresAt.toLocal()),
+      dirty: !_sameMinute(_expires, _original?.expiresAt.toLocal()),
       saving: _busy,
       child: content,
     );
   }
 
-  /// The same date, as Save compares them (the picker keeps only minutes).
-  static bool _sameDay(DateTime? a, DateTime? b) => a == null || b == null
+  /// The same minute, as Save compares them (the pickers keep only
+  /// minutes).
+  static bool _sameMinute(DateTime? a, DateTime? b) => a == null || b == null
       ? a == b
-      : a.year == b.year && a.month == b.month && a.day == b.day;
+      : a.year == b.year &&
+            a.month == b.month &&
+            a.day == b.day &&
+            a.hour == b.hour &&
+            a.minute == b.minute;
 }

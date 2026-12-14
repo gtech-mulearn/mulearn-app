@@ -5,9 +5,11 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_paths.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 
 import '../../support/fake_http_adapter.dart';
@@ -538,6 +540,107 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Send to everyone?'), findsNothing);
+  });
+
+  group('editing the expiry', () {
+    Future<FakeHttpAdapter> openEdit(WidgetTester tester, DateTime now) async {
+      final adapter = _listAdapter(
+        extra: {
+          'PATCH ${TeamPaths.broadcastUpdate(_firstId)}': (_) =>
+              FakeResponse(200, okEnvelope(_row(_firstId, 'Hack night'))),
+        },
+      );
+      final router = await pumpTeam(
+        tester,
+        adapter,
+        RoutePaths.adminAnnouncements,
+        now: now,
+      );
+      unawaited(router.push(RoutePaths.adminAnnouncementEditPath(_firstId)));
+      await _settle(tester);
+      return adapter;
+    }
+
+    // The fixture's first announcement expires 2026-11-23 09:30 UTC.
+    final expires = DateTime.utc(2026, 11, 23, 9, 30).toLocal();
+
+    Future<void> pickDay(WidgetTester tester, int day) async {
+      await tester.tap(find.byIcon(LucideIcons.calendarDays));
+      await _settle(tester);
+      await tester.tap(find.text('$day'));
+      await tester.tap(find.text('OK'));
+      await _settle(tester);
+    }
+
+    testWidgets('a time in the past is refused', (tester) async {
+      // Half an hour after the old time of day, on the 18th.
+      final adapter = await openEdit(tester, DateTime.utc(2026, 11, 18, 10));
+      await pickDay(tester, 18);
+      await tester.tap(find.text('Save'));
+      await _settle(tester, 12);
+
+      expect(find.text('Pick an expiry in the future.'), findsOneWidget);
+      expect(adapter.requests.where((r) => r.method == 'PATCH'), isEmpty);
+    });
+
+    testWidgets('a new day keeps the time and is sent', (tester) async {
+      final adapter = await openEdit(tester, teamTestNow);
+      await pickDay(tester, 20);
+      await tester.tap(find.text('Save'));
+      await _settle(tester, 12);
+
+      final patch = callsTo(
+        adapter,
+        'PATCH',
+        TeamPaths.broadcastUpdate(_firstId),
+      ).single;
+      expect(jsonDecode(jsonEncode(patch.data)), {
+        'expires_at': DateTime(
+          expires.year,
+          expires.month,
+          20,
+          expires.hour,
+          expires.minute,
+        ).toUtc().toIso8601String(),
+      });
+    });
+
+    testWidgets('a new time of day is sent', (tester) async {
+      final adapter = await openEdit(tester, teamTestNow);
+      expect(find.text(formatTime(expires)), findsOneWidget);
+
+      await tester.tap(find.byIcon(LucideIcons.clock));
+      await _settle(tester);
+      await tester.tap(find.byIcon(Icons.keyboard_outlined));
+      await _settle(tester);
+      final fields = find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byType(TextField),
+      );
+      // Hour then minute; AM or PM stays as it was.
+      await tester.enterText(fields.at(0), '4');
+      await tester.enterText(fields.at(1), '15');
+      await tester.tap(find.text('OK'));
+      await _settle(tester);
+      await tester.tap(find.text('Save'));
+      await _settle(tester, 12);
+
+      final hour = 4 + (expires.hour >= 12 ? 12 : 0);
+      final patch = callsTo(
+        adapter,
+        'PATCH',
+        TeamPaths.broadcastUpdate(_firstId),
+      ).single;
+      expect(jsonDecode(jsonEncode(patch.data)), {
+        'expires_at': DateTime(
+          expires.year,
+          expires.month,
+          expires.day,
+          hour,
+          15,
+        ).toUtc().toIso8601String(),
+      });
+    });
   });
 
   testWidgets('an announcement that is not loaded shows not found', (
