@@ -14,6 +14,9 @@ class _Repo implements WeeklyTwitchesRepository {
   /// When set, page 1 waits for it (a refresh still on its way).
   Future<void>? firstPageGate;
 
+  /// When set, page 1 fails (a refresh that didn't get through).
+  bool firstPageFails = false;
+
   static TwitchEpisode _ep(String id) => TwitchEpisode(
     id: id,
     show: TwitchShow.officeHours,
@@ -32,6 +35,7 @@ class _Repo implements WeeklyTwitchesRepository {
   }) {
     asked.add(pageIndex);
     if (pageIndex == 1) {
+      if (firstPageFails) return Future.error(StateError('offline'));
       final gate = firstPageGate;
       final page = (items: [_ep('p1')], hasNext: true);
       return gate == null ? Future.value(page) : gate.then((_) => page);
@@ -86,6 +90,33 @@ void main() {
         expect(c.read(provider).value!.items.map((e) => e.id), ['p1', 'p2']);
       },
     );
+
+    test('$list: after a failed refresh nothing more is asked for', () async {
+      final repo = _Repo();
+      final c = ProviderContainer(
+        overrides: [weeklyTwitchesRepositoryProvider.overrideWithValue(repo)],
+      );
+      addTearDown(c.dispose);
+      const show = TwitchShow.officeHours;
+      final isComingUp = list == 'coming up';
+      final provider = isComingUp
+          ? twitchesComingUpProvider(show)
+          : twitchesPastProvider(show);
+      final sub = c.listen(provider, (_, _) {});
+      addTearDown(sub.close);
+
+      await c.read(provider.future);
+      repo.firstPageFails = true;
+      c.invalidate(provider);
+      await expectLater(c.read(provider.future), throwsStateError);
+      expect(c.read(provider).hasError, isTrue);
+
+      await (isComingUp
+          ? c.read(twitchesComingUpProvider(show).notifier).loadMore()
+          : c.read(twitchesPastProvider(show).notifier).loadMore());
+      expect(repo.asked, [1, 1], reason: 'no page 2 under a failed page 1');
+      expect(c.read(provider).hasError, isTrue, reason: 'the error stays');
+    });
 
     test(
       '$list: nothing more is asked for while a refresh is on its way',

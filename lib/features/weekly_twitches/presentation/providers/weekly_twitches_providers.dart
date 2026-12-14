@@ -51,8 +51,9 @@ class TwitchesComingUp extends _$TwitchesComingUp {
   Future<void> loadMore() => _inFlight.run(
     () => _loadNextPage(
       ref,
-      // Not while a refresh is on its way: its page 1 replaces these rows.
-      get: () => state.isLoading ? null : state.value,
+      // Not while a refresh is on its way (its page 1 replaces these rows),
+      // nor after one failed: these rows are then older than the cursor.
+      get: () => state.isLoading || state.hasError ? null : state.value,
       set: (s) => state = AsyncData(s),
       what: 'coming-up episodes',
       next: _pageIndex + 1,
@@ -90,8 +91,9 @@ class TwitchesPast extends _$TwitchesPast {
   Future<void> loadMore() => _inFlight.run(
     () => _loadNextPage(
       ref,
-      // Not while a refresh is on its way: its page 1 replaces these rows.
-      get: () => state.isLoading ? null : state.value,
+      // Not while a refresh is on its way (its page 1 replaces these rows),
+      // nor after one failed: these rows are then older than the cursor.
+      get: () => state.isLoading || state.hasError ? null : state.value,
       set: (s) => state = AsyncData(s),
       what: 'past episodes',
       next: _pageIndex + 1,
