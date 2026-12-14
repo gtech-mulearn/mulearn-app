@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/mu_paged_list.dart';
@@ -144,7 +145,7 @@ class _WeeklyTwitchesScreenState extends ConsumerState<WeeklyTwitchesScreen> {
                               ),
                             )
                           : MuPagedSliverList<TwitchEpisode>(
-                              state: paged,
+                              state: _withRefreshError(paged, comingUp),
                               grouped: true,
                               onLoadMore: () => ref
                                   .read(
@@ -180,7 +181,7 @@ class _WeeklyTwitchesScreenState extends ConsumerState<WeeklyTwitchesScreen> {
                               child: MuEmptyLine('No past episodes yet.'),
                             )
                           : MuPagedSliverList<TwitchEpisode>(
-                              state: paged,
+                              state: _withRefreshError(paged, past),
                               grouped: true,
                               onLoadMore: () => ref
                                   .read(twitchesPastProvider(_show).notifier)
@@ -211,6 +212,15 @@ class _Loading extends StatelessWidget {
     child: Center(child: MuDotsLoader()),
   );
 }
+
+/// A refresh that failed keeps the rows on screen: its error goes in the
+/// footer, whose retry (`loadMore`) then reloads page 1.
+PagedState<TwitchEpisode> _withRefreshError(
+  PagedState<TwitchEpisode> paged,
+  AsyncValue<PagedState<TwitchEpisode>> list,
+) => list.hasError && !list.isLoading
+    ? paged.copyWith(isLoadingMore: false, loadMoreError: list.error)
+    : paged;
 
 class _Problem extends StatelessWidget {
   const _Problem({required this.error, required this.onRetry});

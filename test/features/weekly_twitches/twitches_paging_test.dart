@@ -91,7 +91,7 @@ void main() {
       },
     );
 
-    test('$list: after a failed refresh nothing more is asked for', () async {
+    test('$list: after a failed refresh, more reloads page 1', () async {
       final repo = _Repo();
       final c = ProviderContainer(
         overrides: [weeklyTwitchesRepositoryProvider.overrideWithValue(repo)],
@@ -114,8 +114,19 @@ void main() {
       await (isComingUp
           ? c.read(twitchesComingUpProvider(show).notifier).loadMore()
           : c.read(twitchesPastProvider(show).notifier).loadMore());
-      expect(repo.asked, [1, 1], reason: 'no page 2 under a failed page 1');
-      expect(c.read(provider).hasError, isTrue, reason: 'the error stays');
+      await Future<void>.delayed(Duration.zero);
+      expect(repo.asked, [1, 1, 1], reason: 'page 1 again, never page 2');
+      await expectLater(c.read(provider.future), throwsStateError);
+      expect(c.read(provider).hasError, isTrue, reason: 'still failing');
+
+      repo.firstPageFails = false; // back online: the footer's retry works
+      await (isComingUp
+          ? c.read(twitchesComingUpProvider(show).notifier).loadMore()
+          : c.read(twitchesPastProvider(show).notifier).loadMore());
+      await c.read(provider.future);
+      expect(repo.asked, [1, 1, 1, 1]);
+      expect(c.read(provider).hasError, isFalse);
+      expect(c.read(provider).value!.items.map((e) => e.id), ['p1']);
     });
 
     test(

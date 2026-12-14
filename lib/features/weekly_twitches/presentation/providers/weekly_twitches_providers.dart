@@ -48,7 +48,14 @@ class TwitchesComingUp extends _$TwitchesComingUp {
   }
 
   /// Loads the next page (or retries it); concurrent calls share one request.
-  Future<void> loadMore() => _inFlight.run(
+  /// After a failed refresh, with older rows still showing, it reloads page
+  /// 1 instead: it is the footer's retry then.
+  Future<void> loadMore() async {
+    if (state.hasError && !state.isLoading) return ref.invalidateSelf();
+    return _nextPage();
+  }
+
+  Future<void> _nextPage() => _inFlight.run(
     () => _loadNextPage(
       ref,
       // Not while a refresh is on its way (its page 1 replaces these rows),
@@ -88,7 +95,14 @@ class TwitchesPast extends _$TwitchesPast {
   }
 
   /// Loads the next page (or retries it); concurrent calls share one request.
-  Future<void> loadMore() => _inFlight.run(
+  /// After a failed refresh, with older rows still showing, it reloads page
+  /// 1 instead: it is the footer's retry then.
+  Future<void> loadMore() async {
+    if (state.hasError && !state.isLoading) return ref.invalidateSelf();
+    return _nextPage();
+  }
+
+  Future<void> _nextPage() => _inFlight.run(
     () => _loadNextPage(
       ref,
       // Not while a refresh is on its way (its page 1 replaces these rows),
