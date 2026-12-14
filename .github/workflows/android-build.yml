@@ -125,6 +125,11 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
+      - name: Test the icon font check
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python3 -I -m unittest discover -s .github/scripts -p 'test_*.py'
+
       - name: Test
         run: flutter test
 

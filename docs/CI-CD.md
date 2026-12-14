@@ -418,7 +418,8 @@ with [`.github/icon-font/lucide-release.txt`](../.github/icon-font/lucide-releas
 the glyphs of the store release that patches apply to. A failure names each
 icon added or removed. For a patch, use an icon the release has, or keep a use
 of one it would lose. Flavors reach the same code, so the dev-flavor build
-checks the prod font too.
+checks the prod font too. The check and its font reader are tested by
+`.github/scripts/test_icon_font.py`, which the Validate job runs.
 
 After a **new store release**, record its font in the PR that bumps the
 version, from an APK built at that commit:

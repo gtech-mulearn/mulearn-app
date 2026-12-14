@@ -19,7 +19,8 @@ set -euo pipefail
 source "$(dirname "$0")/lib.sh"
 
 here=$(dirname "$0")
-baseline="${here}/../icon-font/lucide-release.txt"
+# ICON_FONT_BASELINE overrides the baseline file (for test_icon_font.py).
+baseline=${ICON_FONT_BASELINE:-"${here}/../icon-font/lucide-release.txt"}
 font_path=assets/flutter_assets/packages/lucide_icons/assets/lucide.ttf
 icons_dart=third_party/lucide_icons/lib/lucide_icons.dart
 
