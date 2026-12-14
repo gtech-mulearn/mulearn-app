@@ -8,6 +8,7 @@ import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
+import 'package:mulearn_app/features/push_admin/data/push_admin_paths.dart';
 import 'package:mulearn_app/features/team/presentation/screens/activity_log_screen.dart';
 import 'package:mulearn_app/features/team/presentation/screens/announcement_detail_screen.dart';
 import 'package:mulearn_app/features/team/presentation/screens/announcement_form_screen.dart';
@@ -43,10 +44,35 @@ Map<String, dynamic> failure(String msg) => {
   'response': <String, dynamic>{},
 };
 
-/// A fake adapter with [routes] keyed `'<METHOD> <path>'`.
+/// The push engine's settings as `GET push/admin/config/` returns them:
+/// pushes on, quiet hours 10 PM to 8 AM in Asia/Kolkata.
+Map<String, dynamic> pushConfigBody({bool killSwitch = false}) => {
+  'configured': true,
+  'global': {
+    'kill_switch': killSwitch,
+    'daily_cap': 6,
+    'engagement_daily_cap': 1,
+    'max_per_minute': 6000,
+    'default_quiet_start': 22,
+    'default_quiet_end': 8,
+    'default_timezone': 'Asia/Kolkata',
+    'nudge_window_start': 10,
+    'nudge_window_end': 20,
+  },
+  'rules': <String, dynamic>{},
+  'types': <String, dynamic>{},
+};
+
+/// A fake adapter with [routes] keyed `'<METHOD> <path>'`. The push
+/// settings the composer and the campaign detail read answer with
+/// [pushConfigBody] unless [routes] says otherwise.
 FakeHttpAdapter teamAdapter([
   Map<String, FakeResponse Function(RequestOptions)> routes = const {},
-]) => FakeHttpAdapter(Map.of(routes));
+]) => FakeHttpAdapter({
+  'GET ${PushAdminPaths.config}': (_) =>
+      FakeResponse(200, okEnvelope(pushConfigBody())),
+  ...routes,
+});
 
 /// The requests [adapter] received for [method] [path].
 List<RequestOptions> callsTo(

@@ -10,10 +10,12 @@ import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
+import 'package:mulearn_app/features/push_admin/presentation/providers/push_admin_providers.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_labels.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_links.dart';
 import 'package:mulearn_app/features/team/presentation/providers/campaigns_controller.dart';
+import 'package:mulearn_app/features/team/presentation/quiet_hours.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/campaign_status_pill.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/fact_row.dart';
 
@@ -76,12 +78,21 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
     final replaces = c.status == CampaignStatus.scheduled
         ? ' It replaces the schedule.'
         : '';
+    final global = ref.read(pushSettingsControllerProvider).value?.global;
+    final quiet =
+        global != null &&
+            c.respectQuietHours &&
+            inDefaultQuietHours(ref.read(clockProvider)(), global)
+        ? " It's the default quiet hours now "
+              '(${defaultQuietHoursLabel(global)}): people on them are '
+              'skipped.'
+        : '';
     final confirmed = await showMuConfirm(
       context,
       title: 'Send now?',
       body:
           'This goes to about '
-          '${countOf(c.targetCount, 'person', 'people')}.$replaces',
+          '${countOf(c.targetCount, 'person', 'people')}.$replaces$quiet',
       confirmLabel: 'Send',
     );
     if (!confirmed || !mounted) return;
@@ -118,6 +129,8 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(campaignsControllerProvider);
+    // Loaded for Send now's confirm (the default quiet hours).
+    ref.watch(pushSettingsControllerProvider);
     return async.when(
       skipError: true,
       loading: _loading,

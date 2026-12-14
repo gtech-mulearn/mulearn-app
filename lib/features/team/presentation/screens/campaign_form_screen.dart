@@ -10,11 +10,13 @@ import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
+import 'package:mulearn_app/features/push_admin/presentation/providers/push_admin_providers.dart';
 import 'package:mulearn_app/features/team/domain/entities/campaign_draft.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_labels.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_links.dart';
 import 'package:mulearn_app/features/team/presentation/providers/campaigns_controller.dart';
+import 'package:mulearn_app/features/team/presentation/quiet_hours.dart';
 import 'package:mulearn_app/features/team/presentation/text_limits.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/audience_picker.dart';
 
@@ -263,6 +265,15 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
     final mu = context.mu;
     final c = mu.colors;
     final when = _when;
+    // The push engine's settings, for the default quiet hours. Nothing
+    // shows from them while they load or if they can't be read.
+    final global = ref.watch(pushSettingsControllerProvider).value?.global;
+    final scheduledInQuiet =
+        global != null &&
+        _quietHours &&
+        _schedule &&
+        when != null &&
+        inDefaultQuietHours(when, global);
     final content = MuWorkspacePage(
       title: 'New push',
       bottom: Row(
@@ -404,10 +415,23 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
               ),
             MuSwitchTile(
               label: 'Respect quiet hours',
-              subtitle: 'Hold pushes for people who are asleep.',
+              // The backend skips them; nothing sends it to them later.
+              subtitle:
+                  "Skip people in their quiet hours. They don't get it "
+                  'later.',
               value: _quietHours,
               onChanged: (v) => setState(() => _quietHours = v),
             ),
+            if (scheduledInQuiet)
+              Padding(
+                padding: const EdgeInsets.only(top: MuSpacing.space2),
+                child: Text(
+                  'That time is in the default quiet hours '
+                  '(${defaultQuietHoursLabel(global)}): people on them '
+                  'will be skipped.',
+                  style: mu.text.label.copyWith(color: c.warning),
+                ),
+              ),
           ],
         ),
       ),

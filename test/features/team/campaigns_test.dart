@@ -681,6 +681,93 @@ void main() {
     expect(find.text('Campaign scheduled'), findsOneWidget);
   });
 
+  group('quiet hours', () {
+    Future<void> toQuietHours(WidgetTester tester) => tester.scrollUntilVisible(
+      find.text('Respect quiet hours'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    const warning = 'That time is in the default quiet hours';
+
+    testWidgets('say people in them are skipped, not held', (tester) async {
+      await pumpTeam(
+        tester,
+        teamAdapter(_options()),
+        RoutePaths.adminPushCampaignNew,
+      );
+      await toQuietHours(tester);
+
+      expect(
+        find.text("Skip people in their quiet hours. They don't get it later."),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a time in the default quiet hours is flagged', (tester) async {
+      // An hour from now is 18:00 UTC, 11:30 PM in Asia/Kolkata.
+      await pumpTeam(
+        tester,
+        teamAdapter(_options()),
+        RoutePaths.adminPushCampaignNew,
+        now: DateTime.utc(2026, 11, 18, 17),
+      );
+      await tester.tap(find.text('Schedule'));
+      await _settle(tester);
+      await toQuietHours(tester);
+
+      expect(find.textContaining(warning), findsOneWidget);
+      expect(
+        find.textContaining('Asia/Kolkata): people on them'),
+        findsOneWidget,
+      );
+
+      // Not respecting them, nobody is skipped.
+      await tester.tap(find.text('Respect quiet hours'));
+      await _settle(tester);
+      expect(find.textContaining(warning), findsNothing);
+    });
+
+    testWidgets('a time outside them is not', (tester) async {
+      // An hour from now is 10:00 UTC, 3:30 PM in Asia/Kolkata.
+      await pumpTeam(
+        tester,
+        teamAdapter(_options()),
+        RoutePaths.adminPushCampaignNew,
+      );
+      await tester.tap(find.text('Schedule'));
+      await _settle(tester);
+      await toQuietHours(tester);
+
+      expect(find.textContaining(warning), findsNothing);
+    });
+
+    testWidgets('Send now in them says people on them are skipped', (
+      tester,
+    ) async {
+      final adapter = teamAdapter({
+        'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+      });
+      // 11:30 PM in Asia/Kolkata.
+      await pumpTeam(
+        tester,
+        adapter,
+        RoutePaths.adminPushCampaignPath('c-new'),
+        now: DateTime.utc(2026, 11, 18, 18),
+      );
+
+      await tester.tap(find.text('Send now'));
+      await _settle(tester, 12);
+
+      expect(
+        find.textContaining(
+          "This goes to about 4,120 people. It's the default quiet hours now",
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
   testWidgets('a title the backend counts as over 100 is refused', (
     tester,
   ) async {
