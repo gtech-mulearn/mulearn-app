@@ -160,6 +160,59 @@ final class LearnerSummaryProvider
 
 String _$learnerSummaryHash() => r'd06bf252a93faa62a77a14570221ac77d5e8da34';
 
+/// What's on at the learner's campus, then what's coming up for their
+/// groups ([pickHomeHappenings]). Three requests: the first page of events,
+/// upcoming Office Hours, and the group catalog (cached by the server for
+/// ten minutes) for each group's cluster. A failed one leaves its part out.
+
+@ProviderFor(homeHappenings)
+final homeHappeningsProvider = HomeHappeningsProvider._();
+
+/// What's on at the learner's campus, then what's coming up for their
+/// groups ([pickHomeHappenings]). Three requests: the first page of events,
+/// upcoming Office Hours, and the group catalog (cached by the server for
+/// ten minutes) for each group's cluster. A failed one leaves its part out.
+
+final class HomeHappeningsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<HomeHappenings>,
+          HomeHappenings,
+          FutureOr<HomeHappenings>
+        >
+    with $FutureModifier<HomeHappenings>, $FutureProvider<HomeHappenings> {
+  /// What's on at the learner's campus, then what's coming up for their
+  /// groups ([pickHomeHappenings]). Three requests: the first page of events,
+  /// upcoming Office Hours, and the group catalog (cached by the server for
+  /// ten minutes) for each group's cluster. A failed one leaves its part out.
+  HomeHappeningsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: noRetry,
+        name: r'homeHappeningsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$homeHappeningsHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<HomeHappenings> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<HomeHappenings> create(Ref ref) {
+    return homeHappenings(ref);
+  }
+}
+
+String _$homeHappeningsHash() => r'e3bd0f82350b711773fb9bb870dd28e537e463ad';
+
 @ProviderFor(FeaturedEventsController)
 final featuredEventsControllerProvider = FeaturedEventsControllerProvider._();
 

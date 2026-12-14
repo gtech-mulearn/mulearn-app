@@ -48,6 +48,58 @@ void main() {
           FakeResponse(200, loadFixture('dev/leaderboard_students')),
       'GET /api/v1/dashboard/events/featured/': (_) =>
           FakeResponse(200, loadFixture('dev/events_featured')),
+      'GET /api/v1/dashboard/events/': (_) =>
+          FakeResponse(200, loadFixture('dev/events_page1')),
+      // The recorded catalog is large enough that Dio decodes it off the
+      // test's clock; these are its rows for the user's group.
+      'GET /api/v1/dashboard/ig/list/': (_) => const FakeResponse(200, {
+        'hasError': false,
+        'statusCode': 200,
+        'message': {'general': <String>[]},
+        'response': {
+          'interestGroup': [
+            {
+              'id': '22ac542c-c849-428e-a91c-77e6b4c2c1aa',
+              'name': 'Ui Ux',
+              'category': 'creative',
+            },
+          ],
+        },
+      }),
+      'GET /api/v1/dashboard/profile/ig-edit/': (_) => const FakeResponse(200, {
+        'hasError': false,
+        'statusCode': 200,
+        'message': {'general': <String>[]},
+        'response': [
+          {'id': '22ac542c-c849-428e-a91c-77e6b4c2c1aa', 'name': 'Ui Ux'},
+        ],
+      }),
+      // SYNTHETIC: dev had no Office Hours on record (the empty fixture);
+      // fields as `OfficeHoursReadSerializer` sends them.
+      'GET /api/v1/dashboard/media-content/office-hours/': (_) =>
+          const FakeResponse(200, {
+            'hasError': false,
+            'statusCode': 200,
+            'message': {'general': <String>[]},
+            'response': {
+              'data': [
+                {
+                  'id': 'oh1',
+                  'title': 'Designing for real users',
+                  'date': '2026-11-19',
+                  'time': '18:30:00',
+                  'interest_groups': ['Ui Ux'],
+                },
+              ],
+              'pagination': {
+                'count': 1,
+                'totalPages': 1,
+                'isNext': false,
+                'isPrev': false,
+                'nextPage': null,
+              },
+            },
+          }),
       'GET /api/v1/notification/unread-count/': (_) => const FakeResponse(200, {
         'hasError': false,
         'statusCode': 200,
@@ -90,7 +142,7 @@ void main() {
       ],
     );
     addTearDown(router.dispose);
-    tester.view.physicalSize = const Size(1080, 4000);
+    tester.view.physicalSize = const Size(1080, 7000);
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -103,6 +155,58 @@ void main() {
     }
     return router;
   }
+
+  testWidgets(
+    "campus first, then what's coming up for the learner's group; no top "
+    'performers',
+    (tester) async {
+      await pumpHome(tester);
+
+      expect(find.text('Top performers'), findsNothing);
+      expect(
+        adapter.requests.where((r) => r.path.contains('leaderboard')),
+        isEmpty,
+      );
+
+      // A feed row is one rich text: its title, then what and why.
+      Finder row(String text) => find.textContaining(text, findRichText: true);
+      double y(String text) => tester.getTopLeft(row(text)).dy;
+      expect(y('At your campus'), lessThan(y('Coming up')));
+      expect(y('Coming up'), lessThan(y('Up next')));
+
+      // The fixture user's college organises the four campus events; three
+      // show, soonest first.
+      expect(row('Git & GitHub Crash Course'), findsOneWidget);
+      expect(
+        y('Git & GitHub Crash Course'),
+        lessThan(y('Blender Basics: Model Your First Scene')),
+      );
+      expect(row('Campus Mega Meetup 2026'), findsNothing);
+
+      // Their group (Ui Ux): its event and its Office Hours, then events
+      // for its cluster (creative).
+      expect(row('UI/UX Portfolio Review Session'), findsOneWidget);
+      expect(row('Designing for real users'), findsOneWidget);
+      expect(row('Office Hours · Ui Ux'), findsOneWidget);
+      expect(row('Comics Workshop: Storyboarding Basics'), findsOneWidget);
+
+      final officeHours = adapter.requests.singleWhere(
+        (r) => r.path.endsWith('/office-hours/'),
+      );
+      expect(officeHours.queryParameters['status'], 'upcoming,ongoing');
+      expect(officeHours.queryParameters['sortBy'], 'date');
+    },
+  );
+
+  testWidgets('Home still shows when the happenings fail', (tester) async {
+    adapter.routes['GET /api/v1/dashboard/events/'] = (_) =>
+        const FakeResponse(500, null);
+    await pumpHome(tester);
+
+    expect(find.text('At your campus'), findsNothing);
+    expect(find.text('Coming up'), findsNothing);
+    expect(find.text('Up next'), findsOneWidget);
+  });
 
   testWidgets("a mentor's rank says it is the mentor rank", (tester) async {
     adapter.routes['GET /api/v1/dashboard/profile/user-profile/'] = (_) {
