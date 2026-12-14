@@ -28,7 +28,11 @@ class MuSlideToConfirm extends StatefulWidget {
   const MuSlideToConfirm({
     required this.label,
     required this.onConfirmed,
-    this.icon = LucideIcons.chevronsRight,
+    // A glyph already in the 1.4.0+11 release's icon font. Release builds
+    // keep only the icons the code uses, and a patch can't change that font,
+    // so a patch must not bring in a glyph the release lacks (CI checks it:
+    // .github/scripts/check_icon_font.sh).
+    this.icon = LucideIcons.chevronRight,
     this.confirmedLabel = 'Done',
     super.key,
   });
