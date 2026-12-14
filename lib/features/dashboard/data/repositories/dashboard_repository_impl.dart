@@ -61,6 +61,7 @@ class DashboardRepositoryImpl implements DashboardRepository {
 
   /// An Office Hours row (`OfficeHoursReadSerializer`): its date is
   /// `YYYY-MM-DD` or `DD/MM/YYYY` and its time `HH:mm[:ss]`, both local.
+  /// With no usable time, only the day is kept (`hasTime` false).
   static UpcomingEpisode? parseEpisode(Map<String, dynamic> json) {
     final id = _str(json['id']);
     final title = _str(json['title']);
@@ -71,17 +72,15 @@ class DashboardRepositoryImpl implements DashboardRepository {
     ).firstMatch(_str(json['time']) ?? '');
     final hour = int.tryParse(time?.group(1) ?? '') ?? 0;
     final minute = int.tryParse(time?.group(2) ?? '') ?? 0;
+    final hasTime = time != null && hour < 24 && minute < 60;
     final igs = json['interest_groups'];
     return UpcomingEpisode(
       id: id,
       title: title,
-      startsAt: DateTime(
-        day.year,
-        day.month,
-        day.day,
-        hour < 24 ? hour : 0,
-        minute < 60 ? minute : 0,
-      ),
+      startsAt: hasTime
+          ? DateTime(day.year, day.month, day.day, hour, minute)
+          : day,
+      hasTime: hasTime,
       interestGroups: [
         if (igs is List)
           for (final g in igs) ?_str(g is Map ? g['name'] : g),

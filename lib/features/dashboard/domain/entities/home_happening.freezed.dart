@@ -309,7 +309,9 @@ as String?,
 /// @nodoc
 mixin _$UpcomingEpisode {
 
- String get id; String get title; DateTime get startsAt; List<String> get interestGroups;
+ String get id; String get title; DateTime get startsAt; List<String> get interestGroups;/// False when only the day was announced: [startsAt] is then midnight
+/// and no time should be shown.
+ bool get hasTime;
 /// Create a copy of UpcomingEpisode
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -321,20 +323,20 @@ $UpcomingEpisodeCopyWith<UpcomingEpisode> get copyWith => _$UpcomingEpisodeCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as UpcomingEpisode;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UpcomingEpisode&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.startsAt, _this.startsAt) || other.startsAt == _this.startsAt)&&const DeepCollectionEquality().equals(other.interestGroups, _this.interestGroups));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UpcomingEpisode&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.startsAt, _this.startsAt) || other.startsAt == _this.startsAt)&&const DeepCollectionEquality().equals(other.interestGroups, _this.interestGroups)&&(identical(other.hasTime, _this.hasTime) || other.hasTime == _this.hasTime));
 }
 
 
 @override
 int get hashCode {
   final _this = this as UpcomingEpisode;
-  return Object.hash(runtimeType,_this.id,_this.title,_this.startsAt,const DeepCollectionEquality().hash(_this.interestGroups));
+  return Object.hash(runtimeType,_this.id,_this.title,_this.startsAt,const DeepCollectionEquality().hash(_this.interestGroups),_this.hasTime);
 }
 
 @override
 String toString() {
   final _this = this as UpcomingEpisode;
-  return 'UpcomingEpisode(id: ${_this.id}, title: ${_this.title}, startsAt: ${_this.startsAt}, interestGroups: ${_this.interestGroups})';
+  return 'UpcomingEpisode(id: ${_this.id}, title: ${_this.title}, startsAt: ${_this.startsAt}, interestGroups: ${_this.interestGroups}, hasTime: ${_this.hasTime})';
 }
 
 
@@ -345,7 +347,7 @@ abstract mixin class $UpcomingEpisodeCopyWith<$Res>  {
   factory $UpcomingEpisodeCopyWith(UpcomingEpisode value, $Res Function(UpcomingEpisode) _then) = _$UpcomingEpisodeCopyWithImpl;
 @useResult
 $Res call({
- String id, String title, DateTime startsAt, List<String> interestGroups
+ String id, String title, DateTime startsAt, List<String> interestGroups, bool hasTime
 });
 
 
@@ -362,13 +364,14 @@ class _$UpcomingEpisodeCopyWithImpl<$Res>
 
 /// Create a copy of UpcomingEpisode
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? startsAt = null,Object? interestGroups = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? startsAt = null,Object? interestGroups = null,Object? hasTime = null,}) {
   return _then(UpcomingEpisode(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,startsAt: null == startsAt ? _self.startsAt : startsAt // ignore: cast_nullable_to_non_nullable
 as DateTime,interestGroups: null == interestGroups ? _self.interestGroups : interestGroups // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,hasTime: null == hasTime ? _self.hasTime : hasTime // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -453,10 +456,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String title,  DateTime startsAt,  List<String> interestGroups)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String title,  DateTime startsAt,  List<String> interestGroups,  bool hasTime)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _UpcomingEpisode() when $default != null:
-return $default(_that.id,_that.title,_that.startsAt,_that.interestGroups);case _:
+return $default(_that.id,_that.title,_that.startsAt,_that.interestGroups,_that.hasTime);case _:
   return orElse();
 
 }
@@ -474,10 +477,10 @@ return $default(_that.id,_that.title,_that.startsAt,_that.interestGroups);case _
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String title,  DateTime startsAt,  List<String> interestGroups)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String title,  DateTime startsAt,  List<String> interestGroups,  bool hasTime)  $default,) {final _that = this;
 switch (_that) {
 case _UpcomingEpisode():
-return $default(_that.id,_that.title,_that.startsAt,_that.interestGroups);case _:
+return $default(_that.id,_that.title,_that.startsAt,_that.interestGroups,_that.hasTime);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -494,10 +497,10 @@ return $default(_that.id,_that.title,_that.startsAt,_that.interestGroups);case _
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String title,  DateTime startsAt,  List<String> interestGroups)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String title,  DateTime startsAt,  List<String> interestGroups,  bool hasTime)?  $default,) {final _that = this;
 switch (_that) {
 case _UpcomingEpisode() when $default != null:
-return $default(_that.id,_that.title,_that.startsAt,_that.interestGroups);case _:
+return $default(_that.id,_that.title,_that.startsAt,_that.interestGroups,_that.hasTime);case _:
   return null;
 
 }
@@ -509,7 +512,7 @@ return $default(_that.id,_that.title,_that.startsAt,_that.interestGroups);case _
 
 
 class _UpcomingEpisode implements UpcomingEpisode {
-  const _UpcomingEpisode({required this.id, required this.title, required this.startsAt,  List<String> interestGroups = const <String>[]}): _interestGroups = interestGroups;
+  const _UpcomingEpisode({required this.id, required this.title, required this.startsAt,  List<String> interestGroups = const <String>[], this.hasTime = true}): _interestGroups = interestGroups;
   
 
 @override final  String id;
@@ -522,6 +525,9 @@ class _UpcomingEpisode implements UpcomingEpisode {
   return EqualUnmodifiableListView(_interestGroups);
 }
 
+/// False when only the day was announced: [startsAt] is then midnight
+/// and no time should be shown.
+@override@JsonKey() final  bool hasTime;
 
 /// Create a copy of UpcomingEpisode
 /// with the given fields replaced by the non-null parameter values.
@@ -533,18 +539,18 @@ _$UpcomingEpisodeCopyWith<_UpcomingEpisode> get copyWith => __$UpcomingEpisodeCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UpcomingEpisode&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&const DeepCollectionEquality().equals(other.interestGroups, _interestGroups));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UpcomingEpisode&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&const DeepCollectionEquality().equals(other.interestGroups, _interestGroups)&&(identical(other.hasTime, hasTime) || other.hasTime == hasTime));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,title,startsAt,const DeepCollectionEquality().hash(_interestGroups));
+    return Object.hash(runtimeType,id,title,startsAt,const DeepCollectionEquality().hash(_interestGroups),hasTime);
 }
 
 @override
 String toString() {
-    return 'UpcomingEpisode(id: $id, title: $title, startsAt: $startsAt, interestGroups: $interestGroups)';
+    return 'UpcomingEpisode(id: $id, title: $title, startsAt: $startsAt, interestGroups: $interestGroups, hasTime: $hasTime)';
 }
 
 
@@ -555,7 +561,7 @@ abstract mixin class _$UpcomingEpisodeCopyWith<$Res> implements $UpcomingEpisode
   factory _$UpcomingEpisodeCopyWith(_UpcomingEpisode value, $Res Function(_UpcomingEpisode) _then) = __$UpcomingEpisodeCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String title, DateTime startsAt, List<String> interestGroups
+ String id, String title, DateTime startsAt, List<String> interestGroups, bool hasTime
 });
 
 
@@ -572,13 +578,14 @@ class __$UpcomingEpisodeCopyWithImpl<$Res>
 
 /// Create a copy of UpcomingEpisode
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? startsAt = null,Object? interestGroups = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? startsAt = null,Object? interestGroups = null,Object? hasTime = null,}) {
   return _then(_UpcomingEpisode(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,startsAt: null == startsAt ? _self.startsAt : startsAt // ignore: cast_nullable_to_non_nullable
 as DateTime,interestGroups: null == interestGroups ? _self._interestGroups : interestGroups // ignore: cast_nullable_to_non_nullable
-as List<String>,
+as List<String>,hasTime: null == hasTime ? _self.hasTime : hasTime // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -588,7 +595,8 @@ as List<String>,
 /// @nodoc
 mixin _$HomeHappening {
 
- String get id; HomeHappeningKind get kind; String get title; DateTime get startsAt; String? get place;/// The group or cluster it was picked for, e.g. "Web Development".
+ String get id; HomeHappeningKind get kind; String get title; DateTime get startsAt;/// False when only the day is known (see [UpcomingEpisode.hasTime]).
+ bool get hasTime; String? get place;/// The group or cluster it was picked for, e.g. "Web Development".
  String? get because;
 /// Create a copy of HomeHappening
 /// with the given fields replaced by the non-null parameter values.
@@ -601,20 +609,20 @@ $HomeHappeningCopyWith<HomeHappening> get copyWith => _$HomeHappeningCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as HomeHappening;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeHappening&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.startsAt, _this.startsAt) || other.startsAt == _this.startsAt)&&(identical(other.place, _this.place) || other.place == _this.place)&&(identical(other.because, _this.because) || other.because == _this.because));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeHappening&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.startsAt, _this.startsAt) || other.startsAt == _this.startsAt)&&(identical(other.hasTime, _this.hasTime) || other.hasTime == _this.hasTime)&&(identical(other.place, _this.place) || other.place == _this.place)&&(identical(other.because, _this.because) || other.because == _this.because));
 }
 
 
 @override
 int get hashCode {
   final _this = this as HomeHappening;
-  return Object.hash(runtimeType,_this.id,_this.kind,_this.title,_this.startsAt,_this.place,_this.because);
+  return Object.hash(runtimeType,_this.id,_this.kind,_this.title,_this.startsAt,_this.hasTime,_this.place,_this.because);
 }
 
 @override
 String toString() {
   final _this = this as HomeHappening;
-  return 'HomeHappening(id: ${_this.id}, kind: ${_this.kind}, title: ${_this.title}, startsAt: ${_this.startsAt}, place: ${_this.place}, because: ${_this.because})';
+  return 'HomeHappening(id: ${_this.id}, kind: ${_this.kind}, title: ${_this.title}, startsAt: ${_this.startsAt}, hasTime: ${_this.hasTime}, place: ${_this.place}, because: ${_this.because})';
 }
 
 
@@ -625,7 +633,7 @@ abstract mixin class $HomeHappeningCopyWith<$Res>  {
   factory $HomeHappeningCopyWith(HomeHappening value, $Res Function(HomeHappening) _then) = _$HomeHappeningCopyWithImpl;
 @useResult
 $Res call({
- String id, HomeHappeningKind kind, String title, DateTime startsAt, String? place, String? because
+ String id, HomeHappeningKind kind, String title, DateTime startsAt, bool hasTime, String? place, String? because
 });
 
 
@@ -642,13 +650,14 @@ class _$HomeHappeningCopyWithImpl<$Res>
 
 /// Create a copy of HomeHappening
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? kind = null,Object? title = null,Object? startsAt = null,Object? place = freezed,Object? because = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? kind = null,Object? title = null,Object? startsAt = null,Object? hasTime = null,Object? place = freezed,Object? because = freezed,}) {
   return _then(HomeHappening(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as HomeHappeningKind,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,startsAt: null == startsAt ? _self.startsAt : startsAt // ignore: cast_nullable_to_non_nullable
-as DateTime,place: freezed == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
+as DateTime,hasTime: null == hasTime ? _self.hasTime : hasTime // ignore: cast_nullable_to_non_nullable
+as bool,place: freezed == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
 as String?,because: freezed == because ? _self.because : because // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
@@ -735,10 +744,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  HomeHappeningKind kind,  String title,  DateTime startsAt,  String? place,  String? because)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  HomeHappeningKind kind,  String title,  DateTime startsAt,  bool hasTime,  String? place,  String? because)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _HomeHappening() when $default != null:
-return $default(_that.id,_that.kind,_that.title,_that.startsAt,_that.place,_that.because);case _:
+return $default(_that.id,_that.kind,_that.title,_that.startsAt,_that.hasTime,_that.place,_that.because);case _:
   return orElse();
 
 }
@@ -756,10 +765,10 @@ return $default(_that.id,_that.kind,_that.title,_that.startsAt,_that.place,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  HomeHappeningKind kind,  String title,  DateTime startsAt,  String? place,  String? because)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  HomeHappeningKind kind,  String title,  DateTime startsAt,  bool hasTime,  String? place,  String? because)  $default,) {final _that = this;
 switch (_that) {
 case _HomeHappening():
-return $default(_that.id,_that.kind,_that.title,_that.startsAt,_that.place,_that.because);case _:
+return $default(_that.id,_that.kind,_that.title,_that.startsAt,_that.hasTime,_that.place,_that.because);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -776,10 +785,10 @@ return $default(_that.id,_that.kind,_that.title,_that.startsAt,_that.place,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  HomeHappeningKind kind,  String title,  DateTime startsAt,  String? place,  String? because)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  HomeHappeningKind kind,  String title,  DateTime startsAt,  bool hasTime,  String? place,  String? because)?  $default,) {final _that = this;
 switch (_that) {
 case _HomeHappening() when $default != null:
-return $default(_that.id,_that.kind,_that.title,_that.startsAt,_that.place,_that.because);case _:
+return $default(_that.id,_that.kind,_that.title,_that.startsAt,_that.hasTime,_that.place,_that.because);case _:
   return null;
 
 }
@@ -791,13 +800,15 @@ return $default(_that.id,_that.kind,_that.title,_that.startsAt,_that.place,_that
 
 
 class _HomeHappening implements HomeHappening {
-  const _HomeHappening({required this.id, required this.kind, required this.title, required this.startsAt, this.place, this.because});
+  const _HomeHappening({required this.id, required this.kind, required this.title, required this.startsAt, this.hasTime = true, this.place, this.because});
   
 
 @override final  String id;
 @override final  HomeHappeningKind kind;
 @override final  String title;
 @override final  DateTime startsAt;
+/// False when only the day is known (see [UpcomingEpisode.hasTime]).
+@override@JsonKey() final  bool hasTime;
 @override final  String? place;
 /// The group or cluster it was picked for, e.g. "Web Development".
 @override final  String? because;
@@ -812,18 +823,18 @@ _$HomeHappeningCopyWith<_HomeHappening> get copyWith => __$HomeHappeningCopyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeHappening&&(identical(other.id, id) || other.id == id)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.place, place) || other.place == place)&&(identical(other.because, because) || other.because == because));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeHappening&&(identical(other.id, id) || other.id == id)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.title, title) || other.title == title)&&(identical(other.startsAt, startsAt) || other.startsAt == startsAt)&&(identical(other.hasTime, hasTime) || other.hasTime == hasTime)&&(identical(other.place, place) || other.place == place)&&(identical(other.because, because) || other.because == because));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,kind,title,startsAt,place,because);
+    return Object.hash(runtimeType,id,kind,title,startsAt,hasTime,place,because);
 }
 
 @override
 String toString() {
-    return 'HomeHappening(id: $id, kind: $kind, title: $title, startsAt: $startsAt, place: $place, because: $because)';
+    return 'HomeHappening(id: $id, kind: $kind, title: $title, startsAt: $startsAt, hasTime: $hasTime, place: $place, because: $because)';
 }
 
 
@@ -834,7 +845,7 @@ abstract mixin class _$HomeHappeningCopyWith<$Res> implements $HomeHappeningCopy
   factory _$HomeHappeningCopyWith(_HomeHappening value, $Res Function(_HomeHappening) _then) = __$HomeHappeningCopyWithImpl;
 @override @useResult
 $Res call({
- String id, HomeHappeningKind kind, String title, DateTime startsAt, String? place, String? because
+ String id, HomeHappeningKind kind, String title, DateTime startsAt, bool hasTime, String? place, String? because
 });
 
 
@@ -851,13 +862,14 @@ class __$HomeHappeningCopyWithImpl<$Res>
 
 /// Create a copy of HomeHappening
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? kind = null,Object? title = null,Object? startsAt = null,Object? place = freezed,Object? because = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? kind = null,Object? title = null,Object? startsAt = null,Object? hasTime = null,Object? place = freezed,Object? because = freezed,}) {
   return _then(_HomeHappening(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
 as HomeHappeningKind,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String,startsAt: null == startsAt ? _self.startsAt : startsAt // ignore: cast_nullable_to_non_nullable
-as DateTime,place: freezed == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
+as DateTime,hasTime: null == hasTime ? _self.hasTime : hasTime // ignore: cast_nullable_to_non_nullable
+as bool,place: freezed == place ? _self.place : place // ignore: cast_nullable_to_non_nullable
 as String?,because: freezed == because ? _self.because : because // ignore: cast_nullable_to_non_nullable
 as String?,
   ));

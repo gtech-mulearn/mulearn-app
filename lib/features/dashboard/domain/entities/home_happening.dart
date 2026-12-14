@@ -42,6 +42,10 @@ abstract class UpcomingEpisode with _$UpcomingEpisode {
     required String title,
     required DateTime startsAt,
     @Default(<String>[]) List<String> interestGroups,
+
+    /// False when only the day was announced: [startsAt] is then midnight
+    /// and no time should be shown.
+    @Default(true) bool hasTime,
   }) = _UpcomingEpisode;
 }
 
@@ -53,6 +57,9 @@ abstract class HomeHappening with _$HomeHappening {
     required HomeHappeningKind kind,
     required String title,
     required DateTime startsAt,
+
+    /// False when only the day is known (see [UpcomingEpisode.hasTime]).
+    @Default(true) bool hasTime,
     String? place,
 
     /// The group or cluster it was picked for, e.g. "Web Development".

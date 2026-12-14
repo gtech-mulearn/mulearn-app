@@ -45,6 +45,7 @@ HomeHappenings pickHomeHappenings({
         kind: HomeHappeningKind.officeHours,
         title: e.title,
         startsAt: e.startsAt,
+        hasTime: e.hasTime,
         place: 'Office Hours',
         because: because,
       );
@@ -59,9 +60,11 @@ HomeHappenings pickHomeHappenings({
       if (atCampus(e)) ofEvent(e),
   ]..sort(bySoonest);
   final shownAtCampus = campus.take(campusCount).toList();
+  // Campus events past the first few stay in play for Coming up.
+  final shownIds = {for (final h in shownAtCampus) h.id};
   final elsewhere = [
     for (final e in events)
-      if (!atCampus(e)) e,
+      if (!shownIds.contains(e.id)) e,
   ];
 
   final lowerNames = {for (final n in myIgNames) n.toLowerCase()};

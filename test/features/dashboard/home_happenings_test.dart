@@ -120,6 +120,19 @@ void main() {
     expect(got.comingUp.map((h) => h.because), everyElement(isNull));
   });
 
+  test('campus events past the first three can still be coming up', () {
+    final got = pick(
+      igIds: const {},
+      igNames: const {},
+      clusters: const {},
+      events: [
+        for (var d = 10; d < 14; d++) _event('c$d', d, campus: _college),
+      ],
+    );
+    expect(got.atCampus.map((h) => h.id), ['c10', 'c11', 'c12']);
+    expect(got.comingUp.map((h) => h.id), ['c13']);
+  });
+
   test('a recorded events page parses with organiser, cluster and place', () {
     final rows =
         (loadFixtureResponse('dev/events_page1')!
@@ -148,6 +161,7 @@ void main() {
       'interest_groups': ['Ui Ux'],
     })!;
     expect(iso.startsAt, DateTime(2026, 12, 20, 18, 30));
+    expect(iso.hasTime, isTrue);
     expect(iso.interestGroups, ['Ui Ux']);
     final dmy = DashboardRepositoryImpl.parseEpisode({
       'id': 'e2',
@@ -156,6 +170,28 @@ void main() {
       'time': null,
     })!;
     expect(dmy.startsAt, DateTime(2027, 1, 5));
+    expect(dmy.hasTime, isFalse, reason: 'no time announced, none shown');
+    final bad = DashboardRepositoryImpl.parseEpisode({
+      'id': 'e3',
+      'title': 'Talk',
+      'date': '2027-01-06',
+      'time': '25:00',
+    })!;
+    expect(bad.hasTime, isFalse);
+    expect(
+      pick(
+        episodes: [
+          UpcomingEpisode(
+            id: 'e2',
+            title: 'Talk',
+            startsAt: dmy.startsAt,
+            interestGroups: const ['Ui Ux'],
+            hasTime: false,
+          ),
+        ],
+      ).comingUp.single.hasTime,
+      isFalse,
+    );
     expect(
       DashboardRepositoryImpl.parseEpisode({'id': 'x', 'title': 'No date'}),
       isNull,

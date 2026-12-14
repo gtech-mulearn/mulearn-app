@@ -41,7 +41,11 @@ class HomeScreen extends ConsumerWidget {
       ref.read(myProgressSummaryControllerProvider.notifier).refresh(),
       ref.read(featuredEventsControllerProvider.notifier).refresh(),
       ref.refresh(learnerSummaryProvider.future),
-      ref.refresh(homeHappeningsProvider.future),
+      // An optional panel: if it fails it shows its own state, and the
+      // pull still counts as done.
+      ref
+          .refresh(homeHappeningsProvider.future)
+          .then<void>((_) {}, onError: (_) {}),
     ]);
   }
 
@@ -493,9 +497,10 @@ class _HappeningGroup extends StatelessWidget {
             ),
             subject: items[i].title,
             body: _line(items[i]),
-            time:
-                '${formatDayHeading(items[i].startsAt, today)} · '
-                '${formatTime(items[i].startsAt)}',
+            time: items[i].hasTime
+                ? '${formatDayHeading(items[i].startsAt, today)} · '
+                      '${formatTime(items[i].startsAt)}'
+                : formatDayHeading(items[i].startsAt, today),
             divider: i < items.length - 1,
             onTap: () => context.push(switch (items[i].kind) {
               HomeHappeningKind.event => RoutePaths.eventDetailPath(
