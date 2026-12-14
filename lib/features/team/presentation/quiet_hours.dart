@@ -1,5 +1,5 @@
-import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/features/push_admin/domain/entities/push_admin.dart';
+import 'package:mulearn_app/features/push_admin/presentation/push_rule_labels.dart';
 
 /// UTC offsets of the time zones the app can place a moment in without a
 /// time zone database. None of them changes for daylight saving.
@@ -27,9 +27,6 @@ bool inDefaultQuietHours(DateTime moment, PushGlobalConfig global) {
 
 /// "10:00 PM – 8:00 AM, Asia/Kolkata": the default quiet hours, each time
 /// held together so a line wraps at the dash.
-String defaultQuietHoursLabel(PushGlobalConfig global) {
-  String hour(int h) =>
-      formatTime(DateTime(2000, 1, 1, h)).replaceAll(' ', '\u00a0');
-  return '${hour(global.defaultQuietStart)} – '
-      '${hour(global.defaultQuietEnd)}, ${global.defaultTimezone}';
-}
+String defaultQuietHoursLabel(PushGlobalConfig global) =>
+    '${pushHourLabel(global.defaultQuietStart)} – '
+    '${pushHourLabel(global.defaultQuietEnd)}, ${global.defaultTimezone}';
