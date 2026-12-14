@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/core/models/reference_option.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/features/team/domain/entities/announcement.dart';
@@ -25,7 +26,6 @@ TeamRepository repoFor(FakeHttpAdapter adapter) {
 const _broadcasts = '$teamBase/notification/broadcast/list/all/';
 const _campaigns = '$teamBase/push/admin/campaigns/';
 const _activity = '$teamBase/notification/activity-log/';
-const _colleges = '$teamBase/dashboard/organisation/institutes/college/';
 const _audienceOptions = '$teamBase/push/admin/audience-options/';
 const _test = '$teamBase/push/admin/test/';
 const _stats = '$teamBase/push/admin/stats/';
@@ -460,35 +460,7 @@ void main() {
     expect(query.containsKey('action'), isFalse);
   });
 
-  test('searchColleges under 2 characters makes no request', () async {
-    final adapter = teamAdapter();
-    expect(await repoFor(adapter).searchColleges('a'), isEmpty);
-    expect(adapter.requests, isEmpty);
-  });
-
-  test('searchColleges queries search and perPage', () async {
-    final adapter = teamAdapter({
-      'GET $_colleges': (_) => FakeResponse(
-        200,
-        okEnvelope({
-          'data': [
-            {
-              'id': 'o1',
-              'title': 'College of Engineering Trivandrum',
-              'code': 'CET',
-            },
-          ],
-        }),
-      ),
-    });
-    final colleges = await repoFor(adapter).searchColleges('Engin');
-    expect(colleges.single.id, 'o1');
-    expect(colleges.single.title, 'College of Engineering Trivandrum');
-    final query = callsTo(adapter, 'GET', _colleges).single.uri.queryParameters;
-    expect(query, {'search': 'Engin', 'perPage': '20'});
-  });
-
-  test('searchPeople pages μIDs by keyset with the trimmed query', () async {
+  test('audienceOptions pages μIDs by keyset with the trimmed query', () async {
     final adapter = teamAdapter({
       'GET $_audienceOptions': (_) => FakeResponse(
         200,
@@ -505,9 +477,12 @@ void main() {
         }),
       ),
     });
-    final page = await repoFor(
-      adapter,
-    ).searchPeople(' asha ', pageIndex: 2, after: 'aa@mulearn');
+    final page = await repoFor(adapter).audienceOptions(
+      AudienceType.muids,
+      ' asha ',
+      pageIndex: 2,
+      after: 'aa@mulearn',
+    );
 
     expect(page.items.single.id, 'asha@mulearn');
     expect(page.items.single.title, 'Asha Nair (asha@mulearn)');
@@ -525,35 +500,49 @@ void main() {
     );
   });
 
-  test('interestGroups maps name to title', () async {
+  test('audienceOptions asks for roles, groups and colleges by type', () async {
     final adapter = teamAdapter({
-      'GET $teamBase/dashboard/ig/list/': (_) => FakeResponse(
+      'GET $_audienceOptions': (req) => FakeResponse(
         200,
         okEnvelope({
-          'interestGroup': [
-            {'id': 'ig1', 'name': 'Web Development', 'members': 10},
+          'options': [
+            {
+              'id': '${req.queryParameters['type']}-1',
+              'label': 'College of Engineering (CET)',
+            },
+            // Malformed: skipped.
+            {'id': 'x'},
           ],
+          'pagination': {'pageIndex': 1, 'perPage': 25, 'hasNext': false},
         }),
       ),
     });
-    final igs = await repoFor(adapter).interestGroups();
-    expect(igs.single.id, 'ig1');
-    expect(igs.single.title, 'Web Development');
-  });
-
-  test('roles maps id and title', () async {
-    final adapter = teamAdapter({
-      'GET $teamBase/register/role/list/': (_) => FakeResponse(
-        200,
-        okEnvelope({
-          'roles': [
-            {'id': 'r1', 'title': 'Mentor'},
-          ],
-        }),
-      ),
-    });
-    final roles = await repoFor(adapter).roles();
-    expect(roles.single.title, 'Mentor');
+    final repo = repoFor(adapter);
+    for (final type in [
+      AudienceType.roles,
+      AudienceType.igs,
+      AudienceType.colleges,
+    ]) {
+      final page = await repo.audienceOptions(type, 'eng');
+      expect(page.items, [
+        ReferenceOption(
+          id: '${type.name}-1',
+          title: 'College of Engineering (CET)',
+        ),
+      ]);
+      expect(page.hasNext, isFalse);
+      expect(page.nextCursor, isNull);
+    }
+    expect(
+      [
+        for (final r in callsTo(adapter, 'GET', _audienceOptions))
+          r.uri.queryParameters,
+      ],
+      [
+        for (final type in ['roles', 'igs', 'colleges'])
+          {'type': type, 'pageIndex': '1', 'perPage': '25', 'search': 'eng'},
+      ],
+    );
   });
 
   test('announcement writes use the broadcast paths', () async {

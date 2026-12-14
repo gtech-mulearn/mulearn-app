@@ -119,25 +119,11 @@ class TeamRemoteDataSource {
     ),
   );
 
-  Future<Map<String, dynamic>> fetchRoles() async =>
-      ApiEnvelope.unwrapObject(await _dio.get<dynamic>(TeamPaths.roles));
-
-  Future<Map<String, dynamic>> fetchInterestGroups() async =>
-      ApiEnvelope.unwrapObject(
-        await _dio.get<dynamic>(TeamPaths.interestGroups),
-      );
-
-  Future<Map<String, dynamic>> searchColleges(String query) async =>
-      ApiEnvelope.unwrapObject(
-        await _dio.get<dynamic>(
-          TeamPaths.colleges,
-          queryParameters: {'search': query, 'perPage': 20},
-        ),
-      );
-
-  /// One page of people by name or muid. [after] is the previous page's
-  /// `nextCursor` (keyset paging).
-  Future<Map<String, dynamic>> searchPeople(
+  /// One page of audience options of [type] (`roles`, `igs`, `colleges` or
+  /// `muids`) matching [query]. [after] is the previous page's `nextCursor`
+  /// (μIDs page by keyset).
+  Future<Map<String, dynamic>> fetchAudienceOptions(
+    String type,
     String query, {
     required int pageIndex,
     String? after,
@@ -145,7 +131,7 @@ class TeamRemoteDataSource {
     await _dio.get<dynamic>(
       TeamPaths.audienceOptions,
       queryParameters: {
-        'type': 'muids',
+        'type': type,
         'pageIndex': pageIndex,
         'perPage': 25,
         if (query.isNotEmpty) 'search': query,

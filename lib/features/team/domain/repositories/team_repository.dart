@@ -68,24 +68,21 @@ abstract interface class TeamRepository {
     String? to,
   });
 
-  Future<List<ReferenceOption>> roles();
-
-  /// The interest group's `name` is the option's title.
-  Future<List<ReferenceOption>> interestGroups();
-
-  /// Empty below 2 characters, without a request.
-  Future<List<ReferenceOption>> searchColleges(String query);
-
-  /// People for a μID audience, by name or muid: `id` is the muid, `title`
-  /// "Full name (muid)". [after] is the previous page's `nextCursor`.
-  Future<PeoplePage> searchPeople(
+  /// One page of what a campaign of [type] can go to, matching [query], as
+  /// the dashboard lists them: `id` is what the audience sends (a role's
+  /// title, a group's or college's id, a μID) and `title` how it reads (a
+  /// college "Title (CODE)", a person "Full name (muid)"). Role titles are
+  /// listed once each. [after] is the previous page's `nextCursor` (μIDs
+  /// page by keyset). Not for [AudienceType.all] or [AudienceType.custom].
+  Future<AudienceOptionsPage> audienceOptions(
+    AudienceType type,
     String query, {
     int pageIndex = 1,
     String? after,
   });
 }
 
-typedef PeoplePage = ({
+typedef AudienceOptionsPage = ({
   List<ReferenceOption> items,
   bool hasNext,
   String? nextCursor,

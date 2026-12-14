@@ -165,7 +165,8 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
   }
 
   /// The audience ids to send, or null (with [_audienceError] set) when the
-  /// audience isn't filled in. Roles go by title, the rest by id.
+  /// audience isn't filled in. Each option's id is what the audience sends
+  /// (a role's is its title).
   List<String>? _audienceIds() {
     String? error;
     List<String>? ids;
@@ -175,7 +176,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
       case AudienceType.custom:
         error = 'Pick who gets it.';
       case AudienceType.roles:
-        ids = [for (final o in _selected) o.title];
+        ids = [for (final o in _selected) o.id];
         error = ids.isEmpty ? 'Pick at least one role.' : null;
       case AudienceType.igs:
         ids = [for (final o in _selected) o.id];
@@ -374,13 +375,13 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
               type: _type,
               selected: _selected,
               enabled: !_busy,
-              error: _type == AudienceType.muids ? _audienceError : null,
+              error: _audienceError,
               onChanged: (list) => setState(() {
                 _selected = list;
                 _audienceError = null;
               }),
             ),
-            if (_audienceError != null && _type != AudienceType.muids)
+            if (_audienceError != null && !AudiencePicker.picks(_type))
               Padding(
                 padding: const EdgeInsets.only(top: MuSpacing.space2),
                 child: Text(

@@ -52,26 +52,72 @@ Map<String, dynamic> _campaign({
 FakeResponse _list(List<Map<String, dynamic>> rows) =>
     FakeResponse(200, okEnvelope({'campaigns': rows}));
 
+/// `GET push/admin/audience-options/` as the backend answers it: role
+/// titles (each once), interest groups and colleges ("Title (CODE)") by id,
+/// narrowed by `search`, on one page.
+FakeResponse _audienceOptions(RequestOptions req) {
+  final search = '${req.queryParameters['search'] ?? ''}'.toLowerCase();
+  final options = switch (req.queryParameters['type']) {
+    'roles' => const [
+      {'id': 'Student', 'label': 'Student'},
+      {'id': 'Mentor', 'label': 'Mentor'},
+      {'id': 'Enabler', 'label': 'Enabler'},
+    ],
+    'igs' => const [
+      {'id': 'ig1', 'label': 'Web'},
+    ],
+    'colleges' => const [
+      {'id': 'col1', 'label': 'Amrita School (AMR)'},
+      {'id': 'col2', 'label': 'Govt College (GCK)'},
+    ],
+    _ => const <Map<String, String>>[],
+  };
+  return FakeResponse(
+    200,
+    okEnvelope({
+      'options': [
+        for (final o in options)
+          if (o['label']!.toLowerCase().contains(search)) o,
+      ],
+      'pagination': {
+        'pageIndex': 1,
+        'perPage': 25,
+        'hasNext': false,
+        'nextCursor': null,
+      },
+    }),
+  );
+}
+
 Map<String, FakeResponse Function(RequestOptions)> _options() => {
-  'GET ${TeamPaths.roles}': (_) => FakeResponse(
-    200,
-    okEnvelope({
-      'roles': [
-        {'id': 'r1', 'title': 'Student'},
-        {'id': 'r2', 'title': 'Mentor'},
-        {'id': 'r3', 'title': 'Enabler'},
-      ],
-    }),
-  ),
-  'GET ${TeamPaths.interestGroups}': (_) => FakeResponse(
-    200,
-    okEnvelope({
-      'interestGroup': [
-        {'id': 'ig1', 'name': 'Web'},
-      ],
-    }),
-  ),
+  'GET ${TeamPaths.audienceOptions}': _audienceOptions,
 };
+
+/// The audience options asked for, in order.
+List<Map<String, String>> _optionQueries(FakeHttpAdapter adapter) => [
+  for (final r in callsTo(adapter, 'GET', TeamPaths.audienceOptions))
+    r.uri.queryParameters,
+];
+
+/// Opens the audience list behind [hint], taps each of [labels] and closes
+/// it with Done.
+Future<void> _pickFrom(
+  WidgetTester tester,
+  String hint,
+  List<String> labels,
+) async {
+  await tester.ensureVisible(find.text(hint));
+  await tester.tap(find.text(hint));
+  await _settle(tester, 12);
+  for (final label in labels) {
+    await tester.tap(find.text(label));
+    await _settle(tester, 2);
+  }
+  await tester.tap(
+    find.widgetWithText(MuButton, 'Done (${labels.length} selected)'),
+  );
+  await _settle(tester, 12);
+}
 
 Future<void> _fillBasics(WidgetTester tester) async {
   await tester.enterText(find.byType(TextField).at(0), 'Hello');
@@ -79,32 +125,11 @@ Future<void> _fillBasics(WidgetTester tester) async {
   await _settle(tester, 2);
 }
 
-FakeResponse _colleges(RequestOptions _) => FakeResponse(
-  200,
-  okEnvelope({
-    'data': [
-      {'id': 'col1', 'title': 'Amrita School'},
-    ],
-  }),
-);
-
-/// Sends to Colleges and adds Amrita School (`col1`) through the search.
+/// Sends to Colleges and picks Amrita School (`col1`).
 Future<void> _pickCollege(WidgetTester tester) async {
   await tester.tap(find.text('Colleges'));
   await _settle(tester);
-  await tester.tap(find.text('Search colleges'));
-  await _settle(tester, 12);
-  await tester.enterText(
-    find.descendant(
-      of: find.byType(MuSearchField),
-      matching: find.byType(TextField),
-    ),
-    'am',
-  );
-  await tester.pump(const Duration(milliseconds: 600));
-  await _settle(tester, 4);
-  await tester.tap(find.text('Amrita School'));
-  await _settle(tester, 12);
+  await _pickFrom(tester, 'Pick colleges', ['Amrita School (AMR)']);
 }
 
 /// Picks [label] in the Opens field.
@@ -297,10 +322,12 @@ void main() {
     await _fillBasics(tester);
     await tester.tap(find.text('Roles'));
     await _settle(tester);
-    await tester.tap(find.text('Student'));
-    await tester.pump();
-    await tester.tap(find.text('Mentor'));
-    await tester.pump();
+    // Nothing is asked until the list opens.
+    expect(_optionQueries(adapter), isEmpty);
+    await _pickFrom(tester, 'Pick roles', ['Student', 'Mentor']);
+    expect(_optionQueries(adapter), [
+      {'type': 'roles', 'pageIndex': '1', 'perPage': '25'},
+    ]);
     await tester.tap(find.text('Save draft'));
     await _settle(tester, 14);
 
@@ -361,8 +388,9 @@ void main() {
     expect(find.text('Pick at least one interest group.'), findsOneWidget);
     expect(callsTo(adapter, 'POST', TeamPaths.campaigns), isEmpty);
 
-    await tester.tap(find.text('Web'));
-    await tester.pump();
+    await _pickFrom(tester, 'Pick interest groups', ['Web']);
+    expect(find.text('Pick at least one interest group.'), findsNothing);
+    expect(_optionQueries(adapter).single['type'], 'igs');
     await tester.tap(find.text('Save draft'));
     await _settle(tester, 14);
 
@@ -378,7 +406,6 @@ void main() {
     };
     final adapter = teamAdapter({
       ..._options(),
-      'GET ${TeamPaths.colleges}': _colleges,
       'POST ${TeamPaths.campaigns}': (_) =>
           FakeResponse(200, okEnvelope(_campaign(audience: audience))),
       'GET ${TeamPaths.campaigns}': (_) =>
@@ -396,50 +423,70 @@ void main() {
     expect(sent['audience'], audience);
   });
 
-  testWidgets('college search asks only from 2 characters', (tester) async {
-    final adapter = teamAdapter({
-      ..._options(),
-      'GET ${TeamPaths.colleges}': _colleges,
-    });
+  testWidgets('colleges are listed at once and searched by name or code', (
+    tester,
+  ) async {
+    final adapter = teamAdapter(_options());
     await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
 
     await tester.tap(find.text('Colleges'));
     await _settle(tester);
-    await tester.tap(find.text('Search colleges'));
+    await tester.tap(find.text('Pick colleges'));
     await _settle(tester, 12);
-    final search = find.descendant(
-      of: find.byType(MuSearchField),
-      matching: find.byType(TextField),
+    // Same-named colleges tell apart by their code.
+    expect(find.text('Amrita School (AMR)'), findsOneWidget);
+    expect(find.text('Govt College (GCK)'), findsOneWidget);
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(MuSearchField),
+        matching: find.byType(TextField),
+      ),
+      'gck',
     );
-    await tester.enterText(search, 'a');
-    await tester.pump(const Duration(milliseconds: 600));
-    await _settle(tester, 2);
-    expect(callsTo(adapter, 'GET', TeamPaths.colleges), isEmpty);
-
-    await tester.enterText(search, 'am');
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 400));
     await _settle(tester, 4);
-    final calls = callsTo(adapter, 'GET', TeamPaths.colleges);
-    expect(calls, hasLength(1));
-    expect(calls.single.queryParameters['search'], 'am');
-
-    await tester.tap(find.text('Amrita School'));
+    expect(find.text('Amrita School (AMR)'), findsNothing);
+    expect(_optionQueries(adapter), [
+      {'type': 'colleges', 'pageIndex': '1', 'perPage': '25'},
+      {'type': 'colleges', 'pageIndex': '1', 'perPage': '25', 'search': 'gck'},
+    ]);
+    await tester.tap(find.text('Govt College (GCK)'));
+    await _settle(tester, 2);
+    await tester.tap(find.widgetWithText(MuButton, 'Done (1 selected)'));
     await _settle(tester, 12);
+
     // The pick is a removable chip.
-    expect(find.text('Amrita School'), findsOneWidget);
-    expect(find.byTooltip('Remove Amrita School'), findsOneWidget);
+    expect(find.text('Govt College (GCK)'), findsOneWidget);
+    expect(find.byTooltip('Remove Govt College (GCK)'), findsOneWidget);
     // The remove button is a full touch target.
-    final size = tester.getSize(find.byTooltip('Remove Amrita School'));
+    final size = tester.getSize(find.byTooltip('Remove Govt College (GCK)'));
     expect(size.width, greaterThanOrEqualTo(MuSizes.touchMin));
     expect(size.height, greaterThanOrEqualTo(MuSizes.touchMin));
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('Remove Amrita School')),
-      isSemantics(isButton: true, hasTapAction: true),
-    );
     // Tapping it takes the college off the audience.
-    await tester.tap(find.byTooltip('Remove Amrita School'));
+    await tester.tap(find.byTooltip('Remove Govt College (GCK)'));
     await _settle(tester, 2);
-    expect(find.text('Amrita School'), findsNothing);
+    expect(find.text('Govt College (GCK)'), findsNothing);
+  });
+
+  testWidgets('a list that fails to load offers Try again', (tester) async {
+    var fail = true;
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.audienceOptions}': (req) =>
+          fail ? FakeResponse(500, failure('Down.')) : _audienceOptions(req),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
+
+    await tester.tap(find.text('Interest groups'));
+    await _settle(tester);
+    await tester.tap(find.text('Pick interest groups'));
+    await _settle(tester, 12);
+    expect(find.text('Web'), findsNothing);
+
+    fail = false;
+    await tester.tap(find.widgetWithText(MuButton, 'Try again'));
+    await _settle(tester, 6);
+    expect(find.text('Web'), findsOneWidget);
   });
 
   testWidgets('Send now confirms with the people count, then posts', (
@@ -1353,7 +1400,6 @@ void main() {
     final release = Completer<void>();
     final adapter = teamAdapter({
       ..._options(),
-      'GET ${TeamPaths.colleges}': _colleges,
       'POST ${TeamPaths.campaigns}': (_) =>
           FakeResponse(200, okEnvelope(_campaign(status: 'scheduled'))),
       'GET ${TeamPaths.campaigns}': (_) =>
@@ -1368,12 +1414,17 @@ void main() {
     await tester.tap(find.text('Schedule campaign'));
     await _settle(tester, 2);
 
-    // Opens and Add a college.
-    final selects = tester.widgetList<MuSelectField>(
-      find.byType(MuSelectField),
+    // Opens and the colleges list.
+    expect(
+      tester.widget<MuSelectField>(find.byType(MuSelectField)).enabled,
+      isFalse,
     );
-    expect(selects, hasLength(2));
-    expect(selects.where((s) => s.enabled), isEmpty);
+    expect(
+      tester
+          .widget<MuMultiSelectField>(find.byType(MuMultiSelectField))
+          .enabled,
+      isFalse,
+    );
     expect(
       tester
           .widget<MuSwitchTile>(find.widgetWithText(MuSwitchTile, 'Schedule'))

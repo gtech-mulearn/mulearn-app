@@ -180,38 +180,14 @@ class TeamRepositoryImpl implements TeamRepository {
   });
 
   @override
-  Future<List<ReferenceOption>> roles() => _guard(
-    () async =>
-        _options((await _remote.fetchRoles())['roles'], titleKey: 'title'),
-  );
-
-  @override
-  Future<List<ReferenceOption>> interestGroups() => _guard(
-    () async => _options(
-      (await _remote.fetchInterestGroups())['interestGroup'],
-      titleKey: 'name',
-    ),
-  );
-
-  @override
-  Future<List<ReferenceOption>> searchColleges(String query) {
-    final term = query.trim();
-    if (term.length < 2) return Future.value(const []);
-    return _guard(
-      () async => _options(
-        (await _remote.searchColleges(term))['data'],
-        titleKey: 'title',
-      ),
-    );
-  }
-
-  @override
-  Future<PeoplePage> searchPeople(
+  Future<AudienceOptionsPage> audienceOptions(
+    AudienceType type,
     String query, {
     int pageIndex = 1,
     String? after,
   }) => _guard(() async {
-    final body = await _remote.searchPeople(
+    final body = await _remote.fetchAudienceOptions(
+      type.name,
       query.trim(),
       pageIndex: pageIndex,
       after: after,
