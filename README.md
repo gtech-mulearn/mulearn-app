@@ -2,6 +2,17 @@
 
 The official μLearn mobile app, built with Flutter. It's the mobile companion to the [mulearn-dashboard](https://github.com/gtech-mulearn/mulearn-dashboard) web app, talking to the same Django REST Framework backend.
 
+## Download
+
+<p>
+  <a href="https://play.google.com/store/apps/details?id=org.mulearn.app&hl=en"><img alt="Get it on Google Play" src="https://img.shields.io/badge/Google_Play-Get_it_now-414141?style=for-the-badge&logo=googleplay&logoColor=white" height="40"></a>
+  &nbsp;
+  <a href="https://apps.apple.com/in/app/mulearn/id6835360867"><img alt="Download on the App Store" src="https://img.shields.io/badge/App_Store-Download-0D96F6?style=for-the-badge&logo=appstore&logoColor=white" height="40"></a>
+</p>
+
+- **Android:** [Google Play](https://play.google.com/store/apps/details?id=org.mulearn.app&hl=en)
+- **iOS:** [App Store](https://apps.apple.com/in/app/mulearn/id6835360867)
+
 ## Features
 
 **For every learner**

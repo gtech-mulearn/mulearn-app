@@ -110,8 +110,11 @@ void main() {
   });
 
   late FakeHttpAdapter adapter;
+  // Salt Mango Tree's lists fail (a refresh that doesn't get through).
+  var saltDown = false;
 
   setUp(() {
+    saltDown = false;
     adapter = FakeHttpAdapter({
       'GET $_base/office-hours/': (RequestOptions r) => FakeResponse(
         200,
@@ -124,12 +127,30 @@ void main() {
                   status: 'completed',
                 ),
               ])
-            : _page([
+            : '${r.queryParameters['pageIndex']}' == '2'
+            ? _page([
+                _officeHours(
+                  id: 'u3',
+                  title: 'Season finale',
+                  date: '2026-12-05',
+                  status: 'upcoming',
+                ),
+              ])
+            // Same date, the later one first: the rows still read in time
+            // order.
+            : _page(isNext: true, [
                 _officeHours(
                   id: 'u2',
                   title: 'Later talk',
                   date: '2026-11-28',
                   status: 'upcoming',
+                ),
+                _officeHours(
+                  id: 'u1b',
+                  title: 'Evening talk',
+                  date: '2026-11-15',
+                  status: 'ongoing',
+                  time: '20:00:00',
                 ),
                 _officeHours(
                   id: 'u1',
@@ -150,7 +171,9 @@ void main() {
           status: 'ongoing',
         ),
       }),
-      'GET $_base/salt-mango-tree/': (_) => FakeResponse(200, _page(const [])),
+      'GET $_base/salt-mango-tree/': (_) => saltDown
+          ? const FakeResponse(500, null)
+          : FakeResponse(200, _page(const [])),
     });
   });
 
@@ -208,7 +231,7 @@ void main() {
       final past = tester.getTopLeft(find.text('Your first open-source PR'));
       expect(soon.dy, lessThan(later.dy), reason: 'soonest first');
       expect(later.dy, lessThan(past.dy), reason: 'past episodes after');
-      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('Today'), findsNWidgets(2));
 
       final sent = adapter.requests
           .map((r) => r.queryParameters['status'])
@@ -223,6 +246,73 @@ void main() {
       expect(find.text('No past episodes yet.'), findsOneWidget);
     },
   );
+
+  testWidgets('an empty show whose refresh fails offers a retry', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.text('Salt Mango Tree'));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('No past episodes yet.'), findsOneWidget);
+
+    saltDown = true;
+    await tester.fling(
+      find.byType(CustomScrollView),
+      const Offset(0, 600),
+      1500,
+    );
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(find.textContaining('Nothing announced yet'), findsNothing);
+    expect(find.text('No past episodes yet.'), findsNothing);
+    expect(find.text('Retry'), findsNWidgets(2));
+
+    saltDown = false;
+    await tester.tap(find.text('Retry').first);
+    await tester.tap(find.text('Retry').last);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.textContaining('Nothing announced yet'), findsOneWidget);
+    expect(find.text('No past episodes yet.'), findsOneWidget);
+  });
+
+  testWidgets('coming up is asked for soonest first and loads its next page', (
+    tester,
+  ) async {
+    await pump(tester);
+
+    final comingUp = adapter.requests.where(
+      (r) => r.queryParameters['status'] == 'upcoming,ongoing',
+    );
+    expect(comingUp.map((r) => r.queryParameters['sortBy']).toSet(), {'date'});
+    expect(comingUp.map((r) => '${r.queryParameters['pageIndex']}').toList(), [
+      '1',
+      '2',
+    ]);
+    expect(
+      adapter.requests
+          .where((r) => r.queryParameters['status'] == 'completed')
+          .map((r) => r.queryParameters['sortBy']),
+      everyElement(isNull),
+      reason: 'past episodes stay newest first',
+    );
+
+    final rows = [
+      'Shipping daily',
+      'Evening talk',
+      'Later talk',
+      'Season finale',
+      'Your first open-source PR',
+    ].map((t) => tester.getTopLeft(find.text(t)).dy).toList();
+    for (var i = 1; i < rows.length; i++) {
+      expect(rows[i - 1], lessThan(rows[i]));
+    }
+  });
 
   testWidgets('an episode shows who and when, and Join now on the day', (
     tester,

@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
-import 'package:mulearn_app/core/leaderboard/leaderboard_providers.dart';
 import 'package:mulearn_app/core/notifications/push/push_controller.dart';
 import 'package:mulearn_app/core/notifications/unread_notifications.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
@@ -21,6 +20,7 @@ import 'package:mulearn_app/core/utils/rank_group.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/role_pending_banner.dart';
 import 'package:mulearn_app/features/dashboard/domain/entities/featured_event.dart';
+import 'package:mulearn_app/features/dashboard/domain/entities/home_happening.dart';
 import 'package:mulearn_app/features/dashboard/domain/entities/my_progress_summary.dart';
 import 'package:mulearn_app/features/dashboard/presentation/providers/dashboard_controller.dart';
 import 'package:mulearn_app/features/dashboard/presentation/widgets/workspace_cards.dart';
@@ -28,8 +28,9 @@ import 'package:mulearn_app/features/dashboard/presentation/widgets/workspace_ca
 /// Home, built from the design system (artifact: Screen patterns → Home).
 ///
 /// Greeting bar → the karma card (the screen's one loud element) → this
-/// week → "Up next" bento → top performers → happening soon. Nothing here
-/// is faked: sections without backing data are left out.
+/// week → what's on at your campus → what's coming up for your groups →
+/// "Up next" bento → featured events. Nothing here is faked: sections
+/// without backing data are left out.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -40,6 +41,11 @@ class HomeScreen extends ConsumerWidget {
       ref.read(myProgressSummaryControllerProvider.notifier).refresh(),
       ref.read(featuredEventsControllerProvider.notifier).refresh(),
       ref.refresh(learnerSummaryProvider.future),
+      // An optional panel: if it fails it shows its own state, and the
+      // pull still counts as done.
+      ref
+          .refresh(homeHappeningsProvider.future)
+          .then<void>((_) {}, onError: (_) {}),
     ]);
   }
 
@@ -103,10 +109,9 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                     const _ThisWeek(),
+                    const _Happenings(),
                     const SizedBox(height: MuSpacing.space10),
                     const _UpNext(),
-                    const SizedBox(height: MuSpacing.space10),
-                    const _TopPerformers(),
                     const SizedBox(height: MuSpacing.space10),
                     const _HappeningSoon(),
                     // Role workspaces open from Home (spec §8.2 item 5); the
@@ -428,63 +433,87 @@ class _UpNext extends ConsumerWidget {
   }
 }
 
-class _TopPerformers extends ConsumerWidget {
-  const _TopPerformers();
+/// Campus first: what's on at the learner's own campus, then what's coming
+/// up for their groups (events and Office Hours), each soonest first. A
+/// section with nothing in it is left out; so is the whole thing while it
+/// loads or if it fails.
+class _Happenings extends ConsumerWidget {
+  const _Happenings();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.mu.colors;
-    return ref
-        .watch(studentLeaderboardProvider(monthly: false))
-        .when(
-          loading: () => const SizedBox.shrink(),
-          error: (_, _) => const SizedBox.shrink(),
-          data: (entries) {
-            if (entries.isEmpty) return const SizedBox.shrink();
-            final top = entries.take(3).toList();
-            final max = top.first.totalKarma.toInt();
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                MuSectionTitle(
-                  'Top performers',
-                  onSeeAll: () => context.openTab(RoutePaths.leaderboard),
-                ),
-                const SizedBox(height: MuSpacing.space3),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: MuSpacing.space4,
-                    vertical: MuSpacing.space1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.surface,
-                    borderRadius: BorderRadius.circular(MuRadii.card),
-                  ),
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < top.length; i++)
-                        MuRankRow(
-                          rank: i + 1,
-                          maxKarma: max,
-                          entry: MuRankEntry(
-                            name: top[i].fullName,
-                            karma: top[i].totalKarma.toInt(),
-                            subtitle: top[i].institution,
-                            photoUrl: top[i].profilePic,
-                          ),
-                          onTap: top[i].muid == null
-                              ? null
-                              : () => context.push(
-                                  RoutePaths.publicProfilePath(top[i].muid!),
-                                ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            );
-          },
-        );
+    final picked = ref.watch(homeHappeningsProvider).value;
+    if (picked == null) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (picked.atCampus.isNotEmpty) ...[
+          const SizedBox(height: MuSpacing.space10),
+          MuSectionTitle(
+            'At your campus',
+            onSeeAll: () => context.push(RoutePaths.events),
+          ),
+          const SizedBox(height: MuSpacing.space3),
+          _HappeningGroup(items: picked.atCampus),
+        ],
+        if (picked.comingUp.isNotEmpty) ...[
+          const SizedBox(height: MuSpacing.space10),
+          MuSectionTitle(
+            'Coming up',
+            onSeeAll: () => context.push(RoutePaths.events),
+          ),
+          const SizedBox(height: MuSpacing.space3),
+          _HappeningGroup(items: picked.comingUp),
+        ],
+      ],
+    );
+  }
+}
+
+/// "Online · Web Development", or null with nothing to say.
+String? _line(HomeHappening h) {
+  final line = [?h.place, ?h.because].join(' · ');
+  return line.isEmpty ? null : line;
+}
+
+class _HappeningGroup extends StatelessWidget {
+  const _HappeningGroup({required this.items});
+
+  final List<HomeHappening> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    return MuFeedGroup(
+      children: [
+        for (var i = 0; i < items.length; i++)
+          MuFeedRow(
+            leading: MuFeedIcon(
+              items[i].kind == HomeHappeningKind.officeHours
+                  ? LucideIcons.radio
+                  : LucideIcons.calendar,
+              tone: MuFeedTone.event,
+            ),
+            subject: items[i].title,
+            body: _line(items[i]),
+            time: items[i].hasTime
+                ? '${formatDayHeading(items[i].startsAt, today)} · '
+                      '${formatTime(items[i].startsAt)}'
+                : formatDayHeading(items[i].startsAt, today),
+            divider: i < items.length - 1,
+            onTap: () => context.push(switch (items[i].kind) {
+              HomeHappeningKind.event => RoutePaths.eventDetailPath(
+                items[i].id,
+              ),
+              HomeHappeningKind.officeHours => RoutePaths.weeklyTwitchPath(
+                'office-hours',
+                items[i].id,
+              ),
+            }),
+          ),
+      ],
+    );
   }
 }
 
@@ -498,7 +527,17 @@ class _HappeningSoon extends ConsumerWidget {
         .when(
           loading: () => const SizedBox.shrink(),
           error: (_, _) => const SizedBox.shrink(),
-          data: (events) {
+          data: (all) {
+            // Not twice: one already listed above stays there.
+            final above = ref.watch(homeHappeningsProvider).value;
+            final shown = {
+              ...?above?.atCampus.map((h) => h.id),
+              ...?above?.comingUp.map((h) => h.id),
+            };
+            final events = [
+              for (final e in all)
+                if (!shown.contains(e.id)) e,
+            ];
             if (events.isEmpty) return const SizedBox.shrink();
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

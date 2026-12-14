@@ -57,27 +57,22 @@ final class WeeklyTwitchesRepositoryProvider
 String _$weeklyTwitchesRepositoryHash() =>
     r'a48c3c761ec0a76e49bd1c9e05cee76dac723e16';
 
-/// Today's and upcoming episodes of [show], soonest first. A show announces
-/// a handful a month, so one page of 50 covers it.
+/// Today's and upcoming episodes of [show], soonest first, page by page.
+/// The server orders them by date; rows loaded so far are kept in time
+/// order, so two on one day read in the order they happen.
 
-@ProviderFor(twitchesComingUp)
+@ProviderFor(TwitchesComingUp)
 final twitchesComingUpProvider = TwitchesComingUpFamily._();
 
-/// Today's and upcoming episodes of [show], soonest first. A show announces
-/// a handful a month, so one page of 50 covers it.
-
+/// Today's and upcoming episodes of [show], soonest first, page by page.
+/// The server orders them by date; rows loaded so far are kept in time
+/// order, so two on one day read in the order they happen.
 final class TwitchesComingUpProvider
     extends
-        $FunctionalProvider<
-          AsyncValue<List<TwitchEpisode>>,
-          List<TwitchEpisode>,
-          FutureOr<List<TwitchEpisode>>
-        >
-    with
-        $FutureModifier<List<TwitchEpisode>>,
-        $FutureProvider<List<TwitchEpisode>> {
-  /// Today's and upcoming episodes of [show], soonest first. A show announces
-  /// a handful a month, so one page of 50 covers it.
+        $AsyncNotifierProvider<TwitchesComingUp, PagedState<TwitchEpisode>> {
+  /// Today's and upcoming episodes of [show], soonest first, page by page.
+  /// The server orders them by date; rows loaded so far are kept in time
+  /// order, so two on one day read in the order they happen.
   TwitchesComingUpProvider._({
     required TwitchesComingUpFamily super.from,
     required TwitchShow super.argument,
@@ -101,15 +96,7 @@ final class TwitchesComingUpProvider
 
   @$internal
   @override
-  $FutureProviderElement<List<TwitchEpisode>> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<List<TwitchEpisode>> create(Ref ref) {
-    final argument = this.argument as TwitchShow;
-    return twitchesComingUp(ref, argument);
-  }
+  TwitchesComingUp create() => TwitchesComingUp();
 
   @override
   bool operator ==(Object other) {
@@ -122,13 +109,21 @@ final class TwitchesComingUpProvider
   }
 }
 
-String _$twitchesComingUpHash() => r'1087733f85b57d615fb962f9cd84fdf435b78431';
+String _$twitchesComingUpHash() => r'adcf2e201c67ff33be3e3b47517386a228929aad';
 
-/// Today's and upcoming episodes of [show], soonest first. A show announces
-/// a handful a month, so one page of 50 covers it.
+/// Today's and upcoming episodes of [show], soonest first, page by page.
+/// The server orders them by date; rows loaded so far are kept in time
+/// order, so two on one day read in the order they happen.
 
 final class TwitchesComingUpFamily extends $Family
-    with $FunctionalFamilyOverride<FutureOr<List<TwitchEpisode>>, TwitchShow> {
+    with
+        $ClassFamilyOverride<
+          TwitchesComingUp,
+          AsyncValue<PagedState<TwitchEpisode>>,
+          PagedState<TwitchEpisode>,
+          FutureOr<PagedState<TwitchEpisode>>,
+          TwitchShow
+        > {
   TwitchesComingUpFamily._()
     : super(
         retry: noRetry,
@@ -138,14 +133,49 @@ final class TwitchesComingUpFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// Today's and upcoming episodes of [show], soonest first. A show announces
-  /// a handful a month, so one page of 50 covers it.
+  /// Today's and upcoming episodes of [show], soonest first, page by page.
+  /// The server orders them by date; rows loaded so far are kept in time
+  /// order, so two on one day read in the order they happen.
 
   TwitchesComingUpProvider call(TwitchShow show) =>
       TwitchesComingUpProvider._(argument: show, from: this);
 
   @override
   String toString() => r'twitchesComingUpProvider';
+}
+
+/// Today's and upcoming episodes of [show], soonest first, page by page.
+/// The server orders them by date; rows loaded so far are kept in time
+/// order, so two on one day read in the order they happen.
+
+abstract class _$TwitchesComingUp
+    extends $AsyncNotifier<PagedState<TwitchEpisode>> {
+  late final _$args = ref.$arg as TwitchShow;
+  TwitchShow get show => _$args;
+
+  FutureOr<PagedState<TwitchEpisode>> build(TwitchShow show);
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<
+              AsyncValue<PagedState<TwitchEpisode>>,
+              PagedState<TwitchEpisode>
+            >;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                AsyncValue<PagedState<TwitchEpisode>>,
+                PagedState<TwitchEpisode>
+              >,
+              AsyncValue<PagedState<TwitchEpisode>>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, () => build(_$args));
+  }
 }
 
 /// Past episodes of [show], newest first, page by page.
@@ -193,7 +223,7 @@ final class TwitchesPastProvider
   }
 }
 
-String _$twitchesPastHash() => r'e3503289619a083e683042399839bbfab4236c3f';
+String _$twitchesPastHash() => r'74c2ee54058a1d522aa6d0b2962a7f9cfa2f7d3b';
 
 /// Past episodes of [show], newest first, page by page.
 

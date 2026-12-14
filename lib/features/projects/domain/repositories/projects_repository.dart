@@ -1,9 +1,10 @@
 import 'package:mulearn_app/features/projects/domain/entities/project.dart';
+import 'package:mulearn_app/features/projects/domain/entities/project_sort.dart';
 
 /// Projects (`api/dashboard/projects/`). Throws `ApiException` on failure.
 abstract interface class ProjectsRepository {
-  /// Published projects, newest first, a page at a time.
-  Future<ProjectPage> feed({String search, int pageIndex});
+  /// Published projects in [sort] order, a page at a time.
+  Future<ProjectPage> feed({String search, ProjectSort sort, int pageIndex});
 
   /// Everything [muid] made or is a member of; for their own muid that
   /// includes drafts and archived ones.

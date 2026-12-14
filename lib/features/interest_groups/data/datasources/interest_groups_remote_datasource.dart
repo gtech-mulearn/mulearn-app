@@ -11,8 +11,17 @@ class InterestGroupsRemoteDataSource {
   final Dio _dio;
 
   /// `GET /api/v1/dashboard/ig/list/` — `response.interestGroup`.
-  Future<List<dynamic>> fetchCatalog() async {
-    final response = await _dio.get<dynamic>(ApiPaths.interestGroupsList);
+  ///
+  /// The server sends it with `max-age=600`, so it's served from the HTTP
+  /// cache for ten minutes. [fresh] asks the server instead and updates that
+  /// copy.
+  Future<List<dynamic>> fetchCatalog({bool fresh = false}) async {
+    final response = await _dio.get<dynamic>(
+      ApiPaths.interestGroupsList,
+      // `no-cache` goes to the server; its answer replaces the stored copy
+      // (the cache key is the URL alone).
+      options: fresh ? Options(headers: {'cache-control': 'no-cache'}) : null,
+    );
     final payload = ApiEnvelope.unwrapObject(response);
     return payload['interestGroup'] as List<dynamic>;
   }

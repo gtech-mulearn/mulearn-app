@@ -1,9 +1,15 @@
+import 'dart:async';
+
+import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/interest_groups/ig_limit.dart';
+import 'package:mulearn_app/core/network/cache_config.dart';
+import 'package:mulearn_app/core/network/cache_scope_interceptor.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
+import 'package:mulearn_app/core/storage/cache_store_provider.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/features/interest_groups/domain/entities/interest_group_summary.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/providers/interest_groups_controller.dart';
@@ -39,6 +45,9 @@ class _Server {
   /// How many groups (g1, g2, …) the server counts.
   int joined;
 
+  /// Group 7's member count in the list of all groups.
+  int members7 = 70;
+
   /// `max_interest_groups`; null is a server without it.
   int? limit;
 
@@ -64,6 +73,9 @@ void main() {
     String? rejectJoinWith,
     // A group's own page instead of the list.
     String? detailOf,
+    // The list of groups through the app's HTTP cache, as the server sends
+    // it (`max-age=600`), instead of a stand-in.
+    bool cachedCatalog = false,
   }) async {
     server = _Server(joined: joined, limit: serverLimit)
       ..rejectJoinWith = rejectJoinWith;
@@ -119,6 +131,30 @@ void main() {
           'response': <String, dynamic>{},
         });
       },
+      'GET /api/v1/dashboard/ig/list/': (_) => FakeResponse(
+        200,
+        {
+          'hasError': false,
+          'statusCode': 200,
+          'message': {'general': <String>[]},
+          'response': {
+            'interestGroup': [
+              for (var n = 1; n <= 7; n++)
+                {
+                  'id': 'g$n',
+                  'name': 'Group $n',
+                  'category': 'coder',
+                  'members': n == 7 ? server.members7 : 10 * n,
+                },
+            ],
+          },
+        },
+        headers: const {
+          'cache-control': ['max-age=600'],
+        },
+      ),
+      'DELETE /api/v1/dashboard/ig/g7/leave/': (_) =>
+          FakeResponse(200, loadFixture('dev/ig_leave_ok')),
       'GET /api/v1/public/ig/g7/': (_) => FakeResponse(
         200,
         loadFixture('serializer/public_ig_detail_with_project'),
@@ -130,14 +166,25 @@ void main() {
     });
     final tokens = TokenStorage(FakeSecureStorage());
     await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
+    final store = MemCacheStore();
+    final scope = CacheScope();
+    final dio = fakeDio(adapter);
+    if (cachedCatalog) {
+      dio.interceptors.add(
+        DioCacheInterceptor(options: CacheConfig.base(store, scope)),
+      );
+    }
     final container = ProviderContainer(
       retry: (_, _) => null,
       overrides: [
-        dioProvider.overrideWithValue(fakeDio(adapter)),
+        dioProvider.overrideWithValue(dio),
         tokenStorageProvider.overrideWithValue(tokens),
-        interestGroupsCatalogProvider.overrideWith(
-          (_) async => [for (var n = 1; n <= 7; n++) _group(n)],
-        ),
+        cacheStoreProvider.overrideWithValue(store),
+        cacheScopeProvider.overrideWithValue(scope),
+        if (!cachedCatalog)
+          interestGroupsCatalogProvider.overrideWith(
+            (_) async => [for (var n = 1; n <= 7; n++) _group(n)],
+          ),
       ],
     );
     addTearDown(container.dispose);
@@ -160,6 +207,12 @@ void main() {
   int joinRequests() =>
       adapter.requests.where((r) => r.method == 'POST').length;
 
+  /// Slides the join track all the way.
+  Future<void> slide(WidgetTester tester) async {
+    await tester.drag(find.byType(MuSlideToConfirm), const Offset(600, 0));
+    await settle(tester);
+  }
+
   Future<void> join7(WidgetTester tester) async {
     final sticker = find.ancestor(
       of: find.text('Group 7'),
@@ -167,6 +220,10 @@ void main() {
     );
     await tester.tap(find.descendant(of: sticker, matching: find.text('Join')));
     await settle(tester);
+    // Below the limit Join opens a sheet: joining is a slide there.
+    if (find.text('Join Group 7').evaluate().isNotEmpty) {
+      await slide(tester);
+    }
   }
 
   /// Lets a toast finish, so no timer is left running.
@@ -194,6 +251,139 @@ void main() {
     await dismissToast(tester);
   });
 
+  testWidgets("after a join the list shows the group's new member count", (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      level: 'lvl4',
+      joined: 1,
+      serverLimit: 3,
+      cachedCatalog: true,
+    );
+    expect(find.text('70 members'), findsOneWidget);
+
+    server.members7 = 71; // the join below adds this user
+    await join7(tester);
+    await settle(tester); // the list is fetched again after the join
+
+    expect(joinRequests(), 1);
+    expect(
+      find.text('71 members'),
+      findsOneWidget,
+      reason: "the list's cached copy (max-age=600) is not shown",
+    );
+    await dismissToast(tester);
+  });
+
+  testWidgets("a second change's list fetch waits for the first", (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      level: 'lvl4',
+      joined: 1,
+      serverLimit: 3,
+      cachedCatalog: true,
+    );
+    int listRequests() => adapter.requests
+        .where((r) => r.path == '/api/v1/dashboard/ig/list/')
+        .length;
+    expect(listRequests(), 1);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(InterestGroupsScreen)),
+    );
+    final controller = container.read(
+      interestGroupMembershipControllerProvider.notifier,
+    );
+    final first = Completer<void>();
+    adapter.holds['GET /api/v1/dashboard/ig/list/'] = first.future;
+
+    // Replies only arrive while frames pump, so don't await the toggles.
+    Future<void> change({required bool join}) async {
+      var done = false;
+      unawaited(
+        controller.toggle('g7', join: join).whenComplete(() => done = true),
+      );
+      for (var i = 0; i < 40 && !done; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(done, isTrue, reason: 'the ${join ? 'join' : 'leave'} finishes');
+    }
+
+    server.members7 = 71;
+    await change(join: true);
+    server.members7 = 70;
+    await change(join: false);
+    await settle(tester);
+
+    expect(
+      listRequests(),
+      2,
+      reason: "the leave's fetch isn't sent while the join's is unanswered",
+    );
+
+    first.complete(); // later fetches pass a completed hold straight away
+    await settle(tester);
+    await settle(tester);
+
+    expect(listRequests(), 3, reason: 'then it goes, after the first');
+    expect(find.text('70 members'), findsOneWidget);
+  });
+
+  testWidgets("a list fetch queued before sign-out isn't sent", (tester) async {
+    await pump(
+      tester,
+      level: 'lvl4',
+      joined: 1,
+      serverLimit: 3,
+      cachedCatalog: true,
+    );
+    int listRequests() => adapter.requests
+        .where((r) => r.path == '/api/v1/dashboard/ig/list/')
+        .length;
+    expect(listRequests(), 1);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(InterestGroupsScreen)),
+    );
+    final controller = container.read(
+      interestGroupMembershipControllerProvider.notifier,
+    );
+    final first = Completer<void>();
+    adapter.holds['GET /api/v1/dashboard/ig/list/'] = first.future;
+
+    // Replies only arrive while frames pump, so don't await the toggles.
+    Future<void> change({required bool join}) async {
+      var done = false;
+      unawaited(
+        controller.toggle('g7', join: join).whenComplete(() => done = true),
+      );
+      for (var i = 0; i < 40 && !done; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(done, isTrue, reason: 'the ${join ? 'join' : 'leave'} finishes');
+    }
+
+    server.members7 = 71;
+    await change(join: true);
+    server.members7 = 70;
+    await change(join: false);
+    await settle(tester);
+
+    expect(
+      listRequests(),
+      2,
+      reason: "the leave's fetch isn't sent while the join's is unanswered",
+    );
+
+    await container.read(tokenStorageProvider).clear(); // signed out
+    first.complete();
+    await settle(tester);
+    await settle(tester);
+
+    expect(listRequests(), 2, reason: "the leave's fetch is dropped");
+  });
+
   testWidgets('below Level 5 the screen says what Level 5 unlocks', (
     tester,
   ) async {
@@ -203,16 +393,125 @@ void main() {
     expect(find.textContaining('6 from Level 5'), findsOneWidget);
   });
 
-  testWidgets('when the server allows six, a fourth group is sent to it', (
+  testWidgets(
+    'when the server allows six, a fourth group is joined by a slide',
+    (tester) async {
+      await pump(
+        tester,
+        level: 'lvl5',
+        joined: 3,
+        inProfile: 3,
+        serverLimit: 6,
+      );
+
+      expect(find.text('YOURS · 3 OF 6'), findsOneWidget);
+      expect(find.textContaining('up to 6 groups'), findsOneWidget);
+      await join7(tester);
+
+      expect(joinRequests(), 1);
+      expect(find.text('Join Group 7'), findsNothing, reason: 'sheet closes');
+      expect(find.text('You joined Group 7'), findsOneWidget);
+      await dismissToast(tester);
+    },
+  );
+
+  testWidgets('a change on its way: another join or leave sends nothing', (
     tester,
   ) async {
     await pump(tester, level: 'lvl5', joined: 3, inProfile: 3, serverLimit: 6);
+    final answer = Completer<void>();
+    adapter.holds['POST /api/v1/dashboard/ig/g7/join/'] = answer.future;
 
-    expect(find.text('YOURS · 3 OF 6'), findsOneWidget);
-    expect(find.textContaining('up to 6 groups'), findsOneWidget);
+    await join7(tester);
+    expect(joinRequests(), 1);
+    Navigator.of(tester.element(find.text('Join Group 7'))).pop();
+    await settle(tester);
+    expect(find.text('Join Group 7'), findsNothing);
+
+    await join7(tester);
+    expect(joinRequests(), 1, reason: 'the first join is still on its way');
+    expect(find.text('Join Group 7'), findsOneWidget, reason: 'slid back');
+    Navigator.of(tester.element(find.text('Join Group 7'))).pop();
+    await settle(tester);
+
+    // Leaving another group waits too (the fake server has no leave route,
+    // so a request would fail the test).
+    final group1 = find.ancestor(
+      of: find.text('Group 1'),
+      matching: find.byType(MuIgSticker),
+    );
+    await tester.tap(
+      find.descendant(of: group1, matching: find.text('Joined')),
+    );
+    await settle(tester);
+    expect(find.text('Leave Group 1?'), findsNothing, reason: 'not asked');
+
+    answer.complete();
+    await settle(tester);
+    expect(joinRequests(), 1);
+    expect(find.byType(InterestGroupsScreen), findsOneWidget);
+    await dismissToast(tester);
+  });
+
+  testWidgets(
+    'a second sheet for a group joined since says so, with no slide',
+    (tester) async {
+      await pump(
+        tester,
+        level: 'lvl5',
+        joined: 3,
+        inProfile: 3,
+        serverLimit: 6,
+      );
+      final answer = Completer<void>();
+      adapter.holds['POST /api/v1/dashboard/ig/g7/join/'] = answer.future;
+
+      await join7(tester);
+      Navigator.of(tester.element(find.text('Join Group 7'))).pop();
+      await settle(tester);
+      final sticker = find.ancestor(
+        of: find.text('Group 7'),
+        matching: find.byType(MuIgSticker),
+      );
+      await tester.tap(
+        find.descendant(of: sticker, matching: find.text('Join')),
+      );
+      await settle(tester);
+      expect(find.text('Join Group 7'), findsOneWidget, reason: 'second sheet');
+
+      // The first join lands: the server now lists g1…g7, g7 among them.
+      server.joined = 7;
+      answer.complete();
+      await settle(tester);
+      expect(joinRequests(), 1);
+
+      expect(find.text("You're in Group 7."), findsOneWidget);
+      expect(
+        find.byType(MuSlideToConfirm),
+        findsNothing,
+        reason: 'no slide to join a group already joined',
+      );
+      expect(joinRequests(), 1);
+      await dismissToast(tester);
+    },
+  );
+
+  testWidgets('a join the server refuses slides back; the sheet stays', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      level: 'lvl5',
+      joined: 3,
+      inProfile: 3,
+      serverLimit: 6,
+      rejectJoinWith: 'This group is closed for now.',
+    );
     await join7(tester);
 
     expect(joinRequests(), 1);
+    expect(find.text('Join Group 7'), findsOneWidget);
+    expect(find.text('Slide to join'), findsOneWidget);
     await dismissToast(tester);
   });
 
@@ -283,6 +582,27 @@ void main() {
       expect(joinRequests(), 1);
       expect(find.text('You joined Group 7'), findsOneWidget);
       expect(find.text('YOURS · 3 OF 6'), findsOneWidget);
+      await dismissToast(tester);
+    });
+
+    testWidgets('a slot freed since: the tap only opens the slide', (
+      tester,
+    ) async {
+      await pump(tester, level: 'lvl4', joined: 3, serverLimit: 3);
+      server.limit = 6;
+      final sticker = find.ancestor(
+        of: find.text('Group 7'),
+        matching: find.byType(MuIgSticker),
+      );
+      await tester.tap(
+        find.descendant(of: sticker, matching: find.text('Join')),
+      );
+      await settle(tester);
+
+      expect(joinRequests(), 0, reason: 'joining still takes the slide');
+      expect(find.text('Join Group 7'), findsOneWidget);
+      await slide(tester);
+      expect(joinRequests(), 1);
       await dismissToast(tester);
     });
 
@@ -375,9 +695,6 @@ void main() {
   });
 
   group("a group's own page", () {
-    final joinButton = find.byWidgetPredicate(
-      (w) => w is MuButton && w.label.startsWith('Join '),
-    );
     const atThree =
         "You're in 3 of 3 groups. Reach Level 5 to join up to 6, "
         'or leave one to join another.';
@@ -394,8 +711,7 @@ void main() {
       );
 
       expect(find.text(atThree), findsOneWidget);
-      await tester.tap(joinButton);
-      await settle(tester);
+      await slide(tester);
 
       expect(joinRequests(), 0);
       expect(find.text(atThree), findsNWidgets(2), reason: 'page and toast');
@@ -412,13 +728,49 @@ void main() {
       );
       server.limit = 6;
 
-      await tester.tap(joinButton);
+      await tester.drag(find.byType(MuSlideToConfirm), const Offset(600, 0));
       await tester.pump();
-      await tester.tap(find.byType(MuButton).last, warnIfMissed: false);
+      await tester.drag(
+        find.byType(MuSlideToConfirm),
+        const Offset(600, 0),
+        warnIfMissed: false,
+      );
       await settle(tester);
 
-      expect(joinRequests(), 1, reason: 'a second tap sends nothing');
+      expect(joinRequests(), 1, reason: 'a second slide sends nothing');
       expect(find.text(atThree), findsNothing);
+      await dismissToast(tester);
+    });
+    testWidgets('a raised limit mid-join keeps the slide busy', (tester) async {
+      await pump(
+        tester,
+        level: 'lvl4',
+        joined: 3,
+        serverLimit: 3,
+        detailOf: 'g7',
+      );
+      server.limit = 6;
+      final answer = Completer<void>();
+      adapter.holds['POST /api/v1/dashboard/ig/g7/join/'] = answer.future;
+
+      await slide(tester);
+      expect(
+        find.text(atThree),
+        findsNothing,
+        reason: 'the refreshed limit took the note away mid-join',
+      );
+      expect(joinRequests(), 1);
+      await tester.drag(
+        find.byType(MuSlideToConfirm),
+        const Offset(600, 0),
+        warnIfMissed: false,
+      );
+      await settle(tester);
+      expect(joinRequests(), 1, reason: 'the join on its way is not resent');
+
+      answer.complete();
+      await settle(tester);
+      expect(joinRequests(), 1);
       await dismissToast(tester);
     });
   });
