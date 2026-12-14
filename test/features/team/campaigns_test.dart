@@ -178,7 +178,7 @@ List<String?> _statsDays(FakeHttpAdapter adapter) => [
 ];
 
 void main() {
-  testWidgets('the list shows status pills, the audience and phone counts', (
+  testWidgets('the list shows status pills, the audience and people counts', (
     tester,
   ) async {
     final adapter = teamAdapter({
@@ -190,10 +190,10 @@ void main() {
     expect(find.text('Push campaigns'), findsOneWidget);
     expect(_rich('Streak week'), findsOneWidget);
     expect(
-      _rich('Mentor, Student · ~1,200 phones · Asha Nair'),
+      _rich('Mentor, Student · ~1,200 people · Asha Nair'),
       findsOneWidget,
     );
-    expect(_rich('Everyone · ~5,000 phones · —'), findsOneWidget);
+    expect(_rich('Everyone · ~5,000 people · —'), findsOneWidget);
     expect(find.widgetWithText(MuPill, 'Scheduled'), findsOneWidget);
     expect(find.widgetWithText(MuPill, 'Sent'), findsOneWidget);
   });
@@ -240,7 +240,7 @@ void main() {
     });
     await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
 
-    expect(_rich('Custom audience · ~4,120 phones'), findsOneWidget);
+    expect(_rich('Custom audience · ~4,120 people'), findsOneWidget);
     expect(_rich('Everyone'), findsNothing);
   });
 
@@ -417,7 +417,7 @@ void main() {
     expect(find.text('Amrita School'), findsNothing);
   });
 
-  testWidgets('Send now confirms with the phone count, then posts', (
+  testWidgets('Send now confirms with the people count, then posts', (
     tester,
   ) async {
     final adapter = teamAdapter({
@@ -434,7 +434,7 @@ void main() {
     await tester.tap(find.text('Send now'));
     await _settle(tester, 12);
 
-    expect(find.text('This goes to 4,120 phones.'), findsOneWidget);
+    expect(find.text('This goes to about 4,120 people.'), findsOneWidget);
     expect(
       callsTo(adapter, 'POST', TeamPaths.campaignAction('c-new', 'send')),
       isEmpty,
@@ -469,13 +469,13 @@ void main() {
       await _settle(tester, 12);
 
       expect(
-        find.text('This goes to 4,120 phones. It replaces the schedule.'),
+        find.text('This goes to about 4,120 people. It replaces the schedule.'),
         findsOneWidget,
       );
     },
   );
 
-  testWidgets('Send now says 1 phone, not 1 phones', (tester) async {
+  testWidgets('Send now says 1 person, not 1 people', (tester) async {
     final adapter = teamAdapter({
       'GET ${TeamPaths.campaigns}': (_) => _list([_campaign(targetCount: 1)]),
     });
@@ -484,7 +484,7 @@ void main() {
     await tester.tap(find.text('Send now'));
     await _settle(tester, 12);
 
-    expect(find.text('This goes to 1 phone.'), findsOneWidget);
+    expect(find.text('This goes to about 1 person.'), findsOneWidget);
   });
 
   testWidgets('Cancel campaign confirms, then posts', (tester) async {
@@ -808,7 +808,7 @@ void main() {
         'body': 'A short message.',
         'route': RoutePaths.events,
       });
-      expect(find.text('Test push sent to 2 phones.'), findsOneWidget);
+      expect(find.text('Test push sent. Check your phone.'), findsOneWidget);
       // The composer stays open: a test is not a campaign.
       expect(callsTo(adapter, 'POST', TeamPaths.campaigns), isEmpty);
       expect(find.text('New push'), findsOneWidget);
@@ -830,7 +830,7 @@ void main() {
       final sent =
           callsTo(adapter, 'POST', TeamPaths.testPush).single.data as Map;
       expect(sent['route'], isNull);
-      expect(find.text('Test push sent to 1 phone.'), findsOneWidget);
+      expect(find.text('Test push sent. Check your phone.'), findsOneWidget);
     });
 
     testWidgets('needs a title, a message and a valid path; not an audience', (
@@ -927,7 +927,7 @@ void main() {
 
       release.complete();
       await _settle(tester, 12);
-      expect(find.text('Test push sent to 1 phone.'), findsOneWidget);
+      expect(find.text('Test push sent. Check your phone.'), findsOneWidget);
       expect(
         tester
             .widget<MuButton>(find.widgetWithText(MuButton, 'Save draft'))

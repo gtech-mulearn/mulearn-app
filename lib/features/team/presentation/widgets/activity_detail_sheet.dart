@@ -117,8 +117,8 @@ class _CampaignCounts extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Card(
     children: [
-      FactRow('Phones', formatCount(campaign.targetCount)),
-      FactRow('Delivered', formatCount(campaign.sentCount)),
+      FactRow('People', formatCount(campaign.targetCount)),
+      FactRow('Sent to', formatCount(campaign.sentCount)),
       FactRow('Skipped', formatCount(campaign.skippedCount)),
       FactRow('Failed', formatCount(campaign.failedCount), last: true),
     ],

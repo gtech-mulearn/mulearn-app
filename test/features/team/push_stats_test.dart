@@ -123,11 +123,12 @@ void main() {
     test('a test push result says what happened', () {
       expect(
         testPushLabel(const PushTestResult(sent: 1)),
-        'Test push sent to 1 phone.',
+        'Test push sent. Check your phone.',
       );
       expect(
-        testPushLabel(const PushTestResult(sent: 3, failed: 1)),
-        'Test push sent to 3 phones.',
+        // `sent` counts people, and a test push goes to one: the caller.
+        testPushLabel(const PushTestResult(sent: 1, failed: 1)),
+        'Test push sent. Check your phone.',
       );
       expect(
         testPushLabel(const PushTestResult(deferred: 1, retryAfter: 30)),

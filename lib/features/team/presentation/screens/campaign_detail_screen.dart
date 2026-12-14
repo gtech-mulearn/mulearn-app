@@ -79,7 +79,9 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
     final confirmed = await showMuConfirm(
       context,
       title: 'Send now?',
-      body: 'This goes to ${countOf(c.targetCount, 'phone')}.$replaces',
+      body:
+          'This goes to about '
+          '${countOf(c.targetCount, 'person', 'people')}.$replaces',
       confirmLabel: 'Send',
     );
     if (!confirmed || !mounted) return;
@@ -92,7 +94,7 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
       destructive: true,
       title: 'Cancel this campaign?',
       body: c.status == CampaignStatus.sending
-          ? 'Phones that already got it keep it. The rest will not.'
+          ? 'People who already got it keep it. The rest will not.'
           : 'It will not be sent.',
       confirmLabel: 'Yes, cancel it',
       cancelLabel: 'Keep it',
@@ -240,8 +242,8 @@ class _Body extends StatelessWidget {
                 'Quiet hours',
                 k.respectQuietHours ? 'Respected' : 'Ignored',
               ),
-              FactRow('Phones', formatCount(k.targetCount)),
-              FactRow('Delivered', formatCount(k.sentCount)),
+              FactRow('People', formatCount(k.targetCount)),
+              FactRow('Sent to', formatCount(k.sentCount)),
               FactRow('Skipped', formatCount(k.skippedCount)),
               FactRow('Failed', formatCount(k.failedCount)),
               FactRow('Created by', k.createdBy ?? '—', last: true),

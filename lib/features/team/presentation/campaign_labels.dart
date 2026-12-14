@@ -6,7 +6,7 @@ import 'package:mulearn_app/features/team/domain/entities/push_test_result.dart'
 /// What a test push did, for its toast: the phones it reached, else why it
 /// reached none. (Today the backend reports "none" as an error instead.)
 String testPushLabel(PushTestResult r) {
-  if (r.sent > 0) return 'Test push sent to ${countOf(r.sent, 'phone')}.';
+  if (r.sent > 0) return 'Test push sent. Check your phone.';
   if (r.retryAfter > 0) {
     return 'Pushes are busy. Try again in ${r.retryAfter} s.';
   }
