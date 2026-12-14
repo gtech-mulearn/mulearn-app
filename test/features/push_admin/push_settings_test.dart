@@ -8,12 +8,12 @@ import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/config/flavor_config.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
+import 'package:mulearn_app/core/push_admin/data/dtos/push_admin_dtos.dart';
+import 'package:mulearn_app/core/push_admin/data/push_admin_paths.dart';
+import 'package:mulearn_app/core/push_admin/domain/entities/push_admin.dart';
+import 'package:mulearn_app/core/push_admin/push_admin_providers.dart';
+import 'package:mulearn_app/core/push_admin/push_rule_labels.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
-import 'package:mulearn_app/features/push_admin/data/dtos/push_admin_dtos.dart';
-import 'package:mulearn_app/features/push_admin/data/push_admin_paths.dart';
-import 'package:mulearn_app/features/push_admin/domain/entities/push_admin.dart';
-import 'package:mulearn_app/features/push_admin/presentation/providers/push_admin_providers.dart';
-import 'package:mulearn_app/features/push_admin/presentation/push_rule_labels.dart';
 import 'package:mulearn_app/features/push_admin/presentation/screens/push_settings_screen.dart';
 
 import '../../support/fake_http_adapter.dart';

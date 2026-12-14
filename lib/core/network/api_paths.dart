@@ -691,7 +691,7 @@ abstract final class PushPaths {
   /// `GET` / `PATCH` the user's push settings.
   static const String preferences = '$_base/preferences/';
 
-  // The Admin push endpoints live with the features that call them: the
-  // engine settings in push_admin (PushAdminPaths), campaigns, stats and the
+  // The Admin push endpoints live with the code that calls them: the engine
+  // settings in core/push_admin (PushAdminPaths), campaigns, stats and the
   // test push in team (TeamPaths, OutreachPaths).
 }

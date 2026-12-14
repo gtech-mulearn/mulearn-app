@@ -1,5 +1,5 @@
+import 'package:mulearn_app/core/push_admin/domain/entities/push_admin.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
-import 'package:mulearn_app/features/push_admin/domain/entities/push_admin.dart';
 
 /// The engagement rules the backend knows (`api/push/config.py`), by key:
 /// the reminder each one sends, as people read it.

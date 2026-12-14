@@ -1,5 +1,5 @@
+import 'package:mulearn_app/core/push_admin/push_rule_labels.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
-import 'package:mulearn_app/features/push_admin/presentation/push_rule_labels.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_stats.dart';
 
 /// Why pushes weren't sent, after their count: "150 in quiet hours".

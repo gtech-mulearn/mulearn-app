@@ -1,5 +1,5 @@
-import 'package:mulearn_app/features/push_admin/domain/entities/push_admin.dart';
-import 'package:mulearn_app/features/push_admin/presentation/push_rule_labels.dart';
+import 'package:mulearn_app/core/push_admin/domain/entities/push_admin.dart';
+import 'package:mulearn_app/core/push_admin/push_rule_labels.dart';
 
 /// UTC offsets of the time zones the app can place a moment in without a
 /// time zone database. None of them changes for daylight saving.

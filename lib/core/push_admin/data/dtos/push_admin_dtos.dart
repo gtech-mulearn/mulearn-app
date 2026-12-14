@@ -1,5 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:mulearn_app/features/push_admin/domain/entities/push_admin.dart';
+import 'package:mulearn_app/core/push_admin/domain/entities/push_admin.dart';
 
 part 'push_admin_dtos.freezed.dart';
 part 'push_admin_dtos.g.dart';

@@ -6,12 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/push_admin/domain/entities/push_admin.dart';
+import 'package:mulearn_app/core/push_admin/push_admin_providers.dart';
+import 'package:mulearn_app/core/push_admin/push_rule_labels.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
-import 'package:mulearn_app/features/push_admin/domain/entities/push_admin.dart';
-import 'package:mulearn_app/features/push_admin/presentation/providers/push_admin_providers.dart';
-import 'package:mulearn_app/features/push_admin/presentation/push_rule_labels.dart';
 
 /// Push settings (verified Admins): the push engine's settings only. Pause
 /// every push, the limits, sending speed, default quiet hours and reminder
