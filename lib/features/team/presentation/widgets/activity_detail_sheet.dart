@@ -55,7 +55,10 @@ class ActivityDetailSheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(header: true, child: Text(e.label, style: mu.text.title2)),
+          Semantics(
+            header: true,
+            child: Text(activityLabel(e), style: mu.text.title2),
+          ),
           const SizedBox(height: MuSpacing.space3),
           _Card(
             children: [
@@ -117,8 +120,8 @@ class _CampaignCounts extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Card(
     children: [
-      FactRow('Phones', formatCount(campaign.targetCount)),
-      FactRow('Delivered', formatCount(campaign.sentCount)),
+      FactRow('People', formatCount(campaign.targetCount)),
+      FactRow('Sent to', formatCount(campaign.sentCount)),
       FactRow('Skipped', formatCount(campaign.skippedCount)),
       FactRow('Failed', formatCount(campaign.failedCount), last: true),
     ],

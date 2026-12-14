@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/config/app_links.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/notifications/push/push_controller.dart';
 import 'package:mulearn_app/core/notifications/push/push_messaging.dart';
 import 'package:mulearn_app/features/profile/presentation/screens/settings_screen.dart';
@@ -225,6 +226,146 @@ void main() {
       );
     },
   );
+
+  group('quiet hours', () {
+    FakeResponse prefs(Map<String, Object?> values) => FakeResponse(200, {
+      'hasError': false,
+      'statusCode': 200,
+      'message': {'general': <String>[]},
+      'response': {
+        'push_enabled': true,
+        'engagement_enabled': true,
+        'muted_categories': <String>[],
+        'timezone': 'Asia/Kolkata',
+        ...values,
+      },
+    });
+
+    Future<FakeHttpAdapter> open(
+      WidgetTester tester, {
+      required Map<String, Object?> loaded,
+      Map<String, Object?> saved = const {},
+    }) async {
+      final adapter = settingsAdapter({
+        'GET /api/v1/push/preferences/': (_) => prefs(loaded),
+        'PATCH /api/v1/push/preferences/': (_) => prefs(saved),
+      });
+      await pumpSettingsApp(
+        tester,
+        adapter,
+        location: '/settings',
+        routes: {'/settings': () => const SettingsScreen()},
+        overrides: [pushMessagingProvider.overrideWithValue(_Phone())],
+      );
+      await tester.scrollUntilVisible(find.text('Quiet hours'), 200);
+      await settle(tester);
+      return adapter;
+    }
+
+    List<Object?> patches(FakeHttpAdapter adapter) => [
+      for (final r in adapter.requests)
+        if (r.method == 'PATCH') r.data,
+    ];
+
+    testWidgets('can be turned off, and back on with the hours restored', (
+      tester,
+    ) async {
+      final adapter = await open(
+        tester,
+        loaded: {
+          'quiet_hours_enabled': true,
+          'quiet_start': 23,
+          'quiet_end': 7,
+        },
+        saved: {
+          'quiet_hours_enabled': false,
+          'quiet_start': 23,
+          'quiet_end': 23,
+        },
+      );
+      expect(find.text('11 PM – 7 AM'), findsOneWidget);
+
+      await tester.tap(find.text('Quiet hours'));
+      await settle(tester);
+      expect(patches(adapter), [
+        {'quiet_hours_enabled': false, 'quiet_end': 23},
+      ]);
+      // Off: no hours to pick.
+      expect(find.text('Hours'), findsNothing);
+
+      adapter.routes['PATCH /api/v1/push/preferences/'] = (_) => prefs({
+        'quiet_hours_enabled': true,
+        'quiet_start': 22,
+        'quiet_end': 8,
+      });
+      await tester.tap(find.text('Quiet hours'));
+      await settle(tester);
+      expect(patches(adapter).last, {'quiet_hours_enabled': true});
+      // The hours the server brought back.
+      expect(find.text('10 PM – 8 AM'), findsOneWidget);
+    });
+
+    testWidgets('equal hours are refused: turning off is the switch', (
+      tester,
+    ) async {
+      final adapter = await open(
+        tester,
+        loaded: {
+          'quiet_hours_enabled': true,
+          'quiet_start': 23,
+          'quiet_end': 7,
+        },
+      );
+
+      await tester.tap(find.text('Hours'));
+      await settle(tester);
+      // From stays 11 PM.
+      await tester.tap(find.text('OK'));
+      await settle(tester);
+      // Until 11 PM, the same as From.
+      await tester.tap(find.byIcon(Icons.keyboard_outlined));
+      await settle(tester);
+      await tester.enterText(
+        find
+            .descendant(
+              of: find.byType(Dialog),
+              matching: find.byType(TextField),
+            )
+            .at(0),
+        '11',
+      );
+      await tester.tap(find.text('PM'));
+      await tester.tap(find.text('OK'));
+      await settle(tester);
+
+      expect(
+        find.text('Pick different hours, or turn quiet hours off.'),
+        findsOneWidget,
+      );
+      expect(patches(adapter), isEmpty);
+      expect(find.text('11 PM – 7 AM'), findsOneWidget);
+    });
+
+    testWidgets('loads off when the server says so', (tester) async {
+      await open(
+        tester,
+        loaded: {
+          'quiet_hours_enabled': false,
+          'quiet_start': 22,
+          'quiet_end': 22,
+        },
+      );
+      expect(
+        tester
+            .widget<MuSwitchTile>(
+              find.widgetWithText(MuSwitchTile, 'Quiet hours'),
+            )
+            .value,
+        isFalse,
+      );
+      expect(find.text('Hours'), findsNothing);
+    });
+  });
 
   test('the deletion email names the account', () {
     final uri = AppLinks.deletionRequest('someone@mulearn');

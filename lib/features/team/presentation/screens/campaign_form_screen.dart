@@ -7,6 +7,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/models/reference_option.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/push_admin/push_admin_providers.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
@@ -15,6 +16,8 @@ import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_labels.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_links.dart';
 import 'package:mulearn_app/features/team/presentation/providers/campaigns_controller.dart';
+import 'package:mulearn_app/features/team/presentation/quiet_hours.dart';
+import 'package:mulearn_app/features/team/presentation/text_limits.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/audience_picker.dart';
 
 /// The one push composer: the text, where it opens, who gets it, when, and
@@ -162,7 +165,8 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
   }
 
   /// The audience ids to send, or null (with [_audienceError] set) when the
-  /// audience isn't filled in. Roles go by title, the rest by id.
+  /// audience isn't filled in. Each option's id is what the audience sends
+  /// (a role's is its title).
   List<String>? _audienceIds() {
     String? error;
     List<String>? ids;
@@ -172,7 +176,7 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
       case AudienceType.custom:
         error = 'Pick who gets it.';
       case AudienceType.roles:
-        ids = [for (final o in _selected) o.title];
+        ids = [for (final o in _selected) o.id];
         error = ids.isEmpty ? 'Pick at least one role.' : null;
       case AudienceType.igs:
         ids = [for (final o in _selected) o.id];
@@ -262,6 +266,15 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
     final mu = context.mu;
     final c = mu.colors;
     final when = _when;
+    // The push engine's settings, for the default quiet hours. Nothing
+    // shows from them while they load or if they can't be read.
+    final global = ref.watch(pushSettingsControllerProvider).value?.global;
+    final scheduledInQuiet =
+        global != null &&
+        _quietHours &&
+        _schedule &&
+        when != null &&
+        inDefaultQuietHours(when, global);
     final content = MuWorkspacePage(
       title: 'New push',
       bottom: Row(
@@ -292,6 +305,13 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
           padding: muListPadding,
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
+            if (global?.killSwitch ?? false) ...[
+              const MuNudge(
+                icon: LucideIcons.pauseCircle,
+                message: kPushesPausedNotice,
+              ),
+              const SizedBox(height: MuSpacing.space4),
+            ],
             MuTextField(
               label: 'Title',
               controller: _title,
@@ -299,7 +319,8 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
               maxLength: _titleMax,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
-              validator: (v) => _required(v, 'a title'),
+              validator: (v) =>
+                  _required(v, 'a title') ?? tooLongError(v, _titleMax),
             ),
             const SizedBox(height: MuSpacing.space4),
             MuTextField(
@@ -310,7 +331,8 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
               maxLines: 4,
               minLines: 3,
               textCapitalization: TextCapitalization.sentences,
-              validator: (v) => _required(v, 'a message'),
+              validator: (v) =>
+                  _required(v, 'a message') ?? tooLongError(v, _messageMax),
             ),
             const SizedBox(height: MuSpacing.space4),
             MuSelectField(
@@ -353,13 +375,13 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
               type: _type,
               selected: _selected,
               enabled: !_busy,
-              error: _type == AudienceType.muids ? _audienceError : null,
+              error: _audienceError,
               onChanged: (list) => setState(() {
                 _selected = list;
                 _audienceError = null;
               }),
             ),
-            if (_audienceError != null && _type != AudienceType.muids)
+            if (_audienceError != null && !AudiencePicker.picks(_type))
               Padding(
                 padding: const EdgeInsets.only(top: MuSpacing.space2),
                 child: Text(
@@ -401,10 +423,23 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
               ),
             MuSwitchTile(
               label: 'Respect quiet hours',
-              subtitle: 'Hold pushes for people who are asleep.',
+              // The backend skips them; nothing sends it to them later.
+              subtitle:
+                  "Skip people in their quiet hours. They don't get it "
+                  'later.',
               value: _quietHours,
               onChanged: (v) => setState(() => _quietHours = v),
             ),
+            if (scheduledInQuiet)
+              Padding(
+                padding: const EdgeInsets.only(top: MuSpacing.space2),
+                child: Text(
+                  'That time is in the default quiet hours '
+                  '(${defaultQuietHoursLabel(global)}): people on them '
+                  'will be skipped.',
+                  style: mu.text.label.copyWith(color: c.warning),
+                ),
+              ),
           ],
         ),
       ),

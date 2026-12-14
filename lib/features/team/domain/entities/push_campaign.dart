@@ -2,7 +2,17 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'push_campaign.freezed.dart';
 
-enum CampaignStatus { draft, scheduled, sending, sent, cancelled, failed }
+/// A campaign's state. [unknown] is one this app doesn't know (a status
+/// added to the backend later): shown as it is, never with Send or Cancel.
+enum CampaignStatus {
+  draft,
+  scheduled,
+  sending,
+  sent,
+  cancelled,
+  failed,
+  unknown,
+}
 
 /// Who a campaign goes to. `roles` ids are role titles, `igs` and `colleges`
 /// ids are record ids, `muids` ids are μIDs (`api/push/audience.py`).

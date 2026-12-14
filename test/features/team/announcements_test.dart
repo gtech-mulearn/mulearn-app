@@ -5,9 +5,11 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_paths.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 
 import '../../support/fake_http_adapter.dart';
@@ -484,6 +486,244 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Send to everyone?'), findsNothing);
+  });
+
+  testWidgets('a link over 100 characters is refused, not cut short', (
+    tester,
+  ) async {
+    final adapter = _listAdapter();
+    final router = await pumpTeam(
+      tester,
+      adapter,
+      RoutePaths.adminAnnouncements,
+    );
+    unawaited(router.push(RoutePaths.adminAnnouncementNew));
+    await _settle(tester);
+
+    final link = 'https://example.org/${'a' * 81}';
+    expect(link.length, 101);
+    await tester.enterText(find.byType(TextField).at(0), 'Hello');
+    await tester.enterText(find.byType(TextField).at(1), 'A message.');
+    await tester.enterText(find.byType(TextField).at(2), link);
+    await tester.tap(find.text('Send to everyone'));
+    await _settle(tester);
+
+    expect(find.text('Use a link of up to 100 characters.'), findsOneWidget);
+    expect(find.text(link), findsOneWidget);
+    expect(find.text('Send to everyone?'), findsNothing);
+  });
+
+  testWidgets('a title the backend counts as over 100 is refused', (
+    tester,
+  ) async {
+    final adapter = _listAdapter();
+    final router = await pumpTeam(
+      tester,
+      adapter,
+      RoutePaths.adminAnnouncements,
+    );
+    unawaited(router.push(RoutePaths.adminAnnouncementNew));
+    await _settle(tester);
+
+    // 100 characters on screen; the thumbs-up with a skin tone is two
+    // code points, which is how the backend counts.
+    final title = '${'a' * 99}👍🏽';
+    await tester.enterText(find.byType(TextField).at(0), title);
+    await tester.enterText(find.byType(TextField).at(1), 'A message.');
+    await tester.tap(find.text('Send to everyone'));
+    await _settle(tester);
+
+    expect(
+      find.text(
+        'Too long. Some emoji count as 2 or more of the 100 characters.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Send to everyone?'), findsNothing);
+  });
+
+  group('editing the expiry', () {
+    Future<FakeHttpAdapter> openEdit(WidgetTester tester, DateTime now) async {
+      final adapter = _listAdapter(
+        extra: {
+          'PATCH ${TeamPaths.broadcastUpdate(_firstId)}': (_) =>
+              FakeResponse(200, okEnvelope(_row(_firstId, 'Hack night'))),
+        },
+      );
+      final router = await pumpTeam(
+        tester,
+        adapter,
+        RoutePaths.adminAnnouncements,
+        now: now,
+      );
+      unawaited(router.push(RoutePaths.adminAnnouncementEditPath(_firstId)));
+      await _settle(tester);
+      return adapter;
+    }
+
+    // The fixture's first announcement expires 2026-11-23 09:30 UTC.
+    final expires = DateTime.utc(2026, 11, 23, 9, 30).toLocal();
+
+    Future<void> pickDay(WidgetTester tester, int day) async {
+      await tester.tap(find.byIcon(LucideIcons.calendarDays));
+      await _settle(tester);
+      await tester.tap(find.text('$day'));
+      await tester.tap(find.text('OK'));
+      await _settle(tester);
+    }
+
+    testWidgets('a time in the past is refused', (tester) async {
+      // Half an hour after the old time of day, on the 18th.
+      final adapter = await openEdit(tester, DateTime.utc(2026, 11, 18, 10));
+      await pickDay(tester, 18);
+      await tester.tap(find.text('Save'));
+      await _settle(tester, 12);
+
+      expect(find.text('Pick an expiry in the future.'), findsOneWidget);
+      expect(adapter.requests.where((r) => r.method == 'PATCH'), isEmpty);
+    });
+
+    testWidgets('a new day keeps the time and is sent', (tester) async {
+      final adapter = await openEdit(tester, teamTestNow);
+      await pickDay(tester, 20);
+      await tester.tap(find.text('Save'));
+      await _settle(tester, 12);
+
+      final patch = callsTo(
+        adapter,
+        'PATCH',
+        TeamPaths.broadcastUpdate(_firstId),
+      ).single;
+      expect(jsonDecode(jsonEncode(patch.data)), {
+        'expires_at': DateTime(
+          expires.year,
+          expires.month,
+          20,
+          expires.hour,
+          expires.minute,
+        ).toUtc().toIso8601String(),
+      });
+    });
+
+    testWidgets('a new time of day is sent', (tester) async {
+      final adapter = await openEdit(tester, teamTestNow);
+      expect(find.text(formatTime(expires)), findsOneWidget);
+
+      await tester.tap(find.byIcon(LucideIcons.clock));
+      await _settle(tester);
+      await tester.tap(find.byIcon(Icons.keyboard_outlined));
+      await _settle(tester);
+      final fields = find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byType(TextField),
+      );
+      // Hour then minute; AM or PM stays as it was.
+      await tester.enterText(fields.at(0), '4');
+      await tester.enterText(fields.at(1), '15');
+      await tester.tap(find.text('OK'));
+      await _settle(tester);
+      await tester.tap(find.text('Save'));
+      await _settle(tester, 12);
+
+      final hour = 4 + (expires.hour >= 12 ? 12 : 0);
+      final patch = callsTo(
+        adapter,
+        'PATCH',
+        TeamPaths.broadcastUpdate(_firstId),
+      ).single;
+      expect(jsonDecode(jsonEncode(patch.data)), {
+        'expires_at': DateTime(
+          expires.year,
+          expires.month,
+          expires.day,
+          hour,
+          15,
+        ).toUtc().toIso8601String(),
+      });
+    });
+  });
+
+  group('search and filters', () {
+    Map<String, dynamic> lastQuery(FakeHttpAdapter adapter) =>
+        callsTo(adapter, 'GET', TeamPaths.broadcasts).last.queryParameters;
+
+    FakeHttpAdapter filtered({List<Map<String, dynamic>>? rows}) =>
+        teamAdapter({
+          'GET ${TeamPaths.broadcasts}': (_) => FakeResponse(
+            200,
+            _page(results: rows ?? [_row(_firstId, 'Hack night')]),
+          ),
+        });
+
+    testWidgets('Live, a source and search go to the backend', (tester) async {
+      final adapter = filtered();
+      await pumpTeam(tester, adapter, RoutePaths.adminAnnouncements);
+      expect(lastQuery(adapter), {'page': 1, 'page_size': 20});
+
+      await tester.tap(find.text('Live'));
+      await _settle(tester);
+      expect(lastQuery(adapter)['status'], 'live');
+
+      await tester.ensureVisible(find.text('Learning circle'));
+      await tester.tap(find.text('Learning circle'));
+      await _settle(tester);
+      expect(lastQuery(adapter)['source'], 'learning_circle');
+      expect(lastQuery(adapter)['status'], 'live');
+
+      await tester.enterText(find.byType(TextField), '  hack  night ');
+      await tester.pump(const Duration(milliseconds: 400));
+      await _settle(tester);
+      expect(lastQuery(adapter)['search'], 'hack night');
+
+      // Tapping a chosen chip again shows all.
+      await tester.ensureVisible(find.text('Live'));
+      await tester.tap(find.text('Live'));
+      await _settle(tester);
+      expect(lastQuery(adapter).containsKey('status'), isFalse);
+      expect(lastQuery(adapter)['search'], 'hack night');
+    });
+
+    testWidgets('an expired announcement says so on its row', (tester) async {
+      final adapter = filtered(
+        rows: [
+          {..._row(_firstId, 'Old news'), 'expires_at': '2026-11-17T09:00:00Z'},
+        ],
+      );
+      await pumpTeam(tester, adapter, RoutePaths.adminAnnouncements);
+
+      expect(_rich('Expired · Team · Asha Nair'), findsOneWidget);
+    });
+
+    testWidgets('Delete all is offered only on the whole list', (tester) async {
+      final adapter = filtered();
+      await pumpTeam(tester, adapter, RoutePaths.adminAnnouncements);
+      expect(find.text('Delete all'), findsOneWidget);
+
+      await tester.tap(find.text('Expired'));
+      await _settle(tester);
+      expect(lastQuery(adapter)['status'], 'expired');
+      expect(find.text('Delete all'), findsNothing);
+    });
+
+    testWidgets('nothing found says to try other filters', (tester) async {
+      var first = true;
+      final adapter = teamAdapter({
+        'GET ${TeamPaths.broadcasts}': (_) {
+          final rows = first
+              ? [_row(_firstId, 'Hack night')]
+              : <Map<String, dynamic>>[];
+          first = false;
+          return FakeResponse(200, _page(results: rows));
+        },
+      });
+      await pumpTeam(tester, adapter, RoutePaths.adminAnnouncements);
+
+      await tester.ensureVisible(find.text('Event'));
+      await tester.tap(find.text('Event'));
+      await _settle(tester);
+      expect(find.text('No announcements found'), findsOneWidget);
+      expect(find.text('Try other words or filters.'), findsOneWidget);
+    });
   });
 
   testWidgets('an announcement that is not loaded shows not found', (

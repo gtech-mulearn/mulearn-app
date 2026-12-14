@@ -9,8 +9,9 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 part 'activity_log_controller.g.dart';
 
 /// The team activity log, page by page, for one [action] filter (`null` is
-/// every action). Loads on open, on pull-to-refresh and on scroll-to-end;
-/// nothing polls.
+/// every action), narrowed to one [actor] (a μID) and to the UTC days
+/// [from] and [to] (`YYYY-MM-DD`) when given. Loads on open, on
+/// pull-to-refresh and on scroll-to-end; nothing polls.
 @Riverpod(retry: noRetry)
 class ActivityLogController extends _$ActivityLogController {
   int _page = 1;
@@ -21,13 +22,18 @@ class ActivityLogController extends _$ActivityLogController {
   int _generation = 0;
 
   @override
-  Future<PagedState<ActivityEntry>> build(String? action) async {
+  Future<PagedState<ActivityEntry>> build(
+    String? action, {
+    String? actor,
+    String? from,
+    String? to,
+  }) async {
     _page = 1;
     _inFlight.reset();
     _generation++;
     final page = await ref
         .watch(teamRepositoryProvider)
-        .activity(1, action: action);
+        .activity(1, action: action, actor: actor, from: from, to: to);
     return PagedState(items: page.items, hasMore: page.hasNext);
   }
 
@@ -37,7 +43,7 @@ class ActivityLogController extends _$ActivityLogController {
     final generation = ++_generation;
     final page = await ref
         .read(teamRepositoryProvider)
-        .activity(1, action: action);
+        .activity(1, action: action, actor: actor, from: from, to: to);
     if (!ref.mounted || generation != _generation) return;
     // A page asked for while this ran counted from the old list: drop it.
     _generation++;
@@ -60,7 +66,7 @@ class ActivityLogController extends _$ActivityLogController {
     try {
       final page = await ref
           .read(teamRepositoryProvider)
-          .activity(next, action: action);
+          .activity(next, action: action, actor: actor, from: from, to: to);
       if (!_stillCurrent(generation)) return;
       _page = next;
       state = AsyncData(

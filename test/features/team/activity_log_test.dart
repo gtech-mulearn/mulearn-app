@@ -178,6 +178,18 @@ void main() {
       expect(lines[1], 'Deleted: Expires at: ${formatDayTime(when.toLocal())}');
     });
 
+    test('a scheduled send lists no Scheduled: Yes; its label says it', () {
+      final e = _e(action: 'PUSH_CAMPAIGN_SEND', newData: {'scheduled': true});
+      expect(activityChangeLines(e), isEmpty);
+      expect(activityLabel(e), 'x on schedule');
+    });
+
+    test('a Send now is labelled as the backend says', () {
+      final e = _e(action: 'PUSH_CAMPAIGN_SEND');
+      expect(activityChangeLines(e), isEmpty);
+      expect(activityLabel(e), 'x');
+    });
+
     test('a test push reads its outcome', () {
       expect(
         activityChangeLines(
@@ -258,6 +270,126 @@ void main() {
 
     expect(_rich('Asha Nair · —'), findsOneWidget);
     expect(_rich('()'), findsNothing);
+  });
+
+  group('who and when', () {
+    Map<String, dynamic> lastQuery(FakeHttpAdapter adapter) =>
+        callsTo(adapter, 'GET', TeamPaths.activityLog).last.queryParameters;
+
+    FakeHttpAdapter log() => teamAdapter({
+      'GET ${TeamPaths.activityLog}': _ok([
+        _entry('l1', 'PUSH_TEST_SEND', 'Sent test push', title: 'Test push'),
+      ]),
+    });
+
+    testWidgets('a μID is sent trimmed and lower-cased, on search', (
+      tester,
+    ) async {
+      final adapter = log();
+      await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
+      await _settle(tester);
+      expect(lastQuery(adapter).containsKey('actor'), isFalse);
+
+      await tester.enterText(find.byType(TextField), '  Asha@MuLearn ');
+      await _settle(tester);
+      // Not while typing: a μID matches only in full.
+      expect(lastQuery(adapter).containsKey('actor'), isFalse);
+
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await _settle(tester);
+      expect(lastQuery(adapter)['actor'], 'asha@mulearn');
+
+      // Clearing the field shows everyone again at once.
+      await tester.enterText(find.byType(TextField), '');
+      await _settle(tester);
+      expect(lastQuery(adapter).containsKey('actor'), isFalse);
+    });
+
+    testWidgets('days are sent as UTC days, and clear', (tester) async {
+      final adapter = log();
+      await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
+      await _settle(tester);
+
+      await tester.tap(find.text('Any date'));
+      await _settle(tester);
+      expect(find.text('From (a UTC day)'), findsOneWidget);
+      await tester.tap(find.text('16'));
+      await tester.tap(find.text('OK'));
+      await _settle(tester);
+      expect(find.text('To (a UTC day)'), findsOneWidget);
+      await tester.tap(find.text('17'));
+      await tester.tap(find.text('OK'));
+      await _settle(tester);
+
+      expect(lastQuery(adapter)['from'], '2026-11-16');
+      expect(lastQuery(adapter)['to'], '2026-11-17');
+      expect(find.text('16–17 Nov, UTC'), findsOneWidget);
+
+      // Tapping the chosen days again shows any date.
+      await tester.tap(find.text('16–17 Nov, UTC'));
+      await _settle(tester);
+      expect(lastQuery(adapter).containsKey('from'), isFalse);
+      expect(lastQuery(adapter).containsKey('to'), isFalse);
+    });
+
+    testWidgets('nothing found says a μID has to match in full', (
+      tester,
+    ) async {
+      final adapter = teamAdapter({
+        'GET ${TeamPaths.activityLog}': (o) => FakeResponse(
+          200,
+          _page(
+            o.queryParameters.containsKey('actor')
+                ? []
+                : [
+                    _entry(
+                      'l1',
+                      'PUSH_TEST_SEND',
+                      'Sent test push',
+                      title: 'Test',
+                    ),
+                  ],
+          ),
+        ),
+      });
+      await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
+      await _settle(tester);
+
+      await tester.enterText(find.byType(TextField), 'asha');
+      await tester.testTextInput.receiveAction(TextInputAction.search);
+      await _settle(tester);
+
+      expect(find.text('Nothing found'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a campaign the scheduler sent reads as sent on schedule', (
+    tester,
+  ) async {
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.activityLog}': _ok([
+        _entry(
+          'l1',
+          'PUSH_CAMPAIGN_SEND',
+          'Sent push campaign',
+          title: 'Hello',
+          audienceSize: 4120,
+          newData: {'scheduled': true},
+        ),
+        _entry(
+          'l2',
+          'PUSH_CAMPAIGN_SEND',
+          'Sent push campaign',
+          title: 'By hand',
+        ),
+      ]),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
+    await _settle(tester);
+
+    // Only the one the scheduler sent; Send now keeps the backend's label.
+    expect(_rich('Sent push campaign on schedule'), findsOneWidget);
+    expect(_rich('By hand'), findsOneWidget);
   });
 
   testWidgets('Admins reads as Admin', (tester) async {

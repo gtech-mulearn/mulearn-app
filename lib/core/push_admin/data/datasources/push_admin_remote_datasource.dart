@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:mulearn_app/core/network/api_envelope.dart';
-import 'package:mulearn_app/features/push_admin/data/push_admin_paths.dart';
+import 'package:mulearn_app/core/push_admin/data/push_admin_paths.dart';
 
 /// Raw Dio calls for the push engine's settings: reading needs the Push
 /// Notifications capability, saving a verified Admin.

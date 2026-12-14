@@ -79,6 +79,47 @@ void main() {
     });
   });
 
+  group('copy versions', () {
+    PushVersionStat v(String group, String key, int sent, int opened) =>
+        PushVersionStat(group: group, key: key, sent: sent, opened: opened);
+
+    test('are listed by reminder, then the best open rate first', () {
+      final stats = PushStats(
+        days: 14,
+        devices: 0,
+        users: 0,
+        rows: const [],
+        versions: [
+          v('STREAK_RESCUE', 'a', 100, 10),
+          v('COMEBACK', 'a', 10, 1),
+          v('STREAK_RESCUE', 'b', 10, 5),
+          v('STREAK_RESCUE', 'c', 0, 0),
+        ],
+      );
+      expect(
+        [for (final s in stats.sortedVersions()) '${s.group}:${s.key}'],
+        ['COMEBACK:a', 'STREAK_RESCUE:b', 'STREAK_RESCUE:a', 'STREAK_RESCUE:c'],
+      );
+    });
+
+    test('read as the reminder and the version, with opens', () {
+      expect(
+        pushVersionLabel(v('STREAK_RESCUE', 'b', 0, 0)),
+        'Keep the streak · b',
+      );
+      expect(
+        pushVersionLabel(v('MEETING_SOON', 'a', 0, 0)),
+        'Circle meeting soon · a',
+      );
+      expect(pushVersionLabel(v('NEW_RULE', '', 0, 0)), 'New rule');
+      expect(
+        pushVersionNote(v('COMEBACK', 'a', 1200, 372)),
+        '372 opened · 31%',
+      );
+      expect(pushVersionNote(v('COMEBACK', 'a', 0, 0)), isNull);
+    });
+  });
+
   group('labels', () {
     test('a kind reads as words', () {
       expect(pushKindLabel(_line()), 'Campaigns');
@@ -123,27 +164,18 @@ void main() {
     test('a test push result says what happened', () {
       expect(
         testPushLabel(const PushTestResult(sent: 1)),
-        'Test push sent to 1 phone.',
+        'Test push sent. Check your phone.',
       );
       expect(
-        testPushLabel(const PushTestResult(sent: 3, failed: 1)),
-        'Test push sent to 3 phones.',
+        // `sent` counts people, and a test push goes to one: the caller.
+        testPushLabel(const PushTestResult(sent: 1, failed: 1)),
+        'Test push sent. Check your phone.',
       );
-      expect(
-        testPushLabel(const PushTestResult(deferred: 1, retryAfter: 30)),
-        'Pushes are busy. Try again in 30 s.',
-      );
-      expect(
-        testPushLabel(const PushTestResult(deferred: 1)),
-        'The test push is held back for now.',
-      );
-      expect(
-        testPushLabel(const PushTestResult(failed: 2)),
-        "The test push couldn't reach your phone.",
-      );
+      // The backend reports a push that reached no phone as an error; a
+      // success without one still doesn't claim it was sent.
       expect(
         testPushLabel(const PushTestResult()),
-        'No push was sent: sign in on a phone first.',
+        'No push was sent. Try again in a minute.',
       );
     });
   });

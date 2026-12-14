@@ -1,6 +1,7 @@
 import 'package:mulearn_app/core/models/reference_option.dart';
 import 'package:mulearn_app/features/team/domain/entities/activity_entry.dart';
 import 'package:mulearn_app/features/team/domain/entities/announcement.dart';
+import 'package:mulearn_app/features/team/domain/entities/announcement_filter.dart';
 import 'package:mulearn_app/features/team/domain/entities/campaign_draft.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_stats.dart';
@@ -10,7 +11,11 @@ import 'package:mulearn_app/features/team/domain/entities/push_test_result.dart'
 /// (with the test push and delivery stats) and the sent history. Failures
 /// throw `ApiException`.
 abstract interface class TeamRepository {
-  Future<AnnouncementPage> announcements(int page);
+  /// One page of announcements, narrowed by [filter].
+  Future<AnnouncementPage> announcements(
+    int page, {
+    AnnouncementFilter filter = noAnnouncementFilter,
+  });
 
   Future<void> sendToEveryone({
     required String title,
@@ -33,6 +38,10 @@ abstract interface class TeamRepository {
 
   Future<List<PushCampaign>> campaigns();
 
+  /// One campaign by id, null when there is none. Reaches campaigns older
+  /// than the newest 100 that [campaigns] lists (Sent history opens them).
+  Future<PushCampaign?> campaign(String id);
+
   /// Sends `scheduled_at` as a UTC ISO time with `Z`.
   Future<PushCampaign> createCampaign(CampaignDraft draft);
 
@@ -49,26 +58,31 @@ abstract interface class TeamRepository {
   /// Pushes logged over the last [days].
   Future<PushStats> pushStats(int days);
 
-  Future<ActivityPage> activity(int pageIndex, {String? action});
+  /// One page of the sent history, narrowed by [action], [actor] (a μID)
+  /// and the UTC days [from] and [to] (`YYYY-MM-DD`, both included).
+  Future<ActivityPage> activity(
+    int pageIndex, {
+    String? action,
+    String? actor,
+    String? from,
+    String? to,
+  });
 
-  Future<List<ReferenceOption>> roles();
-
-  /// The interest group's `name` is the option's title.
-  Future<List<ReferenceOption>> interestGroups();
-
-  /// Empty below 2 characters, without a request.
-  Future<List<ReferenceOption>> searchColleges(String query);
-
-  /// People for a μID audience, by name or muid: `id` is the muid, `title`
-  /// "Full name (muid)". [after] is the previous page's `nextCursor`.
-  Future<PeoplePage> searchPeople(
+  /// One page of what a campaign of [type] can go to, matching [query], as
+  /// the dashboard lists them: `id` is what the audience sends (a role's
+  /// title, a group's or college's id, a μID) and `title` how it reads (a
+  /// college "Title (CODE)", a person "Full name (muid)"). Role titles are
+  /// listed once each. [after] is the previous page's `nextCursor` (μIDs
+  /// page by keyset). Not for [AudienceType.all] or [AudienceType.custom].
+  Future<AudienceOptionsPage> audienceOptions(
+    AudienceType type,
     String query, {
     int pageIndex = 1,
     String? after,
   });
 }
 
-typedef PeoplePage = ({
+typedef AudienceOptionsPage = ({
   List<ReferenceOption> items,
   bool hasNext,
   String? nextCursor,

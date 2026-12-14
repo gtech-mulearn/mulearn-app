@@ -1,9 +1,9 @@
 import 'package:mulearn_app/core/network/dio_provider.dart';
+import 'package:mulearn_app/core/push_admin/data/datasources/push_admin_remote_datasource.dart';
+import 'package:mulearn_app/core/push_admin/data/repositories/push_admin_repository_impl.dart';
+import 'package:mulearn_app/core/push_admin/domain/entities/push_admin.dart';
+import 'package:mulearn_app/core/push_admin/domain/repositories/push_admin_repository.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
-import 'package:mulearn_app/features/push_admin/data/datasources/push_admin_remote_datasource.dart';
-import 'package:mulearn_app/features/push_admin/data/repositories/push_admin_repository_impl.dart';
-import 'package:mulearn_app/features/push_admin/domain/entities/push_admin.dart';
-import 'package:mulearn_app/features/push_admin/domain/repositories/push_admin_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'push_admin_providers.g.dart';

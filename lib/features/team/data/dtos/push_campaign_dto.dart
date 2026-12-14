@@ -15,7 +15,7 @@ abstract class PushCampaignDto with _$PushCampaignDto {
     required String createdAt,
     @Default('') String title,
     @Default('') String body,
-    @Default('failed') String status,
+    @Default('') String status,
     @Default(true) bool respectQuietHours,
     @Default(0) int targetCount,
     @Default(0) int sentCount,
