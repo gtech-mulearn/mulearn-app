@@ -62,6 +62,7 @@ release.yml / release-ios.yml ──► ios-build.yml (reusable, Xcode runner): 
 | [`scripts/setup_signing.sh`](../.github/scripts/setup_signing.sh) | Writes `android/key.properties` + keystore from the environment. |
 | [`scripts/check_release_tag.sh`](../.github/scripts/check_release_tag.sh) | Refuses bad release tags before anything is built. |
 | [`scripts/release_notes.sh`](../.github/scripts/release_notes.sh) | Categorised notes from commits since the previous tag. |
+| [`scripts/check_icon_font.sh`](../.github/scripts/check_icon_font.sh) | Fails a PR build whose Lucide icon font differs from the store release's (`icon-font/lucide-release.txt`), which a patch can't change. |
 | [`scripts/check_patch_request.sh`](../.github/scripts/check_patch_request.sh) | Refuses a bad release version, or a patch from any branch but `master`. |
 | [`scripts/patch_ios.sh`](../.github/scripts/patch_ios.sh) | Dry-runs or publishes an iOS patch with the release's Xcode (on a Mac, or from `patch-ios.yml`). |
 | [`scripts/ios_release_record.sh`](../.github/scripts/ios_release_record.sh) | How an iOS release was built (Xcode, path length), from `ios/shorebird_releases.txt` or the GitHub Release. |
@@ -91,7 +92,8 @@ feature/*  ──PR──►  dev  ──PR──►  staging  ──PR──►
 ```
 
 - **`dev`** — default branch and integration branch. PRs into it are
-  validated (format, analyze, test) but **nothing is built**.
+  validated (format, analyze, test) and get an unsigned build check that
+  nothing is published from (see [the icon font](#the-icon-font)).
 - **`staging`** — QA. Every merge produces a dev-flavor build (artifact +
   `dev-latest`), and the nightly builds it.
 - **`master`** — always production-ready. Every merge produces a signed stable
@@ -111,7 +113,7 @@ Commit messages follow Conventional Commits (`feat(scope): …`, `fix: …` —
 | Signing | debug (none) | Development test key | Development test key | **Production key (required)** | **Production key (required)** |
 | versionName | `1.0.0-ci.84` | `1.0.0-dev.84` | `1.0.0-nightly.20261115` | `1.0.0-stable.5af882d` | `1.0.0` |
 | versionCode | commit count | commit count | commit count | pubspec `+N` | pubspec `+N` |
-| Output | nothing (build check on PRs into `staging`/`master` only) | `mulearn-dev-1.0.0-84.apk` | `mulearn-nightly-1.0.0-20261115-5af882d.apk` | `mulearn-stable-1.0.0-1.apk` | `mulearn-1.0.0.apk`, `.aab`, `SHA256SUMS.txt` |
+| Output | nothing (build check on PRs) | `mulearn-dev-1.0.0-84.apk` | `mulearn-nightly-1.0.0-20261115-5af882d.apk` | `mulearn-stable-1.0.0-1.apk` | `mulearn-1.0.0.apk`, `.aab`, `SHA256SUMS.txt` |
 | Kept | — | 14 days + `dev-latest` | 14 days | 30 days | GitHub Release (forever) + 30-day artifact |
 | GitHub Release | no | rolling `dev-latest` **pre-release** | no | no | yes |
 
@@ -402,10 +404,43 @@ Both patch workflows run in the `Production` environment and only from
 `master`. Android needs the release key and `SHOREBIRD_TOKEN`; iOS needs only
 `SHOREBIRD_TOKEN` (a patch isn't signed).
 
+### The icon font
+
+Release builds keep only the Lucide icons the code can reach, and a patch
+can't change that font: Shorebird refuses a patch whose font differs from the
+release's ("Your app contains asset changes … lucide.ttf"). That happens
+without any new icon name in the code. A widget's default icon, or a screen
+that nothing opened at release time, joins the font as soon as something uses
+it; an icon whose last use goes away leaves it.
+
+So every PR build runs `check_icon_font.sh`, which compares the APK's font
+with [`.github/icon-font/lucide-release.txt`](../.github/icon-font/lucide-release.txt),
+the glyphs of the store release that patches apply to. A failure names each
+icon added or removed. For a patch, use an icon the release has, or keep a use
+of one it would lose. Flavors reach the same code, so the dev-flavor build
+checks the prod font too. The check and its font reader are tested by
+`.github/scripts/test_icon_font.py`, which the Validate job runs.
+
+After a **new store release**, record its font in the PR that bumps the
+version, from an APK built at that commit:
+
+```bash
+bash .github/scripts/check_icon_font.sh --update \
+  build/app/outputs/flutter-apk/app-prod-release.apk 1.5.0+12
+```
+
+From then on PRs are checked against that release, before it is published.
+If the release stalls and patches must go to the old one again, the patched
+code has to match the old font anyway: revert the recorded font together with
+the changes that altered it, in one PR. Shorebird's dry run checks the real
+target either way; this check only catches it earlier.
+
 ### Checklist for every patch
 
 - [ ] Dart only: no change under `android/`, `ios/` or the assets, and no new
       plugin or `pubspec.lock` change.
+- [ ] The release PR's build passed the icon font check
+      ([the icon font](#the-icon-font)).
 - [ ] Analyzer and tests pass on the exact commit being patched.
 - [ ] Both dry runs end "No issues detected".
 - [ ] Both stores published to `staging`, with the same patch number.
@@ -425,6 +460,8 @@ Both patch workflows run in the `Production` environment and only from
       date ([iOS signing](#ios-signing)).
 - [ ] A real iPhone registered with the Apple team before the iOS release, so
       patches can be previewed on it.
+- [ ] Recorded the release's icon font (`check_icon_font.sh --update`), so
+      patches on it are checked against it ([the icon font](#the-icon-font)).
 
 ## Release notes
 
