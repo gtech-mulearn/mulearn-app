@@ -486,6 +486,31 @@ void main() {
     expect(find.text('Send to everyone?'), findsNothing);
   });
 
+  testWidgets('a link over 100 characters is refused, not cut short', (
+    tester,
+  ) async {
+    final adapter = _listAdapter();
+    final router = await pumpTeam(
+      tester,
+      adapter,
+      RoutePaths.adminAnnouncements,
+    );
+    unawaited(router.push(RoutePaths.adminAnnouncementNew));
+    await _settle(tester);
+
+    final link = 'https://example.org/${'a' * 81}';
+    expect(link.length, 101);
+    await tester.enterText(find.byType(TextField).at(0), 'Hello');
+    await tester.enterText(find.byType(TextField).at(1), 'A message.');
+    await tester.enterText(find.byType(TextField).at(2), link);
+    await tester.tap(find.text('Send to everyone'));
+    await _settle(tester);
+
+    expect(find.text('Use a link of up to 100 characters.'), findsOneWidget);
+    expect(find.text(link), findsOneWidget);
+    expect(find.text('Send to everyone?'), findsNothing);
+  });
+
   testWidgets('a title the backend counts as over 100 is refused', (
     tester,
   ) async {

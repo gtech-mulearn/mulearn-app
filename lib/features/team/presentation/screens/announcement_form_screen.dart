@@ -103,6 +103,7 @@ class _AnnouncementForm extends ConsumerStatefulWidget {
 class _AnnouncementFormState extends ConsumerState<_AnnouncementForm> {
   static const _titleMax = 100;
   static const _messageMax = 300;
+  static const _linkMax = 100;
   static const _defaultDays = 7;
 
   final _formKey = GlobalKey<FormState>();
@@ -131,6 +132,10 @@ class _AnnouncementFormState extends ConsumerState<_AnnouncementForm> {
   String? _linkError(String? value) {
     final link = (value ?? '').trim();
     if (link.isEmpty) return null;
+    // Not a maxLength: that would cut a pasted link short without a word.
+    if (link.runes.length > _linkMax) {
+      return 'Use a link of up to $_linkMax characters.';
+    }
     if ((link.startsWith('/') && !link.startsWith('//')) ||
         link.startsWith('https://')) {
       return null;
