@@ -1,11 +1,15 @@
 import 'dart:async';
 
+import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/interest_groups/ig_limit.dart';
+import 'package:mulearn_app/core/network/cache_config.dart';
+import 'package:mulearn_app/core/network/cache_scope_interceptor.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
+import 'package:mulearn_app/core/storage/cache_store_provider.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/features/interest_groups/domain/entities/interest_group_summary.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/providers/interest_groups_controller.dart';
@@ -41,6 +45,9 @@ class _Server {
   /// How many groups (g1, g2, …) the server counts.
   int joined;
 
+  /// Group 7's member count in the list of all groups.
+  int members7 = 70;
+
   /// `max_interest_groups`; null is a server without it.
   int? limit;
 
@@ -54,8 +61,6 @@ class _Server {
 void main() {
   late FakeHttpAdapter adapter;
   late _Server server;
-  // How many times the list of all groups (with member counts) was fetched.
-  var catalogLoads = 0;
 
   Future<void> pump(
     WidgetTester tester, {
@@ -68,8 +73,10 @@ void main() {
     String? rejectJoinWith,
     // A group's own page instead of the list.
     String? detailOf,
+    // The list of groups through the app's HTTP cache, as the server sends
+    // it (`max-age=600`), instead of a stand-in.
+    bool cachedCatalog = false,
   }) async {
-    catalogLoads = 0;
     server = _Server(joined: joined, limit: serverLimit)
       ..rejectJoinWith = rejectJoinWith;
     List<Map<String, String>> links() => [
@@ -124,6 +131,28 @@ void main() {
           'response': <String, dynamic>{},
         });
       },
+      'GET /api/v1/dashboard/ig/list/': (_) => FakeResponse(
+        200,
+        {
+          'hasError': false,
+          'statusCode': 200,
+          'message': {'general': <String>[]},
+          'response': {
+            'interestGroup': [
+              for (var n = 1; n <= 7; n++)
+                {
+                  'id': 'g$n',
+                  'name': 'Group $n',
+                  'category': 'coder',
+                  'members': n == 7 ? server.members7 : 10 * n,
+                },
+            ],
+          },
+        },
+        headers: const {
+          'cache-control': ['max-age=600'],
+        },
+      ),
       'GET /api/v1/public/ig/g7/': (_) => FakeResponse(
         200,
         loadFixture('serializer/public_ig_detail_with_project'),
@@ -135,15 +164,25 @@ void main() {
     });
     final tokens = TokenStorage(FakeSecureStorage());
     await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
+    final store = MemCacheStore();
+    final scope = CacheScope();
+    final dio = fakeDio(adapter);
+    if (cachedCatalog) {
+      dio.interceptors.add(
+        DioCacheInterceptor(options: CacheConfig.base(store, scope)),
+      );
+    }
     final container = ProviderContainer(
       retry: (_, _) => null,
       overrides: [
-        dioProvider.overrideWithValue(fakeDio(adapter)),
+        dioProvider.overrideWithValue(dio),
         tokenStorageProvider.overrideWithValue(tokens),
-        interestGroupsCatalogProvider.overrideWith((_) async {
-          catalogLoads++;
-          return [for (var n = 1; n <= 7; n++) _group(n)];
-        }),
+        cacheStoreProvider.overrideWithValue(store),
+        cacheScopeProvider.overrideWithValue(scope),
+        if (!cachedCatalog)
+          interestGroupsCatalogProvider.overrideWith(
+            (_) async => [for (var n = 1; n <= 7; n++) _group(n)],
+          ),
       ],
     );
     addTearDown(container.dispose);
@@ -210,16 +249,28 @@ void main() {
     await dismissToast(tester);
   });
 
-  testWidgets('after a join the list fetches the member counts again', (
+  testWidgets("after a join the list shows the group's new member count", (
     tester,
   ) async {
-    await pump(tester, level: 'lvl4', joined: 1, serverLimit: 3);
-    expect(catalogLoads, 1);
+    await pump(
+      tester,
+      level: 'lvl4',
+      joined: 1,
+      serverLimit: 3,
+      cachedCatalog: true,
+    );
+    expect(find.text('70 members'), findsOneWidget);
 
+    server.members7 = 71; // the join below adds this user
     await join7(tester);
+    await settle(tester); // the list is fetched again after the join
 
     expect(joinRequests(), 1);
-    expect(catalogLoads, 2, reason: "the joined group's count changed");
+    expect(
+      find.text('71 members'),
+      findsOneWidget,
+      reason: "the list's cached copy (max-age=600) is not shown",
+    );
     await dismissToast(tester);
   });
 

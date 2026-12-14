@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:mulearn_app/core/interest_groups/ig_limit.dart';
 import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
@@ -92,19 +94,34 @@ class InterestGroupMembershipController
       if (!result.hasError || refused) {
         ref
           ..invalidate(myProfilePayloadProvider)
-          // Member counts: the group's page and the list of all groups.
-          ..invalidate(interestGroupDetailProvider(groupId))
-          ..invalidate(interestGroupsCatalogProvider);
+          ..invalidate(interestGroupDetailProvider(groupId)); // member count
         try {
           await ref.read(myInterestGroupIdsProvider.future);
         } on Object catch (_) {
           // A saved change stays saved; a failed refresh shows on the screens
           // that read the profile, with their own Retry.
         }
+        // Not awaited: the slide needn't wait for the list of all groups.
+        unawaited(_refreshCatalog(repo));
       }
       if (ref.mounted) state = result;
     } finally {
       _inFlight = false;
+      link.close();
+    }
+  }
+
+  /// The list of all groups shows member counts, and the app keeps it for
+  /// ten minutes (the server's `max-age`). Fetch it past that cache, which
+  /// stores the new copy, then let the list read it again.
+  Future<void> _refreshCatalog(InterestGroupsRepository repo) async {
+    final link = ref.keepAlive(); // outlives the join that started it
+    try {
+      await repo.getCatalog(fresh: true);
+      ref.invalidate(interestGroupsCatalogProvider);
+    } on Object catch (_) {
+      // The list keeps what it shows, and its own pull-to-refresh.
+    } finally {
       link.close();
     }
   }

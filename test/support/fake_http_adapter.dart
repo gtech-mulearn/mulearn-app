@@ -6,10 +6,13 @@ import 'package:dio/dio.dart';
 /// A canned HTTP reply for [FakeHttpAdapter]. A [statusCode] of `-1`
 /// simulates a connection failure (no response at all).
 class FakeResponse {
-  const FakeResponse(this.statusCode, this.body);
+  const FakeResponse(this.statusCode, this.body, {this.headers = const {}});
 
   final int statusCode;
   final Object? body;
+
+  /// Extra response headers, e.g. `{'cache-control': ['max-age=600']}`.
+  final Map<String, List<String>> headers;
 }
 
 /// A Dio [HttpClientAdapter] that answers from an in-memory route table and
@@ -54,6 +57,7 @@ class FakeHttpAdapter implements HttpClientAdapter {
       reply.statusCode,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
+        ...reply.headers,
       },
     );
   }
