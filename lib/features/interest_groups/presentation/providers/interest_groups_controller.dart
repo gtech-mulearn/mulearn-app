@@ -114,17 +114,26 @@ class InterestGroupMembershipController
   /// The list of all groups shows member counts, and the app keeps it for
   /// ten minutes (the server's `max-age`). Fetch it past that cache, which
   /// stores the new copy, then let the list read it again.
-  Future<void> _refreshCatalog(InterestGroupsRepository repo) async {
+  ///
+  /// One at a time, in order: a join's fetch answered after a later leave's
+  /// would otherwise store the older count over the newer one.
+  Future<void> _refreshCatalog(InterestGroupsRepository repo) {
     final link = ref.keepAlive(); // outlives the join that started it
-    try {
-      await repo.getCatalog(fresh: true);
-      ref.invalidate(interestGroupsCatalogProvider);
-    } on Object catch (_) {
-      // The list keeps what it shows, and its own pull-to-refresh.
-    } finally {
-      link.close();
-    }
+    final previous = _catalogRefresh;
+    return _catalogRefresh = () async {
+      try {
+        await previous;
+        await repo.getCatalog(fresh: true);
+        ref.invalidate(interestGroupsCatalogProvider);
+      } on Object catch (_) {
+        // The list keeps what it shows, and its own pull-to-refresh.
+      } finally {
+        link.close();
+      }
+    }();
   }
+
+  Future<void>? _catalogRefresh;
 
   /// Whether there's room to join one more, asking the server again when the
   /// app thinks the user is at their limit. Throws the reason when not; sends

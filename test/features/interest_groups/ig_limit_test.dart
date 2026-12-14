@@ -153,6 +153,8 @@ void main() {
           'cache-control': ['max-age=600'],
         },
       ),
+      'DELETE /api/v1/dashboard/ig/g7/leave/': (_) =>
+          FakeResponse(200, loadFixture('dev/ig_leave_ok')),
       'GET /api/v1/public/ig/g7/': (_) => FakeResponse(
         200,
         loadFixture('serializer/public_ig_detail_with_project'),
@@ -272,6 +274,61 @@ void main() {
       reason: "the list's cached copy (max-age=600) is not shown",
     );
     await dismissToast(tester);
+  });
+
+  testWidgets("a second change's list fetch waits for the first", (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      level: 'lvl4',
+      joined: 1,
+      serverLimit: 3,
+      cachedCatalog: true,
+    );
+    int listRequests() => adapter.requests
+        .where((r) => r.path == '/api/v1/dashboard/ig/list/')
+        .length;
+    expect(listRequests(), 1);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(InterestGroupsScreen)),
+    );
+    final controller = container.read(
+      interestGroupMembershipControllerProvider.notifier,
+    );
+    final first = Completer<void>();
+    adapter.holds['GET /api/v1/dashboard/ig/list/'] = first.future;
+
+    // Replies only arrive while frames pump, so don't await the toggles.
+    Future<void> change({required bool join}) async {
+      var done = false;
+      unawaited(
+        controller.toggle('g7', join: join).whenComplete(() => done = true),
+      );
+      for (var i = 0; i < 40 && !done; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(done, isTrue, reason: 'the ${join ? 'join' : 'leave'} finishes');
+    }
+
+    server.members7 = 71;
+    await change(join: true);
+    server.members7 = 70;
+    await change(join: false);
+    await settle(tester);
+
+    expect(
+      listRequests(),
+      2,
+      reason: "the leave's fetch isn't sent while the join's is unanswered",
+    );
+
+    first.complete(); // later fetches pass a completed hold straight away
+    await settle(tester);
+    await settle(tester);
+
+    expect(listRequests(), 3, reason: 'then it goes, after the first');
+    expect(find.text('70 members'), findsOneWidget);
   });
 
   testWidgets('below Level 5 the screen says what Level 5 unlocks', (
