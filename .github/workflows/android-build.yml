@@ -51,6 +51,13 @@ on:
           creates a Shorebird release, which happens once per version.
         type: boolean
         default: false
+      check-icon-font:
+        description: >-
+          Fail if the APK's Lucide icon font differs from the store release
+          that Shorebird patches apply to (check_icon_font.sh): a patch can't
+          change it, so Shorebird would refuse the patch.
+        type: boolean
+        default: false
       upload:
         description: Upload the APK (and AAB) as workflow artifacts.
         type: boolean
@@ -219,6 +226,12 @@ jobs:
           flutter build apk --release \
             --flavor "$FLAVOR" -t "lib/main_${FLAVOR}.dart" \
             --build-name "$BUILD_NAME" --build-number "$BUILD_NUMBER"
+
+      - name: Check the icon font matches the store release
+        if: ${{ inputs.check-icon-font && !inputs.shorebird }}
+        env:
+          FLAVOR: ${{ steps.version.outputs.flavor }}
+        run: bash .github/scripts/check_icon_font.sh "build/app/outputs/flutter-apk/app-${FLAVOR}-release.apk"
 
       - name: Build AAB
         if: ${{ inputs.appbundle && !inputs.shorebird }}

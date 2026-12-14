@@ -2,10 +2,11 @@
 #
 #   pull_request:
 #     format check of the files the PR changes (blocking), flutter analyze,
-#     flutter test. PRs into staging or master also get an unsigned release
-#     build of the dev flavor, to prove the Android build still works; PRs
-#     into dev don't build anything. Nothing is uploaded or published and no
-#     secrets are used, so PRs from forks are safe to run.
+#     flutter test, then an unsigned release build of the dev flavor, to
+#     prove the Android build still works and that its icon font matches the
+#     store release (a Shorebird patch can't change it; check_icon_font.sh).
+#     Nothing is uploaded or published and no secrets are used, so PRs from
+#     forks are safe to run.
 #   push to any branch except dev/staging/master:
 #     analyze + test (+ whole-repo format report); no APK build.
 #
@@ -48,7 +49,8 @@ jobs:
       # (Written so the truthy branch is the SHA: `cond && '' || sha` would
       # always give sha.)
       format-base: ${{ ((github.head_ref != 'dev' && github.head_ref != 'staging') || github.event.pull_request.head.repo.full_name != github.repository) && github.event.pull_request.base.sha || '' }}
-      build: ${{ github.base_ref == 'staging' || github.base_ref == 'master' }}
+      build: true
+      check-icon-font: true
       signing: none
 
   branch:
