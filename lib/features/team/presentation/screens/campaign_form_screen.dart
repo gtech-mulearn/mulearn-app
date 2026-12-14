@@ -15,6 +15,7 @@ import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_labels.dart';
 import 'package:mulearn_app/features/team/presentation/campaign_links.dart';
 import 'package:mulearn_app/features/team/presentation/providers/campaigns_controller.dart';
+import 'package:mulearn_app/features/team/presentation/text_limits.dart';
 import 'package:mulearn_app/features/team/presentation/widgets/audience_picker.dart';
 
 /// The one push composer: the text, where it opens, who gets it, when, and
@@ -299,7 +300,8 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
               maxLength: _titleMax,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
-              validator: (v) => _required(v, 'a title'),
+              validator: (v) =>
+                  _required(v, 'a title') ?? tooLongError(v, _titleMax),
             ),
             const SizedBox(height: MuSpacing.space4),
             MuTextField(
@@ -310,7 +312,8 @@ class _CampaignFormScreenState extends ConsumerState<CampaignFormScreen> {
               maxLines: 4,
               minLines: 3,
               textCapitalization: TextCapitalization.sentences,
-              validator: (v) => _required(v, 'a message'),
+              validator: (v) =>
+                  _required(v, 'a message') ?? tooLongError(v, _messageMax),
             ),
             const SizedBox(height: MuSpacing.space4),
             MuSelectField(

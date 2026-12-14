@@ -486,6 +486,35 @@ void main() {
     expect(find.text('Send to everyone?'), findsNothing);
   });
 
+  testWidgets('a title the backend counts as over 100 is refused', (
+    tester,
+  ) async {
+    final adapter = _listAdapter();
+    final router = await pumpTeam(
+      tester,
+      adapter,
+      RoutePaths.adminAnnouncements,
+    );
+    unawaited(router.push(RoutePaths.adminAnnouncementNew));
+    await _settle(tester);
+
+    // 100 characters on screen; the thumbs-up with a skin tone is two
+    // code points, which is how the backend counts.
+    final title = '${'a' * 99}👍🏽';
+    await tester.enterText(find.byType(TextField).at(0), title);
+    await tester.enterText(find.byType(TextField).at(1), 'A message.');
+    await tester.tap(find.text('Send to everyone'));
+    await _settle(tester);
+
+    expect(
+      find.text(
+        'Too long. Some emoji count as 2 or more of the 100 characters.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Send to everyone?'), findsNothing);
+  });
+
   testWidgets('an announcement that is not loaded shows not found', (
     tester,
   ) async {

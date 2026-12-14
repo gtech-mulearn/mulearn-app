@@ -14,6 +14,7 @@ import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/team/domain/entities/announcement.dart';
 import 'package:mulearn_app/features/team/presentation/providers/announcements_controller.dart';
+import 'package:mulearn_app/features/team/presentation/text_limits.dart';
 
 /// Sends a new announcement to everyone, or edits one ([announcementId]).
 class AnnouncementFormScreen extends ConsumerWidget {
@@ -287,7 +288,8 @@ class _AnnouncementFormState extends ConsumerState<_AnnouncementForm> {
               maxLength: _titleMax,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
-              validator: (v) => _required(v, 'a title'),
+              validator: (v) =>
+                  _required(v, 'a title') ?? tooLongError(v, _titleMax),
             ),
             const SizedBox(height: MuSpacing.space4),
             MuTextField(
@@ -297,7 +299,8 @@ class _AnnouncementFormState extends ConsumerState<_AnnouncementForm> {
               maxLines: 4,
               minLines: 3,
               textCapitalization: TextCapitalization.sentences,
-              validator: (v) => _required(v, 'a message'),
+              validator: (v) =>
+                  _required(v, 'a message') ?? tooLongError(v, _messageMax),
             ),
             const SizedBox(height: MuSpacing.space4),
             MuTextField(

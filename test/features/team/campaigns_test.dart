@@ -681,6 +681,27 @@ void main() {
     expect(find.text('Campaign scheduled'), findsOneWidget);
   });
 
+  testWidgets('a title the backend counts as over 100 is refused', (
+    tester,
+  ) async {
+    final adapter = teamAdapter(_options());
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
+
+    await _fillBasics(tester);
+    // 100 characters on screen, 101 code points (how the backend counts).
+    await tester.enterText(find.byType(TextField).at(0), '${'a' * 99}👍🏽');
+    await tester.tap(find.text('Save draft'));
+    await _settle(tester);
+
+    expect(
+      find.text(
+        'Too long. Some emoji count as 2 or more of the 100 characters.',
+      ),
+      findsOneWidget,
+    );
+    expect(callsTo(adapter, 'POST', TeamPaths.campaigns), isEmpty);
+  });
+
   testWidgets('a backend error shows as a toast', (tester) async {
     final adapter = teamAdapter({
       ..._options(),
