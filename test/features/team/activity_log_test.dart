@@ -178,6 +178,18 @@ void main() {
       expect(lines[1], 'Deleted: Expires at: ${formatDayTime(when.toLocal())}');
     });
 
+    test('a scheduled send lists no Scheduled: Yes; its label says it', () {
+      final e = _e(action: 'PUSH_CAMPAIGN_SEND', newData: {'scheduled': true});
+      expect(activityChangeLines(e), isEmpty);
+      expect(activityLabel(e), 'x on schedule');
+    });
+
+    test('a Send now is labelled as the backend says', () {
+      final e = _e(action: 'PUSH_CAMPAIGN_SEND');
+      expect(activityChangeLines(e), isEmpty);
+      expect(activityLabel(e), 'x');
+    });
+
     test('a test push reads its outcome', () {
       expect(
         activityChangeLines(
@@ -258,6 +270,35 @@ void main() {
 
     expect(_rich('Asha Nair · —'), findsOneWidget);
     expect(_rich('()'), findsNothing);
+  });
+
+  testWidgets('a campaign the scheduler sent reads as sent on schedule', (
+    tester,
+  ) async {
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.activityLog}': _ok([
+        _entry(
+          'l1',
+          'PUSH_CAMPAIGN_SEND',
+          'Sent push campaign',
+          title: 'Hello',
+          audienceSize: 4120,
+          newData: {'scheduled': true},
+        ),
+        _entry(
+          'l2',
+          'PUSH_CAMPAIGN_SEND',
+          'Sent push campaign',
+          title: 'By hand',
+        ),
+      ]),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminSentHistory);
+    await _settle(tester);
+
+    // Only the one the scheduler sent; Send now keeps the backend's label.
+    expect(_rich('Sent push campaign on schedule'), findsOneWidget);
+    expect(_rich('By hand'), findsOneWidget);
   });
 
   testWidgets('Admins reads as Admin', (tester) async {

@@ -14,6 +14,14 @@ const int _maxValueLength = 160;
 /// How many titles a delete-all lists before "and N more".
 const int _deleteAllTitles = 5;
 
+/// What happened, as the backend labels it. A campaign the scheduler sent
+/// is logged for the person who scheduled it, marked `scheduled`, and says
+/// so: they didn't press Send at that moment.
+String activityLabel(ActivityEntry e) =>
+    e.action == 'PUSH_CAMPAIGN_SEND' && e.newData?['scheduled'] == true
+    ? '${e.label} on schedule'
+    : e.label;
+
 /// "Asha Nair (Admin + Fellow)", without the brackets when no role is known.
 String activityWho(ActivityEntry e) {
   final name = e.actorName;
@@ -46,6 +54,13 @@ List<String> activityChangeLines(ActivityEntry e) {
   final after = e.newData ?? const <String, Object?>{};
   if (e.action == 'NOTIF_BROADCAST_DEL_ALL') return _deleteAllLines(before);
   if (e.action == 'PUSH_TEST_SEND') return _testPushLines(after);
+  // The label already says a scheduled send went out on schedule.
+  if (e.action == 'PUSH_CAMPAIGN_SEND' && before.isEmpty) {
+    return [
+      for (final k in after.keys)
+        if (k != 'scheduled') '${_key(k)}: ${_value(k, after[k])}',
+    ];
+  }
   if (before.isEmpty && after.isEmpty) return const [];
   if (before.isEmpty) {
     return [for (final k in after.keys) '${_key(k)}: ${_value(k, after[k])}'];

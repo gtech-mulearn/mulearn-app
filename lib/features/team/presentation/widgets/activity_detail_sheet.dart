@@ -55,7 +55,10 @@ class ActivityDetailSheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(header: true, child: Text(e.label, style: mu.text.title2)),
+          Semantics(
+            header: true,
+            child: Text(activityLabel(e), style: mu.text.title2),
+          ),
           const SizedBox(height: MuSpacing.space3),
           _Card(
             children: [

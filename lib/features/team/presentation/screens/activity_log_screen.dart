@@ -103,7 +103,7 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
                     LucideIcons.history,
                     tone: MuFeedTone.event,
                   ),
-                  subject: e.label,
+                  subject: activityLabel(e),
                   body: activityRowBody(e),
                   time: formatAgo(e.createdAt.toLocal(), now),
                   divider: i < page.items.length - 1,
