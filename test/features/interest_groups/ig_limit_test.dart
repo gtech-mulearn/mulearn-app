@@ -331,6 +331,59 @@ void main() {
     expect(find.text('70 members'), findsOneWidget);
   });
 
+  testWidgets("a list fetch queued before sign-out isn't sent", (tester) async {
+    await pump(
+      tester,
+      level: 'lvl4',
+      joined: 1,
+      serverLimit: 3,
+      cachedCatalog: true,
+    );
+    int listRequests() => adapter.requests
+        .where((r) => r.path == '/api/v1/dashboard/ig/list/')
+        .length;
+    expect(listRequests(), 1);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(InterestGroupsScreen)),
+    );
+    final controller = container.read(
+      interestGroupMembershipControllerProvider.notifier,
+    );
+    final first = Completer<void>();
+    adapter.holds['GET /api/v1/dashboard/ig/list/'] = first.future;
+
+    // Replies only arrive while frames pump, so don't await the toggles.
+    Future<void> change({required bool join}) async {
+      var done = false;
+      unawaited(
+        controller.toggle('g7', join: join).whenComplete(() => done = true),
+      );
+      for (var i = 0; i < 40 && !done; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(done, isTrue, reason: 'the ${join ? 'join' : 'leave'} finishes');
+    }
+
+    server.members7 = 71;
+    await change(join: true);
+    server.members7 = 70;
+    await change(join: false);
+    await settle(tester);
+
+    expect(
+      listRequests(),
+      2,
+      reason: "the leave's fetch isn't sent while the join's is unanswered",
+    );
+
+    await container.read(tokenStorageProvider).clear(); // signed out
+    first.complete();
+    await settle(tester);
+    await settle(tester);
+
+    expect(listRequests(), 2, reason: "the leave's fetch is dropped");
+  });
+
   testWidgets('below Level 5 the screen says what Level 5 unlocks', (
     tester,
   ) async {
