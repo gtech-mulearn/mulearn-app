@@ -515,6 +515,15 @@ class _NotificationsSection extends ConsumerWidget {
       initialTime: TimeOfDay(hour: prefs.quietEnd, minute: 0),
     );
     if (to == null || !context.mounted) return;
+    // Equal hours would quietly turn quiet hours off: that's the switch's.
+    if (from.hour == to.hour) {
+      MuToast.show(
+        context,
+        message: 'Pick different hours, or turn quiet hours off.',
+        type: MuToastType.error,
+      );
+      return;
+    }
     await _save(
       context,
       ref,
@@ -522,6 +531,25 @@ class _NotificationsSection extends ConsumerWidget {
       {'quiet_start': from.hour, 'quiet_end': to.hour},
     );
   }
+
+  /// Off, the backend keeps the start hour and stores it as the end too;
+  /// `quiet_end` goes with the switch so a backend without it turns quiet
+  /// hours off the same way. On, it brings back the default hours, which
+  /// its reply shows.
+  Future<void> _setQuietHours(
+    BuildContext context,
+    WidgetRef ref,
+    PushPreferences prefs,
+    bool on,
+  ) => _save(
+    context,
+    ref,
+    prefs.copyWith(
+      quietHoursEnabled: on,
+      quietEnd: on ? null : prefs.quietStart,
+    ),
+    {'quiet_hours_enabled': on, if (!on) 'quiet_end': prefs.quietStart},
+  );
 
   Future<void> _pickTopics(BuildContext context, WidgetRef ref) =>
       showMuSheet<void>(
@@ -656,12 +684,21 @@ class _NotificationsSection extends ConsumerWidget {
                       ),
                     ),
             ),
-            _Row(
-              icon: LucideIcons.moon,
+            MuSwitchTile(
               label: 'Quiet hours',
-              value: '${_hour(prefs.quietStart)} – ${_hour(prefs.quietEnd)}',
-              onTap: () => unawaited(_pickQuietHours(context, ref, prefs)),
+              subtitle: 'A daily break from pushes',
+              value: prefs.quietHoursEnabled,
+              onChanged: (v) =>
+                  unawaited(_setQuietHours(context, ref, prefs, v)),
             ),
+            // Hidden until the server says which hours are back on.
+            if (prefs.quietHoursEnabled && prefs.quietStart != prefs.quietEnd)
+              _Row(
+                icon: LucideIcons.moon,
+                label: 'Hours',
+                value: '${_hour(prefs.quietStart)} – ${_hour(prefs.quietEnd)}',
+                onTap: () => unawaited(_pickQuietHours(context, ref, prefs)),
+              ),
             _Row(
               icon: LucideIcons.listChecks,
               label: 'Topics',
