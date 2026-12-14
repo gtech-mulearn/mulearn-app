@@ -1,6 +1,7 @@
 import 'package:mulearn_app/core/models/reference_option.dart';
 import 'package:mulearn_app/features/team/domain/entities/activity_entry.dart';
 import 'package:mulearn_app/features/team/domain/entities/announcement.dart';
+import 'package:mulearn_app/features/team/domain/entities/announcement_filter.dart';
 import 'package:mulearn_app/features/team/domain/entities/campaign_draft.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_stats.dart';
@@ -10,7 +11,11 @@ import 'package:mulearn_app/features/team/domain/entities/push_test_result.dart'
 /// (with the test push and delivery stats) and the sent history. Failures
 /// throw `ApiException`.
 abstract interface class TeamRepository {
-  Future<AnnouncementPage> announcements(int page);
+  /// One page of announcements, narrowed by [filter].
+  Future<AnnouncementPage> announcements(
+    int page, {
+    AnnouncementFilter filter = noAnnouncementFilter,
+  });
 
   Future<void> sendToEveryone({
     required String title,

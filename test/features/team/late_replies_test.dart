@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/features/team/domain/entities/activity_entry.dart';
 import 'package:mulearn_app/features/team/domain/entities/announcement.dart';
+import 'package:mulearn_app/features/team/domain/entities/announcement_filter.dart';
 import 'package:mulearn_app/features/team/domain/entities/campaign_draft.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
 import 'package:mulearn_app/features/team/domain/repositories/team_repository.dart';
@@ -750,7 +751,10 @@ class _HeldRepository implements TeamRepository {
   }
 
   @override
-  Future<AnnouncementPage> announcements(int page) {
+  Future<AnnouncementPage> announcements(
+    int page, {
+    AnnouncementFilter filter = noAnnouncementFilter,
+  }) {
     calls.add('announcements $page');
     return _next('announcements $page');
   }

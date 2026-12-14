@@ -3,6 +3,7 @@ import 'package:mulearn_app/core/utils/app_logger.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
 import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/team/domain/entities/announcement.dart';
+import 'package:mulearn_app/features/team/domain/entities/announcement_filter.dart';
 import 'package:mulearn_app/features/team/domain/repositories/team_repository.dart';
 import 'package:mulearn_app/features/team/presentation/providers/team_repository_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -13,7 +14,20 @@ part 'announcements_controller.g.dart';
 /// more than what has loaded.
 typedef AnnouncementsState = ({PagedState<Announcement> page, int total});
 
-/// Announcements, page by page. Loads on open, on pull-to-refresh and on
+/// The announcements list's search and filters. A change reloads the list
+/// from page 1.
+@riverpod
+class AnnouncementsFilter extends _$AnnouncementsFilter {
+  @override
+  AnnouncementFilter build() => noAnnouncementFilter;
+
+  void set(AnnouncementFilter filter) {
+    if (filter != state) state = filter;
+  }
+}
+
+/// Announcements, page by page, narrowed by [AnnouncementsFilter]. Loads on
+/// open, on pull-to-refresh and on
 /// scroll-to-end; nothing polls. An edit or a delete changes the loaded rows
 /// in place, so later pages stay loaded; a send or a delete-all is followed
 /// by a refresh of the first page. When the page refetched after a delete
@@ -21,6 +35,9 @@ typedef AnnouncementsState = ({PagedState<Announcement> page, int total});
 @Riverpod(retry: noRetry)
 class AnnouncementsController extends _$AnnouncementsController {
   int _page = 1;
+
+  /// The filter this list was loaded with; every page asks with it.
+  AnnouncementFilter _filter = noAnnouncementFilter;
   final _inFlight = SingleFlight();
 
   /// Bumped by every (re)load from page 1. A page reply for an older
@@ -55,7 +72,10 @@ class AnnouncementsController extends _$AnnouncementsController {
     _inFlight.reset();
     _generation++;
     _deleted.clear();
-    final page = await ref.watch(teamRepositoryProvider).announcements(1);
+    _filter = ref.watch(announcementsFilterProvider);
+    final page = await ref
+        .watch(teamRepositoryProvider)
+        .announcements(1, filter: _filter);
     return _fromPage(page);
   }
 
@@ -69,7 +89,9 @@ class AnnouncementsController extends _$AnnouncementsController {
   Future<void> refresh() async {
     final generation = ++_generation;
     final token = ++_refreshToken;
-    final page = await ref.read(teamRepositoryProvider).announcements(1);
+    final page = await ref
+        .read(teamRepositoryProvider)
+        .announcements(1, filter: _filter);
     if (!ref.mounted || generation != _generation || token != _refreshToken) {
       return;
     }
@@ -107,7 +129,9 @@ class AnnouncementsController extends _$AnnouncementsController {
     final generation = _generation;
     final next = _page + 1;
     try {
-      final page = await ref.read(teamRepositoryProvider).announcements(next);
+      final page = await ref
+          .read(teamRepositoryProvider)
+          .announcements(next, filter: _filter);
       if (!_stillCurrent(generation)) return;
       _page = next;
       _mergePage(page);
@@ -130,7 +154,9 @@ class AnnouncementsController extends _$AnnouncementsController {
     final generation = ++_generation;
     final token = _refreshToken;
     try {
-      final page = await ref.read(teamRepositoryProvider).announcements(1);
+      final page = await ref
+          .read(teamRepositoryProvider)
+          .announcements(1, filter: _filter);
       if (!_stillCurrent(generation)) return;
       if (token != _refreshToken) {
         _stopLoadingMore();
@@ -278,7 +304,9 @@ class AnnouncementsController extends _$AnnouncementsController {
     final generation = _generation;
     final replacements = _replacements;
     try {
-      final page = await ref.read(teamRepositoryProvider).announcements(_page);
+      final page = await ref
+          .read(teamRepositoryProvider)
+          .announcements(_page, filter: _filter);
       if (_stillCurrent(generation)) {
         // Leaves a reload owed for an earlier refill in place.
         _mergePage(page);

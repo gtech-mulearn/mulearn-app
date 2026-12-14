@@ -40,6 +40,15 @@ abstract class AnnouncementDto with _$AnnouncementDto {
     expiresAt: DateTime.parse(expiresAt).toUtc(),
   );
 
+  /// [source] as the backend names it, for the list's `source` filter.
+  static String sourceValue(AnnouncementSource source) => switch (source) {
+    AnnouncementSource.team => 'team',
+    AnnouncementSource.learningCircle => 'learning_circle',
+    AnnouncementSource.event => 'event',
+    AnnouncementSource.project => 'project',
+    AnnouncementSource.system => 'system',
+  };
+
   /// An unknown value is `system`, so a new backend source never breaks the
   /// list.
   static AnnouncementSource _source(String value) => switch (value) {

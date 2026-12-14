@@ -643,6 +643,89 @@ void main() {
     });
   });
 
+  group('search and filters', () {
+    Map<String, dynamic> lastQuery(FakeHttpAdapter adapter) =>
+        callsTo(adapter, 'GET', TeamPaths.broadcasts).last.queryParameters;
+
+    FakeHttpAdapter filtered({List<Map<String, dynamic>>? rows}) =>
+        teamAdapter({
+          'GET ${TeamPaths.broadcasts}': (_) => FakeResponse(
+            200,
+            _page(results: rows ?? [_row(_firstId, 'Hack night')]),
+          ),
+        });
+
+    testWidgets('Live, a source and search go to the backend', (tester) async {
+      final adapter = filtered();
+      await pumpTeam(tester, adapter, RoutePaths.adminAnnouncements);
+      expect(lastQuery(adapter), {'page': 1, 'page_size': 20});
+
+      await tester.tap(find.text('Live'));
+      await _settle(tester);
+      expect(lastQuery(adapter)['status'], 'live');
+
+      await tester.ensureVisible(find.text('Learning circle'));
+      await tester.tap(find.text('Learning circle'));
+      await _settle(tester);
+      expect(lastQuery(adapter)['source'], 'learning_circle');
+      expect(lastQuery(adapter)['status'], 'live');
+
+      await tester.enterText(find.byType(TextField), '  hack  night ');
+      await tester.pump(const Duration(milliseconds: 400));
+      await _settle(tester);
+      expect(lastQuery(adapter)['search'], 'hack night');
+
+      // Tapping a chosen chip again shows all.
+      await tester.ensureVisible(find.text('Live'));
+      await tester.tap(find.text('Live'));
+      await _settle(tester);
+      expect(lastQuery(adapter).containsKey('status'), isFalse);
+      expect(lastQuery(adapter)['search'], 'hack night');
+    });
+
+    testWidgets('an expired announcement says so on its row', (tester) async {
+      final adapter = filtered(
+        rows: [
+          {..._row(_firstId, 'Old news'), 'expires_at': '2026-11-17T09:00:00Z'},
+        ],
+      );
+      await pumpTeam(tester, adapter, RoutePaths.adminAnnouncements);
+
+      expect(_rich('Expired · Team · Asha Nair'), findsOneWidget);
+    });
+
+    testWidgets('Delete all is offered only on the whole list', (tester) async {
+      final adapter = filtered();
+      await pumpTeam(tester, adapter, RoutePaths.adminAnnouncements);
+      expect(find.text('Delete all'), findsOneWidget);
+
+      await tester.tap(find.text('Expired'));
+      await _settle(tester);
+      expect(lastQuery(adapter)['status'], 'expired');
+      expect(find.text('Delete all'), findsNothing);
+    });
+
+    testWidgets('nothing found says to try other filters', (tester) async {
+      var first = true;
+      final adapter = teamAdapter({
+        'GET ${TeamPaths.broadcasts}': (_) {
+          final rows = first
+              ? [_row(_firstId, 'Hack night')]
+              : <Map<String, dynamic>>[];
+          first = false;
+          return FakeResponse(200, _page(results: rows));
+        },
+      });
+      await pumpTeam(tester, adapter, RoutePaths.adminAnnouncements);
+
+      await tester.ensureVisible(find.text('Event'));
+      await tester.tap(find.text('Event'));
+      await _settle(tester);
+      expect(find.text('No announcements found'), findsOneWidget);
+      expect(find.text('Try other words or filters.'), findsOneWidget);
+    });
+  });
+
   testWidgets('an announcement that is not loaded shows not found', (
     tester,
   ) async {

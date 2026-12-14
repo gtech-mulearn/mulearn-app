@@ -14,13 +14,25 @@ class TeamRemoteDataSource {
   final Dio _dio;
 
   /// `{count, page, page_size, results}`.
-  Future<Map<String, dynamic>> fetchBroadcasts(int page) async =>
-      ApiEnvelope.unwrapObject(
-        await _dio.get<dynamic>(
-          TeamPaths.broadcasts,
-          queryParameters: PagePaging.query(page),
-        ),
-      );
+  /// Narrowed by [search] (title or message), [status] (`live` or
+  /// `expired`) and [source] (`team`, `learning_circle`, `event`, `project`
+  /// or `system`) when given.
+  Future<Map<String, dynamic>> fetchBroadcasts(
+    int page, {
+    String? search,
+    String? status,
+    String? source,
+  }) async => ApiEnvelope.unwrapObject(
+    await _dio.get<dynamic>(
+      TeamPaths.broadcasts,
+      queryParameters: {
+        ...PagePaging.query(page),
+        'search': ?search,
+        'status': ?status,
+        'source': ?source,
+      },
+    ),
+  );
 
   Future<void> sendToEveryone(Map<String, Object?> body) async =>
       ApiEnvelope.unwrapMessage(

@@ -11,6 +11,7 @@ import 'package:mulearn_app/features/team/data/dtos/push_stats_dto.dart';
 import 'package:mulearn_app/features/team/data/dtos/push_test_result_dto.dart';
 import 'package:mulearn_app/features/team/domain/entities/activity_entry.dart';
 import 'package:mulearn_app/features/team/domain/entities/announcement.dart';
+import 'package:mulearn_app/features/team/domain/entities/announcement_filter.dart';
 import 'package:mulearn_app/features/team/domain/entities/campaign_draft.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_stats.dart';
@@ -23,8 +24,18 @@ class TeamRepositoryImpl implements TeamRepository {
   final TeamRemoteDataSource _remote;
 
   @override
-  Future<AnnouncementPage> announcements(int page) => _guard(() async {
-    final body = await _remote.fetchBroadcasts(page);
+  Future<AnnouncementPage> announcements(
+    int page, {
+    AnnouncementFilter filter = noAnnouncementFilter,
+  }) => _guard(() async {
+    final state = filter.state;
+    final source = filter.source;
+    final body = await _remote.fetchBroadcasts(
+      page,
+      search: filter.search.isEmpty ? null : filter.search,
+      status: state?.name,
+      source: source == null ? null : AnnouncementDto.sourceValue(source),
+    );
     final info = PagePaging.parse(body);
     final items = parseEachOrReport(
       body['results'] as List<dynamic>? ?? const [],
