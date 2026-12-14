@@ -21,12 +21,6 @@ Future<bool> toggleIgMembership(
   InterestGroupMembershipController membership() =>
       ref.read(interestGroupMembershipControllerProvider.notifier);
   if (membership().isInFlight()) return false;
-  // Joined since this was offered (from a sheet opened before an earlier
-  // join landed, say): nothing to send, and it did happen.
-  if (join &&
-      (ref.read(myInterestGroupIdsProvider).value ?? const []).contains(id)) {
-    return true;
-  }
   if (!join) {
     final confirmed = await showMuConfirm(
       context,

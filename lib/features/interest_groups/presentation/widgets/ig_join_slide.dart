@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/features/interest_groups/presentation/providers/interest_groups_controller.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/widgets/ig_membership_action.dart';
 
 /// Joining [name] as a slide, like submitting on a task's page: a group
@@ -65,16 +66,30 @@ Future<void> showIgJoinSheet(
           style: mu.text.body.copyWith(color: mu.colors.ink2),
         ),
         const SizedBox(height: MuSpacing.space5),
-        IgJoinSlide(
-          id: id,
-          name: name,
-          // Only if the sheet is still open and on top: one already being
-          // dismissed would otherwise take the page under it along.
-          onJoined: () {
-            if (sheet.mounted && (ModalRoute.of(sheet)?.isCurrent ?? false)) {
-              Navigator.of(sheet).pop();
-            }
-          },
+        // Opened before an earlier join of this group landed: say so rather
+        // than offer a slide that would join again. Every slide still goes
+        // to the server; nothing is taken as done from what the app knows.
+        Consumer(
+          builder: (_, ref, slide) =>
+              (ref.watch(myInterestGroupIdsProvider).value ?? const [])
+                  .contains(id)
+              ? Text(
+                  "You're in $name.",
+                  textAlign: TextAlign.center,
+                  style: mu.text.body,
+                )
+              : slide!,
+          child: IgJoinSlide(
+            id: id,
+            name: name,
+            // Only if the sheet is still open and on top: one already being
+            // dismissed would otherwise take the page under it along.
+            onJoined: () {
+              if (sheet.mounted && (ModalRoute.of(sheet)?.isCurrent ?? false)) {
+                Navigator.of(sheet).pop();
+              }
+            },
+          ),
         ),
       ],
     );

@@ -275,35 +275,48 @@ void main() {
     await dismissToast(tester);
   });
 
-  testWidgets('a second sheet for a group joined since sends nothing', (
-    tester,
-  ) async {
-    await pump(tester, level: 'lvl5', joined: 3, inProfile: 3, serverLimit: 6);
-    final answer = Completer<void>();
-    adapter.holds['POST /api/v1/dashboard/ig/g7/join/'] = answer.future;
+  testWidgets(
+    'a second sheet for a group joined since says so, with no slide',
+    (tester) async {
+      await pump(
+        tester,
+        level: 'lvl5',
+        joined: 3,
+        inProfile: 3,
+        serverLimit: 6,
+      );
+      final answer = Completer<void>();
+      adapter.holds['POST /api/v1/dashboard/ig/g7/join/'] = answer.future;
 
-    await join7(tester);
-    Navigator.of(tester.element(find.text('Join Group 7'))).pop();
-    await settle(tester);
-    final sticker = find.ancestor(
-      of: find.text('Group 7'),
-      matching: find.byType(MuIgSticker),
-    );
-    await tester.tap(find.descendant(of: sticker, matching: find.text('Join')));
-    await settle(tester);
-    expect(find.text('Join Group 7'), findsOneWidget, reason: 'second sheet');
+      await join7(tester);
+      Navigator.of(tester.element(find.text('Join Group 7'))).pop();
+      await settle(tester);
+      final sticker = find.ancestor(
+        of: find.text('Group 7'),
+        matching: find.byType(MuIgSticker),
+      );
+      await tester.tap(
+        find.descendant(of: sticker, matching: find.text('Join')),
+      );
+      await settle(tester);
+      expect(find.text('Join Group 7'), findsOneWidget, reason: 'second sheet');
 
-    // The first join lands: the server now lists g1…g7, g7 among them.
-    server.joined = 7;
-    answer.complete();
-    await settle(tester);
-    expect(joinRequests(), 1);
+      // The first join lands: the server now lists g1…g7, g7 among them.
+      server.joined = 7;
+      answer.complete();
+      await settle(tester);
+      expect(joinRequests(), 1);
 
-    await slide(tester);
-    expect(joinRequests(), 1, reason: 'already in it: nothing to send');
-    expect(find.text('Join Group 7'), findsNothing, reason: 'sheet closes');
-    await dismissToast(tester);
-  });
+      expect(find.text("You're in Group 7."), findsOneWidget);
+      expect(
+        find.byType(MuSlideToConfirm),
+        findsNothing,
+        reason: 'no slide to join a group already joined',
+      );
+      expect(joinRequests(), 1);
+      await dismissToast(tester);
+    },
+  );
 
   testWidgets('a join the server refuses slides back; the sheet stays', (
     tester,
