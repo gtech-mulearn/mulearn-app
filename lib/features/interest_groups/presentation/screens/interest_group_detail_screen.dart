@@ -547,22 +547,23 @@ class _JoinBar extends ConsumerWidget {
         onPressed: busy ? null : toggle,
       );
     } else {
-      final join = IgJoinSlide(id: id, name: name);
-      child = atCap
-          ? Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  igCapMessage(joined: myIds.length, allowance: allowance),
-                  textAlign: TextAlign.center,
-                  style: mu.text.body.copyWith(color: c.ink2),
-                ),
-                const SizedBox(height: MuSpacing.space3),
-                join,
-              ],
-            )
-          : join;
+      // One shape with or without the limit note, so the slide keeps its
+      // place (and its state) when a refresh changes the limit mid-join.
+      child = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (atCap) ...[
+            Text(
+              igCapMessage(joined: myIds.length, allowance: allowance),
+              textAlign: TextAlign.center,
+              style: mu.text.body.copyWith(color: c.ink2),
+            ),
+            const SizedBox(height: MuSpacing.space3),
+          ],
+          IgJoinSlide(key: ValueKey('join-$id'), id: id, name: name),
+        ],
+      );
     }
 
     return DecoratedBox(

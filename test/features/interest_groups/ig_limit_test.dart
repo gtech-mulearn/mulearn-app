@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -457,6 +459,38 @@ void main() {
 
       expect(joinRequests(), 1, reason: 'a second slide sends nothing');
       expect(find.text(atThree), findsNothing);
+      await dismissToast(tester);
+    });
+    testWidgets('a raised limit mid-join keeps the slide busy', (tester) async {
+      await pump(
+        tester,
+        level: 'lvl4',
+        joined: 3,
+        serverLimit: 3,
+        detailOf: 'g7',
+      );
+      server.limit = 6;
+      final answer = Completer<void>();
+      adapter.holds['POST /api/v1/dashboard/ig/g7/join/'] = answer.future;
+
+      await slide(tester);
+      expect(
+        find.text(atThree),
+        findsNothing,
+        reason: 'the refreshed limit took the note away mid-join',
+      );
+      expect(joinRequests(), 1);
+      await tester.drag(
+        find.byType(MuSlideToConfirm),
+        const Offset(600, 0),
+        warnIfMissed: false,
+      );
+      await settle(tester);
+      expect(joinRequests(), 1, reason: 'the join on its way is not resent');
+
+      answer.complete();
+      await settle(tester);
+      expect(joinRequests(), 1);
       await dismissToast(tester);
     });
   });

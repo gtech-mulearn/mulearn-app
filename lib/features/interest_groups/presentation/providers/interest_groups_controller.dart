@@ -65,9 +65,17 @@ class InterestGroupMembershipController
   @override
   Future<void> build() async {}
 
+  /// A join or leave is on its way. A slide rebuilt mid-join asks this
+  /// rather than its own state, so it doesn't send the join again.
+  /// (Its state reads loading before the first toggle too, so it can't
+  /// tell.)
+  bool isInFlight() => _inFlight;
+  bool _inFlight = false;
+
   Future<void> toggle(String groupId, {required bool join}) async {
     final repo = ref.read(interestGroupsRepositoryProvider);
     final link = ref.keepAlive(); // finish the refresh even if the page closes
+    _inFlight = true;
     state = const AsyncLoading();
     try {
       final result = await AsyncValue.guard(() async {
@@ -94,6 +102,7 @@ class InterestGroupMembershipController
       }
       if (ref.mounted) state = result;
     } finally {
+      _inFlight = false;
       link.close();
     }
   }
