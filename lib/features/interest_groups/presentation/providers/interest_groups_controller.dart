@@ -1,8 +1,12 @@
+import 'dart:async';
+
+import 'package:mulearn_app/core/auth/jwt_claims.dart';
 import 'package:mulearn_app/core/interest_groups/ig_limit.dart';
 import 'package:mulearn_app/core/interest_groups/my_interest_groups.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/session/my_profile_payload.dart';
+import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/features/interest_groups/data/datasources/interest_groups_remote_datasource.dart';
 import 'package:mulearn_app/features/interest_groups/data/repositories/interest_groups_repository_impl.dart';
 import 'package:mulearn_app/features/interest_groups/domain/entities/ig_related.dart';
@@ -65,9 +69,17 @@ class InterestGroupMembershipController
   @override
   Future<void> build() async {}
 
+  /// A join or leave is on its way. A slide rebuilt mid-join asks this
+  /// rather than its own state, so it doesn't send the join again.
+  /// (Its state reads loading before the first toggle too, so it can't
+  /// tell.)
+  bool isInFlight() => _inFlight;
+  bool _inFlight = false;
+
   Future<void> toggle(String groupId, {required bool join}) async {
     final repo = ref.read(interestGroupsRepositoryProvider);
     final link = ref.keepAlive(); // finish the refresh even if the page closes
+    _inFlight = true;
     state = const AsyncLoading();
     try {
       final result = await AsyncValue.guard(() async {
@@ -91,8 +103,58 @@ class InterestGroupMembershipController
           // A saved change stays saved; a failed refresh shows on the screens
           // that read the profile, with their own Retry.
         }
+        // Not awaited: the slide needn't wait for the list of all groups.
+        unawaited(_refreshCatalog(repo));
       }
       if (ref.mounted) state = result;
+    } finally {
+      _inFlight = false;
+      link.close();
+    }
+  }
+
+  /// The list of all groups shows member counts, and the app keeps it for
+  /// ten minutes (the server's `max-age`). Fetch it past that cache, which
+  /// stores the new copy, then let the list read it again.
+  ///
+  /// One at a time, in order: a join's fetch answered after a later leave's
+  /// would otherwise store the older count over the newer one.
+  ///
+  /// Dropped if, by its turn, the user has signed out or switched accounts.
+  Future<void> _refreshCatalog(InterestGroupsRepository repo) {
+    final link = ref.keepAlive(); // outlives the join that started it
+    final tokens = ref.read(tokenStorageProvider);
+    final previous = _catalogRefresh;
+    return _catalogRefresh = () async {
+      try {
+        final user = await _userId(tokens);
+        await previous;
+        if (user == null || await _userId(tokens) != user) return;
+        await repo.getCatalog(fresh: true);
+        ref.invalidate(interestGroupsCatalogProvider);
+      } on Object catch (_) {
+        // The list keeps what it shows, and its own pull-to-refresh.
+      } finally {
+        link.close();
+      }
+    }();
+  }
+
+  Future<void>? _catalogRefresh;
+
+  static Future<String?> _userId(TokenStorage tokens) async {
+    final token = await tokens.readAccessToken();
+    if (token == null || token.isEmpty) return null; // signed out
+    return jwtClaim(token, 'id') ?? '';
+  }
+
+  /// Whether there's room to join one more, asking the server again when the
+  /// app thinks the user is at their limit. Throws the reason when not; sends
+  /// no join, so a screen can check before offering the slide.
+  Future<void> checkRoom() async {
+    final link = ref.keepAlive(); // a screen may only read this provider
+    try {
+      await _stopAtLimit();
     } finally {
       link.close();
     }

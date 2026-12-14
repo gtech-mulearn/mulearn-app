@@ -5,6 +5,7 @@ import 'package:mulearn_app/core/network/api_envelope.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/features/projects/domain/entities/project.dart';
+import 'package:mulearn_app/features/projects/domain/entities/project_sort.dart';
 import 'package:mulearn_app/features/projects/domain/repositories/projects_repository.dart';
 
 /// `api/dashboard/projects/urls.py` and the skill list.
@@ -230,11 +231,16 @@ class ProjectsRepositoryImpl implements ProjectsRepository {
   }
 
   @override
-  Future<ProjectPage> feed({String search = '', int pageIndex = 1}) => _guard(
+  Future<ProjectPage> feed({
+    String search = '',
+    ProjectSort sort = ProjectSort.recent,
+    int pageIndex = 1,
+  }) => _guard(
     () async => parsePage(
       await _remote.list({
         ...PageIndexPaging.query(pageIndex, perPage: projectsPerPage),
         if (search.trim().isNotEmpty) 'search': search.trim(),
+        'sortBy': sort.sortBy,
       }),
     ),
   );

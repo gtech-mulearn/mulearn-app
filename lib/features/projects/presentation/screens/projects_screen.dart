@@ -14,12 +14,13 @@ import 'package:mulearn_app/core/utils/search_debouncer.dart';
 import 'package:mulearn_app/core/widgets/mu_paged_list.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/features/projects/domain/entities/project.dart';
+import 'package:mulearn_app/features/projects/domain/entities/project_sort.dart';
 import 'package:mulearn_app/features/projects/presentation/providers/projects_providers.dart';
 
 enum _Tab { explore, yours }
 
 /// Projects, as on the dashboard: Explore what learners published (search,
-/// upvotes, comments), or Yours — everything you made or are on, drafts
+/// newest or oldest first, upvotes, comments), or Yours — everything you made or are on, drafts
 /// included. New project is pinned at the bottom.
 class ProjectsScreen extends ConsumerStatefulWidget {
   const ProjectsScreen({super.key});
@@ -32,6 +33,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
   final _search = TextEditingController();
   _Tab _tab = _Tab.explore;
   String _query = '';
+  ProjectSort _sort = ProjectSort.recent;
   late final _debouncer = SearchDebouncer((q) {
     if (mounted) setState(() => _query = q);
   });
@@ -56,7 +58,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
             Expanded(
               child: MuRefresh(
                 onRefresh: () => Future.wait([
-                  ref.refresh(projectsFeedProvider(_query).future),
+                  ref.refresh(projectsFeedProvider(_query, sort: _sort).future),
                   ref.refresh(myProjectsProvider.future),
                 ]),
                 child: CustomScrollView(
@@ -133,6 +135,19 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                                   onChanged: _debouncer.onChanged,
                                   onSubmitted: _debouncer.submit,
                                 ),
+                                const SizedBox(height: MuSpacing.space3),
+                                Wrap(
+                                  spacing: MuSpacing.space2,
+                                  children: [
+                                    for (final sort in ProjectSort.values)
+                                      MuFilterChip(
+                                        label: sort.label,
+                                        selected: sort == _sort,
+                                        onTap: () =>
+                                            setState(() => _sort = sort),
+                                      ),
+                                  ],
+                                ),
                                 const SizedBox(height: MuSpacing.space4),
                               ] else
                                 ..._yours(mine),
@@ -177,14 +192,15 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
   Widget _explore() {
     final blocked = ref.watch(blockedUsersProvider);
     return ref
-        .watch(projectsFeedProvider(_query))
+        .watch(projectsFeedProvider(_query, sort: _sort))
         .when(
           skipError: true,
           loading: () => const SliverToBoxAdapter(child: _Loading()),
           error: (e, _) => SliverToBoxAdapter(
             child: _Problem(
               error: e,
-              onRetry: () => ref.invalidate(projectsFeedProvider(_query)),
+              onRetry: () =>
+                  ref.invalidate(projectsFeedProvider(_query, sort: _sort)),
             ),
           ),
           data: (paged) {
@@ -206,7 +222,9 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                     state: shown,
                     gap: MuSpacing.space4,
                     onLoadMore: () => ref
-                        .read(projectsFeedProvider(_query).notifier)
+                        .read(
+                          projectsFeedProvider(_query, sort: _sort).notifier,
+                        )
                         .loadMore(),
                     itemBuilder: (_, project, _) =>
                         ProjectCard(project: project),
@@ -310,8 +328,9 @@ class _Logo extends StatelessWidget {
   );
 }
 
-/// A published project as a card: its first screenshot (or a generated
-/// poster), title, who made it, skills, upvotes and comments. Opens it.
+/// A published project as a card: a short band of its first screenshot (or
+/// logo, or a generated poster), title, who made it, upvotes and comments,
+/// and a few skills. Short, so a phone shows more than one. Opens it.
 class ProjectCard extends StatelessWidget {
   const ProjectCard({required this.project, super.key});
 
@@ -341,42 +360,50 @@ class ProjectCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AspectRatio(
-                aspectRatio: 16 / 9,
+                aspectRatio: 3,
                 child: cover == null
-                    ? MuGeneratedPoster(text: p.title, fontSize: 30)
+                    ? MuGeneratedPoster(text: p.title, fontSize: 22)
                     : CachedNetworkImage(
                         imageUrl: cover,
                         fit: BoxFit.cover,
                         errorWidget: (_, _, _) =>
-                            MuGeneratedPoster(text: p.title, fontSize: 30),
+                            MuGeneratedPoster(text: p.title, fontSize: 22),
                       ),
               ),
               Padding(
-                padding: const EdgeInsets.all(MuSpacing.space4),
+                padding: const EdgeInsets.fromLTRB(
+                  MuSpacing.space4,
+                  MuSpacing.space3,
+                  MuSpacing.space4,
+                  MuSpacing.space3,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      p.title,
-                      style: mu.text.title3,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text('by ${p.ownerName}', style: mu.text.caption),
-                    if (p.skills.isNotEmpty) ...[
-                      const SizedBox(height: MuSpacing.space3),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final s in p.skills.take(4)) MuPill(s.name),
-                        ],
-                      ),
-                    ],
-                    const SizedBox(height: MuSpacing.space3),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                p.title,
+                                style: mu.text.title3,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'by ${p.ownerName}',
+                                style: mu.text.caption,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: MuSpacing.space3),
                         Icon(
                           LucideIcons.arrowBigUp,
                           size: MuSizes.iconSm + 2,
@@ -384,7 +411,7 @@ class ProjectCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text('${p.upvotes}', style: mu.text.label),
-                        const SizedBox(width: MuSpacing.space4),
+                        const SizedBox(width: MuSpacing.space3),
                         Icon(
                           LucideIcons.messageCircle,
                           size: MuSizes.iconSm,
@@ -394,6 +421,16 @@ class ProjectCard extends StatelessWidget {
                         Text('${p.comments.length}', style: mu.text.label),
                       ],
                     ),
+                    if (p.skills.isNotEmpty) ...[
+                      const SizedBox(height: MuSpacing.space2),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final s in p.skills.take(3)) MuPill(s.name),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
