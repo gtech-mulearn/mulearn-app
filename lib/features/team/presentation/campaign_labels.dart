@@ -23,6 +23,7 @@ String campaignStatusLabel(CampaignStatus status) => switch (status) {
   CampaignStatus.sent => 'Sent',
   CampaignStatus.cancelled => 'Cancelled',
   CampaignStatus.failed => 'Failed',
+  CampaignStatus.unknown => 'Unknown',
 };
 
 /// A role title as people read it: the backend's "Admins" is "Admin".

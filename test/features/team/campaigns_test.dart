@@ -244,6 +244,26 @@ void main() {
     expect(_rich('Everyone'), findsNothing);
   });
 
+  testWidgets('a status the app does not know is neutral, with no actions', (
+    tester,
+  ) async {
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) =>
+          _list([_campaign(id: 'c1', status: 'paused')]),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
+
+    expect(find.text('Unknown'), findsOneWidget);
+    expect(find.text('Failed'), findsNothing);
+
+    await tester.tap(_rich('Hello'));
+    await _settle(tester, 12);
+
+    expect(find.text('Unknown'), findsOneWidget);
+    expect(find.text('Send now'), findsNothing);
+    expect(find.text('Cancel campaign'), findsNothing);
+  });
+
   testWidgets('a row opens the campaign', (tester) async {
     final adapter = teamAdapter({
       'GET ${TeamPaths.campaigns}': (_) =>

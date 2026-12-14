@@ -278,11 +278,11 @@ void main() {
     });
     final list = await repoFor(adapter).campaigns();
     // Never Send or Cancel, and never "Everyone".
-    expect(list.single.status, CampaignStatus.failed);
+    expect(list.single.status, CampaignStatus.unknown);
     expect(list.single.audienceType, AudienceType.custom);
   });
 
-  test('an unknown status in the activity log reads as failed, and missing '
+  test('an unknown status in the activity log reads as unknown, and missing '
       'counts as 0', () async {
     final adapter = teamAdapter({
       'GET $_activity': (_) => FakeResponse(
@@ -305,7 +305,7 @@ void main() {
     });
     final page = await repoFor(adapter).activity(1);
     final campaign = page.items.single.campaign!;
-    expect(campaign.status, CampaignStatus.failed);
+    expect(campaign.status, CampaignStatus.unknown);
     expect(campaign.targetCount, 7);
     expect(campaign.sentCount, 0);
     expect(campaign.skippedCount, 0);
