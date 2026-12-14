@@ -54,6 +54,8 @@ class _Server {
 void main() {
   late FakeHttpAdapter adapter;
   late _Server server;
+  // How many times the list of all groups (with member counts) was fetched.
+  var catalogLoads = 0;
 
   Future<void> pump(
     WidgetTester tester, {
@@ -67,6 +69,7 @@ void main() {
     // A group's own page instead of the list.
     String? detailOf,
   }) async {
+    catalogLoads = 0;
     server = _Server(joined: joined, limit: serverLimit)
       ..rejectJoinWith = rejectJoinWith;
     List<Map<String, String>> links() => [
@@ -137,9 +140,10 @@ void main() {
       overrides: [
         dioProvider.overrideWithValue(fakeDio(adapter)),
         tokenStorageProvider.overrideWithValue(tokens),
-        interestGroupsCatalogProvider.overrideWith(
-          (_) async => [for (var n = 1; n <= 7; n++) _group(n)],
-        ),
+        interestGroupsCatalogProvider.overrideWith((_) async {
+          catalogLoads++;
+          return [for (var n = 1; n <= 7; n++) _group(n)];
+        }),
       ],
     );
     addTearDown(container.dispose);
@@ -203,6 +207,19 @@ void main() {
       ),
       findsOneWidget,
     );
+    await dismissToast(tester);
+  });
+
+  testWidgets('after a join the list fetches the member counts again', (
+    tester,
+  ) async {
+    await pump(tester, level: 'lvl4', joined: 1, serverLimit: 3);
+    expect(catalogLoads, 1);
+
+    await join7(tester);
+
+    expect(joinRequests(), 1);
+    expect(catalogLoads, 2, reason: "the joined group's count changed");
     await dismissToast(tester);
   });
 

@@ -92,7 +92,9 @@ class InterestGroupMembershipController
       if (!result.hasError || refused) {
         ref
           ..invalidate(myProfilePayloadProvider)
-          ..invalidate(interestGroupDetailProvider(groupId)); // member count
+          // Member counts: the group's page and the list of all groups.
+          ..invalidate(interestGroupDetailProvider(groupId))
+          ..invalidate(interestGroupsCatalogProvider);
         try {
           await ref.read(myInterestGroupIdsProvider.future);
         } on Object catch (_) {
