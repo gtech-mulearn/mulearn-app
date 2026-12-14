@@ -97,15 +97,24 @@ class TeamRemoteDataSource {
       );
 
   /// `{data, pagination}`.
+  /// Narrowed by [action] (an action code), [actor] (who did it, by exact
+  /// μID) and [from] and [to] (`YYYY-MM-DD`, UTC days, both included) when
+  /// given.
   Future<Map<String, dynamic>> fetchActivity(
     int pageIndex, {
     String? action,
+    String? actor,
+    String? from,
+    String? to,
   }) async => ApiEnvelope.unwrapObject(
     await _dio.get<dynamic>(
       TeamPaths.activityLog,
       queryParameters: {
         ...PageIndexPaging.query(pageIndex),
         if (action != null && action.isNotEmpty) 'action': action,
+        if (actor != null && actor.isNotEmpty) 'actor': actor,
+        'from': ?from,
+        'to': ?to,
       },
     ),
   );

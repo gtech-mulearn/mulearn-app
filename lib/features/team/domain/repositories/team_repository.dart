@@ -58,7 +58,15 @@ abstract interface class TeamRepository {
   /// Pushes logged over the last [days].
   Future<PushStats> pushStats(int days);
 
-  Future<ActivityPage> activity(int pageIndex, {String? action});
+  /// One page of the sent history, narrowed by [action], [actor] (a μID)
+  /// and the UTC days [from] and [to] (`YYYY-MM-DD`, both included).
+  Future<ActivityPage> activity(
+    int pageIndex, {
+    String? action,
+    String? actor,
+    String? from,
+    String? to,
+  });
 
   Future<List<ReferenceOption>> roles();
 

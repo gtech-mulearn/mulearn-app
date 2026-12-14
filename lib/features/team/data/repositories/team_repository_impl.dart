@@ -154,19 +154,30 @@ class TeamRepositoryImpl implements TeamRepository {
   );
 
   @override
-  Future<ActivityPage> activity(int pageIndex, {String? action}) =>
-      _guard(() async {
-        final body = await _remote.fetchActivity(pageIndex, action: action);
-        final items = parseEachOrReport(
-          body['data'] as List<dynamic>? ?? const [],
-          (json) => ActivityEntryDto.fromJson(json).toDomain(),
-          what: 'ActivityEntryDto',
-        );
-        final info = PageIndexPaging.parse(
-          body['pagination'] as Map<String, dynamic>?,
-        );
-        return (items: items, hasNext: info.hasNext);
-      });
+  Future<ActivityPage> activity(
+    int pageIndex, {
+    String? action,
+    String? actor,
+    String? from,
+    String? to,
+  }) => _guard(() async {
+    final body = await _remote.fetchActivity(
+      pageIndex,
+      action: action,
+      actor: actor,
+      from: from,
+      to: to,
+    );
+    final items = parseEachOrReport(
+      body['data'] as List<dynamic>? ?? const [],
+      (json) => ActivityEntryDto.fromJson(json).toDomain(),
+      what: 'ActivityEntryDto',
+    );
+    final info = PageIndexPaging.parse(
+      body['pagination'] as Map<String, dynamic>?,
+    );
+    return (items: items, hasNext: info.hasNext);
+  });
 
   @override
   Future<List<ReferenceOption>> roles() => _guard(

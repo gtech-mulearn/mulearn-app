@@ -760,8 +760,13 @@ class _HeldRepository implements TeamRepository {
   }
 
   @override
-  Future<ActivityPage> activity(int pageIndex, {String? action}) =>
-      _next('activity $pageIndex');
+  Future<ActivityPage> activity(
+    int pageIndex, {
+    String? action,
+    String? actor,
+    String? from,
+    String? to,
+  }) => _next('activity $pageIndex');
 
   @override
   Future<List<PushCampaign>> campaigns() => _next('campaigns');
