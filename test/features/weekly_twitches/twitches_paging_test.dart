@@ -11,6 +11,9 @@ class _Repo implements WeeklyTwitchesRepository {
   final asked = <int>[];
   final held = <int, Completer<TwitchPage>>{};
 
+  /// When set, page 1 waits for it (a refresh still on its way).
+  Future<void>? firstPageGate;
+
   static TwitchEpisode _ep(String id) => TwitchEpisode(
     id: id,
     show: TwitchShow.officeHours,
@@ -29,7 +32,9 @@ class _Repo implements WeeklyTwitchesRepository {
   }) {
     asked.add(pageIndex);
     if (pageIndex == 1) {
-      return Future.value((items: [_ep('p1')], hasNext: true));
+      final gate = firstPageGate;
+      final page = (items: [_ep('p1')], hasNext: true);
+      return gate == null ? Future.value(page) : gate.then((_) => page);
     }
     return (held[pageIndex] = Completer()).future;
   }
@@ -78,6 +83,51 @@ void main() {
         expect(repo.asked.last, 2, reason: 'page 2 is asked for again');
         repo.held[2]!.complete((items: [_Repo._ep('p2')], hasNext: false));
         await fresh;
+        expect(c.read(provider).value!.items.map((e) => e.id), ['p1', 'p2']);
+      },
+    );
+
+    test(
+      '$list: nothing more is asked for while a refresh is on its way',
+      () async {
+        final repo = _Repo();
+        final c = ProviderContainer(
+          overrides: [weeklyTwitchesRepositoryProvider.overrideWithValue(repo)],
+        );
+        addTearDown(c.dispose);
+        const show = TwitchShow.officeHours;
+        final isComingUp = list == 'coming up';
+        final provider = isComingUp
+            ? twitchesComingUpProvider(show)
+            : twitchesPastProvider(show);
+        final sub = c.listen(provider, (_, _) {});
+        addTearDown(sub.close);
+        Future<void> loadMore() => isComingUp
+            ? c.read(twitchesComingUpProvider(show).notifier).loadMore()
+            : c.read(twitchesPastProvider(show).notifier).loadMore();
+
+        await c.read(provider.future);
+        final gate = Completer<void>();
+        repo.firstPageGate = gate.future;
+        c.invalidate(provider);
+        await Future<void>.delayed(Duration.zero);
+        expect(c.read(provider).isLoading, isTrue);
+        expect(
+          c.read(provider).value,
+          isNotNull,
+          reason: 'old rows still show',
+        );
+
+        await loadMore();
+        expect(repo.asked, [1, 1], reason: 'no page 2 under a refresh');
+
+        gate.complete();
+        await c.read(provider.future);
+        final next = loadMore();
+        await Future<void>.delayed(Duration.zero);
+        expect(repo.asked.last, 2);
+        repo.held[2]!.complete((items: [_Repo._ep('p2')], hasNext: false));
+        await next;
         expect(c.read(provider).value!.items.map((e) => e.id), ['p1', 'p2']);
       },
     );
