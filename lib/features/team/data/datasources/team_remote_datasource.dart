@@ -47,6 +47,11 @@ class TeamRemoteDataSource {
   Future<Map<String, dynamic>> fetchCampaigns() async =>
       ApiEnvelope.unwrapObject(await _dio.get<dynamic>(TeamPaths.campaigns));
 
+  /// `{campaign}`. Throws the raw `DioException` (HTTP 404 when there is
+  /// no such campaign).
+  Future<Map<String, dynamic>> fetchCampaign(String id) async =>
+      ApiEnvelope.unwrapObject(await _dio.get<dynamic>(TeamPaths.campaign(id)));
+
   /// The saved campaign.
   Future<Map<String, dynamic>> createCampaign(
     Map<String, Object?> body,

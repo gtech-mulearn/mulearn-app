@@ -19,10 +19,10 @@ import 'package:mulearn_app/features/team/presentation/widgets/fact_row.dart';
 
 /// One push campaign in full, with Send now and Cancel where they apply. It
 /// reads the campaign from the loaded list, which updates on pull-to-refresh
-/// and after the user's own send or cancel; one that isn't there reads as
-/// not found. The backend lists only the newest 100 campaigns and has no
-/// way to fetch one by id, so an older one (opened from Sent history) is
-/// not found too.
+/// and after the user's own send or cancel. The list holds only the newest
+/// 100 campaigns, so one that isn't there (an older one, opened from Sent
+/// history) is fetched by id; only one the backend doesn't have reads as
+/// not found.
 class CampaignDetailScreen extends ConsumerStatefulWidget {
   const CampaignDetailScreen({required this.campaignId, super.key});
 
@@ -103,77 +103,98 @@ class _CampaignDetailScreenState extends ConsumerState<CampaignDetailScreen> {
     await _run(c, CampaignAction.cancel, 'Campaign cancelled');
   }
 
+  static const _title = 'Push campaign';
+
+  Widget _loading() => const MuWorkspacePage(
+    title: _title,
+    body: Center(child: MuDotsLoader(label: 'Loading the campaign…')),
+  );
+
+  Widget _failed(Object error, VoidCallback onRetry) => MuWorkspacePage(
+    title: _title,
+    body: ErrorRetryView(error: error, onRetry: onRetry),
+  );
+
   @override
   Widget build(BuildContext context) {
     final async = ref.watch(campaignsControllerProvider);
     return async.when(
       skipError: true,
-      loading: () => const MuWorkspacePage(
-        title: 'Push campaign',
-        body: Center(child: MuDotsLoader(label: 'Loading the campaign…')),
-      ),
-      error: (error, _) => MuWorkspacePage(
-        title: 'Push campaign',
-        body: ErrorRetryView(
-          error: error,
-          onRetry: () => ref.invalidate(campaignsControllerProvider),
-        ),
-      ),
+      loading: _loading,
+      error: (error, _) =>
+          _failed(error, () => ref.invalidate(campaignsControllerProvider)),
       data: (campaigns) {
-        final matches = campaigns.where((c) => c.id == widget.campaignId);
-        if (matches.isEmpty) {
-          return const MuWorkspacePage(
-            title: 'Push campaign',
-            body: Center(
-              child: SingleChildScrollView(
-                child: MuStateDisplay(
-                  variant: MuStateVariant.notFound,
-                  title: 'Campaign not found',
-                  description:
-                      'The app shows the newest 100 campaigns. This one may '
-                      'be older.',
-                ),
-              ),
-            ),
+        final listed = campaigns
+            .where((c) => c.id == widget.campaignId)
+            .firstOrNull;
+        if (listed != null) {
+          return _page(
+            listed,
+            onRefresh: ref.read(campaignsControllerProvider.notifier).refresh,
           );
         }
-        final c = matches.first;
-        final now = ref.watch(clockProvider)().toLocal();
-        final canSend =
-            c.status == CampaignStatus.draft ||
-            c.status == CampaignStatus.scheduled;
-        final canCancel = canSend || c.status == CampaignStatus.sending;
-        return MuWorkspacePage(
-          title: 'Push campaign',
-          body: MuRefresh(
-            onRefresh: ref.read(campaignsControllerProvider.notifier).refresh,
-            child: _Body(campaign: c, now: now),
-          ),
-          bottom: canCancel
-              ? Row(
-                  children: [
-                    Expanded(
-                      child: MuButton(
-                        label: 'Cancel campaign',
-                        variant: MuButtonVariant.danger,
-                        onPressed: _busy ? null : () => unawaited(_cancel(c)),
-                      ),
-                    ),
-                    if (canSend) ...[
-                      const SizedBox(width: MuSpacing.space3),
-                      Expanded(
-                        child: MuButton(
-                          label: 'Send now',
-                          loading: _busy,
-                          onPressed: _busy ? null : () => unawaited(_send(c)),
+        // Older than the newest 100 the list holds: fetch it on its own.
+        final byId = campaignByIdProvider(widget.campaignId);
+        return ref
+            .watch(byId)
+            .when(
+              skipError: true,
+              loading: _loading,
+              error: (error, _) => _failed(error, () => ref.invalidate(byId)),
+              data: (campaign) => campaign == null
+                  ? const MuWorkspacePage(
+                      title: _title,
+                      body: Center(
+                        child: SingleChildScrollView(
+                          child: MuStateDisplay(
+                            variant: MuStateVariant.notFound,
+                            title: 'Campaign not found',
+                            description: 'It may have been removed.',
+                          ),
                         ),
                       ),
-                    ],
-                  ],
-                )
-              : null,
-        );
+                    )
+                  : _page(campaign, onRefresh: () => ref.refresh(byId.future)),
+            );
       },
+    );
+  }
+
+  Widget _page(PushCampaign c, {required Future<void> Function() onRefresh}) {
+    final now = ref.watch(clockProvider)().toLocal();
+    final canSend =
+        c.status == CampaignStatus.draft ||
+        c.status == CampaignStatus.scheduled;
+    final canCancel = canSend || c.status == CampaignStatus.sending;
+    return MuWorkspacePage(
+      title: _title,
+      body: MuRefresh(
+        onRefresh: onRefresh,
+        child: _Body(campaign: c, now: now),
+      ),
+      bottom: canCancel
+          ? Row(
+              children: [
+                Expanded(
+                  child: MuButton(
+                    label: 'Cancel campaign',
+                    variant: MuButtonVariant.danger,
+                    onPressed: _busy ? null : () => unawaited(_cancel(c)),
+                  ),
+                ),
+                if (canSend) ...[
+                  const SizedBox(width: MuSpacing.space3),
+                  Expanded(
+                    child: MuButton(
+                      label: 'Send now',
+                      loading: _busy,
+                      onPressed: _busy ? null : () => unawaited(_send(c)),
+                    ),
+                  ),
+                ],
+              ],
+            )
+          : null,
     );
   }
 }

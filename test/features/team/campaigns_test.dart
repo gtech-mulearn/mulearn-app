@@ -791,21 +791,104 @@ void main() {
     expect(find.text('Cancel campaign'), findsNothing);
   });
 
-  testWidgets('a campaign not among the newest 100 reads as not found', (
+  testWidgets('a campaign older than the newest 100 is fetched by id', (
     tester,
   ) async {
     final adapter = teamAdapter({
       'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+      'GET ${TeamPaths.campaign('old')}': (_) => FakeResponse(
+        200,
+        okEnvelope({
+          'campaign': _campaign(
+            id: 'old',
+            title: 'An older push',
+            status: 'scheduled',
+            scheduledAt: '2026-11-25T10:00:00Z',
+          ),
+        }),
+      ),
     });
     await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('old'));
 
+    expect(callsTo(adapter, 'GET', TeamPaths.campaign('old')), hasLength(1));
+    expect(find.text('An older push'), findsOneWidget);
+    expect(find.text('Send now'), findsOneWidget);
+    expect(find.text('Campaign not found'), findsNothing);
+  });
+
+  testWidgets('a campaign the backend does not have reads as not found', (
+    tester,
+  ) async {
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+      // The backend's 404 still says statusCode 400 in its body.
+      'GET ${TeamPaths.campaign('gone')}': (_) =>
+          FakeResponse(404, failure('Campaign not found.')),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('gone'));
+
     expect(find.text('Campaign not found'), findsOneWidget);
-    expect(
-      find.text(
-        'The app shows the newest 100 campaigns. This one may be older.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('It may have been removed.'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+  });
+
+  testWidgets('a refused Send now reloads, so the old buttons go', (
+    tester,
+  ) async {
+    var gets = 0;
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) {
+        gets++;
+        // The scheduler started it between opening and pressing Send now.
+        return _list([_campaign(status: gets == 1 ? 'scheduled' : 'sent')]);
+      },
+      'POST ${TeamPaths.campaignAction('c-new', 'send')}': (_) =>
+          FakeResponse(400, failure('This campaign is already sending.')),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('c-new'));
+
+    await tester.tap(find.text('Send now'));
+    await _settle(tester, 12);
+    await tester.tap(find.text('Send'));
+    await _settle(tester, 14);
+
+    expect(find.text('This campaign is already sending.'), findsOneWidget);
+    expect(gets, 2);
+    expect(find.text('Send now'), findsNothing);
+    expect(find.text('Cancel campaign'), findsNothing);
+  });
+
+  testWidgets('cancelling an older campaign fetches it again', (tester) async {
+    var fetches = 0;
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+      'GET ${TeamPaths.campaign('old')}': (_) {
+        fetches++;
+        return FakeResponse(
+          200,
+          okEnvelope({
+            'campaign': _campaign(
+              id: 'old',
+              title: 'An older push',
+              status: fetches == 1 ? 'scheduled' : 'cancelled',
+              scheduledAt: '2026-11-25T10:00:00Z',
+            ),
+          }),
+        );
+      },
+      'POST ${TeamPaths.campaignAction('old', 'cancel')}': (_) =>
+          FakeResponse(200, okEnvelope(null)),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('old'));
+
+    await tester.tap(find.text('Cancel campaign'));
+    await _settle(tester, 12);
+    await tester.tap(find.text('Yes, cancel it'));
+    await _settle(tester, 14);
+
+    expect(fetches, 2);
+    expect(find.text('Cancel campaign'), findsNothing);
+    expect(find.text('Send now'), findsNothing);
   });
 
   group('Send test to me', () {

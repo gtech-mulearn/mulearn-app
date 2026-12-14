@@ -57,11 +57,20 @@ class CampaignsController extends _$CampaignsController {
   }
 
   /// Sends or cancels one campaign, then refreshes. Rethrows the backend's
-  /// error.
+  /// error, after refreshing too: a refused Send now or Cancel usually
+  /// means the campaign moved on (the scheduler started it, someone else
+  /// cancelled it), so no screen keeps offering the old buttons.
   Future<void> act(String id, CampaignAction action) async {
     final link = ref.keepAlive();
     try {
-      await ref.read(teamRepositoryProvider).campaignAction(id, action);
+      try {
+        await ref.read(teamRepositoryProvider).campaignAction(id, action);
+      } on Object {
+        _refreshCampaign(id);
+        await _refreshAfterWrite(reloadOnFailure: true);
+        rethrow;
+      }
+      _refreshCampaign(id);
       _refreshOthers(sent: action == CampaignAction.send);
       await _refreshAfterWrite(reloadOnFailure: true);
     } finally {
@@ -87,6 +96,12 @@ class CampaignsController extends _$CampaignsController {
       _refreshOthers(sent: true);
       link.close();
     }
+  }
+
+  /// A campaign opened by id (one older than the list's newest 100) shows
+  /// what the backend says now.
+  void _refreshCampaign(String id) {
+    if (ref.mounted) ref.invalidate(campaignByIdProvider(id));
   }
 
   /// What a write changes elsewhere: Sent history logs it, and a send
@@ -115,3 +130,10 @@ class CampaignsController extends _$CampaignsController {
     }
   }
 }
+
+/// One campaign by id, null when there is none. The detail uses it for a
+/// campaign that isn't in the list, which holds only the newest 100 (Sent
+/// history can open older ones).
+@Riverpod(retry: noRetry)
+Future<PushCampaign?> campaignById(Ref ref, String id) =>
+    ref.watch(teamRepositoryProvider).campaign(id);

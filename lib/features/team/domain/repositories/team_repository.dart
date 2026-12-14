@@ -33,6 +33,10 @@ abstract interface class TeamRepository {
 
   Future<List<PushCampaign>> campaigns();
 
+  /// One campaign by id, null when there is none. Reaches campaigns older
+  /// than the newest 100 that [campaigns] lists (Sent history opens them).
+  Future<PushCampaign?> campaign(String id);
+
   /// Sends `scheduled_at` as a UTC ISO time with `Z`.
   Future<PushCampaign> createCampaign(CampaignDraft draft);
 

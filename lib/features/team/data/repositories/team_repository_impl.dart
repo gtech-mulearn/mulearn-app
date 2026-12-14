@@ -84,6 +84,21 @@ class TeamRepositoryImpl implements TeamRepository {
   });
 
   @override
+  Future<PushCampaign?> campaign(String id) async {
+    try {
+      final body = await _remote.fetchCampaign(id);
+      final row = body['campaign'];
+      if (row is! Map<String, dynamic>) return null;
+      return PushCampaignDto.fromJson(row).toDomain();
+    } on DioException catch (e) {
+      // The body says 400 on this backend's failures; the HTTP status is
+      // the one that tells "no such campaign" apart.
+      if (e.response?.statusCode == 404) return null;
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  @override
   Future<PushCampaign> createCampaign(CampaignDraft draft) => _guard(() async {
     final scheduledAt = draft.scheduledAt;
     final row = await _remote.createCampaign({

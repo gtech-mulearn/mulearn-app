@@ -487,6 +487,10 @@ abstract final class TeamPaths {
   /// `GET` -> `{campaigns: [...]}`; `POST` a draft or scheduled campaign.
   static const String campaigns = '/api/v1/push/admin/campaigns/';
 
+  /// `GET` -> `{campaign}`: one campaign, also one older than the newest
+  /// 100 the list shows. HTTP 404 when there is none.
+  static String campaign(String id) => '/api/v1/push/admin/campaigns/$id/';
+
   /// `POST` `send` or `cancel` on one campaign.
   static String campaignAction(String id, String action) =>
       '/api/v1/push/admin/campaigns/$id/$action/';
