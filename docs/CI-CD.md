@@ -430,9 +430,10 @@ bash .github/scripts/check_icon_font.sh --update \
 ```
 
 From then on PRs are checked against that release, before it is published.
-If the release stalls and patches must go to the old one again, revert the
-recorded font in a PR first. Shorebird's dry run checks the real target
-either way; this check only catches it earlier.
+If the release stalls and patches must go to the old one again, the patched
+code has to match the old font anyway: revert the recorded font together with
+the changes that altered it, in one PR. Shorebird's dry run checks the real
+target either way; this check only catches it earlier.
 
 ### Checklist for every patch
 
