@@ -54,19 +54,16 @@ class TwitchesComingUp extends _$TwitchesComingUp {
       get: () => state.value,
       set: (s) => state = AsyncData(s),
       what: 'coming-up episodes',
-      fetch: () async {
-        final next = _pageIndex + 1;
-        final page = await ref
-            .read(weeklyTwitchesRepositoryProvider)
-            .episodes(
-              show,
-              statuses: _comingUp,
-              soonestFirst: true,
-              pageIndex: next,
-            );
-        _pageIndex = next;
-        return page;
-      },
+      next: _pageIndex + 1,
+      fetch: (next) => ref
+          .read(weeklyTwitchesRepositoryProvider)
+          .episodes(
+            show,
+            statuses: _comingUp,
+            soonestFirst: true,
+            pageIndex: next,
+          ),
+      accepted: (next) => _pageIndex = next,
       order: _byTime,
     ),
   );
@@ -95,34 +92,36 @@ class TwitchesPast extends _$TwitchesPast {
       get: () => state.value,
       set: (s) => state = AsyncData(s),
       what: 'past episodes',
-      fetch: () async {
-        final next = _pageIndex + 1;
-        final page = await ref
-            .read(weeklyTwitchesRepositoryProvider)
-            .episodes(show, statuses: _past, pageIndex: next);
-        _pageIndex = next;
-        return page;
-      },
+      next: _pageIndex + 1,
+      fetch: (next) => ref
+          .read(weeklyTwitchesRepositoryProvider)
+          .episodes(show, statuses: _past, pageIndex: next),
+      accepted: (next) => _pageIndex = next,
     ),
   );
 }
 
 /// The next page of an episode list: rows stay while it loads, and a
 /// failure keeps them with the error so the footer can offer a retry.
+/// The cursor moves to [next] (through [accepted]) only when the page is
+/// shown: a page that lands after a refresh, or fails, leaves it alone.
 Future<void> _loadNextPage(
   Ref ref, {
   required PagedState<TwitchEpisode>? Function() get,
   required void Function(PagedState<TwitchEpisode>) set,
   required String what,
-  required Future<TwitchPage> Function() fetch,
+  required int next,
+  required Future<TwitchPage> Function(int pageIndex) fetch,
+  required void Function(int pageIndex) accepted,
   List<TwitchEpisode> Function(List<TwitchEpisode>)? order,
 }) async {
   final current = get();
   if (current == null || !current.hasMore) return;
   set(current.copyWith(isLoadingMore: true, loadMoreError: null));
   try {
-    final page = await fetch();
+    final page = await fetch(next);
     if (!ref.mounted) return;
+    accepted(next);
     final items = mergeUniqueBy(current.items, page.items, (e) => e.id);
     set(
       PagedState(
