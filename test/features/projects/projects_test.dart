@@ -305,6 +305,14 @@ void main() {
     await settle(tester);
     expect(sortsSent(), ['-created_at', 'created_at']);
     expect(find.text('Campus Bus Tracker'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(MuFilterChip, 'Recent'));
+    await settle(tester);
+    expect(sortsSent(), [
+      '-created_at',
+      'created_at',
+    ], reason: 'Recent is still kept, so it is not asked for again');
+    expect(find.text('Campus Bus Tracker'), findsOneWidget);
   });
 
   testWidgets('explore shows the card; upvote and take it back', (
