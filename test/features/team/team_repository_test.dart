@@ -316,6 +316,50 @@ void main() {
     ]);
   });
 
+  test(
+    'pushStats splits each copy version into its reminder and key',
+    () async {
+      final adapter = teamAdapter({
+        'GET $_stats': (_) => FakeResponse(
+          200,
+          okEnvelope({
+            'days': 14,
+            'devices': {'devices': 0, 'users': 0},
+            'rows': <Object>[],
+            'variants': [
+              {'variant': 'STREAK_RESCUE:b', 'sent': 10, 'opened': 4},
+              // A key may hold a colon: only the first one splits.
+              {'variant': 'COMEBACK:legacy:2', 'sent': 3, 'opened': 0},
+              {'variant': 'OLD', 'sent': 1},
+              // Malformed: skipped, the rest still shows.
+              {'sent': 5, 'opened': 1},
+            ],
+          }),
+        ),
+      });
+      final stats = await repoFor(adapter).pushStats(14);
+      expect(stats.versions, const [
+        PushVersionStat(group: 'STREAK_RESCUE', key: 'b', sent: 10, opened: 4),
+        PushVersionStat(group: 'COMEBACK', key: 'legacy:2', sent: 3, opened: 0),
+        PushVersionStat(group: 'OLD', key: '', sent: 1, opened: 0),
+      ]);
+    },
+  );
+
+  test('pushStats from a backend without variants has no versions', () async {
+    final adapter = teamAdapter({
+      'GET $_stats': (_) => FakeResponse(
+        200,
+        okEnvelope({
+          'days': 14,
+          'devices': {'devices': 0, 'users': 0},
+          'rows': <Object>[],
+        }),
+      ),
+    });
+    expect((await repoFor(adapter).pushStats(14)).versions, isEmpty);
+  });
+
   test('an unknown campaign status or audience type is not trusted', () async {
     Map<String, dynamic> campaign(String status, String type) => {
       'id': 'c1',

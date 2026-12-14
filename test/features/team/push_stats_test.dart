@@ -79,6 +79,47 @@ void main() {
     });
   });
 
+  group('copy versions', () {
+    PushVersionStat v(String group, String key, int sent, int opened) =>
+        PushVersionStat(group: group, key: key, sent: sent, opened: opened);
+
+    test('are listed by reminder, then the best open rate first', () {
+      final stats = PushStats(
+        days: 14,
+        devices: 0,
+        users: 0,
+        rows: const [],
+        versions: [
+          v('STREAK_RESCUE', 'a', 100, 10),
+          v('COMEBACK', 'a', 10, 1),
+          v('STREAK_RESCUE', 'b', 10, 5),
+          v('STREAK_RESCUE', 'c', 0, 0),
+        ],
+      );
+      expect(
+        [for (final s in stats.sortedVersions()) '${s.group}:${s.key}'],
+        ['COMEBACK:a', 'STREAK_RESCUE:b', 'STREAK_RESCUE:a', 'STREAK_RESCUE:c'],
+      );
+    });
+
+    test('read as the reminder and the version, with opens', () {
+      expect(
+        pushVersionLabel(v('STREAK_RESCUE', 'b', 0, 0)),
+        'Keep the streak · b',
+      );
+      expect(
+        pushVersionLabel(v('MEETING_SOON', 'a', 0, 0)),
+        'Circle meeting soon · a',
+      );
+      expect(pushVersionLabel(v('NEW_RULE', '', 0, 0)), 'New rule');
+      expect(
+        pushVersionNote(v('COMEBACK', 'a', 1200, 372)),
+        '372 opened · 31%',
+      );
+      expect(pushVersionNote(v('COMEBACK', 'a', 0, 0)), isNull);
+    });
+  });
+
   group('labels', () {
     test('a kind reads as words', () {
       expect(pushKindLabel(_line()), 'Campaigns');

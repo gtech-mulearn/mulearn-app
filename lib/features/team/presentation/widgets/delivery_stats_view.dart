@@ -13,7 +13,8 @@ const List<int> kPushStatsPeriods = [7, 14, 30];
 
 /// Push campaigns' Delivery view: how many people and phones pushes can
 /// reach now, then for the chosen period how many pushes of each kind were
-/// sent and opened, and why the rest weren't. The backend gives totals per
+/// sent and opened, why the rest weren't, and how each copy version of a
+/// reminder did. The backend gives totals per
 /// period, not per day. Updates on pull-to-refresh; nothing polls.
 class DeliveryStatsView extends ConsumerWidget {
   const DeliveryStatsView({
@@ -73,6 +74,7 @@ class _Stats extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lines = stats.groupedLines();
+    final versions = stats.sortedVersions();
     return ListView(
       physics: const BouncingScrollPhysics(
         parent: AlwaysScrollableScrollPhysics(),
@@ -106,6 +108,20 @@ class _Stats extends StatelessWidget {
                 ),
             ],
           ),
+        if (versions.isNotEmpty) ...[
+          const MuSectionEyebrow('Copy versions'),
+          MuBarList(
+            items: [
+              for (final v in versions)
+                (
+                  label: pushVersionLabel(v),
+                  value: v.sent,
+                  icon: null,
+                  note: pushVersionNote(v),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }

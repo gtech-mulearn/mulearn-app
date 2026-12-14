@@ -11,25 +11,15 @@ import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/features/push_admin/domain/entities/push_admin.dart';
 import 'package:mulearn_app/features/push_admin/presentation/providers/push_admin_providers.dart';
+import 'package:mulearn_app/features/push_admin/presentation/push_rule_labels.dart';
 
-/// The engagement rules the backend knows (`api/push/config.py`), by key.
-const _ruleMeta = <String, ({String name, String about})>{
-  'MEETING_SOON': (
-    name: 'Circle meeting soon',
-    about: '1–2 hours before a meeting of the person’s circle.',
-  ),
-  'EVENT_SOON': (
-    name: 'Event coming up',
-    about: 'Within a day of an event they marked interested.',
-  ),
-  'STREAK_RESCUE': (
-    name: 'Keep the streak',
-    about: 'Evening, when a 2+ day karma streak would break today.',
-  ),
-  'COMEBACK': (
-    name: 'Come back',
-    about: 'After 3, 7, 14 and 30 days away, with new tasks in their groups.',
-  ),
+/// What each engagement rule does, by key.
+const _ruleAbout = <String, String>{
+  'MEETING_SOON': '1–2 hours before a meeting of the person’s circle.',
+  'EVENT_SOON': 'Within a day of an event they marked interested.',
+  'STREAK_RESCUE': 'Evening, when a 2+ day karma streak would break today.',
+  'COMEBACK':
+      'After 3, 7, 14 and 30 days away, with new tasks in their groups.',
 };
 
 /// Push settings (verified Admins): the push engine's settings only. Pause
@@ -133,24 +123,13 @@ class _Settings extends StatelessWidget {
   static String _hour(int h) =>
       formatTime(DateTime(2000, 1, 1, h)).replaceAll(' ', ' ');
 
-  /// A notification type in words: "LC_JOIN_REQUEST" is "Circle join
-  /// request".
-  static String _typeLabel(String code) {
-    final words = [
-      for (final w in code.split('_'))
-        if (w == 'LC') 'circle' else if (w.isNotEmpty) w.toLowerCase(),
-    ];
-    if (words.isEmpty) return code;
-    final text = words.join(' ');
-    return '${text[0].toUpperCase()}${text.substring(1)}';
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.mu.colors;
     final g = config.global;
     final types = [
-      for (final e in config.types.entries) (e.key, _typeLabel(e.key), e.value),
+      for (final e in config.types.entries)
+        (e.key, pushCodeWords(e.key), e.value),
     ]..sort((a, b) => a.$2.compareTo(b.$2));
     return ListView(
       physics: const BouncingScrollPhysics(
@@ -214,8 +193,8 @@ class _Settings extends StatelessWidget {
           for (final rule in config.rules) ...[
             MuSurfaceCard(
               child: MuSwitchTile(
-                label: _ruleMeta[rule.key]?.name ?? _typeLabel(rule.key),
-                subtitle: _ruleMeta[rule.key]?.about,
+                label: pushRuleName(rule.key),
+                subtitle: _ruleAbout[rule.key],
                 value: rule.enabled,
                 onChanged: saving
                     ? null

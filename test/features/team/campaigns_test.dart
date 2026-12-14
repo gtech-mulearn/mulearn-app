@@ -126,52 +126,54 @@ FakeResponse _testSent(int sent) => FakeResponse(
 );
 
 /// `GET /push/admin/stats/` for [days]: 4,100 people on 5,230 phones, a
-/// campaign, an activity type and a test push that found no phone.
-FakeResponse _stats(RequestOptions req) => FakeResponse(
-  200,
-  okEnvelope({
-    'days': int.parse('${req.queryParameters['days'] ?? 14}'),
-    'devices': {'devices': 5230, 'users': 4100},
-    'rows': [
-      {
-        'source': 'campaign',
-        'kind': 'CAMPAIGN',
-        'status': 'sent',
-        'n': 3900,
-        'opened': 780,
-      },
-      {
-        'source': 'campaign',
-        'kind': 'CAMPAIGN',
-        'status': 'skipped_quiet',
-        'n': 150,
-        'opened': 0,
-      },
-      {
-        'source': 'campaign',
-        'kind': 'CAMPAIGN',
-        'status': 'failed',
-        'n': 70,
-        'opened': 0,
-      },
-      {
-        'source': 'activity',
-        'kind': 'KARMA_AWARDED',
-        'status': 'sent',
-        'n': 1200,
-        'opened': 300,
-      },
-      {
-        'source': 'test',
-        'kind': 'TEST',
-        'status': 'no_device',
-        'n': 1,
-        'opened': 0,
-      },
-    ],
-    'variants': <Object>[],
-  }),
-);
+/// campaign, an activity type and a test push that found no phone, and the
+/// reminder copy [variants].
+FakeResponse _stats(RequestOptions req, {List<Object> variants = const []}) =>
+    FakeResponse(
+      200,
+      okEnvelope({
+        'days': int.parse('${req.queryParameters['days'] ?? 14}'),
+        'devices': {'devices': 5230, 'users': 4100},
+        'rows': [
+          {
+            'source': 'campaign',
+            'kind': 'CAMPAIGN',
+            'status': 'sent',
+            'n': 3900,
+            'opened': 780,
+          },
+          {
+            'source': 'campaign',
+            'kind': 'CAMPAIGN',
+            'status': 'skipped_quiet',
+            'n': 150,
+            'opened': 0,
+          },
+          {
+            'source': 'campaign',
+            'kind': 'CAMPAIGN',
+            'status': 'failed',
+            'n': 70,
+            'opened': 0,
+          },
+          {
+            'source': 'activity',
+            'kind': 'KARMA_AWARDED',
+            'status': 'sent',
+            'n': 1200,
+            'opened': 300,
+          },
+          {
+            'source': 'test',
+            'kind': 'TEST',
+            'status': 'no_device',
+            'n': 1,
+            'opened': 0,
+          },
+        ],
+        'variants': variants,
+      }),
+    );
 
 List<String?> _statsDays(FakeHttpAdapter adapter) => [
   for (final r in callsTo(adapter, 'GET', OutreachPaths.pushStats))
@@ -1314,11 +1316,47 @@ void main() {
         tester.getTopLeft(find.text('3,900')).dy,
         lessThan(tester.getTopLeft(find.text('Karma awarded')).dy),
       );
+      // No reminder copy was sent in the period.
+      expect(find.text('COPY VERSIONS'), findsNothing);
 
       // Nothing polls.
       await tester.pump(const Duration(seconds: 30));
       await _settle(tester, 2);
       expect(_statsDays(adapter), ['14']);
+    });
+
+    testWidgets('shows how each copy version of a reminder did', (
+      tester,
+    ) async {
+      final adapter = teamAdapter({
+        'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+        'GET ${OutreachPaths.pushStats}': (req) => _stats(
+          req,
+          variants: [
+            {'variant': 'STREAK_RESCUE:a', 'sent': 640, 'opened': 64},
+            {'variant': 'STREAK_RESCUE:b', 'sent': 610, 'opened': 183},
+          ],
+        ),
+      });
+      await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
+      await tester.tap(find.text('Delivery'));
+      await _settle(tester);
+
+      await tester.scrollUntilVisible(
+        find.text('Keep the streak · a'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('COPY VERSIONS'), findsOneWidget);
+      expect(find.text('610'), findsOneWidget);
+      expect(find.text('183 opened · 30%'), findsOneWidget);
+      expect(find.text('640'), findsOneWidget);
+      expect(find.text('64 opened · 10%'), findsOneWidget);
+      // The better open rate first.
+      expect(
+        tester.getTopLeft(find.text('Keep the streak · b')).dy,
+        lessThan(tester.getTopLeft(find.text('Keep the streak · a')).dy),
+      );
     });
 
     testWidgets('picking a period asks for that many days', (tester) async {

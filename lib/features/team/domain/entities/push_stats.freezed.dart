@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PushStats {
 
- int get days; int get devices; int get users; List<PushStatsRow> get rows;
+ int get days; int get devices; int get users; List<PushStatsRow> get rows;/// How each copy version of a reminder did, sent pushes only.
+ List<PushVersionStat> get versions;
 /// Create a copy of PushStats
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +28,20 @@ $PushStatsCopyWith<PushStats> get copyWith => _$PushStatsCopyWithImpl<PushStats>
 @override
 bool operator ==(Object other) {
   final _this = this as PushStats;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PushStats&&(identical(other.days, _this.days) || other.days == _this.days)&&(identical(other.devices, _this.devices) || other.devices == _this.devices)&&(identical(other.users, _this.users) || other.users == _this.users)&&const DeepCollectionEquality().equals(other.rows, _this.rows));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PushStats&&(identical(other.days, _this.days) || other.days == _this.days)&&(identical(other.devices, _this.devices) || other.devices == _this.devices)&&(identical(other.users, _this.users) || other.users == _this.users)&&const DeepCollectionEquality().equals(other.rows, _this.rows)&&const DeepCollectionEquality().equals(other.versions, _this.versions));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PushStats;
-  return Object.hash(runtimeType,_this.days,_this.devices,_this.users,const DeepCollectionEquality().hash(_this.rows));
+  return Object.hash(runtimeType,_this.days,_this.devices,_this.users,const DeepCollectionEquality().hash(_this.rows),const DeepCollectionEquality().hash(_this.versions));
 }
 
 @override
 String toString() {
   final _this = this as PushStats;
-  return 'PushStats(days: ${_this.days}, devices: ${_this.devices}, users: ${_this.users}, rows: ${_this.rows})';
+  return 'PushStats(days: ${_this.days}, devices: ${_this.devices}, users: ${_this.users}, rows: ${_this.rows}, versions: ${_this.versions})';
 }
 
 
@@ -51,7 +52,7 @@ abstract mixin class $PushStatsCopyWith<$Res>  {
   factory $PushStatsCopyWith(PushStats value, $Res Function(PushStats) _then) = _$PushStatsCopyWithImpl;
 @useResult
 $Res call({
- int days, int devices, int users, List<PushStatsRow> rows
+ int days, int devices, int users, List<PushStatsRow> rows, List<PushVersionStat> versions
 });
 
 
@@ -68,13 +69,14 @@ class _$PushStatsCopyWithImpl<$Res>
 
 /// Create a copy of PushStats
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? days = null,Object? devices = null,Object? users = null,Object? rows = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? days = null,Object? devices = null,Object? users = null,Object? rows = null,Object? versions = null,}) {
   return _then(PushStats(
 days: null == days ? _self.days : days // ignore: cast_nullable_to_non_nullable
 as int,devices: null == devices ? _self.devices : devices // ignore: cast_nullable_to_non_nullable
 as int,users: null == users ? _self.users : users // ignore: cast_nullable_to_non_nullable
 as int,rows: null == rows ? _self.rows : rows // ignore: cast_nullable_to_non_nullable
-as List<PushStatsRow>,
+as List<PushStatsRow>,versions: null == versions ? _self.versions : versions // ignore: cast_nullable_to_non_nullable
+as List<PushVersionStat>,
   ));
 }
 
@@ -159,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int days,  int devices,  int users,  List<PushStatsRow> rows)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int days,  int devices,  int users,  List<PushStatsRow> rows,  List<PushVersionStat> versions)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PushStats() when $default != null:
-return $default(_that.days,_that.devices,_that.users,_that.rows);case _:
+return $default(_that.days,_that.devices,_that.users,_that.rows,_that.versions);case _:
   return orElse();
 
 }
@@ -180,10 +182,10 @@ return $default(_that.days,_that.devices,_that.users,_that.rows);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int days,  int devices,  int users,  List<PushStatsRow> rows)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int days,  int devices,  int users,  List<PushStatsRow> rows,  List<PushVersionStat> versions)  $default,) {final _that = this;
 switch (_that) {
 case _PushStats():
-return $default(_that.days,_that.devices,_that.users,_that.rows);case _:
+return $default(_that.days,_that.devices,_that.users,_that.rows,_that.versions);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +202,10 @@ return $default(_that.days,_that.devices,_that.users,_that.rows);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int days,  int devices,  int users,  List<PushStatsRow> rows)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int days,  int devices,  int users,  List<PushStatsRow> rows,  List<PushVersionStat> versions)?  $default,) {final _that = this;
 switch (_that) {
 case _PushStats() when $default != null:
-return $default(_that.days,_that.devices,_that.users,_that.rows);case _:
+return $default(_that.days,_that.devices,_that.users,_that.rows,_that.versions);case _:
   return null;
 
 }
@@ -215,7 +217,7 @@ return $default(_that.days,_that.devices,_that.users,_that.rows);case _:
 
 
 class _PushStats extends PushStats {
-  const _PushStats({required this.days, required this.devices, required this.users, required  List<PushStatsRow> rows}): _rows = rows,super._();
+  const _PushStats({required this.days, required this.devices, required this.users, required  List<PushStatsRow> rows,  List<PushVersionStat> versions = const <PushVersionStat>[]}): _rows = rows,_versions = versions,super._();
   
 
 @override final  int days;
@@ -226,6 +228,15 @@ class _PushStats extends PushStats {
   if (_rows is EqualUnmodifiableListView) return _rows;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_rows);
+}
+
+/// How each copy version of a reminder did, sent pushes only.
+ final  List<PushVersionStat> _versions;
+/// How each copy version of a reminder did, sent pushes only.
+@override@JsonKey() List<PushVersionStat> get versions {
+  if (_versions is EqualUnmodifiableListView) return _versions;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_versions);
 }
 
 
@@ -239,18 +250,18 @@ _$PushStatsCopyWith<_PushStats> get copyWith => __$PushStatsCopyWithImpl<_PushSt
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PushStats&&(identical(other.days, days) || other.days == days)&&(identical(other.devices, devices) || other.devices == devices)&&(identical(other.users, users) || other.users == users)&&const DeepCollectionEquality().equals(other.rows, _rows));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PushStats&&(identical(other.days, days) || other.days == days)&&(identical(other.devices, devices) || other.devices == devices)&&(identical(other.users, users) || other.users == users)&&const DeepCollectionEquality().equals(other.rows, _rows)&&const DeepCollectionEquality().equals(other.versions, _versions));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,days,devices,users,const DeepCollectionEquality().hash(_rows));
+    return Object.hash(runtimeType,days,devices,users,const DeepCollectionEquality().hash(_rows),const DeepCollectionEquality().hash(_versions));
 }
 
 @override
 String toString() {
-    return 'PushStats(days: $days, devices: $devices, users: $users, rows: $rows)';
+    return 'PushStats(days: $days, devices: $devices, users: $users, rows: $rows, versions: $versions)';
 }
 
 
@@ -261,7 +272,7 @@ abstract mixin class _$PushStatsCopyWith<$Res> implements $PushStatsCopyWith<$Re
   factory _$PushStatsCopyWith(_PushStats value, $Res Function(_PushStats) _then) = __$PushStatsCopyWithImpl;
 @override @useResult
 $Res call({
- int days, int devices, int users, List<PushStatsRow> rows
+ int days, int devices, int users, List<PushStatsRow> rows, List<PushVersionStat> versions
 });
 
 
@@ -278,13 +289,287 @@ class __$PushStatsCopyWithImpl<$Res>
 
 /// Create a copy of PushStats
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? days = null,Object? devices = null,Object? users = null,Object? rows = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? days = null,Object? devices = null,Object? users = null,Object? rows = null,Object? versions = null,}) {
   return _then(_PushStats(
 days: null == days ? _self.days : days // ignore: cast_nullable_to_non_nullable
 as int,devices: null == devices ? _self.devices : devices // ignore: cast_nullable_to_non_nullable
 as int,users: null == users ? _self.users : users // ignore: cast_nullable_to_non_nullable
 as int,rows: null == rows ? _self._rows : rows // ignore: cast_nullable_to_non_nullable
-as List<PushStatsRow>,
+as List<PushStatsRow>,versions: null == versions ? _self._versions : versions // ignore: cast_nullable_to_non_nullable
+as List<PushVersionStat>,
+  ));
+}
+
+
+}
+
+/// @nodoc
+mixin _$PushVersionStat {
+
+ String get group; String get key; int get sent; int get opened;
+/// Create a copy of PushVersionStat
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PushVersionStatCopyWith<PushVersionStat> get copyWith => _$PushVersionStatCopyWithImpl<PushVersionStat>(this as PushVersionStat, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as PushVersionStat;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PushVersionStat&&(identical(other.group, _this.group) || other.group == _this.group)&&(identical(other.key, _this.key) || other.key == _this.key)&&(identical(other.sent, _this.sent) || other.sent == _this.sent)&&(identical(other.opened, _this.opened) || other.opened == _this.opened));
+}
+
+
+@override
+int get hashCode {
+  final _this = this as PushVersionStat;
+  return Object.hash(runtimeType,_this.group,_this.key,_this.sent,_this.opened);
+}
+
+@override
+String toString() {
+  final _this = this as PushVersionStat;
+  return 'PushVersionStat(group: ${_this.group}, key: ${_this.key}, sent: ${_this.sent}, opened: ${_this.opened})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PushVersionStatCopyWith<$Res>  {
+  factory $PushVersionStatCopyWith(PushVersionStat value, $Res Function(PushVersionStat) _then) = _$PushVersionStatCopyWithImpl;
+@useResult
+$Res call({
+ String group, String key, int sent, int opened
+});
+
+
+
+
+}
+/// @nodoc
+class _$PushVersionStatCopyWithImpl<$Res>
+    implements $PushVersionStatCopyWith<$Res> {
+  _$PushVersionStatCopyWithImpl(this._self, this._then);
+
+  final PushVersionStat _self;
+  final $Res Function(PushVersionStat) _then;
+
+/// Create a copy of PushVersionStat
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? group = null,Object? key = null,Object? sent = null,Object? opened = null,}) {
+  return _then(PushVersionStat(
+group: null == group ? _self.group : group // ignore: cast_nullable_to_non_nullable
+as String,key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
+as String,sent: null == sent ? _self.sent : sent // ignore: cast_nullable_to_non_nullable
+as int,opened: null == opened ? _self.opened : opened // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [PushVersionStat].
+extension PushVersionStatPatterns on PushVersionStat {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PushVersionStat value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PushVersionStat() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PushVersionStat value)  $default,){
+final _that = this;
+switch (_that) {
+case _PushVersionStat():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PushVersionStat value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PushVersionStat() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String group,  String key,  int sent,  int opened)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PushVersionStat() when $default != null:
+return $default(_that.group,_that.key,_that.sent,_that.opened);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String group,  String key,  int sent,  int opened)  $default,) {final _that = this;
+switch (_that) {
+case _PushVersionStat():
+return $default(_that.group,_that.key,_that.sent,_that.opened);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String group,  String key,  int sent,  int opened)?  $default,) {final _that = this;
+switch (_that) {
+case _PushVersionStat() when $default != null:
+return $default(_that.group,_that.key,_that.sent,_that.opened);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+
+
+class _PushVersionStat extends PushVersionStat {
+  const _PushVersionStat({required this.group, required this.key, required this.sent, required this.opened}): super._();
+  
+
+@override final  String group;
+@override final  String key;
+@override final  int sent;
+@override final  int opened;
+
+/// Create a copy of PushVersionStat
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PushVersionStatCopyWith<_PushVersionStat> get copyWith => __$PushVersionStatCopyWithImpl<_PushVersionStat>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PushVersionStat&&(identical(other.group, group) || other.group == group)&&(identical(other.key, key) || other.key == key)&&(identical(other.sent, sent) || other.sent == sent)&&(identical(other.opened, opened) || other.opened == opened));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,group,key,sent,opened);
+}
+
+@override
+String toString() {
+    return 'PushVersionStat(group: $group, key: $key, sent: $sent, opened: $opened)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PushVersionStatCopyWith<$Res> implements $PushVersionStatCopyWith<$Res> {
+  factory _$PushVersionStatCopyWith(_PushVersionStat value, $Res Function(_PushVersionStat) _then) = __$PushVersionStatCopyWithImpl;
+@override @useResult
+$Res call({
+ String group, String key, int sent, int opened
+});
+
+
+
+
+}
+/// @nodoc
+class __$PushVersionStatCopyWithImpl<$Res>
+    implements _$PushVersionStatCopyWith<$Res> {
+  __$PushVersionStatCopyWithImpl(this._self, this._then);
+
+  final _PushVersionStat _self;
+  final $Res Function(_PushVersionStat) _then;
+
+/// Create a copy of PushVersionStat
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? group = null,Object? key = null,Object? sent = null,Object? opened = null,}) {
+  return _then(_PushVersionStat(
+group: null == group ? _self.group : group // ignore: cast_nullable_to_non_nullable
+as String,key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
+as String,sent: null == sent ? _self.sent : sent // ignore: cast_nullable_to_non_nullable
+as int,opened: null == opened ? _self.opened : opened // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 

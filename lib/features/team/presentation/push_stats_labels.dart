@@ -1,4 +1,5 @@
 import 'package:mulearn_app/core/utils/count_format.dart';
+import 'package:mulearn_app/features/push_admin/presentation/push_rule_labels.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_stats.dart';
 
 /// Why pushes weren't sent, after their count: "150 in quiet hours".
@@ -18,7 +19,7 @@ String pushKindLabel(PushStatsLine l) => switch (l.source) {
   'campaign' => 'Campaigns',
   'engagement' => 'Reminders',
   'test' => 'Test pushes',
-  _ => _words(l.kind),
+  _ => pushCodeWords(l.kind),
 };
 
 /// A line's details under its sent count: how many were opened, failed and
@@ -35,15 +36,13 @@ String? pushLineNote(PushStatsLine l) {
 }
 
 String _whyNotSent(String status) =>
-    _notSent[status] ?? _words(status).toLowerCase();
+    _notSent[status] ?? pushCodeWords(status).toLowerCase();
 
-/// A backend code in words: "LC_JOIN_REQUEST" is "Circle join request".
-String _words(String code) {
-  final words = [
-    for (final w in code.split('_'))
-      if (w == 'LC') 'circle' else if (w.isNotEmpty) w.toLowerCase(),
-  ];
-  if (words.isEmpty) return code;
-  final text = words.join(' ');
-  return '${text[0].toUpperCase()}${text.substring(1)}';
-}
+/// A copy version's line: "Keep the streak · b".
+String pushVersionLabel(PushVersionStat v) =>
+    [pushRuleName(v.group), if (v.key.isNotEmpty) v.key].join(' · ');
+
+/// Under a version's sent count: "120 opened · 31%".
+String? pushVersionNote(PushVersionStat v) => v.sent == 0
+    ? null
+    : '${formatCount(v.opened)} opened · ${(100 * v.openRate).round()}%';
