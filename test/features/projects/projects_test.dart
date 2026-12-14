@@ -288,6 +288,25 @@ void main() {
     expect(find.text('Campus Bus Tracker'), findsNothing);
   });
 
+  testWidgets('explore asks for newest first; Oldest flips the order', (
+    tester,
+  ) async {
+    await pump(tester, '/projects');
+    List<Object?> sortsSent() => [
+      for (final r in adapter.requests)
+        if (r.method == 'GET' &&
+            r.path == '$_p/' &&
+            !r.queryParameters.containsKey('muid'))
+          r.queryParameters['sortBy'],
+    ];
+    expect(sortsSent(), ['-created_at']);
+
+    await tester.tap(find.widgetWithText(MuFilterChip, 'Oldest'));
+    await settle(tester);
+    expect(sortsSent(), ['-created_at', 'created_at']);
+    expect(find.text('Campus Bus Tracker'), findsOneWidget);
+  });
+
   testWidgets('explore shows the card; upvote and take it back', (
     tester,
   ) async {

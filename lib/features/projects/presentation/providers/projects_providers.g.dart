@@ -103,21 +103,21 @@ final class ProjectsViewerProvider
 
 String _$projectsViewerHash() => r'4a4cc85eb413c42dd4460e1bb0a4b2af981a1e7d';
 
-/// Published projects for a search (all when empty), a page at a time.
-/// Each search is kept for a while once seen.
+/// Published projects for a search (all when empty) in [sort] order, a page
+/// at a time. Each search and order is kept for a while once seen.
 
 @ProviderFor(ProjectsFeed)
 final projectsFeedProvider = ProjectsFeedFamily._();
 
-/// Published projects for a search (all when empty), a page at a time.
-/// Each search is kept for a while once seen.
+/// Published projects for a search (all when empty) in [sort] order, a page
+/// at a time. Each search and order is kept for a while once seen.
 final class ProjectsFeedProvider
     extends $AsyncNotifierProvider<ProjectsFeed, PagedState<Project>> {
-  /// Published projects for a search (all when empty), a page at a time.
-  /// Each search is kept for a while once seen.
+  /// Published projects for a search (all when empty) in [sort] order, a page
+  /// at a time. Each search and order is kept for a while once seen.
   ProjectsFeedProvider._({
     required ProjectsFeedFamily super.from,
-    required String super.argument,
+    required (String, {ProjectSort sort}) super.argument,
   }) : super(
          retry: noRetry,
          name: r'projectsFeedProvider',
@@ -133,7 +133,7 @@ final class ProjectsFeedProvider
   String toString() {
     return r'projectsFeedProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -151,10 +151,10 @@ final class ProjectsFeedProvider
   }
 }
 
-String _$projectsFeedHash() => r'b12a8318d1f9441ae3c1f5c40d3c461b983771a4';
+String _$projectsFeedHash() => r'33695d0e11214a8e49c4d4f870de1f21af810dbc';
 
-/// Published projects for a search (all when empty), a page at a time.
-/// Each search is kept for a while once seen.
+/// Published projects for a search (all when empty) in [sort] order, a page
+/// at a time. Each search and order is kept for a while once seen.
 
 final class ProjectsFeedFamily extends $Family
     with
@@ -163,7 +163,7 @@ final class ProjectsFeedFamily extends $Family
           AsyncValue<PagedState<Project>>,
           PagedState<Project>,
           FutureOr<PagedState<Project>>,
-          String
+          (String, {ProjectSort sort})
         > {
   ProjectsFeedFamily._()
     : super(
@@ -174,24 +174,30 @@ final class ProjectsFeedFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// Published projects for a search (all when empty), a page at a time.
-  /// Each search is kept for a while once seen.
+  /// Published projects for a search (all when empty) in [sort] order, a page
+  /// at a time. Each search and order is kept for a while once seen.
 
-  ProjectsFeedProvider call(String search) =>
-      ProjectsFeedProvider._(argument: search, from: this);
+  ProjectsFeedProvider call(
+    String search, {
+    ProjectSort sort = ProjectSort.recent,
+  }) => ProjectsFeedProvider._(argument: (search, sort: sort), from: this);
 
   @override
   String toString() => r'projectsFeedProvider';
 }
 
-/// Published projects for a search (all when empty), a page at a time.
-/// Each search is kept for a while once seen.
+/// Published projects for a search (all when empty) in [sort] order, a page
+/// at a time. Each search and order is kept for a while once seen.
 
 abstract class _$ProjectsFeed extends $AsyncNotifier<PagedState<Project>> {
-  late final _$args = ref.$arg as String;
-  String get search => _$args;
+  late final _$args = ref.$arg as (String, {ProjectSort sort});
+  String get search => _$args.$1;
+  ProjectSort get sort => _$args.sort;
 
-  FutureOr<PagedState<Project>> build(String search);
+  FutureOr<PagedState<Project>> build(
+    String search, {
+    ProjectSort sort = ProjectSort.recent,
+  });
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -205,7 +211,7 @@ abstract class _$ProjectsFeed extends $AsyncNotifier<PagedState<Project>> {
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(ref, () => build(_$args.$1, sort: _$args.sort));
   }
 }
 
