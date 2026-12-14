@@ -321,7 +321,7 @@ class _Body extends StatelessWidget {
         if (k.status == CampaignStatus.sending) ...[
           const SizedBox(height: MuSpacing.space4),
           Text(
-            'Sending now. Pull down for the latest numbers.',
+            'Sending now. The numbers update as it goes.',
             style: mu.text.body.copyWith(color: c.ink2),
           ),
         ],

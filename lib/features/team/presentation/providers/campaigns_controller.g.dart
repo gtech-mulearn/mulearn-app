@@ -9,17 +9,23 @@ part of 'campaigns_controller.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 /// Push campaigns, newest first. Loads on open and on pull-to-refresh, and
-/// after the user's own create, send or cancel. Nothing polls.
+/// after the user's own create, send or cancel. While a screen shows them
+/// it also refreshes by itself when a campaign is sending or its scheduled
+/// time comes ([campaignRefreshDelay]).
 
 @ProviderFor(CampaignsController)
 final campaignsControllerProvider = CampaignsControllerProvider._();
 
 /// Push campaigns, newest first. Loads on open and on pull-to-refresh, and
-/// after the user's own create, send or cancel. Nothing polls.
+/// after the user's own create, send or cancel. While a screen shows them
+/// it also refreshes by itself when a campaign is sending or its scheduled
+/// time comes ([campaignRefreshDelay]).
 final class CampaignsControllerProvider
     extends $AsyncNotifierProvider<CampaignsController, List<PushCampaign>> {
   /// Push campaigns, newest first. Loads on open and on pull-to-refresh, and
-  /// after the user's own create, send or cancel. Nothing polls.
+  /// after the user's own create, send or cancel. While a screen shows them
+  /// it also refreshes by itself when a campaign is sending or its scheduled
+  /// time comes ([campaignRefreshDelay]).
   CampaignsControllerProvider._()
     : super(
         from: null,
@@ -40,10 +46,12 @@ final class CampaignsControllerProvider
 }
 
 String _$campaignsControllerHash() =>
-    r'c549452d1eb848bf2b30b534b37454b53fa5a2b7';
+    r'934a45fd7c7b93a554dec257630098fd9330fa3b';
 
 /// Push campaigns, newest first. Loads on open and on pull-to-refresh, and
-/// after the user's own create, send or cancel. Nothing polls.
+/// after the user's own create, send or cancel. While a screen shows them
+/// it also refreshes by itself when a campaign is sending or its scheduled
+/// time comes ([campaignRefreshDelay]).
 
 abstract class _$CampaignsController
     extends $AsyncNotifier<List<PushCampaign>> {
@@ -67,14 +75,16 @@ abstract class _$CampaignsController
 
 /// One campaign by id, null when there is none. The detail uses it for a
 /// campaign that isn't in the list, which holds only the newest 100 (Sent
-/// history can open older ones).
+/// history can open older ones). Like the list, it refreshes by itself
+/// while it is sending or its scheduled time comes.
 
 @ProviderFor(campaignById)
 final campaignByIdProvider = CampaignByIdFamily._();
 
 /// One campaign by id, null when there is none. The detail uses it for a
 /// campaign that isn't in the list, which holds only the newest 100 (Sent
-/// history can open older ones).
+/// history can open older ones). Like the list, it refreshes by itself
+/// while it is sending or its scheduled time comes.
 
 final class CampaignByIdProvider
     extends
@@ -86,7 +96,8 @@ final class CampaignByIdProvider
     with $FutureModifier<PushCampaign?>, $FutureProvider<PushCampaign?> {
   /// One campaign by id, null when there is none. The detail uses it for a
   /// campaign that isn't in the list, which holds only the newest 100 (Sent
-  /// history can open older ones).
+  /// history can open older ones). Like the list, it refreshes by itself
+  /// while it is sending or its scheduled time comes.
   CampaignByIdProvider._({
     required CampaignByIdFamily super.from,
     required String super.argument,
@@ -131,11 +142,12 @@ final class CampaignByIdProvider
   }
 }
 
-String _$campaignByIdHash() => r'df101b64b4464056c1e572ec135536d2f4db2a68';
+String _$campaignByIdHash() => r'72e35fda6e7bdb7b7737f0c5ec413b33dfb905ac';
 
 /// One campaign by id, null when there is none. The detail uses it for a
 /// campaign that isn't in the list, which holds only the newest 100 (Sent
-/// history can open older ones).
+/// history can open older ones). Like the list, it refreshes by itself
+/// while it is sending or its scheduled time comes.
 
 final class CampaignByIdFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<PushCampaign?>, String> {
@@ -150,7 +162,8 @@ final class CampaignByIdFamily extends $Family
 
   /// One campaign by id, null when there is none. The detail uses it for a
   /// campaign that isn't in the list, which holds only the newest 100 (Sent
-  /// history can open older ones).
+  /// history can open older ones). Like the list, it refreshes by itself
+  /// while it is sending or its scheduled time comes.
 
   CampaignByIdProvider call(String id) =>
       CampaignByIdProvider._(argument: id, from: this);

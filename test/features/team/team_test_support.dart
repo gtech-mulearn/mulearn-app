@@ -95,15 +95,6 @@ Future<GoRouter> pumpTeam(
   FlavorConfig.initialize(Flavor.dev);
   final tokens = TokenStorage(FakeSecureStorage());
   await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
-  final container = ProviderContainer(
-    retry: (_, __) => null,
-    overrides: [
-      dioProvider.overrideWithValue(fakeDio(adapter)),
-      tokenStorageProvider.overrideWithValue(tokens),
-      clockProvider.overrideWithValue(() => now ?? teamTestNow),
-    ],
-  );
-  addTearDown(container.dispose);
   final router = GoRouter(
     initialLocation: location,
     routes: [
@@ -152,9 +143,16 @@ Future<GoRouter> pumpTeam(
   addTearDown(router.dispose);
   tester.view.physicalSize = const Size(1080, 4200);
   addTearDown(tester.view.resetPhysicalSize);
+  // A ProviderScope, as in the app, disposes its providers as the tree goes:
+  // their timers (the campaign list's refresh) stop before the test ends.
   await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: container,
+    ProviderScope(
+      retry: (_, __) => null,
+      overrides: [
+        dioProvider.overrideWithValue(fakeDio(adapter)),
+        tokenStorageProvider.overrideWithValue(tokens),
+        clockProvider.overrideWithValue(() => now ?? teamTestNow),
+      ],
       child: MaterialApp.router(routerConfig: router),
     ),
   );

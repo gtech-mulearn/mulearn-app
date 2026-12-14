@@ -9,6 +9,8 @@ import 'package:mulearn_app/core/network/api_paths.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/features/push_admin/data/push_admin_paths.dart';
 import 'package:mulearn_app/features/team/data/outreach_paths.dart';
+import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
+import 'package:mulearn_app/features/team/presentation/providers/campaigns_controller.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fixtures.dart';
@@ -887,21 +889,136 @@ void main() {
     expect(find.text('Send now'), findsNothing);
   });
 
-  testWidgets('a sending campaign shows the pull hint and no timer', (
+  testWidgets('a sending campaign refreshes every 5 seconds until it is sent', (
     tester,
   ) async {
+    var gets = 0;
     final adapter = teamAdapter({
       'GET ${TeamPaths.campaigns}': (_) =>
-          _list([_campaign(status: 'sending')]),
+          _list([_campaign(status: ++gets < 3 ? 'sending' : 'sent')]),
     });
     await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('c-new'));
 
     expect(
-      find.text('Sending now. Pull down for the latest numbers.'),
+      find.text('Sending now. The numbers update as it goes.'),
       findsOneWidget,
     );
-    expect(callsTo(adapter, 'GET', TeamPaths.campaigns), hasLength(1));
+    expect(gets, 1);
+    await tester.pump(const Duration(seconds: 5));
+    await _settle(tester, 2);
+    expect(gets, 2);
+    await tester.pump(const Duration(seconds: 5));
+    await _settle(tester, 2);
+    expect(gets, 3);
+    expect(
+      find.text('Sending now. The numbers update as it goes.'),
+      findsNothing,
+    );
+
+    // Sent: nothing changes by itself any more.
+    await tester.pump(const Duration(minutes: 2));
+    await _settle(tester, 2);
+    expect(gets, 3);
+  });
+
+  testWidgets('the list wakes a second after a scheduled time', (tester) async {
+    var gets = 0;
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) => _list([
+        _campaign(
+          status: ++gets < 2 ? 'scheduled' : 'sending',
+          // Two minutes after the test's now.
+          scheduledAt: '2026-11-18T09:02:00Z',
+        ),
+      ]),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
+    expect(gets, 1);
+
+    await tester.pump(const Duration(seconds: 120));
+    await _settle(tester, 2);
+    expect(gets, 1);
+    await tester.pump(const Duration(seconds: 1));
+    await _settle(tester, 2);
+    expect(gets, 2);
+    // Now sending: every 5 seconds.
+    await tester.pump(const Duration(seconds: 5));
+    await _settle(tester, 2);
+    expect(gets, 3);
+  });
+
+  testWidgets('a campaign past its time is asked about every 30 seconds', (
+    tester,
+  ) async {
+    var gets = 0;
+    var fail = false;
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) {
+        gets++;
+        return fail
+            ? FakeResponse(500, failure('Down.'))
+            : _list([
+                _campaign(
+                  status: 'scheduled',
+                  scheduledAt: '2026-11-18T08:59:00Z',
+                ),
+              ]);
+      },
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
+    expect(gets, 1);
+
+    await tester.pump(const Duration(seconds: 29));
+    await _settle(tester, 2);
+    expect(gets, 1);
+    await tester.pump(const Duration(seconds: 1));
+    await _settle(tester, 2);
+    expect(gets, 2);
+
+    // A failed refresh keeps the list and tries again on time.
+    fail = true;
     await tester.pump(const Duration(seconds: 30));
+    await _settle(tester, 2);
+    expect(gets, 3);
+    expect(_rich('Hello'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 30));
+    await _settle(tester, 2);
+    expect(gets, 4);
+  });
+
+  testWidgets('an older campaign opened by id refreshes while sending', (
+    tester,
+  ) async {
+    var gets = 0;
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) => _list([_campaign(status: 'sent')]),
+      'GET ${TeamPaths.campaign('old')}': (_) => FakeResponse(
+        200,
+        okEnvelope({
+          'campaign': _campaign(
+            id: 'old',
+            title: 'An older push',
+            status: ++gets < 2 ? 'sending' : 'sent',
+          ),
+        }),
+      ),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('old'));
+    expect(
+      find.text('Sending now. The numbers update as it goes.'),
+      findsOneWidget,
+    );
+
+    await tester.pump(const Duration(seconds: 5));
+    await _settle(tester, 2);
+    expect(gets, 2);
+    expect(
+      find.text('Sending now. The numbers update as it goes.'),
+      findsNothing,
+    );
+    await tester.pump(const Duration(minutes: 2));
+    await _settle(tester, 2);
+    expect(gets, 2);
     expect(callsTo(adapter, 'GET', TeamPaths.campaigns), hasLength(1));
   });
 
@@ -1279,6 +1396,86 @@ void main() {
     release.complete();
     await _settle(tester, 14);
     expect(find.text('Send now'), findsOneWidget);
+  });
+
+  group('campaignRefreshDelay', () {
+    final now = DateTime.utc(2026, 11, 18, 9);
+    PushCampaign c(CampaignStatus status, [DateTime? at]) => PushCampaign(
+      id: 'c',
+      title: 'T',
+      body: 'B',
+      audienceType: AudienceType.all,
+      audienceIds: const [],
+      status: status,
+      respectQuietHours: true,
+      targetCount: 0,
+      sentCount: 0,
+      skippedCount: 0,
+      failedCount: 0,
+      createdAt: now,
+      scheduledAt: at,
+    );
+
+    test('nothing that changes by itself: no refresh', () {
+      expect(campaignRefreshDelay(const [], now), isNull);
+      expect(
+        campaignRefreshDelay([
+          c(CampaignStatus.draft),
+          c(CampaignStatus.sent),
+          c(CampaignStatus.cancelled),
+          c(CampaignStatus.failed),
+          c(CampaignStatus.unknown),
+          // Scheduled without a time: nothing to wake for.
+          c(CampaignStatus.scheduled),
+        ], now),
+        isNull,
+      );
+    });
+
+    test('sending: every 5 seconds, whatever else is scheduled', () {
+      expect(
+        campaignRefreshDelay([
+          c(CampaignStatus.scheduled, now.add(const Duration(minutes: 9))),
+          c(CampaignStatus.sending),
+        ], now),
+        const Duration(seconds: 5),
+      );
+    });
+
+    test('scheduled: a second after the first time, 5 s to 1 h away', () {
+      expect(
+        campaignRefreshDelay([
+          c(CampaignStatus.scheduled, now.add(const Duration(minutes: 10))),
+          c(CampaignStatus.scheduled, now.add(const Duration(minutes: 3))),
+        ], now),
+        const Duration(minutes: 3, seconds: 1),
+      );
+      expect(
+        campaignRefreshDelay([
+          c(CampaignStatus.scheduled, now.add(const Duration(seconds: 2))),
+        ], now),
+        const Duration(seconds: 5),
+      );
+      expect(
+        campaignRefreshDelay([
+          c(CampaignStatus.scheduled, now.add(const Duration(hours: 3))),
+        ], now),
+        const Duration(hours: 1),
+      );
+    });
+
+    test('past its time: every 30 seconds until the scheduler starts it', () {
+      expect(
+        campaignRefreshDelay([c(CampaignStatus.scheduled, now)], now),
+        const Duration(seconds: 30),
+      );
+      expect(
+        campaignRefreshDelay([
+          c(CampaignStatus.scheduled, now.subtract(const Duration(hours: 2))),
+        ], now),
+        const Duration(seconds: 30),
+      );
+    });
   });
 
   group('Delivery', () {
