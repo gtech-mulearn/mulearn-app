@@ -16,18 +16,60 @@ WeeklyTwitchesRepository weeklyTwitchesRepository(Ref ref) =>
       WeeklyTwitchesRemoteDataSource(ref.watch(dioProvider)),
     );
 
-/// Today's and upcoming episodes of [show], soonest first. A show announces
-/// a handful a month, so one page of 50 covers it.
+const _comingUp = {TwitchStatus.upcoming, TwitchStatus.ongoing};
+const _past = {TwitchStatus.completed};
+
+/// Today's and upcoming episodes of [show], soonest first, page by page.
+/// The server orders them by date; rows loaded so far are kept in time
+/// order, so two on one day read in the order they happen.
 @Riverpod(retry: noRetry)
-Future<List<TwitchEpisode>> twitchesComingUp(Ref ref, TwitchShow show) async {
-  final page = await ref
-      .watch(weeklyTwitchesRepositoryProvider)
-      .episodes(
-        show,
-        statuses: {TwitchStatus.upcoming, TwitchStatus.ongoing},
-        perPage: 50,
-      );
-  return [...page.items]..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+class TwitchesComingUp extends _$TwitchesComingUp {
+  int _pageIndex = 1;
+  final _inFlight = SingleFlight();
+
+  /// By start time; ties keep the server's order.
+  static List<TwitchEpisode> _byTime(List<TwitchEpisode> items) {
+    final indexed = items.indexed.toList()
+      ..sort((a, b) {
+        final byTime = a.$2.startsAt.compareTo(b.$2.startsAt);
+        return byTime != 0 ? byTime : a.$1.compareTo(b.$1);
+      });
+    return [for (final (_, e) in indexed) e];
+  }
+
+  @override
+  Future<PagedState<TwitchEpisode>> build(TwitchShow show) async {
+    _pageIndex = 1;
+    _inFlight.reset();
+    final page = await ref
+        .watch(weeklyTwitchesRepositoryProvider)
+        .episodes(show, statuses: _comingUp, soonestFirst: true);
+    return PagedState(items: _byTime(page.items), hasMore: page.hasNext);
+  }
+
+  /// Loads the next page (or retries it); concurrent calls share one request.
+  Future<void> loadMore() => _inFlight.run(
+    () => _loadNextPage(
+      ref,
+      get: () => state.value,
+      set: (s) => state = AsyncData(s),
+      what: 'coming-up episodes',
+      fetch: () async {
+        final next = _pageIndex + 1;
+        final page = await ref
+            .read(weeklyTwitchesRepositoryProvider)
+            .episodes(
+              show,
+              statuses: _comingUp,
+              soonestFirst: true,
+              pageIndex: next,
+            );
+        _pageIndex = next;
+        return page;
+      },
+      order: _byTime,
+    ),
+  );
 }
 
 /// Past episodes of [show], newest first, page by page.
@@ -42,43 +84,56 @@ class TwitchesPast extends _$TwitchesPast {
     _inFlight.reset();
     final page = await ref
         .watch(weeklyTwitchesRepositoryProvider)
-        .episodes(show, statuses: {TwitchStatus.completed});
+        .episodes(show, statuses: _past);
     return PagedState(items: page.items, hasMore: page.hasNext);
   }
 
   /// Loads the next page (or retries it); concurrent calls share one request.
-  Future<void> loadMore() => _inFlight.run(_loadNextPage);
+  Future<void> loadMore() => _inFlight.run(
+    () => _loadNextPage(
+      ref,
+      get: () => state.value,
+      set: (s) => state = AsyncData(s),
+      what: 'past episodes',
+      fetch: () async {
+        final next = _pageIndex + 1;
+        final page = await ref
+            .read(weeklyTwitchesRepositoryProvider)
+            .episodes(show, statuses: _past, pageIndex: next);
+        _pageIndex = next;
+        return page;
+      },
+    ),
+  );
+}
 
-  Future<void> _loadNextPage() async {
-    final current = state.value;
-    if (current == null || !current.hasMore) return;
-    state = AsyncData(
-      current.copyWith(isLoadingMore: true, loadMoreError: null),
+/// The next page of an episode list: rows stay while it loads, and a
+/// failure keeps them with the error so the footer can offer a retry.
+Future<void> _loadNextPage(
+  Ref ref, {
+  required PagedState<TwitchEpisode>? Function() get,
+  required void Function(PagedState<TwitchEpisode>) set,
+  required String what,
+  required Future<TwitchPage> Function() fetch,
+  List<TwitchEpisode> Function(List<TwitchEpisode>)? order,
+}) async {
+  final current = get();
+  if (current == null || !current.hasMore) return;
+  set(current.copyWith(isLoadingMore: true, loadMoreError: null));
+  try {
+    final page = await fetch();
+    if (!ref.mounted) return;
+    final items = mergeUniqueBy(current.items, page.items, (e) => e.id);
+    set(
+      PagedState(
+        items: order == null ? items : order(items),
+        hasMore: page.hasNext,
+      ),
     );
-    final next = _pageIndex + 1;
-    try {
-      final page = await ref
-          .read(weeklyTwitchesRepositoryProvider)
-          .episodes(show, statuses: {TwitchStatus.completed}, pageIndex: next);
-      if (!ref.mounted) return;
-      _pageIndex = next;
-      state = AsyncData(
-        PagedState(
-          items: mergeUniqueBy(current.items, page.items, (e) => e.id),
-          hasMore: page.hasNext,
-        ),
-      );
-    } on Object catch (e, st) {
-      appLogger.w(
-        'Loading more past episodes failed',
-        error: e,
-        stackTrace: st,
-      );
-      if (!ref.mounted) return;
-      state = AsyncData(
-        current.copyWith(isLoadingMore: false, loadMoreError: e),
-      );
-    }
+  } on Object catch (e, st) {
+    appLogger.w('Loading more $what failed', error: e, stackTrace: st);
+    if (!ref.mounted) return;
+    set(current.copyWith(isLoadingMore: false, loadMoreError: e));
   }
 }
 

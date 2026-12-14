@@ -123,30 +123,45 @@ class _WeeklyTwitchesScreenState extends ConsumerState<WeeklyTwitchesScreen> {
                           'COMING UP',
                           top: MuSpacing.space5,
                         ),
-                        ...comingUp.when(
-                          skipError: true,
-                          loading: () => [const _Loading()],
-                          error: (e, _) => [
-                            _Problem(
-                              error: e,
-                              onRetry: () => ref.invalidate(
-                                twitchesComingUpProvider(_show),
+                      ],
+                    ),
+                    // Built row by row too: a show can announce a season.
+                    comingUp.when(
+                      skipError: true,
+                      loading: () =>
+                          const SliverToBoxAdapter(child: _Loading()),
+                      error: (e, _) => SliverToBoxAdapter(
+                        child: _Problem(
+                          error: e,
+                          onRetry: () =>
+                              ref.invalidate(twitchesComingUpProvider(_show)),
+                        ),
+                      ),
+                      data: (paged) => paged.items.isEmpty && !paged.hasMore
+                          ? SliverToBoxAdapter(
+                              child: MuEmptyLine(
+                                'Nothing announced yet. New ${_show.label} episodes show up here.',
+                              ),
+                            )
+                          : MuPagedSliverList<TwitchEpisode>(
+                              state: paged,
+                              grouped: true,
+                              onLoadMore: () => ref
+                                  .read(
+                                    twitchesComingUpProvider(_show).notifier,
+                                  )
+                                  .loadMore(),
+                              itemBuilder: (_, episode, i) => EpisodeRow(
+                                episode: episode,
+                                last: i == paged.items.length - 1,
                               ),
                             ),
-                          ],
-                          data: (items) => items.isEmpty
-                              ? [
-                                  MuEmptyLine(
-                                    'Nothing announced yet. New ${_show.label} episodes show up here.',
-                                  ),
-                                ]
-                              : [_Episodes(items)],
-                        ),
-                        const MuSectionEyebrow(
-                          'PAST EPISODES',
-                          top: MuSpacing.space6,
-                        ),
-                      ],
+                    ),
+                    const SliverToBoxAdapter(
+                      child: MuSectionEyebrow(
+                        'PAST EPISODES',
+                        top: MuSpacing.space6,
+                      ),
                     ),
                     // Years of episodes: built row by row as they scroll in.
                     past.when(
@@ -213,20 +228,6 @@ class _Problem extends StatelessWidget {
         size: MuButtonSize.small,
         onPressed: onRetry,
       ),
-    ],
-  );
-}
-
-class _Episodes extends StatelessWidget {
-  const _Episodes(this.items);
-
-  final List<TwitchEpisode> items;
-
-  @override
-  Widget build(BuildContext context) => MuFeedGroup(
-    children: [
-      for (var i = 0; i < items.length; i++)
-        EpisodeRow(episode: items[i], last: i == items.length - 1),
     ],
   );
 }
