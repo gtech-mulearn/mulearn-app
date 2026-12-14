@@ -275,6 +275,36 @@ void main() {
     await dismissToast(tester);
   });
 
+  testWidgets('a second sheet for a group joined since sends nothing', (
+    tester,
+  ) async {
+    await pump(tester, level: 'lvl5', joined: 3, inProfile: 3, serverLimit: 6);
+    final answer = Completer<void>();
+    adapter.holds['POST /api/v1/dashboard/ig/g7/join/'] = answer.future;
+
+    await join7(tester);
+    Navigator.of(tester.element(find.text('Join Group 7'))).pop();
+    await settle(tester);
+    final sticker = find.ancestor(
+      of: find.text('Group 7'),
+      matching: find.byType(MuIgSticker),
+    );
+    await tester.tap(find.descendant(of: sticker, matching: find.text('Join')));
+    await settle(tester);
+    expect(find.text('Join Group 7'), findsOneWidget, reason: 'second sheet');
+
+    // The first join lands: the server now lists g1…g7, g7 among them.
+    server.joined = 7;
+    answer.complete();
+    await settle(tester);
+    expect(joinRequests(), 1);
+
+    await slide(tester);
+    expect(joinRequests(), 1, reason: 'already in it: nothing to send');
+    expect(find.text('Join Group 7'), findsNothing, reason: 'sheet closes');
+    await dismissToast(tester);
+  });
+
   testWidgets('a join the server refuses slides back; the sheet stays', (
     tester,
   ) async {
@@ -361,6 +391,27 @@ void main() {
       expect(joinRequests(), 1);
       expect(find.text('You joined Group 7'), findsOneWidget);
       expect(find.text('YOURS · 3 OF 6'), findsOneWidget);
+      await dismissToast(tester);
+    });
+
+    testWidgets('a slot freed since: the tap only opens the slide', (
+      tester,
+    ) async {
+      await pump(tester, level: 'lvl4', joined: 3, serverLimit: 3);
+      server.limit = 6;
+      final sticker = find.ancestor(
+        of: find.text('Group 7'),
+        matching: find.byType(MuIgSticker),
+      );
+      await tester.tap(
+        find.descendant(of: sticker, matching: find.text('Join')),
+      );
+      await settle(tester);
+
+      expect(joinRequests(), 0, reason: 'joining still takes the slide');
+      expect(find.text('Join Group 7'), findsOneWidget);
+      await slide(tester);
+      expect(joinRequests(), 1);
       await dismissToast(tester);
     });
 

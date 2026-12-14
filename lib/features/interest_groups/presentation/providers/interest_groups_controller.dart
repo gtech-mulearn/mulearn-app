@@ -107,6 +107,18 @@ class InterestGroupMembershipController
     }
   }
 
+  /// Whether there's room to join one more, asking the server again when the
+  /// app thinks the user is at their limit. Throws the reason when not; sends
+  /// no join, so a screen can check before offering the slide.
+  Future<void> checkRoom() async {
+    final link = ref.keepAlive(); // a screen may only read this provider
+    try {
+      await _stopAtLimit();
+    } finally {
+      link.close();
+    }
+  }
+
   /// Throws the reason when the user is at their limit. The profile is fetched
   /// once and kept, so with the app still open the user can reach Level 5 or
   /// leave a group on the web, or the server's limit can change: before saying
