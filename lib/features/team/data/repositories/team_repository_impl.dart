@@ -214,17 +214,34 @@ class TeamRepositoryImpl implements TeamRepository {
           ReferenceOption(id: '${row['id']}', title: '${row[titleKey]}'),
   ];
 
-  /// The test push's "nothing was sent" error ends with the raw delivery
-  /// result, a Python dict (`… first ({'sent': 0, …}).`), and always says to
-  /// register a phone, even when every push is paused. Says it plainly.
+  /// Why a test push reached no phone, in the backend's own sentences.
+  /// Current backends send one sentence per cause, which passes through.
+  /// Older ones say "register this account on a phone first" whatever the
+  /// cause and append the raw delivery result, a Python dict
+  /// (`… first ({'sent': 0, …}).`); the cause is read from that dict.
   static ApiException _plainTestFailure(ApiException e) {
     final raw = e.message;
     final cut = raw.indexOf(' ({');
     if (cut < 0) return e;
+    final result = raw.substring(cut);
+    int count(String key) =>
+        int.tryParse(
+          RegExp("'$key': (\\d+)").firstMatch(result)?.group(1) ?? '',
+        ) ??
+        0;
+    final retryAfter = count('retry_after');
+    final message = count('skipped_disabled') > 0
+        ? 'Pushes are paused for everyone. Turn them back on in Push '
+              'settings, then send the test again.'
+        : retryAfter > 0
+        ? "This minute's sending limit is used up. Try again in "
+              '$retryAfter seconds.'
+        : count('no_device') == 0 && count('failed') > 0
+        ? 'Firebase refused the push to your phone. Try again, or sign in '
+              'to the app again on the phone to refresh it.'
+        : '${raw.substring(0, cut)}.';
     return ApiException(
-      message: raw.contains("'skipped_disabled'")
-          ? 'No push was sent: all pushes are paused.'
-          : '${raw.substring(0, cut)}.',
+      message: message,
       statusCode: e.statusCode,
       fieldErrors: e.fieldErrors,
       isNetworkError: e.isNetworkError,

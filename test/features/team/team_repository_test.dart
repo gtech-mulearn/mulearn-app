@@ -187,28 +187,85 @@ void main() {
     );
   });
 
-  test('a test push held by the pause says pushes are paused', () async {
-    // The backend blames a missing phone even when every push is paused.
-    final adapter = teamAdapter({
+  group('a test push that reached no phone says why', () {
+    // Older backends blame a missing phone whatever the cause and append
+    // the raw delivery result.
+    FakeHttpAdapter oldBackend(String result) => teamAdapter({
       'POST $_test': (_) => FakeResponse(
-        200,
+        400,
         failure(
           'No push was sent: register this account on a phone first '
-          "({'sent': 0, 'failed': 0, 'skipped': {'skipped_disabled': 1}, "
-          "'deferred': 0, 'retry_after': 0}).",
+          '($result).',
         ),
       ),
     });
-    await expectLater(
+
+    Future<void> says(FakeHttpAdapter adapter, String message) => expectLater(
       repoFor(adapter).sendTestPush(title: 'Hi', body: 'There'),
-      throwsA(
-        isA<ApiException>().having(
-          (e) => e.message,
-          'message',
-          'No push was sent: all pushes are paused.',
-        ),
-      ),
+      throwsA(isA<ApiException>().having((e) => e.message, 'message', message)),
     );
+
+    test('paused, from an older backend', () async {
+      await says(
+        oldBackend(
+          "{'sent': 0, 'failed': 0, 'skipped': {'skipped_disabled': 1}, "
+          "'deferred': 0, 'retry_after': 0}",
+        ),
+        'Pushes are paused for everyone. Turn them back on in Push '
+        'settings, then send the test again.',
+      );
+    });
+
+    test('throttled, from an older backend', () async {
+      await says(
+        oldBackend(
+          "{'sent': 0, 'failed': 0, 'skipped': {}, 'deferred': 1, "
+          "'retry_after': 42}",
+        ),
+        "This minute's sending limit is used up. Try again in 42 seconds.",
+      );
+    });
+
+    test('refused by Firebase, from an older backend', () async {
+      await says(
+        oldBackend(
+          "{'sent': 0, 'failed': 2, 'skipped': {}, 'deferred': 0, "
+          "'retry_after': 0}",
+        ),
+        'Firebase refused the push to your phone. Try again, or sign in '
+        'to the app again on the phone to refresh it.',
+      );
+    });
+
+    test('no phone, from an older backend', () async {
+      await says(
+        oldBackend(
+          "{'sent': 0, 'failed': 0, 'skipped': {'no_device': 1}, "
+          "'deferred': 0, 'retry_after': 0}",
+        ),
+        'No push was sent: register this account on a phone first.',
+      );
+    });
+
+    test("a current backend's sentence passes through", () async {
+      const sentence =
+          'Pushes are paused for everyone. Turn them back on in Push '
+          'settings, then send the test again.';
+      final adapter = teamAdapter({
+        'POST $_test': (_) => FakeResponse(400, {
+          ...failure(sentence),
+          'response': {
+            'sent': 0,
+            'failed': 0,
+            'skipped': {'skipped_disabled': 1},
+            'deferred': 0,
+            'retry_after': 0,
+            'reason': 'paused',
+          },
+        }),
+      });
+      await says(adapter, sentence);
+    });
   });
 
   test('pushStats asks for the days and adds up the rows', () async {

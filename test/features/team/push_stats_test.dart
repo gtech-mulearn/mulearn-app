@@ -130,21 +130,11 @@ void main() {
         testPushLabel(const PushTestResult(sent: 1, failed: 1)),
         'Test push sent. Check your phone.',
       );
-      expect(
-        testPushLabel(const PushTestResult(deferred: 1, retryAfter: 30)),
-        'Pushes are busy. Try again in 30 s.',
-      );
-      expect(
-        testPushLabel(const PushTestResult(deferred: 1)),
-        'The test push is held back for now.',
-      );
-      expect(
-        testPushLabel(const PushTestResult(failed: 2)),
-        "The test push couldn't reach your phone.",
-      );
+      // The backend reports a push that reached no phone as an error; a
+      // success without one still doesn't claim it was sent.
       expect(
         testPushLabel(const PushTestResult()),
-        'No push was sent: sign in on a phone first.',
+        'No push was sent. Try again in a minute.',
       );
     });
   });
