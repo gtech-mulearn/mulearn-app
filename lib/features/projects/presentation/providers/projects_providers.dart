@@ -6,6 +6,7 @@ import 'package:mulearn_app/core/utils/recent_results.dart';
 import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/projects/data/projects_data.dart';
 import 'package:mulearn_app/features/projects/domain/entities/project.dart';
+import 'package:mulearn_app/features/projects/domain/entities/project_sort.dart';
 import 'package:mulearn_app/features/projects/domain/repositories/projects_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -22,21 +23,24 @@ Future<({String id, String muid})> projectsViewer(Ref ref) async {
   return (id: '${me['id'] ?? ''}', muid: '${me['muid'] ?? ''}');
 }
 
-/// Published projects for a search (all when empty), a page at a time.
-/// Each search is kept for a while once seen.
+/// Published projects for a search (all when empty) in [sort] order, a page
+/// at a time. Each search and order is kept for a while once seen.
 @Riverpod(retry: noRetry)
 class ProjectsFeed extends _$ProjectsFeed {
   int _pageIndex = 1;
   final _inFlight = SingleFlight();
 
   @override
-  Future<PagedState<Project>> build(String search) async {
+  Future<PagedState<Project>> build(
+    String search, {
+    ProjectSort sort = ProjectSort.recent,
+  }) async {
     ref.keepRecent();
     _pageIndex = 1;
     _inFlight.reset();
     final page = await ref
         .watch(projectsRepositoryProvider)
-        .feed(search: search);
+        .feed(search: search, sort: sort);
     return PagedState(items: page.items, hasMore: page.hasNext);
   }
 
@@ -53,7 +57,7 @@ class ProjectsFeed extends _$ProjectsFeed {
     try {
       final page = await ref
           .read(projectsRepositoryProvider)
-          .feed(search: search, pageIndex: next);
+          .feed(search: search, sort: sort, pageIndex: next);
       if (!ref.mounted) return;
       _pageIndex = next;
       state = AsyncData(
