@@ -9,12 +9,20 @@ import 'package:mulearn_app/core/design_system/motion/mu_spring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
+/// Thrown by a [MuSlideToConfirm]'s action that didn't happen, so the
+/// thumb slides back instead of showing success.
+class MuSlideNotConfirmed implements Exception {
+  /// The action didn't happen.
+  const MuSlideNotConfirmed();
+}
+
 /// A deliberate gesture for actions that must not happen by accident: drag
 /// the volt thumb along a night track. The thumb follows the finger 1:1,
 /// rubber-bands past either end, and commits when released past 82% of the
 /// travel or when the release velocity projects past the end; otherwise it
 /// springs back carrying that velocity. Screen readers get a button that
-/// confirms on double-tap.
+/// confirms on double-tap. When the action throws [MuSlideNotConfirmed],
+/// the thumb slides back instead of showing the success track.
 class MuSlideToConfirm extends StatefulWidget {
   /// A slide-to-confirm track.
   const MuSlideToConfirm({
@@ -34,7 +42,9 @@ class MuSlideToConfirm extends StatefulWidget {
   /// The thumb's icon.
   final IconData icon;
 
-  /// Runs on commit; the thumb shows a spinner meanwhile.
+  /// Runs on commit; the thumb shows a spinner meanwhile. Throw
+  /// [MuSlideNotConfirmed] when it didn't happen (say the server refused):
+  /// the thumb slides back and the track stays as it was.
   final Future<void> Function() onConfirmed;
 
   @override
@@ -117,6 +127,8 @@ class _MuSlideToConfirmState extends State<MuSlideToConfirm>
       if (!mounted) return;
       setState(() => _phase = _Phase.done);
       await Future<void>.delayed(const Duration(milliseconds: 1400));
+    } on MuSlideNotConfirmed {
+      // The action said why (a toast, say); the thumb goes back below.
     } finally {
       if (mounted) {
         setState(() => _phase = _Phase.idle);

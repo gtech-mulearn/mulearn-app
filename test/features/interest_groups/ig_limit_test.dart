@@ -160,6 +160,12 @@ void main() {
   int joinRequests() =>
       adapter.requests.where((r) => r.method == 'POST').length;
 
+  /// Slides the join track all the way.
+  Future<void> slide(WidgetTester tester) async {
+    await tester.drag(find.byType(MuSlideToConfirm), const Offset(600, 0));
+    await settle(tester);
+  }
+
   Future<void> join7(WidgetTester tester) async {
     final sticker = find.ancestor(
       of: find.text('Group 7'),
@@ -167,6 +173,10 @@ void main() {
     );
     await tester.tap(find.descendant(of: sticker, matching: find.text('Join')));
     await settle(tester);
+    // Below the limit Join opens a sheet: joining is a slide there.
+    if (find.text('Join Group 7').evaluate().isNotEmpty) {
+      await slide(tester);
+    }
   }
 
   /// Lets a toast finish, so no timer is left running.
@@ -203,16 +213,44 @@ void main() {
     expect(find.textContaining('6 from Level 5'), findsOneWidget);
   });
 
-  testWidgets('when the server allows six, a fourth group is sent to it', (
+  testWidgets(
+    'when the server allows six, a fourth group is joined by a slide',
+    (tester) async {
+      await pump(
+        tester,
+        level: 'lvl5',
+        joined: 3,
+        inProfile: 3,
+        serverLimit: 6,
+      );
+
+      expect(find.text('YOURS · 3 OF 6'), findsOneWidget);
+      expect(find.textContaining('up to 6 groups'), findsOneWidget);
+      await join7(tester);
+
+      expect(joinRequests(), 1);
+      expect(find.text('Join Group 7'), findsNothing, reason: 'sheet closes');
+      expect(find.text('You joined Group 7'), findsOneWidget);
+      await dismissToast(tester);
+    },
+  );
+
+  testWidgets('a join the server refuses slides back; the sheet stays', (
     tester,
   ) async {
-    await pump(tester, level: 'lvl5', joined: 3, inProfile: 3, serverLimit: 6);
-
-    expect(find.text('YOURS · 3 OF 6'), findsOneWidget);
-    expect(find.textContaining('up to 6 groups'), findsOneWidget);
+    await pump(
+      tester,
+      level: 'lvl5',
+      joined: 3,
+      inProfile: 3,
+      serverLimit: 6,
+      rejectJoinWith: 'This group is closed for now.',
+    );
     await join7(tester);
 
     expect(joinRequests(), 1);
+    expect(find.text('Join Group 7'), findsOneWidget);
+    expect(find.text('Slide to join'), findsOneWidget);
     await dismissToast(tester);
   });
 
@@ -375,9 +413,6 @@ void main() {
   });
 
   group("a group's own page", () {
-    final joinButton = find.byWidgetPredicate(
-      (w) => w is MuButton && w.label.startsWith('Join '),
-    );
     const atThree =
         "You're in 3 of 3 groups. Reach Level 5 to join up to 6, "
         'or leave one to join another.';
@@ -394,8 +429,7 @@ void main() {
       );
 
       expect(find.text(atThree), findsOneWidget);
-      await tester.tap(joinButton);
-      await settle(tester);
+      await slide(tester);
 
       expect(joinRequests(), 0);
       expect(find.text(atThree), findsNWidgets(2), reason: 'page and toast');
@@ -412,12 +446,16 @@ void main() {
       );
       server.limit = 6;
 
-      await tester.tap(joinButton);
+      await tester.drag(find.byType(MuSlideToConfirm), const Offset(600, 0));
       await tester.pump();
-      await tester.tap(find.byType(MuButton).last, warnIfMissed: false);
+      await tester.drag(
+        find.byType(MuSlideToConfirm),
+        const Offset(600, 0),
+        warnIfMissed: false,
+      );
       await settle(tester);
 
-      expect(joinRequests(), 1, reason: 'a second tap sends nothing');
+      expect(joinRequests(), 1, reason: 'a second slide sends nothing');
       expect(find.text(atThree), findsNothing);
       await dismissToast(tester);
     });

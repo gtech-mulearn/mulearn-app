@@ -6,8 +6,8 @@ import 'package:mulearn_app/features/interest_groups/presentation/providers/inte
 
 /// Joins or leaves [name] (id [id]) from anywhere it is offered: confirms a
 /// leave (you lose its tasks and events), then reports the outcome as a toast,
-/// including why a join isn't possible.
-Future<void> toggleIgMembership(
+/// including why a join isn't possible. True when it happened.
+Future<bool> toggleIgMembership(
   BuildContext context,
   WidgetRef ref, {
   required String id,
@@ -23,12 +23,13 @@ Future<void> toggleIgMembership(
       confirmLabel: 'Leave',
       destructive: true,
     );
-    if (!confirmed || !context.mounted) return;
+    if (!confirmed || !context.mounted) return false;
   }
   await ref
       .read(interestGroupMembershipControllerProvider.notifier)
       .toggle(id, join: join);
-  if (!context.mounted) return;
+  // The screen is gone: no one is waiting for the answer.
+  if (!context.mounted) return false;
   final error = ref.read(interestGroupMembershipControllerProvider).error;
   MuToast.show(
     context,
@@ -37,4 +38,5 @@ Future<void> toggleIgMembership(
         : (join ? 'You joined $name' : 'You left $name'),
     type: error != null ? MuToastType.error : MuToastType.success,
   );
+  return error == null;
 }

@@ -110,8 +110,8 @@ void main() {
       find.text("You're in 3 of 3 groups. Leave one to join another."),
       findsOneWidget,
     );
-    // Still offered: tapping it asks the server again (ig_limit_test).
-    expect(find.textContaining(RegExp('^Join ')), findsOneWidget);
+    // Still offered: sliding asks the server again (ig_limit_test).
+    expect(find.text('Slide to join'), findsOneWidget);
   });
 
   testWidgets('a member can leave after confirming', (tester) async {

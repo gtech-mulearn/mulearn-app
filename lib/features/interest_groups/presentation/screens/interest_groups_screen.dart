@@ -11,12 +11,14 @@ import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/interest_groups/domain/entities/interest_group_summary.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/providers/interest_groups_controller.dart';
+import 'package:mulearn_app/features/interest_groups/presentation/widgets/ig_join_slide.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/widgets/ig_membership_action.dart';
 
 /// Every interest group as a sticker wall (artifact IGSticker, "Pick your
 /// corner"): search and category chips on top, your own groups first, then
-/// the rest, two to a row. Each sticker opens its group and joins or leaves
-/// in place.
+/// the rest, two to a row. Each sticker opens its group; its Join opens a
+/// sheet to slide to join (at the limit it says why instead), and Leave
+/// asks first.
 class InterestGroupsScreen extends ConsumerStatefulWidget {
   const InterestGroupsScreen({super.key});
 
@@ -40,6 +42,15 @@ class _InterestGroupsScreenState extends ConsumerState<InterestGroupsScreen> {
   }
 
   Future<void> _toggle(InterestGroupSummary group, {required bool join}) async {
+    final myIds =
+        ref.read(myInterestGroupIdsProvider).value ?? const <String>[];
+    final allowance = ref.read(myIgAllowanceProvider).value;
+    final atCap = allowance != null && myIds.length >= allowance.limit;
+    // Joining is a slide; at the limit the toggle says why (and asks the
+    // server again) without a sheet that can't succeed.
+    if (join && !atCap) {
+      return showIgJoinSheet(context, id: group.id, name: group.name);
+    }
     setState(() => _pending = group.id);
     try {
       await toggleIgMembership(
