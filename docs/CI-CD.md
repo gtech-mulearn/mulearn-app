@@ -308,8 +308,9 @@ profile doesn't install on devices).
 
 ## Over-the-air updates (Shorebird)
 
-Release builds are made with [Shorebird](https://shorebird.dev), so a
-Dart-only fix can reach installed apps without a store review. The app ids are
+Release builds are made with [Shorebird](https://shorebird.dev), so a fix
+in Dart code (and, on newer releases, Flutter assets) can reach installed apps
+without a store review. The app ids are
 in `shorebird.yaml` (not secret).
 
 - **What a patch can change.** Dart code, on every release. On releases built
@@ -318,13 +319,17 @@ in `shorebird.yaml` (not secret).
   the release. `shorebird patch` adds the changed ones by itself, within the
   `assets:` limits in `shorebird.yaml`
   ([asset support](https://docs.shorebird.dev/code-push/assets/)). Releases
-  built before that (1.4.0+11 and earlier) take Dart code only.
+  built before that take Dart code only. CI builds every release with
+  `FLUTTER_VERSION` in `android-build.yml` and `ios-build.yml` (3.47.9 so
+  far), so every release to date is one, and so is each new one until that
+  is raised. To tell which Flutter a release used, read `FLUTTER_VERSION` at
+  its tag.
 - **Always a new store release:** native code (`android/`, `ios/`), new native
   plugins, launcher icons and splash screens, a new font family or weight, and
   the Flutter version. Never use a patch to change what the app is for, or
   anything the store listings, Terms or privacy answers describe.
-- **Shorebird CLI 1.6.159 or newer.** Older CLIs stop at `shorebird.yaml`'s
-  `assets:` key. CI installs the latest on every run; on a Mac, run
+- **Shorebird CLI 1.6.159 or newer.** 1.6.157 and older reject
+  `shorebird.yaml`'s `assets:` key; 1.6.158 ignores its limits. CI installs the latest on every run; on a Mac, run
   `shorebird upgrade` (`patch_ios.sh` checks the version).
 - **Android:** `release.yml` creates the Shorebird release. It happens once per
   version: if a run fails **after** `Published Release` appears in its log,
@@ -365,12 +370,13 @@ a Mac for the App Store), the same way.
      bash .github/scripts/patch_ios.sh 1.3.3+10
      ```
 
-   If Shorebird reports **native changes**, or **asset changes** on a release
-   built before Flutter 3.50.2, stop: that work needs a store release. Don't
-   force it with an `--allow-…-diffs` flag: it only hides the warning, and the
-   patch ships without those files. On a newer release the dry run lists the
-   assets the patch carries (`Assets: N changed`); check that each one is a
-   change you meant. On iOS a native change can also be a **false alarm from
+   If Shorebird reports **native changes** or **asset changes**, stop: that
+   work needs a store release. Don't force it with an `--allow-…-diffs` flag:
+   it only hides the warning, and the patch ships without those files. On a
+   release built with Flutter 3.50.2 or newer, changed Flutter assets raise no
+   warning: the dry run lists them (`Assets: N changed`), so check that each
+   one is a change you meant. The warning there means files no patch carries,
+   such as launcher icons and splash screens. On iOS a native change can also be a **false alarm from
    the build setup**, so check first that:
    - Xcode and the folder path length match the release's record (the
      script checks both; `ios_release_record.sh` prints it). A different path
@@ -420,15 +426,18 @@ Both patch workflows run in the `Production` environment and only from
 
 ### The icon font
 
-This only matters for patches to releases built before Flutter 3.50.2
-(1.4.0+11 and earlier). Newer releases take the rebuilt font in the patch, so
-once no patch goes to an older release any more, remove the check: the
-`check-icon-font` input, `check_icon_font.sh`, `icon_font_glyphs.py`,
-`test_icon_font.py` and `.github/icon-font/`.
+This only matters for patches to releases built before Flutter 3.50.2, which
+so far is every release (see `FLUTTER_VERSION` above). Newer releases take the
+rebuilt font in the patch, so once no patch goes to an older release any more,
+remove the check: the `check-icon-font` input, the "Test the icon font check"
+step in `android-build.yml` (its tests are the only `test_*.py`, and
+`unittest discover` fails when it finds none), `check_icon_font.sh`,
+`icon_font_glyphs.py`, `test_icon_font.py` and `.github/icon-font/`.
 
 Release builds keep only the Lucide icons the code can reach, and a patch to
-such a release can't change that font: Shorebird refuses a patch whose font differs from the
-release's ("Your app contains asset changes … lucide.ttf"). That happens
+a release built before Flutter 3.50.2 can't change that font: Shorebird
+refuses a patch whose font differs from the release's ("Your app contains
+asset changes … lucide.ttf"). That happens
 without any new icon name in the code. A widget's default icon, or a screen
 that nothing opened at release time, joins the font as soon as something uses
 it; an icon whose last use goes away leaves it.

@@ -28,16 +28,20 @@ esac
 shorebird=$(command -v shorebird || echo "$HOME/.shorebird/bin/shorebird")
 [ -x "$shorebird" ] || die "Shorebird is not installed (docs.shorebird.dev)."
 
-# shorebird.yaml's `assets:` limits need 1.6.159: older CLIs stop at the key.
+# shorebird.yaml's `assets:` limits need 1.6.159: 1.6.157 and older reject
+# the key, and 1.6.158 ignores the limits.
 min_cli=1.6.159
-cli=$("$shorebird" --version 2>/dev/null |
+cli_banner=$("$shorebird" --version 2>&1 || true)
+cli=$(printf '%s\n' "$cli_banner" |
   sed -nE 's/^Shorebird ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n 1 || true)
-IFS=. read -r have_major have_minor have_patch <<<"${cli:-0.0.0}"
+[ -n "$cli" ] ||
+  die "Couldn't read the version from \`shorebird --version\`, which said: $cli_banner"
+IFS=. read -r have_major have_minor have_patch <<<"$cli"
 IFS=. read -r min_major min_minor min_patch <<<"$min_cli"
 (( have_major > min_major ||
   (have_major == min_major && (have_minor > min_minor ||
     (have_minor == min_minor && have_patch >= min_patch))) )) ||
-  die "Shorebird ${cli:-unknown} is too old; this app needs ${min_cli} or newer. Run: shorebird upgrade"
+  die "Shorebird $cli is too old; this app needs ${min_cli} or newer. Run: shorebird upgrade"
 
 record=$(bash .github/scripts/ios_release_record.sh "$version")
 wanted=$(awk '{ print $2 }' <<<"$record")
@@ -73,7 +77,8 @@ args=(
   -t lib/main_prod.dart
   --build-name="${version%+*}"
   --build-number="${version#*+}"
-  # A patch carries only compiled Dart, so no signed .ipa is needed.
+  # A patch carries compiled Dart and changed Flutter assets, never native
+  # code, so no signed .ipa is needed.
   --no-codesign
   --track=staging
 )

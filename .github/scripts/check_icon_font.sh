@@ -12,7 +12,9 @@
 # time (a widget's default icon, a screen nothing opened yet) starts being
 # used, its icons join the font. Releases built with Flutter 3.50.2 or newer
 # take the rebuilt font in the patch, so this check only matters while patches
-# still go to an older release (1.4.0+11 and earlier).
+# still go to a release built before that. CI builds releases with
+# FLUTTER_VERSION (android-build.yml, ios-build.yml): every release so far is
+# one, and so is each new one until that is raised.
 #
 # The baseline is .github/icon-font/lucide-release.txt. After a new store
 # release, record its font with --update (from an APK built at the release
