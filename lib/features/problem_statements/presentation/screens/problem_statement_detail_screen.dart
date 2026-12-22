@@ -2,9 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
@@ -106,6 +108,26 @@ class _Body extends ConsumerWidget {
               ),
             ],
           ),
+          if (s.curator case final c?) ...[
+            const SizedBox(height: MuSpacing.space2),
+            MuFeedRow(
+              leading: MuAvatar(
+                name: c.name,
+                url: c.photo,
+                size: MuSizes.avatarMd,
+                ring: false,
+              ),
+              subject: c.name,
+              time: 'Curated and supported by · ${c.muid}',
+              trailing: Icon(
+                LucideIcons.chevronRight,
+                size: MuSizes.iconSm + 2,
+                color: mu.colors.ink3,
+              ),
+              divider: false,
+              onTap: () => context.push(RoutePaths.publicProfilePath(c.muid)),
+            ),
+          ],
           const SizedBox(height: MuSpacing.space4),
           Semantics(
             header: true,

@@ -52,8 +52,48 @@ void main() {
     expect(PsStatus.parse('Submitted'), PsStatus.submitted);
   });
 
+  test('a statement an admin posted for a person names them as curator', () {
+    ProblemStatement? parse(Object? creator) =>
+        ProblemStatementsRepositoryImpl.parse({
+          'id': 'p1',
+          'title': 'Campus bus tracker',
+          'company': {'id': null, 'name': 'muLearn', 'logo': null},
+          'creator': creator,
+        });
+
+    final curated = parse({
+      'type': 'user',
+      'id': 'u1',
+      'name': 'Asha K',
+      'muid': 'asha@mulearn',
+      'profile_pic': 'https://cdn.mulearn.org/asha.png',
+    })!;
+    expect(curated.curator, (
+      name: 'Asha K',
+      muid: 'asha@mulearn',
+      photo: 'https://cdn.mulearn.org/asha.png',
+    ));
+    expect(curated.companyName, 'muLearn', reason: 'still posted as μLearn');
+    expect(parse({'type': 'user', 'muid': 'x@mulearn'})!.curator, (
+      name: 'x@mulearn',
+      muid: 'x@mulearn',
+      photo: null,
+    ), reason: 'with no name the μID stands in');
+    for (final creator in [
+      {'type': 'company', 'id': 'c1', 'name': 'Acme', 'logo': null},
+      {'type': 'community', 'id': 'o1', 'name': 'FOSS Club', 'logo': null},
+      {'type': 'mulearn', 'id': null, 'name': 'muLearn', 'logo': null},
+      {'type': 'user', 'id': 'u2', 'name': 'No μID', 'muid': ' '},
+      'user',
+      null,
+    ]) {
+      expect(parse(creator)!.curator, isNull, reason: '$creator');
+    }
+  });
+
   late FakeHttpAdapter adapter;
   late Map<String, Object?> mine; // the faked interaction row
+  Object? creator; // the detail's `creator`, when a test sets one
 
   Map<String, dynamic> envelope(Object? response) => {
     'hasError': false,
@@ -64,6 +104,7 @@ void main() {
 
   setUp(() {
     mine = {'status': null, 'submission_url': null, 'submitted_at': null};
+    creator = null;
     Map<String, dynamic> detail() {
       final d =
           jsonDecode(
@@ -71,6 +112,7 @@ void main() {
               )
               as Map<String, dynamic>;
       d['my_interaction'] = mine['status'];
+      if (creator != null) d['creator'] = creator;
       return d;
     }
 
@@ -142,6 +184,10 @@ void main() {
           builder: (_, s) =>
               ProblemStatementDetailScreen(id: s.pathParameters['id']!),
         ),
+        GoRoute(
+          path: '/u/:muid',
+          builder: (_, s) => Text('profile ${s.pathParameters['muid']}'),
+        ),
       ],
     );
     addTearDown(router.dispose);
@@ -180,6 +226,27 @@ void main() {
     },
   );
 
+  testWidgets('a statement posted for a person shows them and opens their '
+      'profile', (tester) async {
+    creator = {
+      'type': 'user',
+      'id': 'u1',
+      'name': 'Asha K',
+      'muid': 'asha@mulearn',
+      'profile_pic': null,
+    };
+    await pump(tester, '/problem-statements/$_open');
+
+    expect(find.text('Asha K'), findsOneWidget);
+    expect(
+      find.text('Curated and supported by · asha@mulearn'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Asha K'));
+    await settle(tester);
+    expect(find.text('profile asha@mulearn'), findsOneWidget);
+  });
+
   testWidgets('try it, submit a link, withdraw: each step shows the next one', (
     tester,
   ) async {
@@ -187,6 +254,11 @@ void main() {
 
     expect(find.text('muLearn Platform Challenge'), findsOneWidget);
     expect(find.text('Be the first to try it'), findsOneWidget);
+    expect(
+      find.textContaining('Curated and supported by'),
+      findsNothing,
+      reason: 'μLearn posted it for nobody',
+    );
     await tester.tap(find.widgetWithText(MuButton, "I'm trying it"));
     await settle(tester);
     expect(find.widgetWithText(MuButton, 'Submit solution'), findsOneWidget);

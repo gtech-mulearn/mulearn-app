@@ -79,6 +79,21 @@ class ProblemStatementsRepositoryImpl implements ProblemStatementsRepository {
   static DateTime? _time(Object? v) =>
       DateTime.tryParse(_str(v) ?? '')?.toLocal();
 
+  /// `creator` when it is a person (type "user"), as the dashboard shows
+  /// it: with their μID, or not at all.
+  static PsCurator? _curator(Object? creator) {
+    if (creator is! Map<String, dynamic> || creator['type'] != 'user') {
+      return null;
+    }
+    final muid = _str(creator['muid']);
+    if (muid == null) return null;
+    return (
+      name: _str(creator['name']) ?? muid,
+      muid: muid,
+      photo: _str(creator['profile_pic']),
+    );
+  }
+
   static ProblemStatement? parse(Map<String, dynamic> json) {
     final id = _str(json['id']);
     if (id == null) return null;
@@ -99,6 +114,7 @@ class ProblemStatementsRepositoryImpl implements ProblemStatementsRepository {
       isOpen: json['is_open'] == true,
       companyName: _str(company['name']) ?? 'muLearn',
       companyLogo: _str(company['logo']),
+      curator: _curator(json['creator']),
       trying: _int(counts['Trying']),
       submitted: _int(counts['Submitted']),
       myStatus: PsStatus.parse(json['my_interaction']),
