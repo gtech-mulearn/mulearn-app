@@ -1,12 +1,14 @@
-/// How the explore feed is ordered. The server sorts projects only by when
-/// they were made (`sort_fields={"created_at": ...}` in `ProjectsAPIView`),
-/// so there is no "most upvoted" order to offer.
+/// How the explore feed is ordered (`sort_fields` in `ProjectsAPIView`).
 enum ProjectSort {
   /// Newest first: the server's default.
   recent('Recent', '-created_at'),
 
   /// Oldest first.
-  oldest('Oldest', 'created_at');
+  oldest('Oldest', 'created_at'),
+
+  /// Most upvotes first, newest first among equals (backend c3baddfa,
+  /// 2026-12-14). The dashboard's label.
+  mostVoted('Most voted', '-upvotes');
 
   const ProjectSort(this.label, this.sortBy);
 
