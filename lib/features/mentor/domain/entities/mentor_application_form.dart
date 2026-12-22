@@ -80,25 +80,32 @@ class MentorApplicationDraft {
           'Use your profile link, like https://www.linkedin.com/in/you',
   };
 
-  /// The body. A pending application's tier and organisation are fixed, so
-  /// an edit ([applicationId]) leaves them out, as the dashboard does.
-  Map<String, Object?> toBody({String? applicationId}) => {
-    if (applicationId != null)
-      'id': applicationId
-    else ...{
-      'mentor_tier': tier.value,
-      if (organization != null) 'org': organization!.id,
-    },
-    'about': about.trim(),
-    'expertise': expertise.join(', '),
-    'reason': reason.trim(),
-    'preferred_ig_ids': preferredIgIds,
-    if (hours != null) 'hours': hours,
-    if (linkedin.trim().isNotEmpty) 'linkedin': linkedin.trim(),
-  };
+  /// The body. [applicationId] edits that application. One under review
+  /// keeps its tier and organisation, so they're left out, as the dashboard
+  /// does. A rejected one sent again ([resubmit]) may change them, so they go
+  /// with it, the organisation as null when the new tier has none: left out,
+  /// the backend would keep the old company or college.
+  Map<String, Object?> toBody({String? applicationId, bool resubmit = false}) =>
+      {
+        'id': ?applicationId,
+        if (applicationId == null || resubmit) ...{
+          'mentor_tier': tier.value,
+          if (organization != null)
+            'org': organization!.id
+          else if (resubmit)
+            'org': null,
+        },
+        'about': about.trim(),
+        'expertise': expertise.join(', '),
+        'reason': reason.trim(),
+        'preferred_ig_ids': preferredIgIds,
+        if (hours != null) 'hours': hours,
+        if (linkedin.trim().isNotEmpty) 'linkedin': linkedin.trim(),
+      };
 }
 
 enum MentorField {
+  tier,
   organization,
   about,
   expertise,
@@ -107,9 +114,11 @@ enum MentorField {
   linkedin,
 }
 
-/// What the form can fill in from `GET /dashboard/mentor/profile/`: the
-/// mentor's one profile (shared by all their applications) and each
-/// application's own answers.
+/// What the form fills in: the mentor's one profile (shared by all their
+/// applications) and an application's own answers. From
+/// `GET /dashboard/mentor/register/?id=` for an application the user is
+/// editing or sending again, or from `GET /dashboard/mentor/profile/` (an
+/// approved mentor's) for a new one.
 class MentorProfileSnapshot {
   const MentorProfileSnapshot({
     this.about = '',

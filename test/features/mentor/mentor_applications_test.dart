@@ -62,6 +62,14 @@ MentorApplication _app(
 );
 
 void main() {
+  // Backend 4b01b3a4: "Campus Mentor is assigned by your Campus Lead and
+  // can't be applied for."
+  test('IG and Company Mentor can be applied for; Campus Mentor not', () {
+    expect(MentorTier.ig.selfService, isTrue);
+    expect(MentorTier.company.selfService, isTrue);
+    expect(MentorTier.campus.selfService, isFalse);
+  });
+
   group('where a mentor stands (the home tile)', () {
     test('no application: none', () {
       expect(MentorStanding.of(const []), MentorStanding.none);
@@ -160,12 +168,12 @@ void main() {
           MentorApplicationsRemoteDataSource(fakeDio(adapter)),
         );
         final message = await repo.submit(
-          _draft(tier: MentorTier.campus, org: (id: 'cet', name: 'CET')),
+          _draft(tier: MentorTier.company, org: (id: 'acme', name: 'Acme')),
         );
         expect(message, 'Mentor registration submitted successfully.');
         final body = adapter.requests.single.data as Map<String, dynamic>;
-        expect(body['mentor_tier'], 'CAMPUS_MENTOR');
-        expect(body['org'], 'cet');
+        expect(body['mentor_tier'], 'COMPANY_MENTOR');
+        expect(body['org'], 'acme');
         expect(body['expertise'], 'Flutter, Dart, Firebase');
         expect(body['preferred_ig_ids'], ['ig1']);
         expect(body.containsKey('id'), isFalse);
@@ -183,7 +191,7 @@ void main() {
         );
         await repo.update(
           'a1',
-          _draft(tier: MentorTier.campus, org: (id: 'cet', name: 'CET')),
+          _draft(tier: MentorTier.company, org: (id: 'acme', name: 'Acme')),
         );
         final body = adapter.requests.single.data as Map<String, dynamic>;
         expect(body['id'], 'a1');
@@ -191,6 +199,85 @@ void main() {
         expect(body.containsKey('org'), isFalse);
       },
     );
+
+    // Backend a5640a43 + f33a9918: PATCH on a REJECTED application turns it
+    // PENDING again, and its tier and organisation may change.
+    test(
+      'a rejected one sent again names it and carries tier and organisation',
+      () async {
+        final adapter = FakeHttpAdapter({
+          'PATCH $_register': (_) => FakeResponse(
+            200,
+            _ok(
+              const {},
+              'Mentor registration updated and resubmitted successfully.',
+            ),
+          ),
+        });
+        final repo = MentorApplicationsRepositoryImpl(
+          MentorApplicationsRemoteDataSource(fakeDio(adapter)),
+        );
+        final message = await repo.update(
+          'a1',
+          _draft(tier: MentorTier.company, org: (id: 'acme', name: 'Acme')),
+          resubmit: true,
+        );
+        expect(
+          message,
+          'Mentor registration updated and resubmitted successfully.',
+        );
+        final request = adapter.requests.single;
+        expect(request.method, 'PATCH');
+        final body = request.data as Map<String, dynamic>;
+        expect(body['id'], 'a1');
+        expect(body['mentor_tier'], 'COMPANY_MENTOR');
+        expect(body['org'], 'acme');
+      },
+    );
+
+    test('sent again as IG Mentor, it drops the old organisation; a nominated '
+        'Campus one keeps its college', () async {
+      final adapter = FakeHttpAdapter({
+        'PATCH $_register': (_) => FakeResponse(200, _ok(const {})),
+      });
+      final repo = MentorApplicationsRepositoryImpl(
+        MentorApplicationsRemoteDataSource(fakeDio(adapter)),
+      );
+      await repo.update('a1', _draft(), resubmit: true);
+      await repo.update(
+        'a2',
+        _draft(tier: MentorTier.campus, org: (id: 'cet', name: 'CET')),
+        resubmit: true,
+      );
+      final ig = adapter.requests[0].data as Map<String, dynamic>;
+      expect(ig['mentor_tier'], 'IG_MENTOR');
+      // Left out, the backend would keep the rejected one's company.
+      expect(ig.containsKey('org'), isTrue);
+      expect(ig['org'], isNull);
+      final campus = adapter.requests[1].data as Map<String, dynamic>;
+      expect(campus['id'], 'a2');
+      expect(campus['mentor_tier'], 'CAMPUS_MENTOR');
+      expect(campus['org'], 'cet');
+    });
+
+    test('without a message, a resubmit says it was sent again', () async {
+      final adapter = FakeHttpAdapter({
+        'PATCH $_register': (_) => const FakeResponse(200, {
+          'hasError': false,
+          'statusCode': 200,
+          'message': <String, Object>{},
+          'response': <String, Object>{},
+        }),
+      });
+      final repo = MentorApplicationsRepositoryImpl(
+        MentorApplicationsRemoteDataSource(fakeDio(adapter)),
+      );
+      expect(
+        await repo.update('a1', _draft(), resubmit: true),
+        'Application sent again.',
+      );
+      expect(await repo.update('a1', _draft()), 'Application updated.');
+    });
 
     test("the backend's refusal reaches the mentor", () async {
       final adapter = FakeHttpAdapter({
@@ -255,6 +342,160 @@ void main() {
       expect(a.preferredIgIds, ['ig1', 'ig2']);
     });
 
+    // docs/mentor-tier-frontend-handoff.md §4 (backend a5640a43).
+    test("the user's own application fills the form", () async {
+      final adapter = FakeHttpAdapter({
+        'GET $_register': (_) => FakeResponse(
+          200,
+          _ok(const {
+            'id': 'a1',
+            'status': 'REJECTED',
+            'editable': true,
+            'rejection_reason': 'Tell us more.',
+            'mentor_tier': 'COMPANY_MENTOR',
+            'org': 'acme',
+            'company': 'Acme Corp',
+            'reason': 'I want to give back.',
+            'preferred_ig_ids': ['ig1'],
+            'preferred_igs': [
+              {'id': 'ig1', 'status': 'active'},
+            ],
+            'about': 'Software engineer who teaches on weekends.',
+            'expertise': 'Python, Django, SQL',
+            'hours': '2-5',
+            'linkedin': 'https://www.linkedin.com/in/me',
+          }),
+        ),
+      });
+      final repo = MentorApplicationsRepositoryImpl(
+        MentorApplicationsRemoteDataSource(fakeDio(adapter)),
+      );
+      final s = (await repo.ownApplication('a1'))!;
+      expect(adapter.requests.single.queryParameters, {'id': 'a1'});
+      expect(s.about, 'Software engineer who teaches on weekends.');
+      expect(s.expertise, ['Python', 'Django', 'SQL']);
+      expect(s.hours, '2-5');
+      expect(s.linkedin, 'https://www.linkedin.com/in/me');
+      final a = s.application('a1')!;
+      expect(a.tier, MentorTier.company);
+      expect(a.organization, (id: 'acme', name: 'Acme Corp'));
+      expect(a.reason, 'I want to give back.');
+      expect(a.preferredIgIds, ['ig1']);
+    });
+
+    test("an application the backend doesn't find is null", () async {
+      final adapter = FakeHttpAdapter({
+        'GET $_register': (_) => const FakeResponse(400, {
+          'hasError': true,
+          'statusCode': 404,
+          'message': {
+            'general': ['No mentor application found for your account.'],
+          },
+          'response': <String, Object>{},
+        }),
+      });
+      final repo = MentorApplicationsRepositoryImpl(
+        MentorApplicationsRemoteDataSource(fakeDio(adapter)),
+      );
+      expect(await repo.ownApplication('gone'), isNull);
+    });
+
+    test('any other refusal of the own application is an error', () async {
+      final adapter = FakeHttpAdapter({
+        'GET $_register': (_) => const FakeResponse(400, {
+          'hasError': true,
+          'statusCode': 400,
+          'message': {
+            'general': ['Something else.'],
+          },
+          'response': <String, Object>{},
+        }),
+      });
+      final repo = MentorApplicationsRepositoryImpl(
+        MentorApplicationsRemoteDataSource(fakeDio(adapter)),
+      );
+      expect(() => repo.ownApplication('a1'), throwsA(isA<ApiException>()));
+    });
+
+    // Backend 7a3dbf50 (2026-12-16): /mentor/profile/ needs a verified
+    // Mentor role, so every applicant gets this.
+    test("an applicant's role refusal starts the form blank", () async {
+      final adapter = FakeHttpAdapter({
+        'GET $_profile': (_) => const FakeResponse(400, {
+          'hasError': true,
+          'statusCode': 400,
+          'message': {
+            'general': [
+              'You do not have the required role to access this page.',
+            ],
+          },
+          'response': <String, Object>{},
+        }),
+      });
+      final repo = MentorApplicationsRepositoryImpl(
+        MentorApplicationsRemoteDataSource(fakeDio(adapter)),
+      );
+      expect(await repo.snapshot(), isNull);
+    });
+
+    // Dev's shape of the same refusal (2026-12-22): HTTP 403, 403 inside.
+    test("an applicant's 403 starts the form blank too", () async {
+      final adapter = FakeHttpAdapter({
+        'GET $_profile': (_) => const FakeResponse(403, {
+          'hasError': true,
+          'statusCode': 403,
+          'message': {
+            'general': [
+              'You do not have the required role to access this page.',
+            ],
+          },
+          'response': <String, Object>{},
+        }),
+      });
+      final repo = MentorApplicationsRepositoryImpl(
+        MentorApplicationsRemoteDataSource(fakeDio(adapter)),
+      );
+      expect(await repo.snapshot(), isNull);
+    });
+
+    // Neither says the user has no profile: a blank form would replace an
+    // approved mentor's answers.
+    for (final code in [401, 429]) {
+      test('a $code on the profile is an error, not a blank form', () async {
+        final adapter = FakeHttpAdapter({
+          'GET $_profile': (_) => FakeResponse(code, {
+            'hasError': true,
+            'statusCode': code,
+            'message': {
+              'general': ['Try again later.'],
+            },
+            'response': <String, Object>{},
+          }),
+        });
+        final repo = MentorApplicationsRepositoryImpl(
+          MentorApplicationsRemoteDataSource(fakeDio(adapter)),
+        );
+        expect(repo.snapshot, throwsA(isA<ApiException>()));
+      });
+    }
+
+    test('a server failure on the profile is still an error', () async {
+      final adapter = FakeHttpAdapter({
+        'GET $_profile': (_) => const FakeResponse(500, {
+          'hasError': true,
+          'statusCode': 500,
+          'message': {
+            'general': ['Server error.'],
+          },
+          'response': <String, Object>{},
+        }),
+      });
+      final repo = MentorApplicationsRepositoryImpl(
+        MentorApplicationsRemoteDataSource(fakeDio(adapter)),
+      );
+      expect(repo.snapshot, throwsA(isA<ApiException>()));
+    });
+
     // What dev sends a mentor before their first application: HTTP 400, the
     // 404 only in the envelope (seen on the phone 2026-11-16).
     test('no profile yet starts the form blank', () async {
@@ -304,12 +545,21 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('with none: the three tiers and who decides', (tester) async {
+    testWidgets('with none: the tiers one can apply for and who decides', (
+      tester,
+    ) async {
       await pump(tester, const []);
       expect(find.text('Become a mentor'), findsOneWidget);
-      for (final t in MentorTier.values) {
-        expect(find.text(t.label), findsOneWidget);
-      }
+      expect(find.text(MentorTier.ig.label), findsOneWidget);
+      expect(find.text(MentorTier.company.label), findsOneWidget);
+      // Backend 4b01b3a4: a Campus Lead nominates Campus Mentors.
+      expect(find.text(MentorTier.campus.label), findsNothing);
+      expect(
+        find.text(
+          'Campus Mentors are nominated by their college’s Campus Lead.',
+        ),
+        findsOneWidget,
+      );
       expect(find.text('Apply to mentor'), findsOneWidget);
     });
 

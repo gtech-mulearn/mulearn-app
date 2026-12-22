@@ -58,12 +58,14 @@ final class MentorApplicationsRepositoryProvider
 String _$mentorApplicationsRepositoryHash() =>
     r'da939ea2e6822263f256a4c65dadf57b7e3e97bc';
 
-/// The answers to fill the form with (null before the first application).
+/// An approved mentor's answers, to fill a new application with (null for
+/// everyone else).
 
 @ProviderFor(mentorProfileSnapshot)
 final mentorProfileSnapshotProvider = MentorProfileSnapshotProvider._();
 
-/// The answers to fill the form with (null before the first application).
+/// An approved mentor's answers, to fill a new application with (null for
+/// everyone else).
 
 final class MentorProfileSnapshotProvider
     extends
@@ -75,7 +77,8 @@ final class MentorProfileSnapshotProvider
     with
         $FutureModifier<MentorProfileSnapshot?>,
         $FutureProvider<MentorProfileSnapshot?> {
-  /// The answers to fill the form with (null before the first application).
+  /// An approved mentor's answers, to fill a new application with (null for
+  /// everyone else).
   MentorProfileSnapshotProvider._()
     : super(
         from: null,
@@ -104,6 +107,98 @@ final class MentorProfileSnapshotProvider
 
 String _$mentorProfileSnapshotHash() =>
     r'da9d2ca890d58852b46a208280b14f0182a608f9';
+
+/// One of the user's applications with its answers, to edit it or send it
+/// again (null when the backend doesn't find it).
+
+@ProviderFor(mentorOwnApplication)
+final mentorOwnApplicationProvider = MentorOwnApplicationFamily._();
+
+/// One of the user's applications with its answers, to edit it or send it
+/// again (null when the backend doesn't find it).
+
+final class MentorOwnApplicationProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<MentorProfileSnapshot?>,
+          MentorProfileSnapshot?,
+          FutureOr<MentorProfileSnapshot?>
+        >
+    with
+        $FutureModifier<MentorProfileSnapshot?>,
+        $FutureProvider<MentorProfileSnapshot?> {
+  /// One of the user's applications with its answers, to edit it or send it
+  /// again (null when the backend doesn't find it).
+  MentorOwnApplicationProvider._({
+    required MentorOwnApplicationFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: noRetry,
+         name: r'mentorOwnApplicationProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$mentorOwnApplicationHash();
+
+  @override
+  String toString() {
+    return r'mentorOwnApplicationProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<MentorProfileSnapshot?> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<MentorProfileSnapshot?> create(Ref ref) {
+    final argument = this.argument as String;
+    return mentorOwnApplication(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is MentorOwnApplicationProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$mentorOwnApplicationHash() =>
+    r'61235d64d21d20091bb74a1ba815cfa7cd7b1e3c';
+
+/// One of the user's applications with its answers, to edit it or send it
+/// again (null when the backend doesn't find it).
+
+final class MentorOwnApplicationFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<MentorProfileSnapshot?>, String> {
+  MentorOwnApplicationFamily._()
+    : super(
+        retry: noRetry,
+        name: r'mentorOwnApplicationProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// One of the user's applications with its answers, to edit it or send it
+  /// again (null when the backend doesn't find it).
+
+  MentorOwnApplicationProvider call(String id) =>
+      MentorOwnApplicationProvider._(argument: id, from: this);
+
+  @override
+  String toString() => r'mentorOwnApplicationProvider';
+}
 
 /// Every Interest Group, for "which will you mentor?".
 
@@ -290,18 +385,18 @@ final class MentorCollegeSearchFamily extends $Family
   String toString() => r'mentorCollegeSearchProvider';
 }
 
-/// Sends or edits an application, then refreshes the session's list (which
-/// drives the home tile and the applications screen).
+/// Sends, edits or resubmits an application, then refreshes the session's
+/// list (which drives the home tile and the applications screen).
 
 @ProviderFor(MentorApplicationSender)
 final mentorApplicationSenderProvider = MentorApplicationSenderProvider._();
 
-/// Sends or edits an application, then refreshes the session's list (which
-/// drives the home tile and the applications screen).
+/// Sends, edits or resubmits an application, then refreshes the session's
+/// list (which drives the home tile and the applications screen).
 final class MentorApplicationSenderProvider
     extends $AsyncNotifierProvider<MentorApplicationSender, void> {
-  /// Sends or edits an application, then refreshes the session's list (which
-  /// drives the home tile and the applications screen).
+  /// Sends, edits or resubmits an application, then refreshes the session's
+  /// list (which drives the home tile and the applications screen).
   MentorApplicationSenderProvider._()
     : super(
         from: null,
@@ -322,10 +417,10 @@ final class MentorApplicationSenderProvider
 }
 
 String _$mentorApplicationSenderHash() =>
-    r'fdee902f2d928645a2154be6eaaa459cf4934641';
+    r'39b8805805d70c88dca2cc0cdc8f2d5cb95ba038';
 
-/// Sends or edits an application, then refreshes the session's list (which
-/// drives the home tile and the applications screen).
+/// Sends, edits or resubmits an application, then refreshes the session's
+/// list (which drives the home tile and the applications screen).
 
 abstract class _$MentorApplicationSender extends $AsyncNotifier<void> {
   FutureOr<void> build();

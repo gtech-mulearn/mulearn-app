@@ -60,6 +60,11 @@ enum MentorTier {
   /// Campus and Company mentors apply for one organisation.
   bool get needsOrganization => this != MentorTier.ig;
 
+  /// Whether a user can apply for it. A Campus Lead nominates Campus
+  /// Mentors, and the backend refuses a self-applied one
+  /// (`CAMPUS_MENTOR_SELF_SERVICE_ERROR`).
+  bool get selfService => this != MentorTier.campus;
+
   static MentorTier? parse(String? value) {
     for (final t in values) {
       if (t.value == value) return t;
