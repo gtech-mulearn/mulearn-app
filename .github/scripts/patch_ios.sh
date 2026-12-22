@@ -28,6 +28,17 @@ esac
 shorebird=$(command -v shorebird || echo "$HOME/.shorebird/bin/shorebird")
 [ -x "$shorebird" ] || die "Shorebird is not installed (docs.shorebird.dev)."
 
+# shorebird.yaml's `assets:` limits need 1.6.159: older CLIs stop at the key.
+min_cli=1.6.159
+cli=$("$shorebird" --version 2>/dev/null |
+  sed -nE 's/^Shorebird ([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' | head -n 1 || true)
+IFS=. read -r have_major have_minor have_patch <<<"${cli:-0.0.0}"
+IFS=. read -r min_major min_minor min_patch <<<"$min_cli"
+(( have_major > min_major ||
+  (have_major == min_major && (have_minor > min_minor ||
+    (have_minor == min_minor && have_patch >= min_patch))) )) ||
+  die "Shorebird ${cli:-unknown} is too old; this app needs ${min_cli} or newer. Run: shorebird upgrade"
+
 record=$(bash .github/scripts/ios_release_record.sh "$version")
 wanted=$(awk '{ print $2 }' <<<"$record")
 current=$(xcodebuild -version | awk 'NR == 1 { print $2 }')
@@ -68,7 +79,9 @@ args=(
 )
 [ "$mode" = "--publish" ] || args+=(--dry-run)
 
-# Never add --allow-native-diffs or --allow-asset-diffs: a patch can't carry
-# native code or assets.
+# Never add --allow-native-diffs or --allow-asset-diffs. A patch can't carry
+# native code. It carries changed Flutter assets only on releases built with
+# Flutter 3.50.2 or newer; the flag would just hide the ones it
+# can't carry, so the patch would ship without them.
 "$shorebird" patch ios "${args[@]}"
 git diff --exit-code -- pubspec.lock ios/Podfile.lock

@@ -10,6 +10,19 @@ flavors:
   dev: 15d9476f-5cea-4763-b0f0-39c2ca0675bd
   prod: 7946a2fd-8869-4d4a-9893-17f5b3dadd6e
 
+# Limits for the Flutter assets a patch carries (images, fonts, JSON).
+# Only releases built with Flutter 3.50.2 or newer take assets in a patch;
+# `shorebird patch` adds the assets that changed since the release by itself.
+# Every patch goes to every install on its release, and the app's own assets
+# are well under 1 MB, so a patch above 2 MB of assets is worth a look and
+# one above 10 MB is a mistake: make a store release instead.
+# Needs Shorebird CLI 1.6.159 or newer (older ones stop at this key). CI
+# installs the latest; patch_ios.sh checks the Mac's.
+# https://docs.shorebird.dev/code-push/assets/
+assets:
+  warn_size_bytes: 2097152
+  max_size_bytes: 10485760
+
 # auto_update controls if Shorebird should automatically update in the background on launch.
 # If auto_update: false, you will need to use package:shorebird_code_push to trigger updates.
 # https://pub.dev/packages/shorebird_code_push
