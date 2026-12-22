@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/admin/approvals_count.dart';
+import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/session/discord_connect.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
@@ -289,6 +290,32 @@ void main() {
       findsOneWidget,
       reason: 'enablers review their campuses',
     );
+  });
+
+  // #217: the rows sit on the profile's sheet, the page's own ground, so
+  // they are cards in the page's colours, not light-on-night.
+  testWidgets('workspace rows use the page colours', (tester) async {
+    adapter = adapterFor(
+      userInfo: 'dev/user_info_enabler',
+      profile: 'dev/user_profile_enabler',
+    );
+    await pump(tester, const Scaffold(body: WorkspaceLinks()));
+    final c = tester.element(find.byType(WorkspaceLinks)).mu.colors;
+
+    final label = tester.widget<Text>(find.text('Campus workspace'));
+    expect(label.style!.color, c.ink);
+    final row = tester
+        .widgetList<Container>(
+          find.ancestor(
+            of: find.text('Campus workspace'),
+            matching: find.byType(Container),
+          ),
+        )
+        .map((w) => (w.decoration as BoxDecoration?)?.color)
+        .whereType<Color>()
+        .first;
+    expect(row, c.surface);
+    expect(tester.widget<Text>(find.text('WORKSPACES')).style!.color, c.ink3);
   });
 
   // User, 2026-11-13: "remember a user can have multiple roles".

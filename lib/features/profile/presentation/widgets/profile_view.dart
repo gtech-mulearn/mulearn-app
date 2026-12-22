@@ -16,7 +16,7 @@ import 'package:mulearn_app/features/profile/presentation/widgets/share_profile_
 enum _Section { karma, achievements }
 
 /// A profile, own or someone else's (artifact: Screen patterns → User
-/// profiles): the poster hero, the night sheet over it with who they are,
+/// profiles): the poster hero, the sheet over it with who they are,
 /// then Karma or Achievements under a switch that pins below the status bar.
 ///
 /// One scroll for the whole page: the sections are plain columns, so there
@@ -31,37 +31,63 @@ class ProfileView extends ConsumerStatefulWidget {
   ConsumerState<ProfileView> createState() => _ProfileViewState();
 }
 
-class _ProfileViewState extends ConsumerState<ProfileView> {
+class _ProfileViewState extends ConsumerState<ProfileView>
+    with SingleTickerProviderStateMixin {
   _Section _section = _Section.karma;
   final _heroKey = GlobalKey();
   final _topKey = GlobalKey();
   final _nameKey = GlobalKey();
 
   /// Once the name (or, failing that, the whole hero) reaches the status bar,
-  /// a `night` backdrop fades in behind it, so neither the name nor the sheet
-  /// slides under the clock.
+  /// a backdrop in the sheet's colour fades in behind it, so neither the
+  /// name nor the sheet slides under the clock.
   bool _underStatusBar = false;
+
+  /// The backdrop fading in or out; the status-bar icons follow it.
+  late final _backdrop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 180),
+  );
+
+  /// Past the hero, the status bar sits on the page's own ground (the
+  /// backdrop, then the pinned switch), not on the cobalt hero.
+  bool _pastHero = false;
 
   /// Space above the section switch: section spacing at rest, growing to
   /// the status-bar height as the switch reaches the top and pins.
   double _barPad = MuSpacing.space4;
 
-  bool _onScroll(ScrollNotification n, double top) {
-    if (n.depth != 0) return false;
+  @override
+  void dispose() {
+    _backdrop.dispose();
+    super.dispose();
+  }
+
+  /// On a scroll, and when the page changes size under a still scroll (a
+  /// cover photo loads, the name wraps anew, the phone turns).
+  bool _onScroll(ScrollMetrics metrics, int depth, double top) {
+    if (depth != 0) return false;
     final hero = _heroKey.currentContext?.size?.height ?? 300;
     // Hero + sheet; past it the pinned section bar paints its own band.
     final both = _topKey.currentContext?.size?.height ?? double.infinity;
-    final y = n.metrics.pixels;
-    final under = y > _nameStart(hero) - top && y < both - top;
+    final y = metrics.pixels;
+    final pastHero = y > _nameStart(hero) - top;
+    final under = pastHero && y < both - top;
     // Where the switch sits relative to the screen top, before it pins.
     final switchTop = both - y;
     // The status bar can be shorter than the resting space (split screen,
     // or no inset at all): the resting space is then the most it needs.
     final double most = math.max(top, MuSpacing.space4);
     final pad = (top - switchTop.clamp(0.0, top)).clamp(MuSpacing.space4, most);
-    if (under != _underStatusBar || (pad - _barPad).abs() > 0.5) {
+    if (under != _underStatusBar ||
+        pastHero != _pastHero ||
+        (pad - _barPad).abs() > 0.5) {
+      if (under != _underStatusBar) {
+        under ? _backdrop.forward() : _backdrop.reverse();
+      }
       setState(() {
         _underStatusBar = under;
+        _pastHero = pastHero;
         _barPad = pad;
       });
     }
@@ -85,89 +111,102 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
         ? ref.watch(editableProfileControllerProvider).value?.email
         : null;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      // White status-bar icons over the cobalt hero.
-      value: SystemUiOverlayStyle.light,
+    return ListenableBuilder(
+      listenable: _backdrop,
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        // White status-bar icons over the cobalt hero and on a dark page;
+        // dark ones once a light page's ground is behind them: the backdrop
+        // past its midway, or the pinned band past the sheet.
+        value:
+            !context.mu.isDark &&
+                (_backdrop.value > 0.5 || (_pastHero && !_underStatusBar))
+            ? SystemUiOverlayStyle.dark
+            : SystemUiOverlayStyle.light,
+        child: child!,
+      ),
       child: Stack(
         children: [
-          NotificationListener<ScrollNotification>(
-            onNotification: (n) => _onScroll(n, top),
-            child: CustomScrollView(
-              physics: const BouncingScrollPhysics(
-                parent: AlwaysScrollableScrollPhysics(),
-              ),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Column(
-                    key: _topKey,
-                    children: [
-                      ProfileHeader(
-                        key: _heroKey,
-                        nameKey: _nameKey,
-                        profile: profile,
-                        isOwn: isOwn,
-                        onEdit: isOwn
-                            ? () => EditProfileSheet.show(context, profile)
-                            : null,
-                        onShare: isOwn
-                            ? () => ShareProfileSheet.show(context, profile)
-                            : null,
-                      ),
-                      // The sheet overlaps the hero: its rounded top is drawn up into
-                      // the hero's bottom padding, so nothing leaves a gap below.
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Positioned(
-                            top: -ProfileHeader.sheetOverlap,
-                            left: 0,
-                            right: 0,
-                            height: ProfileHeader.sheetOverlap + 1,
-                            child: DecoratedBox(
-                              decoration: BoxDecoration(
-                                color: ProfileSheet.colorOf(context),
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(MuRadii.panel),
+          NotificationListener<ScrollMetricsNotification>(
+            onNotification: (n) => _onScroll(n.metrics, n.depth, top),
+            child: NotificationListener<ScrollNotification>(
+              onNotification: (n) => _onScroll(n.metrics, n.depth, top),
+              child: CustomScrollView(
+                physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics(),
+                ),
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Column(
+                      key: _topKey,
+                      children: [
+                        ProfileHeader(
+                          key: _heroKey,
+                          nameKey: _nameKey,
+                          profile: profile,
+                          isOwn: isOwn,
+                          onEdit: isOwn
+                              ? () => EditProfileSheet.show(context, profile)
+                              : null,
+                          onShare: isOwn
+                              ? () => ShareProfileSheet.show(context, profile)
+                              : null,
+                        ),
+                        // The sheet overlaps the hero: its rounded top is drawn up into
+                        // the hero's bottom padding, so nothing leaves a gap below.
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Positioned(
+                              top: -ProfileHeader.sheetOverlap,
+                              left: 0,
+                              right: 0,
+                              height: ProfileHeader.sheetOverlap + 1,
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: ProfileSheet.colorOf(context),
+                                  borderRadius: const BorderRadius.vertical(
+                                    top: Radius.circular(MuRadii.panel),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          ProfileSheet(
-                            profile: profile,
-                            isOwn: isOwn,
-                            onKarma: () =>
-                                setState(() => _section = _Section.karma),
-                          ),
-                        ],
+                            ProfileSheet(
+                              profile: profile,
+                              isOwn: isOwn,
+                              onKarma: () =>
+                                  setState(() => _section = _Section.karma),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _SectionBar(
+                      color: context.mu.colors.chalk,
+                      top: _barPad,
+                      selected: _section,
+                      onChanged: (s) => setState(() => _section = s),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: switch (_section) {
+                      _Section.karma => ProfileKarmaTab(
+                        profile: profile,
+                        publicMuid: isOwn ? null : profile.muid,
                       ),
-                    ],
+                      _Section.achievements => AchievementsTab(
+                        muid: profile.muid,
+                        userName: profile.fullName,
+                        userEmail: (email?.isEmpty ?? true) ? null : email,
+                        isOwnProfile: isOwn,
+                        scrollable: false,
+                      ),
+                    },
                   ),
-                ),
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _SectionBar(
-                    color: context.mu.colors.chalk,
-                    top: _barPad,
-                    selected: _section,
-                    onChanged: (s) => setState(() => _section = s),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: switch (_section) {
-                    _Section.karma => ProfileKarmaTab(
-                      profile: profile,
-                      publicMuid: isOwn ? null : profile.muid,
-                    ),
-                    _Section.achievements => AchievementsTab(
-                      muid: profile.muid,
-                      userName: profile.fullName,
-                      userEmail: (email?.isEmpty ?? true) ? null : email,
-                      isOwnProfile: isOwn,
-                      scrollable: false,
-                    ),
-                  },
-                ),
-              ],
+                ],
+              ),
             ),
           ),
           Positioned(
@@ -176,10 +215,9 @@ class _ProfileViewState extends ConsumerState<ProfileView> {
             right: 0,
             height: top,
             child: IgnorePointer(
-              child: AnimatedOpacity(
+              child: FadeTransition(
                 key: const Key('profile-status-backdrop'),
-                opacity: _underStatusBar ? 1 : 0,
-                duration: const Duration(milliseconds: 180),
+                opacity: _backdrop,
                 child: ColoredBox(color: ProfileSheet.colorOf(context)),
               ),
             ),

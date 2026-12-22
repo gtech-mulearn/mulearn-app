@@ -9,7 +9,7 @@ import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
 
 /// Profile's "Workspaces" rows: one per open role workspace, nothing when
-/// the user has none. Drawn for the profile's night sheet.
+/// the user has none. Drawn on the profile's sheet, the page's own ground.
 class WorkspaceLinks extends ConsumerWidget {
   const WorkspaceLinks({super.key});
 
@@ -43,7 +43,7 @@ class WorkspaceLinks extends ConsumerWidget {
             header: true,
             child: Text(
               'WORKSPACES',
-              style: mu.text.eyebrow.copyWith(color: c.onNight2),
+              style: mu.text.eyebrow,
               semanticsLabel: 'Workspaces',
             ),
           ),
@@ -64,7 +64,7 @@ class WorkspaceLinks extends ConsumerWidget {
                     vertical: MuSpacing.space3,
                   ),
                   decoration: BoxDecoration(
-                    color: c.onNight.withValues(alpha: 0.08),
+                    color: c.surface,
                     borderRadius: BorderRadius.circular(MuRadii.control),
                   ),
                   child: Row(
@@ -86,13 +86,13 @@ class WorkspaceLinks extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           label,
-                          style: mu.text.bodyStrong.copyWith(color: c.onNight),
+                          style: mu.text.bodyStrong.copyWith(color: c.ink),
                         ),
                       ),
                       Icon(
                         LucideIcons.chevronRight,
                         size: MuSizes.iconSm,
-                        color: c.onNight2,
+                        color: c.ink3,
                       ),
                     ],
                   ),

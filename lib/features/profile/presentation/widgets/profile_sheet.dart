@@ -22,9 +22,12 @@ import 'package:mulearn_app/features/profile/presentation/providers/socials_cont
 import 'package:mulearn_app/features/profile/presentation/widgets/edit_profile_sheet.dart';
 import 'package:mulearn_app/features/profile/presentation/widgets/edit_socials_sheet.dart';
 
-/// The night sheet over the profile hero (artifact: ProfilePoster → Sheet):
-/// the stat trio, top interests, campus, roles, workspaces and socials —
-/// everything that says who this person is, in one place.
+/// The sheet over the profile hero (artifact: ProfilePoster → Sheet): the
+/// stat trio, top interests, campus, roles, workspaces and socials —
+/// everything that says who this person is, in one place. It is the page's
+/// own ground in either theme, so its cards, chips and text read as one
+/// light (or one dark) page (#217: a night sheet on the light page put
+/// light cards and dark chips side by side).
 class ProfileSheet extends ConsumerWidget {
   const ProfileSheet({
     required this.profile,
@@ -33,10 +36,8 @@ class ProfileSheet extends ConsumerWidget {
     super.key,
   });
 
-  /// The sheet's ground: `night` over the light page; in dark mode the
-  /// page's own dark, so the whole profile reads as one dark surface.
-  static Color colorOf(BuildContext context) =>
-      context.mu.isDark ? context.mu.colors.chalk : context.mu.colors.night;
+  /// The sheet's ground: the page's own, light or dark.
+  static Color colorOf(BuildContext context) => context.mu.colors.chalk;
 
   final UserProfile profile;
   final bool isOwn;
@@ -141,7 +142,7 @@ class ProfileSheet extends ConsumerWidget {
               isOwn
                   ? 'Join up to $groupLimit Interest Groups to get their tasks.'
                   : 'No Interest Groups yet.',
-              style: mu.text.body.copyWith(color: c.onNight2),
+              style: mu.text.body.copyWith(color: c.ink3),
             )
           else
             Wrap(
@@ -197,7 +198,9 @@ class ProfileSheet extends ConsumerWidget {
                       icon: LucideIcons.clock,
                     )
                   else
-                    MuPill(role, tone: MuPillTone.paper),
+                    // Cobalt, not neutral: a sunk pill all but vanishes on
+                    // the light page.
+                    MuPill(role, tone: MuPillTone.cobalt),
               ],
             ),
           ],
@@ -213,7 +216,7 @@ class ProfileSheet extends ConsumerWidget {
             loading: () => const SizedBox(height: 32),
             error: (_, _) => Text(
               "Couldn't load socials",
-              style: mu.text.body.copyWith(color: c.onNight2),
+              style: mu.text.body.copyWith(color: c.ink3),
             ),
             data: (s) => _SocialChips(socials: s, isOwn: isOwn),
           ),
@@ -239,10 +242,7 @@ class _Heading extends StatelessWidget {
         Expanded(
           child: Semantics(
             header: true,
-            child: Text(
-              title.toUpperCase(),
-              style: mu.text.eyebrow.copyWith(color: c.onNight2),
-            ),
+            child: Text(title.toUpperCase(), style: mu.text.eyebrow),
           ),
         ),
         if (action != null)
@@ -261,7 +261,7 @@ class _Heading extends StatelessWidget {
                 child: Center(
                   child: Text(
                     action!,
-                    style: mu.text.label.copyWith(color: c.volt),
+                    style: mu.text.label.copyWith(color: c.cobaltText),
                   ),
                 ),
               ),
@@ -466,7 +466,7 @@ class _SocialChips extends ConsumerWidget {
         isOwn
             ? 'Add your GitHub or LinkedIn so peers can find your work.'
             : 'No socials added.',
-        style: mu.text.body.copyWith(color: c.onNight2),
+        style: mu.text.body.copyWith(color: c.ink3),
       );
     }
     return Wrap(
@@ -485,18 +485,15 @@ class _SocialChips extends ConsumerWidget {
                 height: 36,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: c.onNight.withValues(alpha: 0.1),
+                  color: c.surface,
                   borderRadius: BorderRadius.circular(MuRadii.round),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: MuSizes.iconSm, color: c.onNight),
+                    Icon(icon, size: MuSizes.iconSm, color: c.ink),
                     const SizedBox(width: 6),
-                    Text(
-                      label,
-                      style: mu.text.label.copyWith(color: c.onNight),
-                    ),
+                    Text(label, style: mu.text.label.copyWith(color: c.ink)),
                   ],
                 ),
               ),
