@@ -4,10 +4,11 @@ import 'package:mulearn_app/core/leaderboard/domain/entities/student_leaderboard
 part 'student_leaderboard_entry_dto.freezed.dart';
 part 'student_leaderboard_entry_dto.g.dart';
 
-/// One row of `GET /api/v1/leaderboard/students[-monthly]/`, built by
-/// mu_celery/leaderboard_cron.py: `{muid, full_name, total_karma,
-/// institution, profile_pic}`; `institution` is null for a student with no
-/// college link.
+/// One row of `GET /api/v1/leaderboard/students[-monthly]/` in its paged
+/// form (`api/leaderboard/boards.py`): `{muid, full_name, total_karma,
+/// institution, profile_pic, rank}`; `institution` is null for a student
+/// with no college link, and `rank` is the place on the whole board before
+/// any search.
 @freezed
 abstract class StudentLeaderboardEntryDto with _$StudentLeaderboardEntryDto {
   const factory StudentLeaderboardEntryDto({
@@ -16,6 +17,7 @@ abstract class StudentLeaderboardEntryDto with _$StudentLeaderboardEntryDto {
     String? institution,
     String? muid,
     String? profilePic,
+    int? rank,
   }) = _StudentLeaderboardEntryDto;
 
   const StudentLeaderboardEntryDto._();
@@ -24,10 +26,11 @@ abstract class StudentLeaderboardEntryDto with _$StudentLeaderboardEntryDto {
       _$StudentLeaderboardEntryDtoFromJson(json);
 
   StudentLeaderboardEntry toDomain() => StudentLeaderboardEntry(
-        fullName: fullName,
-        totalKarma: totalKarma,
-        institution: institution,
-        muid: muid,
-        profilePic: profilePic,
-      );
+    fullName: fullName,
+    totalKarma: totalKarma,
+    institution: institution,
+    muid: muid,
+    profilePic: profilePic,
+    rank: rank,
+  );
 }

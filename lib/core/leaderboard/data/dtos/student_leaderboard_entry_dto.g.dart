@@ -14,6 +14,7 @@ _StudentLeaderboardEntryDto _$StudentLeaderboardEntryDtoFromJson(
   institution: json['institution'] as String?,
   muid: json['muid'] as String?,
   profilePic: json['profile_pic'] as String?,
+  rank: (json['rank'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$StudentLeaderboardEntryDtoToJson(
@@ -24,4 +25,5 @@ Map<String, dynamic> _$StudentLeaderboardEntryDtoToJson(
   'institution': instance.institution,
   'muid': instance.muid,
   'profile_pic': instance.profilePic,
+  'rank': instance.rank,
 };

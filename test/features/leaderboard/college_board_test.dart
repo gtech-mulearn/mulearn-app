@@ -10,15 +10,9 @@ import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/features/leaderboard/presentation/screens/leaderboard_screen.dart';
 
 import '../../support/fake_http_adapter.dart';
+import '../../support/fake_leaderboard.dart';
 import '../../support/fake_secure_storage.dart';
 import '../../support/fixtures.dart';
-
-Map<String, dynamic> _ok(Object response) => {
-  'hasError': false,
-  'statusCode': 200,
-  'message': {'general': <String>[]},
-  'response': response,
-};
 
 /// The fixture user's college (dev/user_profile `college_id`, code SJC).
 const _mine = 'ad3a3793-d780-4ec1-b03e-fac92e0faa0d';
@@ -71,24 +65,27 @@ void main() {
           FakeResponse(200, loadFixture('dev/user_profile')),
       'GET /api/v1/dashboard/user/info/': (_) =>
           FakeResponse(200, loadFixture('dev/user_info')),
-      'GET ${ApiPaths.studentLeaderboard}': (_) =>
-          FakeResponse(200, _ok(<Object>[])),
-      'GET ${ApiPaths.studentLeaderboardMonthly}': (_) =>
-          FakeResponse(200, _ok(<Object>[])),
-      'GET ${ApiPaths.collegeLeaderboard}': (_) =>
-          FakeResponse(200, _ok(_allTime)),
-      'GET ${ApiPaths.collegeLeaderboardMonthly}': (_) => FakeResponse(
-        200,
-        _ok([
-          {
-            'id': 'm1',
-            'code': 'CHN',
-            'title': 'COLLEGE OF ENGINEERING CHENGANNUR',
-            'total_karma': 21145,
-            'students': 18,
-          },
-        ]),
+      'GET ${ApiPaths.studentLeaderboard}': fakeBoard(
+        const [],
+        searchFields: studentSearchFields,
       ),
+      'GET ${ApiPaths.studentLeaderboardMonthly}': fakeBoard(
+        const [],
+        searchFields: studentSearchFields,
+      ),
+      'GET ${ApiPaths.collegeLeaderboard}': fakeBoard(
+        _allTime,
+        searchFields: collegeSearchFields,
+      ),
+      'GET ${ApiPaths.collegeLeaderboardMonthly}': fakeBoard(const [
+        {
+          'id': 'm1',
+          'code': 'CHN',
+          'title': 'COLLEGE OF ENGINEERING CHENGANNUR',
+          'total_karma': 21145,
+          'students': 18,
+        },
+      ], searchFields: collegeSearchFields),
     });
   });
 
