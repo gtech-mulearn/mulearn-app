@@ -5,6 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/mentor_application.dart';
+import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
@@ -48,7 +49,12 @@ class MentorApplicationsScreen extends ConsumerWidget {
               ),
             );
           return MuRefresh(
-            onRefresh: () => ref.refresh(mentorApplicationsProvider.future),
+            // The profile too: it says whether the Mentor role is verified,
+            // which opens the workspace after an approval.
+            onRefresh: () => Future.wait([
+              ref.refresh(mentorApplicationsProvider.future),
+              ref.refresh(myProfilePayloadProvider.future),
+            ]),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: muListPadding,

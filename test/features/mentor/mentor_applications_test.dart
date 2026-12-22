@@ -6,6 +6,7 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/session/mentor_application.dart';
 import 'package:mulearn_app/core/session/mentor_application_dto.dart';
+import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/features/mentor/data/mentor_applications_data.dart';
@@ -586,6 +587,43 @@ void main() {
       await tester.tap(find.text('Edit application'));
       await tester.pumpAndSettle();
       expect(find.text('FORM'), findsOneWidget);
+    });
+
+    // An approval opens the workspace only once the profile says the Mentor
+    // role is verified; pulling here must read that too.
+    testWidgets('pull-to-refresh reads the profile again with the list', (
+      tester,
+    ) async {
+      var listLoads = 0;
+      var profileLoads = 0;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            mentorApplicationsProvider.overrideWith((ref) async {
+              listLoads++;
+              return [_app('APPROVED')];
+            }),
+            myProfilePayloadProvider.overrideWith((ref) async {
+              profileLoads++;
+              return <String, dynamic>{};
+            }),
+            clockProvider.overrideWithValue(() => DateTime.utc(2026, 11, 16)),
+          ],
+          child: MaterialApp(
+            theme: MuThemeData.light(),
+            home: const MentorApplicationsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(listLoads, 1);
+
+      await tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh();
+      await tester.pumpAndSettle();
+      expect(listLoads, 2);
+      expect(profileLoads, 1);
     });
   });
 }

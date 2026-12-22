@@ -45,7 +45,11 @@ void main() {
       'mentor: approved opens, pending waits, rejected and revoked show nothing',
       () {
         expect(
-          derive(['Mentor'], apps: ['APPROVED']).mentor,
+          derive(
+            ['Mentor'],
+            apps: ['APPROVED'],
+            verified: {'mentor': true},
+          ).mentor,
           WorkspaceState.open,
         );
         expect(
@@ -66,11 +70,32 @@ void main() {
           reason: 'no application yet',
         );
         expect(
-          derive(['Mentor'], apps: ['REJECTED', 'APPROVED']).mentor,
+          derive(
+            ['Mentor'],
+            apps: ['REJECTED', 'APPROVED'],
+            verified: {'mentor': true},
+          ).mentor,
           WorkspaceState.open,
         );
       },
     );
+
+    // Backend 7a3dbf50 (2026-12-16): every mentor endpoint checks the
+    // verified Mentor role, so with it unverified each one refuses.
+    test('mentor: approved but the Mentor role unverified is pending', () {
+      expect(
+        derive(['Mentor'], apps: ['APPROVED']).mentor,
+        WorkspaceState.pending,
+      );
+      expect(
+        derive(
+          ['Mentor'],
+          apps: ['APPROVED'],
+          verified: {'mentor': false},
+        ).mentor,
+        WorkspaceState.pending,
+      );
+    });
 
     test('an approved application without the Mentor role opens nothing', () {
       expect(
@@ -156,7 +181,7 @@ void main() {
         apps: ['APPROVED'],
         verified: {
           'student': true,
-          'mentor': false,
+          'mentor': true,
           'campus lead': true,
           'enabler': true,
         },
@@ -179,7 +204,7 @@ void main() {
       final b = derive(
         ['Mentor', 'Enabler'],
         apps: ['APPROVED'],
-        verified: {'enabler': false},
+        verified: {'enabler': false, 'mentor': true},
       );
       expect(b.mentor, WorkspaceState.open);
       expect(b.campus, WorkspaceState.pending);
@@ -406,11 +431,13 @@ void main() {
       return access;
     }
 
+    // The recorded mentor is approved, but dev left their Mentor role
+    // unverified, which the backend refuses since 7a3dbf50.
     test(
-      'mentor: workspace open, no campus, and no profile fetch for it',
+      'mentor: approved with the role unverified waits, after one profile read',
       () async {
-        final a = (await accessFor('mentor', expectProfileCall: false))!;
-        expect(a.mentor, WorkspaceState.open);
+        final a = (await accessFor('mentor'))!;
+        expect(a.mentor, WorkspaceState.pending);
         expect(a.campus, WorkspaceState.hidden);
       },
     );
