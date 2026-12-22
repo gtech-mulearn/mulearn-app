@@ -150,6 +150,23 @@ void main() {
       );
     });
 
+    test("an intern's monthly review notices open the dashboard's form", () {
+      for (final type in [
+        'INTERN_MONTHLY_REVIEW_OPEN',
+        'INTERN_MONTHLY_REVIEW_LAST_DAY',
+      ]) {
+        expect(
+          target(n(type: type, entityType: 'intern_monthly_review')),
+          WebPage(
+            Uri.parse(
+              'https://mulearn-dashboard.vercel.app/dashboard/intern/monthly-review',
+            ),
+          ),
+          reason: type,
+        );
+      }
+    });
+
     test(
       'karma notices open Profile; an announced episode opens in Weekly Twitches',
       () {
@@ -163,6 +180,24 @@ void main() {
           ),
           const AppRoute('/profile'),
         );
+        // Intern karma, as awarded and as taken back when its task is undone.
+        for (final type in ['KARMA_AWARDED', 'KARMA_REMOVED']) {
+          expect(
+            target(
+              n(
+                type: type,
+                entityType: 'intern_karma_activity_log',
+                entityId: 'k2',
+              ),
+            ),
+            WebPage(
+              Uri.parse(
+                'https://mulearn-dashboard.vercel.app/dashboard/intern',
+              ),
+            ),
+            reason: type,
+          );
+        }
         expect(
           target(
             n(
