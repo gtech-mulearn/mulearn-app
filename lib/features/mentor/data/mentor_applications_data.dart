@@ -152,10 +152,12 @@ class MentorApplicationsRepositoryImpl implements MentorApplicationsRepository {
   /// The backend's code for a refusal: the HTTP status, or the envelope's
   /// `statusCode` (a `CustomResponse` failure is HTTP 400 with the real code
   /// in the body).
-  static Set<Object?> _codes(DioException e) => {
-    e.response?.statusCode,
-    if (e.response?.data case final Map<dynamic, dynamic> body)
-      body['statusCode'],
+  /// The status a refusal stands for: the envelope's `statusCode` when the
+  /// body has one (the backend sends most refusals as HTTP 400 with the
+  /// real code inside), else the HTTP status.
+  static int? _code(DioException e) => switch (e.response?.data) {
+    {'statusCode': final int code} => code,
+    _ => e.response?.statusCode,
   };
 
   Future<T> _guard<T>(Future<T> Function() body) async {
@@ -194,7 +196,7 @@ class MentorApplicationsRepositoryImpl implements MentorApplicationsRepository {
     } on DioException catch (e) {
       // "No mentor application found for your account." comes as HTTP 400
       // with `statusCode: 404` in the body.
-      if (_codes(e).contains(404)) return null;
+      if (_code(e) == 404) return null;
       throw ApiException.fromDioException(e);
     } on ApiException catch (e) {
       if (e.statusCode == 404) return null;
@@ -212,7 +214,7 @@ class MentorApplicationsRepositoryImpl implements MentorApplicationsRepository {
       // role to access this page." as `statusCode: 400`; before, "No approved
       // mentor profiles found." as 404 (confirmed on the phone 2026-11-16).
       // Either way the form only loses its prefill.
-      if (_codes(e).any(_isRefusal)) return null;
+      if (_isRefusal(_code(e))) return null;
       throw ApiException.fromDioException(e);
     } on ApiException catch (e) {
       if (_isRefusal(e.statusCode)) return null;
@@ -220,8 +222,8 @@ class MentorApplicationsRepositoryImpl implements MentorApplicationsRepository {
     }
   }
 
-  static bool _isRefusal(Object? code) =>
-      code is int && code >= 400 && code < 500 && code != 401 && code != 429;
+  static bool _isRefusal(int? code) =>
+      code != null && code >= 400 && code < 500 && code != 401 && code != 429;
 
   @override
   Future<List<MentorChoice>> interestGroups() => _guard(

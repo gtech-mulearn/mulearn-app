@@ -480,6 +480,43 @@ void main() {
       });
     }
 
+    // The envelope's code decides, not the HTTP 400 it came in.
+    for (final code in [401, 429, 500]) {
+      test('a $code inside an HTTP 400 is an error too', () async {
+        final adapter = FakeHttpAdapter({
+          'GET $_profile': (_) => FakeResponse(400, {
+            'hasError': true,
+            'statusCode': code,
+            'message': {
+              'general': ['Try again later.'],
+            },
+            'response': <String, Object>{},
+          }),
+        });
+        final repo = MentorApplicationsRepositoryImpl(
+          MentorApplicationsRemoteDataSource(fakeDio(adapter)),
+        );
+        expect(repo.snapshot, throwsA(isA<ApiException>()));
+      });
+    }
+
+    // Without an envelope (a throttle, a proxy), the HTTP status decides.
+    for (final (code, blank) in [(429, false), (404, true)]) {
+      test('a bare HTTP $code ${blank ? 'starts blank' : 'is an error'}', () {
+        final adapter = FakeHttpAdapter({
+          'GET $_profile': (_) =>
+              FakeResponse(code, const {'detail': 'Not available.'}),
+        });
+        final repo = MentorApplicationsRepositoryImpl(
+          MentorApplicationsRemoteDataSource(fakeDio(adapter)),
+        );
+        expect(
+          repo.snapshot(),
+          blank ? completion(isNull) : throwsA(isA<ApiException>()),
+        );
+      });
+    }
+
     test('a server failure on the profile is still an error', () async {
       final adapter = FakeHttpAdapter({
         'GET $_profile': (_) => const FakeResponse(500, {
