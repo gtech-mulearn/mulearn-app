@@ -46,4 +46,18 @@ enum PasswordRule {
   /// Whether [password] meets every rule.
   static bool allMetBy(String password) =>
       values.every((rule) => rule.isMetBy(password));
+
+  /// The most a password may be, counted as the web's form counts it (in
+  /// UTF-16 units: most emoji count twice).
+  static const maxLength = 100;
+
+  /// What the checklist says once a password is past [maxLength].
+  static const tooLongLabel = 'At most $maxLength characters';
+
+  /// Whether [password] is past [maxLength].
+  static bool tooLong(String password) => password.length > maxLength;
+
+  /// Whether [password] can be used: every rule met, and not too long.
+  static bool accepts(String password) =>
+      allMetBy(password) && !tooLong(password);
 }

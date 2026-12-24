@@ -49,6 +49,32 @@ void main() {
     expect(_allMet('S0ng!pw'), isFalse, reason: 'seven');
   });
 
+  group('at most 100 characters, as the web counts them', () {
+    // Four characters, then emoji: each is one code point, two UTF-16 units.
+    String withEmoji(int n) => 'Ab1!${'😀' * n}';
+
+    test('100 units can be used', () {
+      final text = withEmoji(48);
+      expect(text.length, 100);
+      expect(PasswordRule.tooLong(text), isFalse);
+      expect(PasswordRule.accepts(text), isTrue);
+    });
+
+    test('past 100 units it is too long, though every rule is met', () {
+      final text = withEmoji(49);
+      expect(text.runes.length, 53);
+      expect(_allMet(text), isTrue);
+      expect(PasswordRule.tooLong(text), isTrue);
+      expect(PasswordRule.accepts(text), isFalse);
+    });
+
+    test('a short one is accepted only once every rule is met', () {
+      final weak = withEmoji(0);
+      expect(PasswordRule.tooLong(weak), isFalse);
+      expect(PasswordRule.accepts(weak), isFalse, reason: 'four characters');
+    });
+  });
+
   test('a space is not a symbol', () {
     expect(_symbol.isMetBy('Str0ng pw'), isFalse);
   });

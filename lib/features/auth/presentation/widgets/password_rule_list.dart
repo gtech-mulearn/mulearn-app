@@ -6,6 +6,7 @@ import 'package:mulearn_app/features/auth/domain/password_rules.dart';
 /// The rules a new password needs, ticked off as [password] meets them.
 /// Each says whether it's met in words and in its icon's shape, never by
 /// colour alone, and a screen reader reads it as "met" or "still needed".
+/// Past [PasswordRule.maxLength], a last row says so.
 class PasswordRuleList extends StatelessWidget {
   const PasswordRuleList({required this.password, super.key});
 
@@ -23,6 +24,15 @@ class PasswordRuleList extends StatelessWidget {
             label: rule.label,
             spoken: rule.spoken,
             met: rule.isMetBy(password),
+            metColor: c.success,
+            pendingColor: c.ink3,
+            style: mu.text.caption.copyWith(color: c.ink2),
+          ),
+        if (PasswordRule.tooLong(password))
+          _RuleRow(
+            label: PasswordRule.tooLongLabel,
+            spoken: PasswordRule.tooLongLabel,
+            met: false,
             metColor: c.success,
             pendingColor: c.ink3,
             style: mu.text.caption.copyWith(color: c.ink2),

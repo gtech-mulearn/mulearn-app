@@ -6,6 +6,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/config/flavor_config.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/features/auth/domain/password_rules.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/register_wizard_controller.dart';
 import 'package:mulearn_app/features/auth/presentation/screens/register_basic_info_screen.dart';
 import 'package:mulearn_app/features/auth/presentation/widgets/password_rule_list.dart';
@@ -115,6 +116,33 @@ void main() {
     await tester.pump();
     expect(metRules(tester), hasLength(5));
     expect(ticked(tester), 5);
+  });
+
+  testWidgets('past 100 characters, the checklist says so and waits', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await pumpScreen(tester);
+    tester.takeAnnouncements();
+    // Every rule met, but emoji count twice towards the web's 100: 102.
+    final long = 'Ab1!${'😀' * 49}';
+    await fill(tester, long);
+
+    expect(find.text(PasswordRule.tooLongLabel), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('${PasswordRule.tooLongLabel}, still needed'),
+      findsOneWidget,
+    );
+    expect(continueEnabled(tester), isFalse);
+    expect(tester.takeAnnouncements(), isEmpty, reason: 'not every rule met');
+
+    final short = 'Ab1!${'😀' * 48}';
+    await tester.enterText(field(2), short);
+    await tester.enterText(field(3), short);
+    await tester.pumpAndSettle();
+    expect(find.text(PasswordRule.tooLongLabel), findsNothing);
+    expect(continueEnabled(tester), isTrue);
+    semantics.dispose();
   });
 
   testWidgets('12345678 keeps Continue disabled', (tester) async {

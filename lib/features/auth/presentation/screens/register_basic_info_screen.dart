@@ -57,7 +57,7 @@ class _RegisterBasicInfoScreenState
   /// the last rule is said aloud: the checklist isn't read again while the
   /// field has focus.
   void _passwordChanged() {
-    final met = PasswordRule.allMetBy(_passwordController.text);
+    final met = PasswordRule.accepts(_passwordController.text);
     if (met && !_rulesMet) {
       unawaited(
         SemanticsService.sendAnnouncement(
@@ -156,7 +156,7 @@ class _RegisterBasicInfoScreenState
   Widget build(BuildContext context) {
     final isGoogle = _isGoogleSignUp;
     final password = _passwordController.text;
-    final ready = isGoogle || PasswordRule.allMetBy(password);
+    final ready = isGoogle || PasswordRule.accepts(password);
     final content = AuthPage(
       step: 1,
       steps: 4,
@@ -232,8 +232,9 @@ class _RegisterBasicInfoScreenState
                           if (!PasswordRule.allMetBy(v)) {
                             return 'Meet every rule below.';
                           }
-                          if (v.length > 100) {
-                            return 'Use at most 100 characters.';
+                          if (PasswordRule.tooLong(v)) {
+                            return 'Use at most ${PasswordRule.maxLength} '
+                                'characters.';
                           }
                           return null;
                         },
