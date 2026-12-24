@@ -8,8 +8,8 @@ import 'package:mulearn_app/features/profile/presentation/providers/profile_cont
 import 'package:mulearn_app/features/profile/presentation/widgets/profile_view.dart';
 
 /// The You tab: the member's own profile (artifact: Screen patterns → User
-/// profiles). Poster hero with edit, share and settings; the night sheet
-/// with stats, interests, campus, roles, workspaces and socials; then Karma
+/// profiles). Poster hero with edit, share and settings; the sheet in the
+/// page's own colour with stats, interests, campus, roles, workspaces and socials; then Karma
 /// and Achievements.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});

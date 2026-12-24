@@ -313,6 +313,12 @@ void main() {
       'created_at',
     ], reason: 'Recent is still kept, so it is not asked for again');
     expect(find.text('Campus Bus Tracker'), findsOneWidget);
+
+    // Backend c3baddfa: the list sorts by upvotes too.
+    await tester.tap(find.widgetWithText(MuFilterChip, 'Most voted'));
+    await settle(tester);
+    expect(sortsSent(), ['-created_at', 'created_at', '-upvotes']);
+    expect(find.text('Campus Bus Tracker'), findsOneWidget);
   });
 
   testWidgets('explore shows the card; upvote and take it back', (

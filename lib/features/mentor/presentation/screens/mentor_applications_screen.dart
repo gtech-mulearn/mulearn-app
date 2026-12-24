@@ -5,6 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/mentor_application.dart';
+import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
@@ -48,7 +49,12 @@ class MentorApplicationsScreen extends ConsumerWidget {
               ),
             );
           return MuRefresh(
-            onRefresh: () => ref.refresh(mentorApplicationsProvider.future),
+            // The profile too: it says whether the Mentor role is verified,
+            // which opens the workspace after an approval.
+            onRefresh: () => Future.wait([
+              ref.refresh(mentorApplicationsProvider.future),
+              ref.refresh(myProfilePayloadProvider.future),
+            ]),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: muListPadding,
@@ -103,13 +109,13 @@ class _Heading extends StatelessWidget {
   }
 }
 
-/// With no application yet: the three tiers, what each is, who decides.
+/// With no application yet: the tiers one can apply for, what each is, who
+/// decides. Campus Mentors are nominated, so that tier is only named.
 class _Tiers extends StatelessWidget {
   const _Tiers();
 
   static const _what = {
     MentorTier.ig: 'Guide learners in the Interest Groups you know well.',
-    MentorTier.campus: 'Mentor the learners of one college.',
     MentorTier.company: 'Mentor on behalf of the company you work at.',
   };
 
@@ -119,7 +125,8 @@ class _Tiers extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (i, t) in MentorTier.values.indexed) ...[
+        for (final (i, t)
+            in MentorTier.values.where((t) => t.selfService).indexed) ...[
           if (i > 0) const SizedBox(height: MuSpacing.space3),
           // Each tier opens the form with it chosen.
           Semantics(
@@ -157,6 +164,11 @@ class _Tiers extends StatelessWidget {
             ),
           ),
         ],
+        const SizedBox(height: MuSpacing.space4),
+        Text(
+          'Campus Mentors are nominated by their college’s Campus Lead.',
+          style: mu.text.caption,
+        ),
       ],
     );
   }

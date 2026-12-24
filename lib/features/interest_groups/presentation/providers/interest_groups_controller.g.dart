@@ -510,7 +510,7 @@ final class InterestGroupMembershipControllerProvider
 }
 
 String _$interestGroupMembershipControllerHash() =>
-    r'7c42db1b48488e86ee6c38abf1377121760ad42d';
+    r'f2bbbb6af52e02a8877c4be127148988af6bafab';
 
 /// Joins or leaves one group through its own endpoints (FEAT-08) — no
 /// full-list rewrite, so a group joined elsewhere can't be dropped — then

@@ -1,18 +1,22 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/features/auth/domain/password_rules.dart';
 import 'package:mulearn_app/features/auth/presentation/providers/register_wizard_controller.dart';
 import 'package:mulearn_app/features/auth/presentation/widgets/auth_page.dart';
 import 'package:mulearn_app/features/auth/presentation/widgets/auth_switch_prompt.dart';
+import 'package:mulearn_app/features/auth/presentation/widgets/password_rule_list.dart';
 import 'package:mulearn_app/features/auth/presentation/widgets/terms_consent_row.dart';
 
 /// Sign-up step 1 of 4: name, email and password (the dashboard's step 1).
 /// From "Continue with Google" the email is the Google account's, read-only,
-/// and there is no password.
+/// and there is no password. Otherwise the password's rules are ticked off
+/// under it as it's typed, and Continue waits until it meets them all.
 class RegisterBasicInfoScreen extends ConsumerStatefulWidget {
   const RegisterBasicInfoScreen({super.key});
 
@@ -22,8 +26,12 @@ class RegisterBasicInfoScreen extends ConsumerStatefulWidget {
 }
 
 class _RegisterBasicInfoScreenState
-    extends ConsumerState<RegisterBasicInfoScreen> {
+    extends ConsumerState<RegisterBasicInfoScreen>
+    with WidgetsBindingObserver {
   final _formKey = GlobalKey<FormState>();
+  final _passwordFocus = FocusNode();
+  final _passwordBlock = GlobalKey();
+  bool _rulesMet = false;
   final _fullNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -40,10 +48,69 @@ class _RegisterBasicInfoScreenState
     final wizard = ref.read(registerWizardControllerProvider);
     _fullNameController.text = wizard.fullName ?? '';
     _emailController.text = wizard.email ?? '';
+    _passwordController.addListener(_passwordChanged);
+    _passwordFocus.addListener(_passwordFocusChanged);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// The checklist and Continue follow the password as it's typed. Meeting
+  /// the last rule is said aloud: the checklist isn't read again while the
+  /// field has focus.
+  void _passwordChanged() {
+    final met = PasswordRule.accepts(_passwordController.text);
+    if (met && !_rulesMet) {
+      unawaited(
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          'Every password rule met.',
+          Directionality.of(context),
+        ),
+      );
+    }
+    setState(() => _rulesMet = met);
+  }
+
+  void _passwordFocusChanged() {
+    if (_passwordFocus.hasFocus) _revealRules();
+  }
+
+  /// The keyboard opening (or turning) shrinks the page while typing.
+  @override
+  void didChangeMetrics() {
+    if (_passwordFocus.hasFocus) _revealRules();
+  }
+
+  /// Keeps the rules in view while the password is typed: the field scrolls
+  /// only far enough for its caret, so its rules would sit under the
+  /// keyboard. Shows the field with its rules, or from the field's top down
+  /// when both don't fit.
+  ///
+  /// A frame after the field's own scroll to its caret, which it asks for
+  /// after this screen's (it listens later) and which would undo this one.
+  void _revealRules() {
+    final binding = WidgetsBinding.instance;
+    binding.addPostFrameCallback((_) {
+      binding
+        ..addPostFrameCallback((_) {
+          if (!mounted) return;
+          _passwordBlock.currentContext?.findRenderObject()?.showOnScreen(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 100),
+            curve: Curves.easeOut,
+          );
+        })
+        ..ensureVisualUpdate();
+    });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _passwordFocus
+      ..removeListener(_passwordFocusChanged)
+      ..dispose();
+    _passwordController.removeListener(_passwordChanged);
     _fullNameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -88,6 +155,8 @@ class _RegisterBasicInfoScreenState
   @override
   Widget build(BuildContext context) {
     final isGoogle = _isGoogleSignUp;
+    final password = _passwordController.text;
+    final ready = isGoogle || PasswordRule.accepts(password);
     final content = AuthPage(
       step: 1,
       steps: 4,
@@ -101,7 +170,7 @@ class _RegisterBasicInfoScreenState
         label: 'Continue',
         block: true,
         knob: true,
-        onPressed: _continue,
+        onPressed: ready ? _continue : null,
       ),
       children: [
         Form(
@@ -145,19 +214,34 @@ class _RegisterBasicInfoScreenState
                 ),
                 if (!isGoogle) ...[
                   const SizedBox(height: MuSpacing.space4),
-                  MuTextField(
-                    label: 'Password',
-                    controller: _passwordController,
-                    obscure: true,
-                    help: 'At least 8 characters.',
-                    textInputAction: TextInputAction.next,
-                    autofillHints: const [AutofillHints.newPassword],
-                    validator: (value) {
-                      final v = value ?? '';
-                      if (v.length < 8) return 'Use at least 8 characters.';
-                      if (v.length > 100) return 'Use at most 100 characters.';
-                      return null;
-                    },
+                  Column(
+                    key: _passwordBlock,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      MuTextField(
+                        label: 'Password',
+                        controller: _passwordController,
+                        focusNode: _passwordFocus,
+                        obscure: true,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.newPassword],
+                        validator: (value) {
+                          final v = value ?? '';
+                          // The keyboard's Done on the next field still gets
+                          // here while Continue waits.
+                          if (!PasswordRule.allMetBy(v)) {
+                            return 'Meet every rule below.';
+                          }
+                          if (PasswordRule.tooLong(v)) {
+                            return 'Use at most ${PasswordRule.maxLength} '
+                                'characters.';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: MuSpacing.space2),
+                      PasswordRuleList(password: password),
+                    ],
                   ),
                   const SizedBox(height: MuSpacing.space4),
                   MuTextField(

@@ -152,10 +152,14 @@ const _verifiedRoles = [
   ..._adminRoles,
 ];
 
-/// Mentor: open with an APPROVED application, pending while one is PENDING
-/// (the dashboard's banner rule). REJECTED and GRANT_REVOKED show nothing:
-/// "awaiting admin approval" would be untrue. The Mentor `role_verification`
-/// row is ignored; it stays false after approval on dev.
+/// Mentor: open with an APPROVED application and a verified Mentor role,
+/// pending while one is PENDING (the dashboard's banner rule) or while the
+/// role is unverified. Since backend 7a3dbf50 (2026-12-16) every mentor
+/// endpoint checks the verified role, not the token, so an approved mentor
+/// whose Mentor `role_verification` row is still false (seen on dev, where
+/// it stayed false after approval) gets a refusal from each of them; a
+/// pending workspace says so instead of failing screens. REJECTED and
+/// GRANT_REVOKED show nothing: "awaiting admin approval" would be untrue.
 ///
 /// Campus and regional (Zonal / District Campus Lead) roles: open when a
 /// held role is verified in [roleVerified] (lower-case titles, as the
@@ -179,7 +183,11 @@ WorkspaceAccess deriveWorkspaceAccess({
     final statuses = mentorApplications
         .map((a) => a.status.toUpperCase())
         .toSet();
-    if (statuses.contains('APPROVED')) return WorkspaceState.open;
+    if (statuses.contains('APPROVED')) {
+      return verified(RoleTitles.mentor)
+          ? WorkspaceState.open
+          : WorkspaceState.pending;
+    }
     if (statuses.contains('PENDING')) return WorkspaceState.pending;
     return WorkspaceState.hidden;
   }
@@ -285,13 +293,17 @@ Future<Map<String, bool>> roleVerification(Ref ref) async {
 }
 
 /// [WorkspaceAccess] for the signed-in user; `null` when signed out. The
-/// profile is read only when needed for role verification.
+/// profile is read only when needed for role verification: for a role that
+/// needs it, or a Mentor with an approved application.
 @Riverpod(keepAlive: true, retry: noRetry)
 Future<WorkspaceAccess?> workspaceAccess(Ref ref) async {
   final user = await ref.watch(currentUserProvider.future);
   if (user == null) return null;
   final applications = await ref.watch(mentorApplicationsProvider.future);
-  final needsVerification = _verifiedRoles.any(user.roles.contains);
+  final needsVerification =
+      _verifiedRoles.any(user.roles.contains) ||
+      (user.roles.contains(RoleTitles.mentor) &&
+          applications.any((a) => a.status.toUpperCase() == 'APPROVED'));
   final verified = needsVerification
       ? await ref.watch(roleVerificationProvider.future)
       : const <String, bool>{};

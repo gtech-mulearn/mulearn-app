@@ -172,13 +172,9 @@ PagedState<LearningCircle>? shownCircles(
   AsyncValue<PagedState<LearningCircle>> state, {
   Set<String> deleted = const {},
 }) {
-  var kept = state.value;
-  if (kept == null) return null;
-  if (deleted.isNotEmpty) {
-    kept = kept.copyWith(items: withoutDeleted(kept.items, deleted));
-  }
-  if (!state.hasError || state.isLoading) return kept;
-  return kept.copyWith(isLoadingMore: false, loadMoreError: state.error);
+  final kept = shownPaged(state);
+  if (kept == null || deleted.isEmpty) return kept;
+  return kept.copyWith(items: withoutDeleted(kept.items, deleted));
 }
 
 /// Every mutating circle action (create/edit/delete/join/membership/

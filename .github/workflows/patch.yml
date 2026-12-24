@@ -82,8 +82,12 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: bash .github/scripts/setup_signing.sh required
 
-      # Never add --allow-native-diffs or --allow-asset-diffs: a patch can't
-      # carry native code or assets. Shorebird stops here if there are any.
+      # Never add --allow-native-diffs or --allow-asset-diffs. A patch can't
+      # carry native code, and Shorebird stops here if there is any. Changed
+      # Flutter assets ship with the patch only on releases built with Flutter
+      # 3.50.2 or newer (shorebird.yaml caps their size); on older releases
+      # Shorebird stops here too, and the flag would only ship the patch
+      # without them.
       - name: Build the patch
         env:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}

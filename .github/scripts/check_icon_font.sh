@@ -6,10 +6,15 @@
 #   bash .github/scripts/check_icon_font.sh --update <app.apk> <X.Y.Z+N>
 #
 # Release builds keep only the icons the code can reach (icon tree-shaking),
-# and a patch can't change assets: Shorebird refuses any patch whose icon font
-# differs from the release's. That happens without a new icon name: when code
-# that was unreachable at release time (a widget's default icon, a screen
-# nothing opened yet) starts being used, its icons join the font.
+# and a patch on a release built before Flutter 3.50.2 can't change assets:
+# Shorebird refuses any patch whose icon font differs from the release's. That
+# happens without a new icon name: when code that was unreachable at release
+# time (a widget's default icon, a screen nothing opened yet) starts being
+# used, its icons join the font. Releases built with Flutter 3.50.2 or newer
+# take the rebuilt font in the patch, so this check only matters while patches
+# still go to a release built before that. CI builds releases with
+# FLUTTER_VERSION (android-build.yml, ios-build.yml): every release so far is
+# one, and so is each new one until that is raised.
 #
 # The baseline is .github/icon-font/lucide-release.txt. After a new store
 # release, record its font with --update (from an APK built at the release
