@@ -27,13 +27,14 @@ void main() {
   FakeHttpAdapter adapterFor({
     required String userInfo,
     required String profile,
+    Map<String, bool> verified = const {},
   }) => FakeHttpAdapter({
     'GET /api/v1/dashboard/user/info/': (_) =>
         FakeResponse(200, loadFixture(userInfo)),
     'GET /api/v1/dashboard/mentor/status/': (_) =>
         FakeResponse(200, loadFixture('dev/mentor_status')),
     'GET /api/v1/dashboard/profile/user-profile/': (_) =>
-        FakeResponse(200, loadFixture(profile)),
+        FakeResponse(200, withRolesVerified(loadFixture(profile), verified)),
     'GET /api/v1/dashboard/home/learner/summary/': (_) =>
         FakeResponse(200, loadFixture('dev/learner_summary')),
     'GET /api/v1/leaderboard/students/': (_) =>
@@ -99,6 +100,7 @@ void main() {
       adapter = adapterFor(
         userInfo: 'dev/user_info_mentor',
         profile: 'dev/user_profile_mentor',
+        verified: const {'Mentor': true},
       );
       await pump(tester, const HomeScreen());
 
@@ -117,6 +119,7 @@ void main() {
     adapter = adapterFor(
       userInfo: 'dev/user_info_mentor',
       profile: 'dev/user_profile_mentor',
+      verified: const {'Mentor': true},
     );
     adapter.routes[_overview] = (_) => const FakeResponse(-1, null);
     await pump(tester, const HomeScreen());
@@ -133,6 +136,7 @@ void main() {
     adapter = adapterFor(
       userInfo: 'dev/user_info_mentor',
       profile: 'dev/user_profile_mentor',
+      verified: const {'Mentor': true},
     );
     final approved = loadFixture('dev/mentor_status');
     final rows = (approved['response'] as List).cast<Map<String, dynamic>>();
@@ -329,7 +333,7 @@ void main() {
               const [],
               verification: [
                 {'role': 'Student', 'is_verified': true},
-                {'role': 'Mentor', 'is_verified': false},
+                {'role': 'Mentor', 'is_verified': true},
                 {'role': 'Campus Lead', 'is_verified': true},
                 {'role': 'Enabler', 'is_verified': enablerVerified},
               ],
@@ -364,6 +368,7 @@ void main() {
     adapter = adapterFor(
       userInfo: 'dev/user_info_mentor',
       profile: 'dev/user_profile_mentor',
+      verified: const {'Mentor': true},
     );
     await pump(tester, const Scaffold(body: WorkspaceLinks()));
 

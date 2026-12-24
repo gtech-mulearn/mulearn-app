@@ -20,3 +20,32 @@ Map<String, dynamic> loadFixture(String name) {
 /// The `response` payload of [loadFixture], for tests that feed a
 /// datasource's already-unwrapped value.
 Object? loadFixtureResponse(String name) => loadFixture(name)['response'];
+
+/// A copy of a `user-profile` [body] whose `role_verification` rows say
+/// [verified] (role title to verified), adding a row for a role it lacks.
+///
+/// `dev/user_profile_mentor` records a dev account whose Mentor link was
+/// never verified, though its application is APPROVED: approval verifies
+/// the link (backend `MentorUpdateSerializer`), so a test of an ordinary
+/// approved mentor marks it verified here.
+Map<String, dynamic> withRolesVerified(
+  Map<String, dynamic> body,
+  Map<String, bool> verified,
+) {
+  final copy = jsonDecode(jsonEncode(body)) as Map<String, dynamic>;
+  final response = copy['response'] as Map<String, dynamic>;
+  final rows = [
+    for (final row in response['role_verification'] as List? ?? const [])
+      row as Map<String, dynamic>,
+  ];
+  for (final MapEntry(key: role, value: isVerified) in verified.entries) {
+    final row = rows.where((r) => r['role'] == role).firstOrNull;
+    if (row != null) {
+      row['is_verified'] = isVerified;
+    } else {
+      rows.add({'role': role, 'is_verified': isVerified});
+    }
+  }
+  response['role_verification'] = rows;
+  return copy;
+}

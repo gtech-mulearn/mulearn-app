@@ -14,6 +14,7 @@ import 'package:mulearn_app/core/session/discord_connect.dart';
 import 'package:mulearn_app/core/session/mentor_application.dart';
 import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
+import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/level_label.dart';
 import 'package:mulearn_app/core/utils/rank_group.dart';
@@ -310,6 +311,12 @@ class _UpNext extends ConsumerWidget {
         'Mentor access revoked',
         'See your applications',
       ),
+      // Approved, but the Mentor role isn't verified yet: the workspace
+      // stays shut, so this is their way to the applications meanwhile.
+      MentorStanding.approved
+          when ref.watch(workspaceAccessProvider).value?.mentor ==
+              WorkspaceState.pending =>
+        ('Mentor role being verified', 'See your applications'),
       MentorStanding.approved || null => null,
     };
 
