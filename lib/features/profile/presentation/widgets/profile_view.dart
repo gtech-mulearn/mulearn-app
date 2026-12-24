@@ -91,6 +91,11 @@ class _ProfileViewState extends ConsumerState<ProfileView>
         _barPad = pad;
       });
     }
+    // Past the hero only the sheet is under the clock, and the backdrop is
+    // its colour: it is there at once. Fading in from nothing would leave
+    // the icons white on the sheet for half the fade (after a fling, or on
+    // the way back up from the pinned band).
+    if (under && y >= hero && _backdrop.value < 1) _backdrop.value = 1;
     return false;
   }
 

@@ -212,6 +212,11 @@ void main() {
   double sheetEnd(WidgetTester tester) =>
       tester.getRect(find.byType(ProfileSheet)).bottom;
 
+  /// Where the hero ends, at the top of the scroll: past it, only the sheet
+  /// is under the clock.
+  double heroEnd(WidgetTester tester) =>
+      tester.getRect(find.byType(ProfileHeader)).bottom;
+
   void jumpTo(WidgetTester tester, double y) => tester
       .state<ScrollableState>(find.byType(Scrollable).first)
       .position
@@ -310,6 +315,38 @@ void main() {
 
     expect(backdrop(tester), 0, reason: 'the band paints the status bar');
     expect(statusBar(tester), SystemUiOverlayStyle.dark);
+  });
+
+  testWidgets('a scroll straight onto the sheet turns them dark at once', (
+    tester,
+  ) async {
+    await pump(tester, height: 1500);
+    final y = heroEnd(tester) + 10;
+    expect(y, lessThan(sheetEnd(tester) - 47), reason: 'still on the sheet');
+
+    jumpTo(tester, y);
+    await tester.pump();
+
+    expect(backdrop(tester), 1);
+    expect(statusBar(tester), SystemUiOverlayStyle.dark);
+  });
+
+  testWidgets('back up from the pinned band they never turn white', (
+    tester,
+  ) async {
+    await pump(tester, height: 1500);
+    final end = sheetEnd(tester);
+    expect(end - 47 - 40, greaterThan(heroEnd(tester)), reason: 'the sheet');
+    jumpTo(tester, end - 47 + 40);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(backdrop(tester), 0, reason: 'faded out over the band');
+
+    jumpTo(tester, end - 47 - 40);
+    await tester.pump();
+    expect(statusBar(tester), SystemUiOverlayStyle.dark);
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(statusBar(tester), SystemUiOverlayStyle.dark);
+    expect(backdrop(tester), 1);
   });
 
   testWidgets('the backdrop follows the sheet growing under a still scroll', (
