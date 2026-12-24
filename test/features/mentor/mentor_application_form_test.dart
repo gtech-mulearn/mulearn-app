@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,6 +41,9 @@ class _FakeRepo implements MentorApplicationsRepository {
   /// Thrown by an own application instead of answering.
   Exception? ownError;
 
+  /// Holds an own application's answer back until it completes.
+  Completer<void>? ownHold;
+
   /// Thrown by every send.
   final Exception? sendError;
 
@@ -73,6 +78,7 @@ class _FakeRepo implements MentorApplicationsRepository {
   @override
   Future<MentorProfileSnapshot?> ownApplication(String id) async {
     ownRequested.add(id);
+    if (ownHold case final hold?) await hold.future;
     if (ownError case final e?) throw e;
     return saved;
   }
@@ -497,6 +503,21 @@ void main() {
           'a0',
           'a0',
         ], reason: 'the send reloaded the applications the start reads');
+        keepsTheDraft();
+      });
+
+      testWidgets('keeps it while a slow reload is on its way', (tester) async {
+        final repo = await refused(tester);
+        final hold = repo.ownHold = Completer();
+        await tester.tap(find.text('Send application'));
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+        }
+        expect(repo.ownRequested, ['a0', 'a0'], reason: 'the reload is out');
+        keepsTheDraft();
+
+        hold.complete();
+        await tester.pumpAndSettle();
         keepsTheDraft();
       });
 
