@@ -92,9 +92,12 @@ List<T> mergeUniqueBy<T, K>(
 
 /// What a paged list shows of [state]: the rows it holds and, once a reload
 /// of its first page has failed, that failure where "load more" would be.
-/// The rows kept from before stay, and the retry there is the first page
-/// again (the controller's `loadMore` reloads it), never a page counted
-/// from those rows. Null before anything has loaded.
+/// The rows kept from before stay. Null before anything has loaded.
+///
+/// Only for a controller whose `loadMore` loads the first page again after
+/// such a failure (the learning circles list, the leaderboard boards):
+/// with any other, the retry there would load a page counted from the rows
+/// kept from before.
 PagedState<T>? shownPaged<T>(AsyncValue<PagedState<T>> state) {
   final kept = state.value;
   if (kept == null || !state.hasError || state.isLoading) return kept;

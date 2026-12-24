@@ -228,7 +228,8 @@ class _StudentBoard extends ConsumerWidget {
             // After a failed reload, its retry where "load more" would be.
             final paged = shownPaged(ref.watch(board))!;
             final rows = paged.items;
-            if (rows.isEmpty && !paged.hasMore) {
+            // An empty board whose reload failed keeps its retry.
+            if (rows.isEmpty && !paged.hasMore && paged.loadMoreError == null) {
               return _empty(
                 search,
                 'No student matches "$search". Try their μID.',
@@ -315,7 +316,8 @@ class _CollegeBoard extends ConsumerWidget {
             // After a failed reload, its retry where "load more" would be.
             final paged = shownPaged(ref.watch(board))!;
             final rows = paged.items;
-            if (rows.isEmpty && !paged.hasMore) {
+            // An empty board whose reload failed keeps its retry.
+            if (rows.isEmpty && !paged.hasMore && paged.loadMoreError == null) {
               return _empty(
                 search,
                 'No college matches "$search". Try its short code, like CET.',

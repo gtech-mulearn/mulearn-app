@@ -320,6 +320,11 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Student 20'), findsOneWidget);
+    expect(
+      boardQueries(ApiPaths.studentLeaderboard),
+      hasLength(2),
+      reason: 'the failed reload is not retried on its own',
+    );
 
     adapter.routes['GET ${ApiPaths.studentLeaderboard}'] = board;
     await tester.tap(find.text('Try again'));
@@ -333,6 +338,42 @@ void main() {
       [1, 1, 1],
       reason: 'the retry is page 1 again, not page 2',
     );
+  });
+
+  testWidgets('a search that found no one keeps Try again if it fails', (
+    tester,
+  ) async {
+    await pump(tester);
+    await search(tester, 'nobody-at-all');
+    expect(find.textContaining('No student matches'), findsOneWidget);
+    adapter.routes['GET ${ApiPaths.studentLeaderboard}'] = (_) =>
+        const FakeResponse(-1, null);
+    container.invalidate(
+      studentBoardProvider(monthly: false, search: 'nobody-at-all'),
+    );
+    await settle(tester);
+
+    expect(find.textContaining('No student matches'), findsNothing);
+    expect(find.text('Try again'), findsOneWidget);
+  });
+
+  testWidgets('a college search that found none keeps Try again too', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.text('Colleges'));
+    await settle(tester);
+    await search(tester, 'nowhere-at-all');
+    expect(find.textContaining('No college matches'), findsOneWidget);
+    adapter.routes['GET ${ApiPaths.collegeLeaderboard}'] = (_) =>
+        const FakeResponse(-1, null);
+    container.invalidate(
+      collegeBoardProvider(monthly: false, search: 'nowhere-at-all'),
+    );
+    await settle(tester);
+
+    expect(find.textContaining('No college matches'), findsNothing);
+    expect(find.text('Try again'), findsOneWidget);
   });
 
   testWidgets('a college board whose reload fails offers Try again', (
