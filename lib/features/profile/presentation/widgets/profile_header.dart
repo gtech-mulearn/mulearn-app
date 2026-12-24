@@ -22,7 +22,7 @@ import 'package:mulearn_app/features/profile/presentation/providers/profile_imag
 /// The profile hero (artifact: ProfilePoster → Hero): full-bleed cobalt (or
 /// the member's cover photo), the name huge and heavy, level and campus, the
 /// level and muid as pills, and the photo filling a circle at the
-/// bottom-right. The night sheet below overlaps it.
+/// bottom-right. The sheet below overlaps it.
 ///
 /// Own profile ([isOwn]): tap the photo to change it, cover/edit/share/
 /// settings as glass tools, tap the muid to copy it. Someone else's: a back
