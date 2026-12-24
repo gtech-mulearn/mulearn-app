@@ -59,6 +59,9 @@ mixin _BoardPager<T> {
   /// The board as it stands now, once loaded.
   Future<PagedState<T>> get loaded;
 
+  /// Builds the board again from its first page.
+  void restart();
+
   /// The first page; call from build. A rebuild of a board already shown
   /// (kept too long, see [KeepRecentResults.keepRecent]) asks the server,
   /// as the copy on the device would be just as old.
@@ -93,7 +96,15 @@ mixin _BoardPager<T> {
   }
 
   /// Loads the next page (or retries it); concurrent calls share one request.
-  Future<void> loadMore() => _inFlight.run(_next);
+  /// After the first page failed to load again (see [shownPaged]), it loads
+  /// that page again instead.
+  Future<void> loadMore() {
+    if (current.hasError && !current.isLoading) {
+      restart();
+      return loaded.then((_) {}, onError: (Object _) {});
+    }
+    return _inFlight.run(_next);
+  }
 
   Future<void> _next() async {
     // While the board loads again its first page decides what comes next.
@@ -168,6 +179,8 @@ class StudentBoard extends _$StudentBoard
   bool get alive => ref.mounted;
   @override
   Future<PagedState<StudentLeaderboardEntry>> get loaded => future;
+  @override
+  void restart() => ref.invalidateSelf();
 }
 
 /// The college board, all time or this month, page by page; with a
@@ -212,4 +225,6 @@ class CollegeBoard extends _$CollegeBoard
   bool get alive => ref.mounted;
   @override
   Future<PagedState<CollegeLeaderboardEntry>> get loaded => future;
+  @override
+  void restart() => ref.invalidateSelf();
 }

@@ -6,6 +6,7 @@ import 'package:mulearn_app/core/leaderboard/domain/entities/college_leaderboard
 import 'package:mulearn_app/core/leaderboard/domain/entities/student_leaderboard_entry.dart';
 import 'package:mulearn_app/core/leaderboard/domain/repositories/leaderboard_repository.dart';
 import 'package:mulearn_app/core/leaderboard/leaderboard_providers.dart';
+import 'package:mulearn_app/core/network/paging.dart';
 
 typedef _Call = ({
   String board,
@@ -466,6 +467,44 @@ void main() {
     await expectLater(refreshing, completes);
   });
 
+  test('a reload that fails while a page loads leaves a retry, not a '
+      'spinner', () async {
+    final page3 = Completer<LeaderboardPage<StudentLeaderboardEntry>>();
+    var down = false;
+    repo.students = (call) {
+      if (call.pageIndex == 3) return page3.future;
+      if (down) return Future.error(Exception('offline'));
+      final from = (call.pageIndex - 1) * 20 + 1;
+      return Future.value(_students(from, from + 19));
+    };
+    container.listen(allTime, (_, __) {});
+    await container.read(allTime.future);
+    await container.read(allTime.notifier).loadMore();
+    final loading = container.read(allTime.notifier).loadMore();
+    expect(container.read(allTime).requireValue.isLoadingMore, isTrue);
+
+    down = true;
+    container.invalidate(allTime);
+    await expectLater(container.read(allTime.future), throwsException);
+    page3.complete(_students(41, 60));
+    await loading;
+
+    final failed = shownPaged(container.read(allTime))!;
+    expect(failed.items, hasLength(40), reason: 'the rows stay');
+    expect(failed.isLoadingMore, isFalse);
+    expect(failed.loadMoreError, isException);
+
+    // Its retry is page 1 again, from the server, not page 3; a second tap
+    // while that loads asks for nothing more.
+    down = false;
+    final retry = container.read(allTime.notifier).loadMore();
+    await container.read(allTime.notifier).loadMore();
+    await retry;
+    expect(repo.calls.skip(4).map((c) => (c.pageIndex, c.fresh)), [(1, true)]);
+    expect(shown(allTime), hasLength(20));
+    expect(shownPaged(container.read(allTime))!.loadMoreError, isNull);
+  });
+
   test('the college board pages by college, keeping each rank', () async {
     CollegeLeaderboardEntry college(int rank, {String? id}) =>
         CollegeLeaderboardEntry(
@@ -490,5 +529,37 @@ void main() {
       ('colleges', 'col', 1),
       ('colleges', 'col', 2),
     ]);
+  });
+
+  test('the college board retries a failed reload from page 1', () async {
+    var down = false;
+    repo.colleges = (call) async {
+      if (down) throw Exception('offline');
+      return (
+        items: [
+          CollegeLeaderboardEntry(
+            id: 'c${call.pageIndex}',
+            title: 'College ${call.pageIndex}',
+            totalStudents: 10,
+            totalKarma: 100,
+            rank: call.pageIndex,
+          ),
+        ],
+        hasNext: true,
+      );
+    };
+    final board = collegeBoardProvider(monthly: false);
+    container.listen(board, (_, __) {});
+    await container.read(board.future);
+    await container.read(board.notifier).loadMore();
+
+    down = true;
+    container.invalidate(board);
+    await expectLater(container.read(board.future), throwsException);
+    down = false;
+    await container.read(board.notifier).loadMore();
+
+    expect(repo.calls.map((c) => c.pageIndex), [1, 2, 1, 1]);
+    expect(container.read(board).requireValue.items, hasLength(1));
   });
 }

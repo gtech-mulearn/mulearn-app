@@ -18,7 +18,8 @@ import 'package:mulearn_app/core/network/paging.dart';
 /// Requests carry [_cacheOptions] (see `CacheConfig.leaderboard`) to force
 /// client-side caching regardless of the backend's missing `Cache-Control`
 /// header — see that doc comment for why. A `fresh` request (pull to
-/// refresh) goes to the server and replaces the kept copy.
+/// refresh) goes to the server and replaces the kept copy; if the server
+/// can't answer, it fails rather than serve that copy as if new.
 class LeaderboardRemoteDataSource {
   const LeaderboardRemoteDataSource(this._dio, this._cacheOptions);
 
@@ -58,7 +59,11 @@ class LeaderboardRemoteDataSource {
     required bool fresh,
   }) async {
     final options = fresh
-        ? _cacheOptions.copyWith(policy: CachePolicy.refreshForceCache)
+        ? _cacheOptions.copyWith(
+            policy: CachePolicy.refreshForceCache,
+            hitCacheOnNetworkFailure: false,
+            hitCacheOnErrorCodes: const [],
+          )
         : _cacheOptions;
     final response = await _dio.get<dynamic>(
       path,

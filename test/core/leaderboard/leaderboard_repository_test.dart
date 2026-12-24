@@ -194,5 +194,22 @@ void main() {
       expect(fresh.items.first.totalKarma, 1999);
       expect(after.items.first.totalKarma, 1999, reason: 'from the new copy');
     });
+
+    for (final (label, status) in [
+      ('offline', -1),
+      ('with the server down', 503),
+    ]) {
+      test('a fresh read $label fails instead of serving it', () async {
+        final repo = cachedRepo();
+        await repo.getStudentLeaderboard(monthly: false);
+        adapter.routes['GET ${ApiPaths.studentLeaderboard}'] = (_) =>
+            FakeResponse(status, const {'message': 'down'});
+
+        await expectLater(
+          repo.getStudentLeaderboard(monthly: false, fresh: true),
+          throwsA(isA<ApiException>()),
+        );
+      });
+    }
   });
 }

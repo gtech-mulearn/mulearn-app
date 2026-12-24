@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'paging.freezed.dart';
 
@@ -22,14 +23,16 @@ abstract final class PageIndexPaging {
 
   static const int defaultPerPage = 20;
 
-  static Map<String, Object> query(int pageIndex, {int perPage = defaultPerPage}) =>
-      {'pageIndex': pageIndex, 'perPage': perPage};
+  static Map<String, Object> query(
+    int pageIndex, {
+    int perPage = defaultPerPage,
+  }) => {'pageIndex': pageIndex, 'perPage': perPage};
 
   static PageInfo parse(Map<String, dynamic>? pagination) => PageInfo(
-        hasNext: pagination?['isNext'] as bool? ?? false,
-        totalPages: pagination?['totalPages'] as int? ?? 1,
-        count: pagination?['count'] as int? ?? 0,
-      );
+    hasNext: pagination?['isNext'] as bool? ?? false,
+    totalPages: pagination?['totalPages'] as int? ?? 1,
+    count: pagination?['count'] as int? ?? 0,
+  );
 }
 
 /// The notification feed's convention (`NotificationListView`,
@@ -42,8 +45,10 @@ abstract final class PagePaging {
 
   static const int defaultPageSize = 20;
 
-  static Map<String, Object> query(int page, {int pageSize = defaultPageSize}) =>
-      {'page': page, 'page_size': pageSize};
+  static Map<String, Object> query(
+    int page, {
+    int pageSize = defaultPageSize,
+  }) => {'page': page, 'page_size': pageSize};
 
   static PageInfo parse(Map<String, dynamic> response) {
     final count = response['count'] as int? ?? 0;
@@ -72,11 +77,26 @@ abstract class PagedState<T> with _$PagedState<T> {
 
 /// [current] followed by the items of [incoming] whose [key] isn't already
 /// present. The first occurrence wins and order is preserved.
-List<T> mergeUniqueBy<T, K>(List<T> current, List<T> incoming, K Function(T) key) {
+List<T> mergeUniqueBy<T, K>(
+  List<T> current,
+  List<T> incoming,
+  K Function(T) key,
+) {
   final seen = {for (final item in current) key(item)};
   return [
     ...current,
     for (final item in incoming)
       if (seen.add(key(item))) item,
   ];
+}
+
+/// What a paged list shows of [state]: the rows it holds and, once a reload
+/// of its first page has failed, that failure where "load more" would be.
+/// The rows kept from before stay, and the retry there is the first page
+/// again (the controller's `loadMore` reloads it), never a page counted
+/// from those rows. Null before anything has loaded.
+PagedState<T>? shownPaged<T>(AsyncValue<PagedState<T>> state) {
+  final kept = state.value;
+  if (kept == null || !state.hasError || state.isLoading) return kept;
+  return kept.copyWith(isLoadingMore: false, loadMoreError: state.error);
 }

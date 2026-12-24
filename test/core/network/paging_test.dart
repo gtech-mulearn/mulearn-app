@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/network/paging.dart';
 
@@ -5,7 +8,10 @@ void main() {
   group('PageIndexPaging', () {
     test('query uses the backend pageIndex/perPage convention', () {
       expect(PageIndexPaging.query(2), {'pageIndex': 2, 'perPage': 20});
-      expect(PageIndexPaging.query(1, perPage: 50), {'pageIndex': 1, 'perPage': 50});
+      expect(PageIndexPaging.query(1, perPage: 50), {
+        'pageIndex': 1,
+        'perPage': 50,
+      });
     });
 
     test('parse reads the backend pagination block', () {
@@ -45,8 +51,18 @@ void main() {
     });
 
     test('there is a next page while page * page_size < count', () {
-      final first = PagePaging.parse({'count': 35, 'page': 1, 'page_size': 20, 'results': <Object>[]});
-      final second = PagePaging.parse({'count': 35, 'page': 2, 'page_size': 20, 'results': <Object>[]});
+      final first = PagePaging.parse({
+        'count': 35,
+        'page': 1,
+        'page_size': 20,
+        'results': <Object>[],
+      });
+      final second = PagePaging.parse({
+        'count': 35,
+        'page': 2,
+        'page_size': 20,
+        'results': <Object>[],
+      });
 
       expect(first.hasNext, isTrue);
       expect(first.totalPages, 2);
@@ -55,10 +71,80 @@ void main() {
     });
 
     test('an empty feed has one page and no next', () {
-      final empty = PagePaging.parse({'count': 0, 'page': 1, 'page_size': 20, 'results': <Object>[]});
+      final empty = PagePaging.parse({
+        'count': 0,
+        'page': 1,
+        'page_size': 20,
+        'results': <Object>[],
+      });
 
       expect(empty.hasNext, isFalse);
       expect(empty.totalPages, 1);
+    });
+  });
+
+  group('shownPaged', () {
+    const kept = PagedState(items: [1, 2], hasMore: true, isLoadingMore: true);
+    final failure = Exception('offline');
+
+    /// A list whose builds answer, in turn, with each of [builds].
+    (ProviderContainer, FutureProvider<PagedState<int>>) listOf(
+      List<Future<PagedState<int>> Function()> builds,
+    ) {
+      var build = 0;
+      final list = FutureProvider<PagedState<int>>((_) => builds[build++]());
+      final container = ProviderContainer(retry: (_, __) => null);
+      addTearDown(container.dispose);
+      container.listen(list, (_, __) {});
+      return (container, list);
+    }
+
+    Future<void> settled(ProviderContainer c, FutureProvider<Object?> p) =>
+        c.read(p.future).then((_) {}, onError: (Object _) {});
+
+    /// The list once loaded with [kept], then built again by [then].
+    Future<AsyncValue<PagedState<int>>> reloaded(
+      Future<PagedState<int>> Function() then,
+    ) async {
+      final (c, list) = listOf([() async => kept, then]);
+      await settled(c, list);
+      c.invalidate(list);
+      await settled(c, list);
+      return c.read(list);
+    }
+
+    test('shows the rows as they are while nothing failed', () async {
+      expect(shownPaged(await reloaded(() async => kept)), kept);
+    });
+
+    test('a failed reload puts its retry where load more would be', () async {
+      expect(
+        shownPaged(await reloaded(() async => throw failure)),
+        kept.copyWith(isLoadingMore: false, loadMoreError: failure),
+      );
+    });
+
+    test('while it loads again, the rows show as they were', () async {
+      final (c, list) = listOf([
+        () async => kept,
+        () async => throw failure,
+        () => Completer<PagedState<int>>().future,
+      ]);
+      await settled(c, list);
+      c.invalidate(list);
+      await settled(c, list);
+      c.invalidate(list);
+
+      expect(c.read(list).isLoading, isTrue);
+      expect(shownPaged(c.read(list)), kept);
+    });
+
+    test('a first load that failed has nothing to show', () async {
+      final (c, list) = listOf([() async => throw failure]);
+      await settled(c, list);
+
+      expect(c.read(list).hasError, isTrue);
+      expect(shownPaged(c.read(list)), isNull);
     });
   });
 }

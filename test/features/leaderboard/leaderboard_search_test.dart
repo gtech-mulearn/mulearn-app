@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/leaderboard/leaderboard_providers.dart';
 import 'package:mulearn_app/core/network/api_paths.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/storage/cache_store_provider.dart';
@@ -85,6 +86,8 @@ void main() {
     });
   });
 
+  late ProviderContainer container;
+
   Future<void> pump(
     WidgetTester tester, {
     String me = 'someone-else@mulearn',
@@ -92,7 +95,7 @@ void main() {
   }) async {
     final tokens = TokenStorage(FakeSecureStorage());
     await tokens.saveTokens(accessToken: _tokenFor(me), refreshToken: 'r');
-    final container = ProviderContainer(
+    container = ProviderContainer(
       retry: (_, __) => null,
       overrides: [
         dioProvider.overrideWithValue(fakeDio(adapter)),
@@ -298,6 +301,59 @@ void main() {
     expect(row.rank, 4);
     expect(row.maxKarma, 9000);
     expect(find.byType(MuCampusPodium), findsNothing);
+  });
+
+  testWidgets('a reload that fails keeps the rows and offers Try again', (
+    tester,
+  ) async {
+    await pump(tester, size: const Size(1080, 2340));
+    final board = adapter.routes['GET ${ApiPaths.studentLeaderboard}']!;
+    adapter.routes['GET ${ApiPaths.studentLeaderboard}'] = (_) =>
+        const FakeResponse(-1, null);
+    container.invalidate(studentBoardProvider(monthly: false));
+    await settle(tester);
+
+    expect(find.text('Student 4'), findsOneWidget, reason: 'the rows stay');
+    await tester.scrollUntilVisible(
+      find.text('Try again'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Student 20'), findsOneWidget);
+
+    adapter.routes['GET ${ApiPaths.studentLeaderboard}'] = board;
+    await tester.tap(find.text('Try again'));
+    await settle(tester);
+
+    expect(find.text('Try again'), findsNothing);
+    expect(
+      boardQueries(
+        ApiPaths.studentLeaderboard,
+      ).map((q) => q['pageIndex']).take(3),
+      [1, 1, 1],
+      reason: 'the retry is page 1 again, not page 2',
+    );
+  });
+
+  testWidgets('a college board whose reload fails offers Try again', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tester.tap(find.text('Colleges'));
+    await settle(tester);
+    final board = adapter.routes['GET ${ApiPaths.collegeLeaderboard}']!;
+    adapter.routes['GET ${ApiPaths.collegeLeaderboard}'] = (_) =>
+        const FakeResponse(-1, null);
+    container.invalidate(collegeBoardProvider(monthly: false));
+    await settle(tester);
+
+    expect(find.textContaining('AWH'), findsWidgets, reason: 'the rows stay');
+    expect(find.text('Try again'), findsOneWidget);
+
+    adapter.routes['GET ${ApiPaths.collegeLeaderboard}'] = board;
+    await tester.tap(find.text('Try again'));
+    await settle(tester);
+    expect(find.text('Try again'), findsNothing);
   });
 
   testWidgets('pull to refresh asks the server for page 1 again', (

@@ -9,6 +9,7 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/leaderboard/domain/entities/college_leaderboard_entry.dart';
 import 'package:mulearn_app/core/leaderboard/domain/entities/student_leaderboard_entry.dart';
 import 'package:mulearn_app/core/leaderboard/leaderboard_providers.dart';
+import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/campus_name.dart';
 import 'package:mulearn_app/core/utils/search_debouncer.dart';
@@ -223,7 +224,9 @@ class _StudentBoard extends ConsumerWidget {
             search.isEmpty ? 'Loading students…' : 'Searching students…',
           ),
           error: (error, _) => _problem(error, () => ref.invalidate(board)),
-          data: (paged) {
+          data: (_) {
+            // After a failed reload, its retry where "load more" would be.
+            final paged = shownPaged(ref.watch(board))!;
             final rows = paged.items;
             if (rows.isEmpty && !paged.hasMore) {
               return _empty(
@@ -308,7 +311,9 @@ class _CollegeBoard extends ConsumerWidget {
             search.isEmpty ? 'Loading colleges…' : 'Searching colleges…',
           ),
           error: (error, _) => _problem(error, () => ref.invalidate(board)),
-          data: (paged) {
+          data: (_) {
+            // After a failed reload, its retry where "load more" would be.
+            final paged = shownPaged(ref.watch(board))!;
             final rows = paged.items;
             if (rows.isEmpty && !paged.hasMore) {
               return _empty(
