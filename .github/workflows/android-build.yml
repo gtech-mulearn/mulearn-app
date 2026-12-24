@@ -54,8 +54,9 @@ on:
       check-icon-font:
         description: >-
           Fail if the APK's Lucide icon font differs from the store release
-          that Shorebird patches apply to (check_icon_font.sh): a patch can't
-          change it, so Shorebird would refuse the patch.
+          that Shorebird patches apply to (check_icon_font.sh): a patch to a
+          release built before Flutter 3.50.2 can't change it, so Shorebird
+          would refuse the patch.
         type: boolean
         default: false
       upload:
