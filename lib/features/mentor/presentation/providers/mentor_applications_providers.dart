@@ -15,11 +15,22 @@ MentorApplicationsRepository mentorApplicationsRepository(Ref ref) =>
       MentorApplicationsRemoteDataSource(ref.watch(dioProvider)),
     );
 
-/// An approved mentor's answers, to fill a new application with (null for
-/// everyone else).
+/// What a new application starts from: an approved mentor's profile, else
+/// the answers every application of the user shares (about, expertise,
+/// hours, LinkedIn) from one of their own. The backend shows the profile
+/// only once the Mentor role is verified, and a new application overwrites
+/// those shared answers (`MentorRegisterSerializer.create`), so a form
+/// opened blank would replace them. Null when the user has no application
+/// yet; an error, not a blank form, when their own can't be read.
 @Riverpod(retry: noRetry)
-Future<MentorProfileSnapshot?> mentorProfileSnapshot(Ref ref) =>
-    ref.watch(mentorApplicationsRepositoryProvider).snapshot();
+Future<MentorProfileSnapshot?> mentorProfileSnapshot(Ref ref) async {
+  final repository = ref.watch(mentorApplicationsRepositoryProvider);
+  if (await repository.snapshot() case final profile?) return profile;
+  final applications = await ref.watch(mentorApplicationsProvider.future);
+  if (applications.isEmpty) return null;
+  // Its tier and reason stay its own: a new form reads only the shared ones.
+  return repository.ownApplication(applications.first.id);
+}
 
 /// One of the user's applications with its answers, to edit it or send it
 /// again (null when the backend doesn't find it).

@@ -58,14 +58,24 @@ final class MentorApplicationsRepositoryProvider
 String _$mentorApplicationsRepositoryHash() =>
     r'da939ea2e6822263f256a4c65dadf57b7e3e97bc';
 
-/// An approved mentor's answers, to fill a new application with (null for
-/// everyone else).
+/// What a new application starts from: an approved mentor's profile, else
+/// the answers every application of the user shares (about, expertise,
+/// hours, LinkedIn) from one of their own. The backend shows the profile
+/// only once the Mentor role is verified, and a new application overwrites
+/// those shared answers (`MentorRegisterSerializer.create`), so a form
+/// opened blank would replace them. Null when the user has no application
+/// yet; an error, not a blank form, when their own can't be read.
 
 @ProviderFor(mentorProfileSnapshot)
 final mentorProfileSnapshotProvider = MentorProfileSnapshotProvider._();
 
-/// An approved mentor's answers, to fill a new application with (null for
-/// everyone else).
+/// What a new application starts from: an approved mentor's profile, else
+/// the answers every application of the user shares (about, expertise,
+/// hours, LinkedIn) from one of their own. The backend shows the profile
+/// only once the Mentor role is verified, and a new application overwrites
+/// those shared answers (`MentorRegisterSerializer.create`), so a form
+/// opened blank would replace them. Null when the user has no application
+/// yet; an error, not a blank form, when their own can't be read.
 
 final class MentorProfileSnapshotProvider
     extends
@@ -77,8 +87,13 @@ final class MentorProfileSnapshotProvider
     with
         $FutureModifier<MentorProfileSnapshot?>,
         $FutureProvider<MentorProfileSnapshot?> {
-  /// An approved mentor's answers, to fill a new application with (null for
-  /// everyone else).
+  /// What a new application starts from: an approved mentor's profile, else
+  /// the answers every application of the user shares (about, expertise,
+  /// hours, LinkedIn) from one of their own. The backend shows the profile
+  /// only once the Mentor role is verified, and a new application overwrites
+  /// those shared answers (`MentorRegisterSerializer.create`), so a form
+  /// opened blank would replace them. Null when the user has no application
+  /// yet; an error, not a blank form, when their own can't be read.
   MentorProfileSnapshotProvider._()
     : super(
         from: null,
@@ -106,7 +121,7 @@ final class MentorProfileSnapshotProvider
 }
 
 String _$mentorProfileSnapshotHash() =>
-    r'da9d2ca890d58852b46a208280b14f0182a608f9';
+    r'0e044bf6b074d8b19dd50a7ef1c9c4a6bffa5c49';
 
 /// One of the user's applications with its answers, to edit it or send it
 /// again (null when the backend doesn't find it).

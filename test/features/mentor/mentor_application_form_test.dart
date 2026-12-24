@@ -19,6 +19,7 @@ class _FakeRepo implements MentorApplicationsRepository {
       (id: 'ig2', name: 'Robotics'),
     ],
     this.saved,
+    this.profileRefused = false,
     this.profileError,
     this.ownError,
     this.sendError,
@@ -28,6 +29,9 @@ class _FakeRepo implements MentorApplicationsRepository {
 
   /// What both the profile and an own application answer with.
   final MentorProfileSnapshot? saved;
+
+  /// The profile answers nothing: the Mentor role isn't verified yet.
+  final bool profileRefused;
 
   /// Thrown by the profile instead of answering.
   final Exception? profileError;
@@ -77,7 +81,7 @@ class _FakeRepo implements MentorApplicationsRepository {
   Future<MentorProfileSnapshot?> snapshot() async {
     profileRequests++;
     if (profileError case final e?) throw e;
-    return saved;
+    return profileRefused ? null : saved;
   }
 
   @override
@@ -127,6 +131,7 @@ void main() {
     String? fromId,
     String? tier,
     List<MentorChoice>? igs,
+    bool profileRefused = false,
     Exception? profileError,
     Exception? ownError,
     Exception? sendError,
@@ -134,6 +139,7 @@ void main() {
     final repo = igs == null
         ? _FakeRepo(
             saved: snapshot,
+            profileRefused: profileRefused,
             profileError: profileError,
             ownError: ownError,
             sendError: sendError,
@@ -141,6 +147,7 @@ void main() {
         : _FakeRepo(
             igs: igs,
             saved: snapshot,
+            profileRefused: profileRefused,
             profileError: profileError,
             ownError: ownError,
             sendError: sendError,
@@ -365,6 +372,73 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       expect(repo.profileRequests, 2);
+    });
+
+    // An approved mentor whose Mentor role isn't verified yet: the profile
+    // is refused, and a blank form would overwrite the shared answers.
+    testWidgets('with the profile refused, starts from their application', (
+      tester,
+    ) async {
+      final repo = await pump(
+        tester,
+        profileRefused: true,
+        apps: const [
+          MentorApplication(
+            id: 'a0',
+            status: 'APPROVED',
+            mentorTier: 'IG_MENTOR',
+          ),
+        ],
+        snapshot: _complete(MentorTier.ig, id: 'a0'),
+      );
+
+      expect(repo.ownRequested, ['a0']);
+      expect(
+        find.textContaining('I build Flutter apps'),
+        findsOneWidget,
+        reason: 'the shared about',
+      );
+      expect(find.text('Flutter'), findsWidgets, reason: 'the shared skills');
+      expect(
+        find.text('I want to help students ship their first apps.'),
+        findsNothing,
+        reason: "that application's reason is its own",
+      );
+    });
+
+    testWidgets('with the profile refused and their own unread, offers Retry', (
+      tester,
+    ) async {
+      final repo = await pump(
+        tester,
+        profileRefused: true,
+        apps: const [
+          MentorApplication(
+            id: 'a0',
+            status: 'APPROVED',
+            mentorTier: 'IG_MENTOR',
+          ),
+        ],
+        ownError: const ApiException(message: 'Server error.'),
+      );
+
+      expect(find.text('Server error.'), findsOneWidget);
+      expect(find.text('Send application'), findsNothing);
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+      expect(repo.ownRequested, ['a0', 'a0']);
+    });
+
+    testWidgets('with no application yet, it starts blank', (tester) async {
+      final repo = await pump(
+        tester,
+        profileRefused: true,
+        snapshot: _complete(MentorTier.ig),
+      );
+
+      expect(repo.ownRequested, isEmpty);
+      expect(find.textContaining('I build Flutter apps'), findsNothing);
+      expect(find.text('Send application'), findsOneWidget);
     });
 
     testWidgets("the backend's tier refusal shows under the tiers", (
