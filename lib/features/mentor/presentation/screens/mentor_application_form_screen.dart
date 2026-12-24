@@ -70,6 +70,11 @@ class MentorApplicationFormScreen extends ConsumerWidget {
     return ref
         .watch(profile)
         .when(
+          // Once open, the form stays: a send, even a refused one, reloads
+          // the applications this start may come from, and if that reload
+          // fails, an error page in its place would drop what was typed and
+          // the field errors.
+          skipError: true,
           loading: () => loading,
           error: (e, _) => MuWorkspacePage(
             body: ErrorRetryView(

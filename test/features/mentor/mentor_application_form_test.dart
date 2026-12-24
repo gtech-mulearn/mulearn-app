@@ -37,7 +37,7 @@ class _FakeRepo implements MentorApplicationsRepository {
   final Exception? profileError;
 
   /// Thrown by an own application instead of answering.
-  final Exception? ownError;
+  Exception? ownError;
 
   /// Thrown by every send.
   final Exception? sendError;
@@ -439,6 +439,75 @@ void main() {
       expect(repo.ownRequested, isEmpty);
       expect(find.textContaining('I build Flutter apps'), findsNothing);
       expect(find.text('Send application'), findsOneWidget);
+    });
+
+    group('from their application, a refused send', () {
+      Future<_FakeRepo> refused(WidgetTester tester) async {
+        final repo = await pump(
+          tester,
+          profileRefused: true,
+          // An approved Company Mentor applying to be an IG Mentor too.
+          apps: const [
+            MentorApplication(
+              id: 'a0',
+              status: 'APPROVED',
+              mentorTier: 'COMPANY_MENTOR',
+            ),
+          ],
+          snapshot: _complete(MentorTier.company, id: 'a0'),
+          sendError: const ApiException(
+            message: 'Tell us a little more.',
+            fieldErrors: {
+              'reason': ['Tell us a little more.'],
+            },
+          ),
+        );
+        await tester.tap(find.text('Web Development'));
+        await tester.enterText(
+          find.widgetWithText(MuTextField, 'Why you want to mentor'),
+          'I want to help students ship apps.',
+        );
+        return repo;
+      }
+
+      Future<void> send(WidgetTester tester) async {
+        await tester.tap(find.text('Send application'));
+        await tester.pumpAndSettle();
+      }
+
+      void keepsTheDraft() {
+        expect(
+          find.text('I want to help students ship apps.'),
+          findsOneWidget,
+          reason: 'what was typed',
+        );
+        expect(
+          find.text('Tell us a little more.'),
+          findsNWidgets(2),
+          reason: 'in the toast, and under the field',
+        );
+        expect(find.text('Send application'), findsOneWidget);
+      }
+
+      testWidgets('keeps what was typed as the start reloads', (tester) async {
+        final repo = await refused(tester);
+        expect(_chosenTier(tester), MentorTier.ig);
+        await send(tester);
+        expect(repo.ownRequested, [
+          'a0',
+          'a0',
+        ], reason: 'the send reloaded the applications the start reads');
+        keepsTheDraft();
+      });
+
+      testWidgets('keeps it when that reload fails', (tester) async {
+        final repo = await refused(tester);
+        repo.ownError = const ApiException(message: 'Server error.');
+        await send(tester);
+        expect(repo.ownRequested, ['a0', 'a0']);
+        expect(find.text('Server error.'), findsNothing);
+        keepsTheDraft();
+      });
     });
 
     testWidgets("the backend's tier refusal shows under the tiers", (
