@@ -13,6 +13,10 @@ enum PsStatus {
   };
 }
 
+/// The person an admin posted a statement for (`creator.type == "user"`,
+/// backend 2026-12-16), shown as "Curated and supported by".
+typedef PsCurator = ({String name, String muid, String? photo});
+
 /// A published problem statement (`ProblemStatementSerializer`): a real
 /// problem from a company or μLearn that learners try and answer with a
 /// link to their solution.
@@ -30,6 +34,7 @@ class ProblemStatement {
     this.skills = const [],
     this.deadline,
     this.companyLogo,
+    this.curator,
     this.myStatus,
     this.publishedAt,
   });
@@ -51,6 +56,10 @@ class ProblemStatement {
   /// The company, or "muLearn" for statements μLearn posted.
   final String companyName;
   final String? companyLogo;
+
+  /// Who curated and supports it; null when a company, a community or
+  /// μLearn itself posted it.
+  final PsCurator? curator;
   final int trying;
   final int submitted;
 

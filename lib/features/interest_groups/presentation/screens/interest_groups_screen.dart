@@ -140,7 +140,13 @@ class _InterestGroupsScreenState extends ConsumerState<InterestGroupsScreen> {
 
             return MuRefresh(
               onRefresh: () => Future.wait([
-                ref.refresh(interestGroupsCatalogProvider.future),
+                // Past the app's ten-minute copy of the list.
+                ref
+                    .read(interestGroupMembershipControllerProvider.notifier)
+                    .refreshCatalog()
+                    .then(
+                      (_) => ref.read(interestGroupsCatalogProvider.future),
+                    ),
                 ref.refresh(myProfilePayloadProvider.future),
               ]),
               child: CustomScrollView(

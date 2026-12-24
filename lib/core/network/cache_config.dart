@@ -1,4 +1,5 @@
 import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
+import 'package:mulearn_app/core/network/api_paths.dart';
 import 'package:mulearn_app/core/network/cache_scope_interceptor.dart';
 
 /// HTTP-response cache policy (architecture §12).
@@ -33,8 +34,7 @@ abstract final class CacheConfig {
 
   /// Client-side cache for the leaderboard endpoints — confirmed live
   /// (rules.md §3) that `/leaderboard/students/` and `/leaderboard/college/`
-  /// send no `Cache-Control` header at all (unlike e.g. the interest-groups
-  /// catalog, which sends `max-age=600`), so [base]'s server-driven
+  /// send no `Cache-Control` header at all, so [base]'s server-driven
   /// `CachePolicy.request` never caches these: every visit re-runs the
   /// backend's multi-query aggregation (~100ms+, 4 SQL queries per the
   /// `Server-Timing` header), including on the Students/Colleges and
@@ -52,4 +52,17 @@ abstract final class CacheConfig {
         hitCacheOnErrorCodes: _staleOnErrorCodes,
         maxStale: const Duration(minutes: 3),
       );
+
+  /// Responses the server sends without `Cache-Control` that the app keeps
+  /// anyway, each for a fixed time from when it was fetched
+  /// (`ClientMaxAgeInterceptor`).
+  ///
+  /// The list of all interest groups: the backend sent `max-age=600` for it
+  /// until it moved that cache to Redis (backend dd1fad92, production
+  /// 2026-12-18). The backend clears its copy on every membership change;
+  /// the app fetches past its own after a join or leave and on
+  /// pull-to-refresh.
+  static const Map<String, Duration> clientMaxAge = {
+    ApiPaths.interestGroupsList: Duration(minutes: 10),
+  };
 }

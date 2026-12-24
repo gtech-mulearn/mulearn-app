@@ -12,9 +12,9 @@ class InterestGroupsRemoteDataSource {
 
   /// `GET /api/v1/dashboard/ig/list/` — `response.interestGroup`.
   ///
-  /// The server sends it with `max-age=600`, so it's served from the HTTP
-  /// cache for ten minutes. [fresh] asks the server instead and updates that
-  /// copy.
+  /// Served from the HTTP cache for ten minutes from when it was fetched
+  /// (`CacheConfig.clientMaxAge`: the server stopped sending `max-age=600`).
+  /// [fresh] asks the server instead and updates that copy.
   Future<List<dynamic>> fetchCatalog({bool fresh = false}) async {
     final response = await _dio.get<dynamic>(
       ApiPaths.interestGroupsList,

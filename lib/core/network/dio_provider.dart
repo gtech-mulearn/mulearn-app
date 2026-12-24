@@ -4,6 +4,7 @@ import 'package:mulearn_app/core/config/flavor_config.dart';
 import 'package:mulearn_app/core/network/auth_interceptor.dart';
 import 'package:mulearn_app/core/network/cache_config.dart';
 import 'package:mulearn_app/core/network/cache_scope_interceptor.dart';
+import 'package:mulearn_app/core/network/client_max_age_interceptor.dart';
 import 'package:mulearn_app/core/network/large_list_interceptor.dart';
 import 'package:mulearn_app/core/network/session_event_bus.dart';
 import 'package:mulearn_app/core/storage/cache_store_provider.dart';
@@ -46,7 +47,9 @@ CacheScope cacheScope(Ref ref) => CacheScope();
 ///
 /// Interceptor order matters (rules.md §3): the cache scope tags the request
 /// with the user, then the cache, then auth — a cache hit short-circuits
-/// before any token attach/refresh runs, and entries never cross users.
+/// before any token attach/refresh runs, and entries never cross users. The
+/// app's own `max-age` goes just before the cache, so the cache stores the
+/// response with it.
 @Riverpod(keepAlive: true)
 Dio dio(Ref ref) {
   final dio = Dio(_baseOptions());
@@ -55,6 +58,7 @@ Dio dio(Ref ref) {
 
   dio.interceptors
     ..add(CacheScopeInterceptor(ref.watch(tokenStorageProvider), scope))
+    ..add(const ClientMaxAgeInterceptor(CacheConfig.clientMaxAge))
     ..add(DioCacheInterceptor(options: CacheConfig.base(store, scope)));
   dio.interceptors.add(
     AuthInterceptor(
