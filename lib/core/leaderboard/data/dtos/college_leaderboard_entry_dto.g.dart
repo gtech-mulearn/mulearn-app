@@ -14,6 +14,7 @@ _CollegeLeaderboardEntryDto _$CollegeLeaderboardEntryDtoFromJson(
   title: json['title'] as String?,
   totalStudents: (json['total_students'] as num?)?.toInt(),
   totalKarma: json['total_karma'] as num?,
+  rank: (json['rank'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$CollegeLeaderboardEntryDtoToJson(
@@ -24,4 +25,5 @@ Map<String, dynamic> _$CollegeLeaderboardEntryDtoToJson(
   'title': instance.title,
   'total_students': instance.totalStudents,
   'total_karma': instance.totalKarma,
+  'rank': instance.rank,
 };

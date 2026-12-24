@@ -1,12 +1,20 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mulearn_app/core/auth/current_user_claims.dart';
 import 'package:mulearn_app/core/auth/current_user_college.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/leaderboard/domain/entities/college_leaderboard_entry.dart';
+import 'package:mulearn_app/core/leaderboard/domain/entities/student_leaderboard_entry.dart';
 import 'package:mulearn_app/core/leaderboard/leaderboard_providers.dart';
+import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/campus_name.dart';
+import 'package:mulearn_app/core/utils/search_debouncer.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/core/widgets/mu_paged_list.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 
@@ -14,7 +22,9 @@ enum _Board { students, colleges }
 
 /// Students and colleges, all time or this month (artifact: Leaderboard,
 /// Screen patterns → Leaderboards): the top three on podium blocks, everyone
-/// else as rows with a karma bar scaled to #1.
+/// else as rows with a karma bar scaled to #1, page after page down the
+/// whole board. A search finds anyone on the board at their real rank,
+/// under the board and period already chosen.
 class LeaderboardScreen extends ConsumerStatefulWidget {
   const LeaderboardScreen({super.key});
 
@@ -25,6 +35,45 @@ class LeaderboardScreen extends ConsumerStatefulWidget {
 class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   bool _monthly = false;
   _Board _board = _Board.students;
+  final _search = TextEditingController();
+  String _query = '';
+  late final _debouncer = SearchDebouncer((q) {
+    if (mounted) setState(() => _query = q);
+  });
+
+  @override
+  void dispose() {
+    _debouncer.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// A student's name finds no college, so the other board starts without
+  /// the search; the period keeps it.
+  void _showBoard(_Board board) {
+    if (board == _board) return;
+    _debouncer.reset();
+    _search.clear();
+    setState(() {
+      _board = board;
+      _query = '';
+    });
+  }
+
+  Future<void> _refresh() => switch (_board) {
+    _Board.students =>
+      ref
+          .read(
+            studentBoardProvider(monthly: _monthly, search: _query).notifier,
+          )
+          .refresh(),
+    _Board.colleges =>
+      ref
+          .read(
+            collegeBoardProvider(monthly: _monthly, search: _query).notifier,
+          )
+          .refresh(),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -34,17 +83,12 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
       body: SafeArea(
         bottom: false,
         child: MuRefresh(
-          onRefresh: () => _board == _Board.students
-              ? ref.refresh(
-                  studentLeaderboardProvider(monthly: _monthly).future,
-                )
-              : ref.refresh(
-                  collegeLeaderboardProvider(monthly: _monthly).future,
-                ),
+          onRefresh: _refresh,
           child: CustomScrollView(
             physics: const BouncingScrollPhysics(
               parent: AlwaysScrollableScrollPhysics(),
             ),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(
@@ -80,7 +124,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                       selected: _board,
                       label: (b) =>
                           b == _Board.students ? 'Students' : 'Colleges',
-                      onChanged: (b) => setState(() => _board = b),
+                      onChanged: _showBoard,
                     ),
                     const SizedBox(height: MuSpacing.space2),
                     Row(
@@ -98,14 +142,37 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: MuSpacing.space3),
+                    MuSearchField(
+                      controller: _search,
+                      hint: _board == _Board.students
+                          ? 'Search name or μID'
+                          : 'Search college name or code',
+                      onChanged: _debouncer.onChanged,
+                      onSubmitted: _debouncer.submit,
+                    ),
                     const SizedBox(height: MuSpacing.space5),
                   ],
                 ),
               ),
-              if (_board == _Board.students)
-                _StudentBoard(monthly: _monthly)
-              else
-                _CollegeBoard(monthly: _monthly),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  MuSpacing.space5,
+                  0,
+                  MuSpacing.space5,
+                  MuSpacing.navClearance,
+                ),
+                sliver: switch (_board) {
+                  _Board.students => _StudentBoard(
+                    monthly: _monthly,
+                    search: _query,
+                  ),
+                  _Board.colleges => _CollegeBoard(
+                    monthly: _monthly,
+                    search: _query,
+                  ),
+                },
+              ),
             ],
           ),
         ),
@@ -114,113 +181,114 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen> {
   }
 }
 
-/// Podium + rows for any board.
-class _BoardView extends StatelessWidget {
-  const _BoardView({required this.entries, this.open});
+Widget _loading(String label) => SliverFillRemaining(
+  hasScrollBody: false,
+  child: Center(child: MuDotsLoader(label: label)),
+);
 
-  final List<MuRankEntry> entries;
+Widget _problem(Object error, VoidCallback onRetry) => SliverFillRemaining(
+  hasScrollBody: false,
+  child: ErrorRetryView(error: error, onRetry: onRetry),
+);
 
-  /// Opens the entry at an index, or null when it can't open.
-  final VoidCallback? Function(int index)? open;
+/// An empty board, or a search that matched no one on it.
+Widget _empty(String search, String noMatch) => SliverToBoxAdapter(
+  child: search.isEmpty
+      ? const MuStateDisplay(
+          variant: MuStateVariant.noResults,
+          size: MuStateSize.sm,
+        )
+      : MuEmptyLine(noMatch),
+);
 
-  @override
-  Widget build(BuildContext context) {
-    final c = context.mu.colors;
-    final hasPodium = entries.length >= 3;
-    final rest = hasPodium ? entries.skip(3).toList() : entries;
-    final offset = hasPodium ? 3 : 0;
-    final max = entries.first.karma;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        MuSpacing.space5,
-        0,
-        MuSpacing.space5,
-        MuSpacing.navClearance,
-      ),
-      child: Column(
-        children: [
-          if (hasPodium)
-            MuPodium(
-              top: entries.take(3).toList(),
-              onOpen: (e) => open?.call(entries.indexOf(e))?.call(),
-            ),
-          if (rest.isNotEmpty) ...[
-            const SizedBox(height: MuSpacing.space3),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: MuSpacing.space4,
-                vertical: MuSpacing.space1,
-              ),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.circular(MuRadii.card),
-              ),
-              child: Column(
-                children: [
-                  for (var i = 0; i < rest.length; i++)
-                    MuRankRow(
-                      rank: i + offset + 1,
-                      entry: rest[i],
-                      maxKarma: max,
-                      onTap: open?.call(i + offset),
-                    ),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
+/// The karma the bars are scaled to: #1's. A search's rows don't hold #1,
+/// so it comes from the board itself, or the best of the rows until that
+/// has loaded.
+int _barScale(num? first, Iterable<num> karma) =>
+    (first ?? karma.fold<num>(0, math.max)).toInt();
 
 class _StudentBoard extends ConsumerWidget {
-  const _StudentBoard({required this.monthly});
+  const _StudentBoard({required this.monthly, required this.search});
 
   final bool monthly;
+  final String search;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final board = studentBoardProvider(monthly: monthly, search: search);
     return ref
-        .watch(studentLeaderboardProvider(monthly: monthly))
+        .watch(board)
         .when(
-          loading: () => const SliverFillRemaining(
-            child: Center(child: MuDotsLoader(label: 'Loading students…')),
+          skipError: true,
+          loading: () => _loading(
+            search.isEmpty ? 'Loading students…' : 'Searching students…',
           ),
-          error: (error, _) => SliverFillRemaining(
-            child: ErrorRetryView(
-              error: error,
-              onRetry: () =>
-                  ref.invalidate(studentLeaderboardProvider(monthly: monthly)),
-            ),
-          ),
-          data: (entries) {
-            if (entries.isEmpty) {
-              return const SliverToBoxAdapter(
-                child: MuStateDisplay(
-                  variant: MuStateVariant.noResults,
-                  size: MuStateSize.sm,
-                ),
+          error: (error, _) => _problem(error, () => ref.invalidate(board)),
+          data: (_) {
+            // After a failed reload, its retry where "load more" would be.
+            final paged = shownPaged(ref.watch(board))!;
+            final rows = paged.items;
+            // An empty board whose reload failed keeps its retry.
+            if (rows.isEmpty && !paged.hasMore && paged.loadMoreError == null) {
+              return _empty(
+                search,
+                'No student matches "$search". Try their μID.',
               );
             }
-            return SliverToBoxAdapter(
-              child: _BoardView(
-                entries: [
-                  for (final e in entries)
-                    MuRankEntry(
-                      name: e.fullName,
-                      karma: e.totalKarma.toInt(),
-                      subtitle: e.institution,
-                      photoUrl: e.profilePic,
+            final me = ref.watch(currentUserMuidProvider).value;
+            final top = search.isEmpty
+                ? rows.firstOrNull?.totalKarma
+                : ref
+                      .watch(studentBoardProvider(monthly: monthly))
+                      .value
+                      ?.items
+                      .firstOrNull
+                      ?.totalKarma;
+            final max = _barScale(top, rows.map((e) => e.totalKarma));
+            MuRankEntry entry(StudentLeaderboardEntry e) => MuRankEntry(
+              name: e.fullName,
+              karma: e.totalKarma.toInt(),
+              subtitle: e.institution,
+              photoUrl: e.profilePic,
+            );
+            VoidCallback? open(StudentLeaderboardEntry e) {
+              final muid = e.muid;
+              return muid == null
+                  ? null
+                  : () => context.push(RoutePaths.publicProfilePath(muid));
+            }
+
+            // The podium is the board's top three, so only on the board
+            // itself, never over a search's rows.
+            final podium = search.isEmpty && rows.length >= 3;
+            final offset = podium ? 3 : 0;
+            final placed = [for (final e in rows.take(offset)) entry(e)];
+            return SliverMainAxisGroup(
+              slivers: [
+                if (podium) ...[
+                  SliverToBoxAdapter(
+                    child: MuPodium(
+                      top: placed,
+                      onOpen: (e) => open(rows[placed.indexOf(e)])?.call(),
                     ),
+                  ),
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: MuSpacing.space3),
+                  ),
                 ],
-                open: (i) {
-                  final muid = entries[i].muid;
-                  return muid == null
-                      ? null
-                      : () => context.push(RoutePaths.publicProfilePath(muid));
-                },
-              ),
+                MuPagedSliverList<StudentLeaderboardEntry>(
+                  state: paged.copyWith(items: rows.sublist(offset)),
+                  grouped: true,
+                  onLoadMore: () => ref.read(board.notifier).loadMore(),
+                  itemBuilder: (context, e, i) => MuRankRow(
+                    rank: e.rank ?? i + offset + 1,
+                    entry: entry(e),
+                    maxKarma: max,
+                    isMe: me != null && e.muid == me,
+                    onTap: open(e),
+                  ),
+                ),
+              ],
             );
           },
         );
@@ -228,102 +296,93 @@ class _StudentBoard extends ConsumerWidget {
 }
 
 class _CollegeBoard extends ConsumerWidget {
-  const _CollegeBoard({required this.monthly});
+  const _CollegeBoard({required this.monthly, required this.search});
 
   final bool monthly;
+  final String search;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final board = collegeBoardProvider(monthly: monthly, search: search);
     return ref
-        .watch(collegeLeaderboardProvider(monthly: monthly))
+        .watch(board)
         .when(
-          loading: () => const SliverFillRemaining(
-            child: Center(child: MuDotsLoader(label: 'Loading colleges…')),
+          skipError: true,
+          loading: () => _loading(
+            search.isEmpty ? 'Loading colleges…' : 'Searching colleges…',
           ),
-          error: (error, _) => SliverFillRemaining(
-            child: ErrorRetryView(
-              error: error,
-              onRetry: () =>
-                  ref.invalidate(collegeLeaderboardProvider(monthly: monthly)),
-            ),
-          ),
-          data: (entries) {
-            if (entries.isEmpty) {
-              return const SliverToBoxAdapter(
-                child: MuStateDisplay(
-                  variant: MuStateVariant.noResults,
-                  size: MuStateSize.sm,
-                ),
+          error: (error, _) => _problem(error, () => ref.invalidate(board)),
+          data: (_) {
+            // After a failed reload, its retry where "load more" would be.
+            final paged = shownPaged(ref.watch(board))!;
+            final rows = paged.items;
+            // An empty board whose reload failed keeps its retry.
+            if (rows.isEmpty && !paged.hasMore && paged.loadMoreError == null) {
+              return _empty(
+                search,
+                'No college matches "$search". Try its short code, like CET.',
               );
             }
             final mine = ref.watch(currentUserCollegeProvider).value?.id;
+            final top = search.isEmpty
+                ? rows.firstOrNull?.totalKarma
+                : ref
+                      .watch(collegeBoardProvider(monthly: monthly))
+                      .value
+                      ?.items
+                      .firstOrNull
+                      ?.totalKarma;
+            final max = _barScale(top, rows.map((e) => e.totalKarma));
             String detail(int n) => monthly
                 ? (n == 1
                       ? '1 active learner'
                       : '${muGrouped(n)} active learners')
                 : (n == 1 ? '1 learner' : '${muGrouped(n)} learners');
-            final ranks = [
-              for (final e in entries)
-                MuCampusRank(
-                  name: campusDisplayName(title: e.title, code: e.code),
-                  code: e.code,
-                  karma: e.totalKarma.toInt(),
-                  detail: detail(e.totalStudents),
-                  isMine: e.id != null && e.id == mine,
-                ),
-            ];
-            VoidCallback? open(int i) {
-              final id = entries[i].id;
+            MuCampusRank rank(CollegeLeaderboardEntry e) => MuCampusRank(
+              name: campusDisplayName(title: e.title, code: e.code),
+              code: e.code,
+              karma: e.totalKarma.toInt(),
+              detail: detail(e.totalStudents),
+              isMine: e.id != null && e.id == mine,
+            );
+            VoidCallback? open(CollegeLeaderboardEntry e) {
+              final id = e.id;
               return id == null
                   ? null
                   : () => context.push(RoutePaths.publicCampusPath(id));
             }
 
-            final top = ranks.take(3).toList();
-            return SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  MuSpacing.space5,
-                  0,
-                  MuSpacing.space5,
-                  MuSpacing.navClearance,
-                ),
-                child: Column(
-                  children: [
-                    MuCampusPodium(
-                      top: top,
+            // The first three on cards, only on the board itself.
+            final offset = search.isEmpty ? math.min(3, rows.length) : 0;
+            final placed = rows.take(offset).toList();
+            return SliverMainAxisGroup(
+              slivers: [
+                if (placed.isNotEmpty) ...[
+                  SliverToBoxAdapter(
+                    child: MuCampusPodium(
+                      top: [for (final e in placed) rank(e)],
                       // Cards open only when every one of them can.
-                      onOpen: entries.take(3).every((e) => e.id != null)
-                          ? (i) => open(i)?.call()
+                      onOpen: placed.every((e) => e.id != null)
+                          ? (i) => open(placed[i])?.call()
                           : null,
                     ),
-                    if (ranks.length > 3) ...[
-                      const SizedBox(height: MuSpacing.space3),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: MuSpacing.space4,
-                          vertical: MuSpacing.space1,
-                        ),
-                        decoration: BoxDecoration(
-                          color: context.mu.colors.surface,
-                          borderRadius: BorderRadius.circular(MuRadii.card),
-                        ),
-                        child: Column(
-                          children: [
-                            for (var i = 3; i < ranks.length; i++)
-                              MuCampusRankRow(
-                                rank: i + 1,
-                                entry: ranks[i],
-                                maxKarma: ranks.first.karma,
-                                onTap: open(i),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ],
+                  ),
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: MuSpacing.space3),
+                  ),
+                ],
+                MuPagedSliverList<CollegeLeaderboardEntry>(
+                  state: paged.copyWith(items: rows.sublist(offset)),
+                  grouped: true,
+                  onLoadMore: () => ref.read(board.notifier).loadMore(),
+                  itemBuilder: (context, e, i) => MuCampusRankRow(
+                    rank: e.rank ?? i + offset + 1,
+                    entry: rank(e),
+                    maxKarma: max,
+                    onTap: open(e),
+                  ),
                 ),
-              ),
+              ],
             );
           },
         );

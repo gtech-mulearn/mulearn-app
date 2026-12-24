@@ -16,6 +16,7 @@ import 'package:mulearn_app/features/tasks/presentation/screens/task_detail_scre
 import 'package:mulearn_app/features/tasks/presentation/screens/tasks_screen.dart';
 
 import '../support/fake_http_adapter.dart';
+import '../support/fake_leaderboard.dart';
 import '../support/fake_secure_storage.dart';
 import '../support/fixtures.dart';
 
@@ -165,10 +166,14 @@ void main() {
   testWidgets('an empty leaderboard shows the no-results state', (
     tester,
   ) async {
-    adapter.routes['GET /api/v1/leaderboard/students/'] = (_) =>
-        FakeResponse(200, loadFixture('dev/leaderboard_students'));
-    adapter.routes['GET /api/v1/leaderboard/college/'] = (_) =>
-        FakeResponse(200, _ok(<Object>[]));
+    adapter.routes['GET /api/v1/leaderboard/students/'] = fakeBoard(
+      const [],
+      searchFields: studentSearchFields,
+    );
+    adapter.routes['GET /api/v1/leaderboard/college/'] = fakeBoard(
+      const [],
+      searchFields: collegeSearchFields,
+    );
     // 480 dp: the header row's own overflow at 360 dp (test font) is logged
     // separately; this test is about the empty state.
     await pump(tester, const LeaderboardScreen(), width: 1440);
