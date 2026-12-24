@@ -429,10 +429,14 @@ Both patch workflows run in the `Production` environment and only from
 This only matters for patches to releases built before Flutter 3.50.2, which
 so far is every release (see `FLUTTER_VERSION` above). Newer releases take the
 rebuilt font in the patch, so once no patch goes to an older release any more,
-remove the check: the `check-icon-font` input, the "Test the icon font check"
-step in `android-build.yml` (its tests are the only `test_*.py`, and
-`unittest discover` fails when it finds none), `check_icon_font.sh`,
-`icon_font_glyphs.py`, `test_icon_font.py` and `.github/icon-font/`.
+remove the check, all of it at once: the `check-icon-font` input in
+`android-build.yml` and the `check-icon-font: true` that `ci.yml` passes to it
+(a reusable workflow refuses an input it doesn't declare, so CI would fail
+before any job runs), the "Check the icon font matches the store release" and
+"Test the icon font check" steps in `android-build.yml` (its tests are the
+only `test_*.py`, and `unittest discover` fails when it finds none),
+`check_icon_font.sh`, `icon_font_glyphs.py`, `test_icon_font.py` and
+`.github/icon-font/`.
 
 Release builds keep only the Lucide icons the code can reach, and a patch to
 a release built before Flutter 3.50.2 can't change that font: Shorebird

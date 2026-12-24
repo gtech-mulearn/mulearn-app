@@ -19,6 +19,10 @@ flavors:
 # Needs Shorebird CLI 1.6.159 or newer: 1.6.157 and older reject this key and
 # 1.6.158 ignores the limits. CI installs the latest; patch_ios.sh checks the
 # Mac's.
+# The key stays in this file: the shorebird.yaml built into the app keeps
+# only app_id, base_url, auto_update, patch_verification, crash_reporting and
+# the patch key (Shorebird's flutter_tools, compileShorebirdYaml), so adding
+# it is no asset change and doesn't stop patches to older releases.
 # https://docs.shorebird.dev/code-push/assets/
 assets:
   warn_size_bytes: 2097152
