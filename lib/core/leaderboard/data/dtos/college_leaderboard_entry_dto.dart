@@ -11,7 +11,8 @@ part 'college_leaderboard_entry_dto.g.dart';
 /// member-count key is `students`, not `total_students`. `totalStudents`
 /// and `title` are nullable to cover the monthly shape; [_normalize] maps
 /// `students` onto `total_students` so real monthly data isn't silently
-/// dropped to 0.
+/// dropped to 0. Paged rows also carry `rank`, the place on the whole
+/// board before any search.
 @freezed
 abstract class CollegeLeaderboardEntryDto with _$CollegeLeaderboardEntryDto {
   const factory CollegeLeaderboardEntryDto({
@@ -20,6 +21,7 @@ abstract class CollegeLeaderboardEntryDto with _$CollegeLeaderboardEntryDto {
     String? title,
     int? totalStudents,
     num? totalKarma,
+    int? rank,
   }) = _CollegeLeaderboardEntryDto;
 
   const CollegeLeaderboardEntryDto._();
@@ -40,5 +42,6 @@ abstract class CollegeLeaderboardEntryDto with _$CollegeLeaderboardEntryDto {
     title: title,
     totalStudents: totalStudents ?? 0,
     totalKarma: totalKarma ?? 0,
+    rank: rank,
   );
 }

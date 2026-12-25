@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
+import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/discord_connect.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/widgets/role_pending_banner.dart';
@@ -30,6 +31,7 @@ void main() {
     required String userInfo,
     required String profile,
     String mentor = 'APPROVED',
+    Map<String, bool> verified = const {},
   }) {
     return FakeHttpAdapter({
       'GET /api/v1/dashboard/user/info/': (_) =>
@@ -37,7 +39,7 @@ void main() {
       'GET /api/v1/dashboard/mentor/status/': (_) =>
           FakeResponse(200, mentorStatus(mentor)),
       'GET /api/v1/dashboard/profile/user-profile/': (_) =>
-          FakeResponse(200, loadFixture(profile)),
+          FakeResponse(200, withRolesVerified(loadFixture(profile), verified)),
       'GET /api/v1/dashboard/home/learner/summary/': (_) =>
           FakeResponse(200, loadFixture('dev/learner_summary')),
       'GET /api/v1/leaderboard/students/': (_) =>
@@ -75,7 +77,13 @@ void main() {
     addTearDown(container.dispose);
     final router = GoRouter(
       initialLocation: '/s',
-      routes: [GoRoute(path: '/s', builder: (_, __) => screen)],
+      routes: [
+        GoRoute(path: '/s', builder: (_, __) => screen),
+        GoRoute(
+          path: RoutePaths.mentorApplications,
+          builder: (_, __) => const Text('YOUR APPLICATIONS'),
+        ),
+      ],
     );
     addTearDown(router.dispose);
     tester.view.physicalSize = const Size(1080, 4000);
@@ -274,10 +282,38 @@ void main() {
       adapterFor(
         userInfo: 'dev/user_info_mentor',
         profile: 'dev/user_profile_mentor',
+        verified: const {'Mentor': true},
       ),
       const HomeScreen(),
     );
     expect(find.byType(RolePendingBanner), findsNothing);
+    expect(find.text('Mentor role being verified'), findsNothing);
+  });
+
+  // Since backend 7a3dbf50 every mentor endpoint reads the verified role,
+  // so an approved application alone opens nothing.
+  testWidgets('Home says an approved mentor waits for the Mentor role to be '
+      'verified', (tester) async {
+    await pump(
+      tester,
+      adapterFor(
+        userInfo: 'dev/user_info_mentor',
+        profile: 'dev/user_profile_mentor',
+      ),
+      const HomeScreen(),
+    );
+    expect(find.text(_pendingCopy), findsOneWidget);
+    expect(find.text('Mentor workspace'), findsNothing);
+
+    // The workspace is shut, so the way to the applications is on Home.
+    final tile = find.text('Mentor role being verified');
+    expect(tile, findsOneWidget);
+    await tester.ensureVisible(tile);
+    await tester.tap(tile);
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('YOUR APPLICATIONS'), findsOneWidget);
   });
 
   testWidgets('Home shows no banner for a learner', (tester) async {

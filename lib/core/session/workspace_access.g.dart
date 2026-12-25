@@ -55,13 +55,15 @@ final class RoleVerificationProvider
 String _$roleVerificationHash() => r'1e9f30c404a49ada902100344a4a4c802018bf7f';
 
 /// [WorkspaceAccess] for the signed-in user; `null` when signed out. The
-/// profile is read only when needed for role verification.
+/// profile is read only when needed for role verification: for a role that
+/// needs it, or a Mentor with an approved application.
 
 @ProviderFor(workspaceAccess)
 final workspaceAccessProvider = WorkspaceAccessProvider._();
 
 /// [WorkspaceAccess] for the signed-in user; `null` when signed out. The
-/// profile is read only when needed for role verification.
+/// profile is read only when needed for role verification: for a role that
+/// needs it, or a Mentor with an approved application.
 
 final class WorkspaceAccessProvider
     extends
@@ -72,7 +74,8 @@ final class WorkspaceAccessProvider
         >
     with $FutureModifier<WorkspaceAccess?>, $FutureProvider<WorkspaceAccess?> {
   /// [WorkspaceAccess] for the signed-in user; `null` when signed out. The
-  /// profile is read only when needed for role verification.
+  /// profile is read only when needed for role verification: for a role that
+  /// needs it, or a Mentor with an approved application.
   WorkspaceAccessProvider._()
     : super(
         from: null,
@@ -99,4 +102,4 @@ final class WorkspaceAccessProvider
   }
 }
 
-String _$workspaceAccessHash() => r'c935e73e9a609d0a617abde995510d236dae525b';
+String _$workspaceAccessHash() => r'8aacd4a32bd77d7a6cdabb6aa9a86731e7ba1b26';

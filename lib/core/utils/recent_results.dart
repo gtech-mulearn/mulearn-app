@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
+import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'recent_results.g.dart';
@@ -37,15 +39,24 @@ RecentResults recentResults(Ref ref) => RecentResults();
 
 /// Keeps a search provider's result in memory for a while; see [RecentResults].
 extension KeepRecentResults on Ref {
-  /// Call first in a query-keyed provider's build. A kept result older than
-  /// [ttl] refetches when a screen shows it again.
+  /// Call first in a query-keyed provider's build. A kept result that was
+  /// off screen for longer than [ttl] refetches when a screen shows it
+  /// again. Coming straight back, from a detail page say, keeps it as it
+  /// was, with every page already loaded, however long it was on screen.
   void keepRecent({Duration ttl = recentResultsTtl}) {
     final link = keepAlive();
     final recent = read(recentResultsProvider).._add(link);
-    final at = DateTime.now();
+    final now = read(clockProvider);
+    var left = now();
     onDispose(() => recent._remove(link));
+    onCancel(() => left = now());
     onResume(() {
-      if (DateTime.now().difference(at) > ttl) invalidateSelf();
+      if (now().difference(left) <= ttl) return;
+      // Not from inside the life-cycle: Riverpod forbids using the ref there
+      // (an assert in debug builds, so the reload only ran in release ones).
+      scheduleMicrotask(() {
+        if (mounted) invalidateSelf();
+      });
     });
   }
 }

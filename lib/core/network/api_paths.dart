@@ -418,20 +418,28 @@ abstract final class ApiPaths {
       '/api/v1/dashboard/learningcircle/meeting/report/$id/';
 
   // --- Leaderboard — confirmed live (rules.md §3/§9) ---
+  //
+  // Plain, each returns its top 20 as a bare array under `response`. With
+  // `pageIndex`, `perPage` or `search` (the app always sends a page), each
+  // returns `{data, pagination}` over the whole board instead, every row
+  // with `rank`, its 1-based place before any search
+  // (`api/leaderboard/leaderboard_view.py`).
 
-  /// `GET` — top 20 students all-time, `{full_name, total_karma,
-  /// institution, profile_pic}` each, bare array under `response`.
+  /// `GET` — students all-time, `{muid, full_name, total_karma,
+  /// institution, profile_pic}` each; `search` matches a name or μID.
   static const String studentLeaderboard = '/api/v1/leaderboard/students/';
 
-  /// `GET` — top 20 students this month, same shape as [studentLeaderboard].
+  /// `GET` — students by karma earned this month, same shape as
+  /// [studentLeaderboard].
   static const String studentLeaderboardMonthly =
       '/api/v1/leaderboard/students-monthly/';
 
-  /// `GET` — all colleges all-time, `{code, title, total_students,
-  /// total_karma}` each, bare array under `response`.
+  /// `GET` — colleges all-time, `{id, code, title, total_students,
+  /// total_karma}` each; `search` matches a title or code.
   static const String collegeLeaderboard = '/api/v1/leaderboard/college/';
 
-  /// `GET` — all colleges this month, same shape as [collegeLeaderboard].
+  /// `GET` — colleges active this month, as [collegeLeaderboard] but with
+  /// `students` (active learners) for `total_students`.
   static const String collegeLeaderboardMonthly =
       '/api/v1/leaderboard/college-monthly/';
 }

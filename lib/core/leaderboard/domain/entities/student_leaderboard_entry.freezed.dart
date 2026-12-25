@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$StudentLeaderboardEntry {
 
- String get fullName; num get totalKarma; String? get institution; String? get muid; String? get profilePic;
+ String get fullName; num get totalKarma; String? get institution; String? get muid; String? get profilePic; int? get rank;
 /// Create a copy of StudentLeaderboardEntry
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $StudentLeaderboardEntryCopyWith<StudentLeaderboardEntry> get copyWith => _$Stud
 @override
 bool operator ==(Object other) {
   final _this = this as StudentLeaderboardEntry;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StudentLeaderboardEntry&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.totalKarma, _this.totalKarma) || other.totalKarma == _this.totalKarma)&&(identical(other.institution, _this.institution) || other.institution == _this.institution)&&(identical(other.muid, _this.muid) || other.muid == _this.muid)&&(identical(other.profilePic, _this.profilePic) || other.profilePic == _this.profilePic));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StudentLeaderboardEntry&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.totalKarma, _this.totalKarma) || other.totalKarma == _this.totalKarma)&&(identical(other.institution, _this.institution) || other.institution == _this.institution)&&(identical(other.muid, _this.muid) || other.muid == _this.muid)&&(identical(other.profilePic, _this.profilePic) || other.profilePic == _this.profilePic)&&(identical(other.rank, _this.rank) || other.rank == _this.rank));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StudentLeaderboardEntry;
-  return Object.hash(runtimeType,_this.fullName,_this.totalKarma,_this.institution,_this.muid,_this.profilePic);
+  return Object.hash(runtimeType,_this.fullName,_this.totalKarma,_this.institution,_this.muid,_this.profilePic,_this.rank);
 }
 
 @override
 String toString() {
   final _this = this as StudentLeaderboardEntry;
-  return 'StudentLeaderboardEntry(fullName: ${_this.fullName}, totalKarma: ${_this.totalKarma}, institution: ${_this.institution}, muid: ${_this.muid}, profilePic: ${_this.profilePic})';
+  return 'StudentLeaderboardEntry(fullName: ${_this.fullName}, totalKarma: ${_this.totalKarma}, institution: ${_this.institution}, muid: ${_this.muid}, profilePic: ${_this.profilePic}, rank: ${_this.rank})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $StudentLeaderboardEntryCopyWith<$Res>  {
   factory $StudentLeaderboardEntryCopyWith(StudentLeaderboardEntry value, $Res Function(StudentLeaderboardEntry) _then) = _$StudentLeaderboardEntryCopyWithImpl;
 @useResult
 $Res call({
- String fullName, num totalKarma, String? institution, String? muid, String? profilePic
+ String fullName, num totalKarma, String? institution, String? muid, String? profilePic, int? rank
 });
 
 
@@ -68,14 +68,15 @@ class _$StudentLeaderboardEntryCopyWithImpl<$Res>
 
 /// Create a copy of StudentLeaderboardEntry
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? fullName = null,Object? totalKarma = null,Object? institution = freezed,Object? muid = freezed,Object? profilePic = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? fullName = null,Object? totalKarma = null,Object? institution = freezed,Object? muid = freezed,Object? profilePic = freezed,Object? rank = freezed,}) {
   return _then(StudentLeaderboardEntry(
 fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String,totalKarma: null == totalKarma ? _self.totalKarma : totalKarma // ignore: cast_nullable_to_non_nullable
 as num,institution: freezed == institution ? _self.institution : institution // ignore: cast_nullable_to_non_nullable
 as String?,muid: freezed == muid ? _self.muid : muid // ignore: cast_nullable_to_non_nullable
 as String?,profilePic: freezed == profilePic ? _self.profilePic : profilePic // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,rank: freezed == rank ? _self.rank : rank // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -160,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String fullName,  num totalKarma,  String? institution,  String? muid,  String? profilePic)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String fullName,  num totalKarma,  String? institution,  String? muid,  String? profilePic,  int? rank)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _StudentLeaderboardEntry() when $default != null:
-return $default(_that.fullName,_that.totalKarma,_that.institution,_that.muid,_that.profilePic);case _:
+return $default(_that.fullName,_that.totalKarma,_that.institution,_that.muid,_that.profilePic,_that.rank);case _:
   return orElse();
 
 }
@@ -181,10 +182,10 @@ return $default(_that.fullName,_that.totalKarma,_that.institution,_that.muid,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String fullName,  num totalKarma,  String? institution,  String? muid,  String? profilePic)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String fullName,  num totalKarma,  String? institution,  String? muid,  String? profilePic,  int? rank)  $default,) {final _that = this;
 switch (_that) {
 case _StudentLeaderboardEntry():
-return $default(_that.fullName,_that.totalKarma,_that.institution,_that.muid,_that.profilePic);case _:
+return $default(_that.fullName,_that.totalKarma,_that.institution,_that.muid,_that.profilePic,_that.rank);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -201,10 +202,10 @@ return $default(_that.fullName,_that.totalKarma,_that.institution,_that.muid,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String fullName,  num totalKarma,  String? institution,  String? muid,  String? profilePic)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String fullName,  num totalKarma,  String? institution,  String? muid,  String? profilePic,  int? rank)?  $default,) {final _that = this;
 switch (_that) {
 case _StudentLeaderboardEntry() when $default != null:
-return $default(_that.fullName,_that.totalKarma,_that.institution,_that.muid,_that.profilePic);case _:
+return $default(_that.fullName,_that.totalKarma,_that.institution,_that.muid,_that.profilePic,_that.rank);case _:
   return null;
 
 }
@@ -216,7 +217,7 @@ return $default(_that.fullName,_that.totalKarma,_that.institution,_that.muid,_th
 
 
 class _StudentLeaderboardEntry implements StudentLeaderboardEntry {
-  const _StudentLeaderboardEntry({required this.fullName, required this.totalKarma, this.institution, this.muid, this.profilePic});
+  const _StudentLeaderboardEntry({required this.fullName, required this.totalKarma, this.institution, this.muid, this.profilePic, this.rank});
   
 
 @override final  String fullName;
@@ -224,6 +225,7 @@ class _StudentLeaderboardEntry implements StudentLeaderboardEntry {
 @override final  String? institution;
 @override final  String? muid;
 @override final  String? profilePic;
+@override final  int? rank;
 
 /// Create a copy of StudentLeaderboardEntry
 /// with the given fields replaced by the non-null parameter values.
@@ -235,18 +237,18 @@ _$StudentLeaderboardEntryCopyWith<_StudentLeaderboardEntry> get copyWith => __$S
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StudentLeaderboardEntry&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.totalKarma, totalKarma) || other.totalKarma == totalKarma)&&(identical(other.institution, institution) || other.institution == institution)&&(identical(other.muid, muid) || other.muid == muid)&&(identical(other.profilePic, profilePic) || other.profilePic == profilePic));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StudentLeaderboardEntry&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.totalKarma, totalKarma) || other.totalKarma == totalKarma)&&(identical(other.institution, institution) || other.institution == institution)&&(identical(other.muid, muid) || other.muid == muid)&&(identical(other.profilePic, profilePic) || other.profilePic == profilePic)&&(identical(other.rank, rank) || other.rank == rank));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,fullName,totalKarma,institution,muid,profilePic);
+    return Object.hash(runtimeType,fullName,totalKarma,institution,muid,profilePic,rank);
 }
 
 @override
 String toString() {
-    return 'StudentLeaderboardEntry(fullName: $fullName, totalKarma: $totalKarma, institution: $institution, muid: $muid, profilePic: $profilePic)';
+    return 'StudentLeaderboardEntry(fullName: $fullName, totalKarma: $totalKarma, institution: $institution, muid: $muid, profilePic: $profilePic, rank: $rank)';
 }
 
 
@@ -257,7 +259,7 @@ abstract mixin class _$StudentLeaderboardEntryCopyWith<$Res> implements $Student
   factory _$StudentLeaderboardEntryCopyWith(_StudentLeaderboardEntry value, $Res Function(_StudentLeaderboardEntry) _then) = __$StudentLeaderboardEntryCopyWithImpl;
 @override @useResult
 $Res call({
- String fullName, num totalKarma, String? institution, String? muid, String? profilePic
+ String fullName, num totalKarma, String? institution, String? muid, String? profilePic, int? rank
 });
 
 
@@ -274,14 +276,15 @@ class __$StudentLeaderboardEntryCopyWithImpl<$Res>
 
 /// Create a copy of StudentLeaderboardEntry
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? fullName = null,Object? totalKarma = null,Object? institution = freezed,Object? muid = freezed,Object? profilePic = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? fullName = null,Object? totalKarma = null,Object? institution = freezed,Object? muid = freezed,Object? profilePic = freezed,Object? rank = freezed,}) {
   return _then(_StudentLeaderboardEntry(
 fullName: null == fullName ? _self.fullName : fullName // ignore: cast_nullable_to_non_nullable
 as String,totalKarma: null == totalKarma ? _self.totalKarma : totalKarma // ignore: cast_nullable_to_non_nullable
 as num,institution: freezed == institution ? _self.institution : institution // ignore: cast_nullable_to_non_nullable
 as String?,muid: freezed == muid ? _self.muid : muid // ignore: cast_nullable_to_non_nullable
 as String?,profilePic: freezed == profilePic ? _self.profilePic : profilePic // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,rank: freezed == rank ? _self.rank : rank // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

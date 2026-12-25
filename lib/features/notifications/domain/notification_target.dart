@@ -151,6 +151,14 @@ NotificationTarget? _fromType(AppNotification n, Uri base) {
       return const AppRoute(RoutePaths.opportunities);
     case 'karma_activity_log':
       return const AppRoute(RoutePaths.profile);
+    // Intern karma (backend 6633ffed, 2026-12-08) lives on the dashboard's
+    // intern page, which the app doesn't have.
+    case 'intern_karma_activity_log':
+      return web('/dashboard/intern');
+    // The month-end review window opening, and its last day (backend
+    // 13cd238e): the dashboard's form for it.
+    case 'intern_monthly_review':
+      return web('/dashboard/intern/monthly-review');
     case 'media_content':
       final show = _twitchShows[type];
       if (show == null) return const AppRoute(RoutePaths.weeklyTwitches);

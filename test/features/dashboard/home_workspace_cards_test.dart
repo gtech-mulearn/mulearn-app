@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/admin/approvals_count.dart';
+import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/session/discord_connect.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
@@ -27,13 +28,14 @@ void main() {
   FakeHttpAdapter adapterFor({
     required String userInfo,
     required String profile,
+    Map<String, bool> verified = const {},
   }) => FakeHttpAdapter({
     'GET /api/v1/dashboard/user/info/': (_) =>
         FakeResponse(200, loadFixture(userInfo)),
     'GET /api/v1/dashboard/mentor/status/': (_) =>
         FakeResponse(200, loadFixture('dev/mentor_status')),
     'GET /api/v1/dashboard/profile/user-profile/': (_) =>
-        FakeResponse(200, loadFixture(profile)),
+        FakeResponse(200, withRolesVerified(loadFixture(profile), verified)),
     'GET /api/v1/dashboard/home/learner/summary/': (_) =>
         FakeResponse(200, loadFixture('dev/learner_summary')),
     'GET /api/v1/leaderboard/students/': (_) =>
@@ -99,6 +101,7 @@ void main() {
       adapter = adapterFor(
         userInfo: 'dev/user_info_mentor',
         profile: 'dev/user_profile_mentor',
+        verified: const {'Mentor': true},
       );
       await pump(tester, const HomeScreen());
 
@@ -117,6 +120,7 @@ void main() {
     adapter = adapterFor(
       userInfo: 'dev/user_info_mentor',
       profile: 'dev/user_profile_mentor',
+      verified: const {'Mentor': true},
     );
     adapter.routes[_overview] = (_) => const FakeResponse(-1, null);
     await pump(tester, const HomeScreen());
@@ -133,6 +137,7 @@ void main() {
     adapter = adapterFor(
       userInfo: 'dev/user_info_mentor',
       profile: 'dev/user_profile_mentor',
+      verified: const {'Mentor': true},
     );
     final approved = loadFixture('dev/mentor_status');
     final rows = (approved['response'] as List).cast<Map<String, dynamic>>();
@@ -291,6 +296,32 @@ void main() {
     );
   });
 
+  // #217: the rows sit on the profile's sheet, the page's own ground, so
+  // they are cards in the page's colours, not light-on-night.
+  testWidgets('workspace rows use the page colours', (tester) async {
+    adapter = adapterFor(
+      userInfo: 'dev/user_info_enabler',
+      profile: 'dev/user_profile_enabler',
+    );
+    await pump(tester, const Scaffold(body: WorkspaceLinks()));
+    final c = tester.element(find.byType(WorkspaceLinks)).mu.colors;
+
+    final label = tester.widget<Text>(find.text('Campus workspace'));
+    expect(label.style!.color, c.ink);
+    final row = tester
+        .widgetList<Container>(
+          find.ancestor(
+            of: find.text('Campus workspace'),
+            matching: find.byType(Container),
+          ),
+        )
+        .map((w) => (w.decoration as BoxDecoration?)?.color)
+        .whereType<Color>()
+        .first;
+    expect(row, c.surface);
+    expect(tester.widget<Text>(find.text('WORKSPACES')).style!.color, c.ink3);
+  });
+
   // User, 2026-11-13: "remember a user can have multiple roles".
   group('one person with several roles', () {
     Map<String, dynamic> withRoles(
@@ -329,7 +360,7 @@ void main() {
               const [],
               verification: [
                 {'role': 'Student', 'is_verified': true},
-                {'role': 'Mentor', 'is_verified': false},
+                {'role': 'Mentor', 'is_verified': true},
                 {'role': 'Campus Lead', 'is_verified': true},
                 {'role': 'Enabler', 'is_verified': enablerVerified},
               ],
@@ -364,6 +395,7 @@ void main() {
     adapter = adapterFor(
       userInfo: 'dev/user_info_mentor',
       profile: 'dev/user_profile_mentor',
+      verified: const {'Mentor': true},
     );
     await pump(tester, const Scaffold(body: WorkspaceLinks()));
 

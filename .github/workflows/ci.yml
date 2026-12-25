@@ -4,7 +4,8 @@
 #     format check of the files the PR changes (blocking), flutter analyze,
 #     flutter test, then an unsigned release build of the dev flavor, to
 #     prove the Android build still works and that its icon font matches the
-#     store release (a Shorebird patch can't change it; check_icon_font.sh).
+#     store release (a patch to a release built before Flutter 3.50.2
+#     can't change it; check_icon_font.sh).
 #     Nothing is uploaded or published and no secrets are used, so PRs from
 #     forks are safe to run.
 #   push to any branch except dev/staging/master:

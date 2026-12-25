@@ -41,4 +41,26 @@ void main() {
     expect(entry.id, isNull);
     expect(entry.code, 'TLY');
   });
+
+  test('a paged row keeps its rank on the whole board', () {
+    final entry = CollegeLeaderboardEntryDto.fromJson(const {
+      'id': 'x',
+      'code': 'CHN',
+      'title': 'COLLEGE OF ENGINEERING CHENGANNUR',
+      'total_karma': 21145,
+      'students': 18,
+      'rank': 37,
+    }).toDomain();
+
+    expect(entry.rank, 37);
+  });
+
+  test('a row without a rank parses with none', () {
+    final rows = loadFixtureResponse('dev/leaderboard_college')! as List;
+    final entry = CollegeLeaderboardEntryDto.fromJson(
+      rows.first as Map<String, dynamic>,
+    ).toDomain();
+
+    expect(entry.rank, isNull);
+  });
 }

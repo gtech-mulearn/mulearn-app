@@ -58,15 +58,13 @@ final class LeaderboardRemoteDataSourceProvider
 String _$leaderboardRemoteDataSourceHash() =>
     r'03015ce41184ae26aa03a5b644e9f4da39b21d32';
 
-/// Shared read model (rules.md §2): Home's "Top performers" and the
-/// Leaderboard screen both read these. Presentation depends on the
+/// The leaderboard read model (rules.md §2). Presentation depends on the
 /// [LeaderboardRepository] contract.
 
 @ProviderFor(leaderboardRepository)
 final leaderboardRepositoryProvider = LeaderboardRepositoryProvider._();
 
-/// Shared read model (rules.md §2): Home's "Top performers" and the
-/// Leaderboard screen both read these. Presentation depends on the
+/// The leaderboard read model (rules.md §2). Presentation depends on the
 /// [LeaderboardRepository] contract.
 
 final class LeaderboardRepositoryProvider
@@ -77,8 +75,7 @@ final class LeaderboardRepositoryProvider
           LeaderboardRepository
         >
     with $Provider<LeaderboardRepository> {
-  /// Shared read model (rules.md §2): Home's "Top performers" and the
-  /// Leaderboard screen both read these. Presentation depends on the
+  /// The leaderboard read model (rules.md §2). Presentation depends on the
   /// [LeaderboardRepository] contract.
   LeaderboardRepositoryProvider._()
     : super(
@@ -117,55 +114,53 @@ final class LeaderboardRepositoryProvider
 String _$leaderboardRepositoryHash() =>
     r'42a645283e1892408b8a1d014c9a9d1d645a0c6f';
 
-@ProviderFor(studentLeaderboard)
-final studentLeaderboardProvider = StudentLeaderboardFamily._();
+/// The student board, all time or this month, page by page; with a
+/// [search], only the students whose name or μID matches, each at their
+/// rank on the whole board. Each is kept for a while once seen.
 
-final class StudentLeaderboardProvider
+@ProviderFor(StudentBoard)
+final studentBoardProvider = StudentBoardFamily._();
+
+/// The student board, all time or this month, page by page; with a
+/// [search], only the students whose name or μID matches, each at their
+/// rank on the whole board. Each is kept for a while once seen.
+final class StudentBoardProvider
     extends
-        $FunctionalProvider<
-          AsyncValue<List<StudentLeaderboardEntry>>,
-          List<StudentLeaderboardEntry>,
-          FutureOr<List<StudentLeaderboardEntry>>
-        >
-    with
-        $FutureModifier<List<StudentLeaderboardEntry>>,
-        $FutureProvider<List<StudentLeaderboardEntry>> {
-  StudentLeaderboardProvider._({
-    required StudentLeaderboardFamily super.from,
-    required bool super.argument,
+        $AsyncNotifierProvider<
+          StudentBoard,
+          PagedState<StudentLeaderboardEntry>
+        > {
+  /// The student board, all time or this month, page by page; with a
+  /// [search], only the students whose name or μID matches, each at their
+  /// rank on the whole board. Each is kept for a while once seen.
+  StudentBoardProvider._({
+    required StudentBoardFamily super.from,
+    required ({bool monthly, String search}) super.argument,
   }) : super(
-         retry: null,
-         name: r'studentLeaderboardProvider',
+         retry: noRetry,
+         name: r'studentBoardProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$studentLeaderboardHash();
+  String debugGetCreateSourceHash() => _$studentBoardHash();
 
   @override
   String toString() {
-    return r'studentLeaderboardProvider'
+    return r'studentBoardProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
   @override
-  $FutureProviderElement<List<StudentLeaderboardEntry>> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<List<StudentLeaderboardEntry>> create(Ref ref) {
-    final argument = this.argument as bool;
-    return studentLeaderboard(ref, monthly: argument);
-  }
+  StudentBoard create() => StudentBoard();
 
   @override
   bool operator ==(Object other) {
-    return other is StudentLeaderboardProvider && other.argument == argument;
+    return other is StudentBoardProvider && other.argument == argument;
   }
 
   @override
@@ -174,80 +169,132 @@ final class StudentLeaderboardProvider
   }
 }
 
-String _$studentLeaderboardHash() =>
-    r'5760d3eada2cfb0e83a1290425fba6a5f10c7006';
+String _$studentBoardHash() => r'c2c89367ddf7e1623c1852b48e9ef2d75c9fcba3';
 
-final class StudentLeaderboardFamily extends $Family
+/// The student board, all time or this month, page by page; with a
+/// [search], only the students whose name or μID matches, each at their
+/// rank on the whole board. Each is kept for a while once seen.
+
+final class StudentBoardFamily extends $Family
     with
-        $FunctionalFamilyOverride<
-          FutureOr<List<StudentLeaderboardEntry>>,
-          bool
+        $ClassFamilyOverride<
+          StudentBoard,
+          AsyncValue<PagedState<StudentLeaderboardEntry>>,
+          PagedState<StudentLeaderboardEntry>,
+          FutureOr<PagedState<StudentLeaderboardEntry>>,
+          ({bool monthly, String search})
         > {
-  StudentLeaderboardFamily._()
+  StudentBoardFamily._()
     : super(
-        retry: null,
-        name: r'studentLeaderboardProvider',
+        retry: noRetry,
+        name: r'studentBoardProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  StudentLeaderboardProvider call({required bool monthly}) =>
-      StudentLeaderboardProvider._(argument: monthly, from: this);
+  /// The student board, all time or this month, page by page; with a
+  /// [search], only the students whose name or μID matches, each at their
+  /// rank on the whole board. Each is kept for a while once seen.
+
+  StudentBoardProvider call({required bool monthly, String search = ''}) =>
+      StudentBoardProvider._(
+        argument: (monthly: monthly, search: search),
+        from: this,
+      );
 
   @override
-  String toString() => r'studentLeaderboardProvider';
+  String toString() => r'studentBoardProvider';
 }
 
-@ProviderFor(collegeLeaderboard)
-final collegeLeaderboardProvider = CollegeLeaderboardFamily._();
+/// The student board, all time or this month, page by page; with a
+/// [search], only the students whose name or μID matches, each at their
+/// rank on the whole board. Each is kept for a while once seen.
 
-final class CollegeLeaderboardProvider
+abstract class _$StudentBoard
+    extends $AsyncNotifier<PagedState<StudentLeaderboardEntry>> {
+  late final _$args = ref.$arg as ({bool monthly, String search});
+  bool get monthly => _$args.monthly;
+  String get search => _$args.search;
+
+  FutureOr<PagedState<StudentLeaderboardEntry>> build({
+    required bool monthly,
+    String search = '',
+  });
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<
+              AsyncValue<PagedState<StudentLeaderboardEntry>>,
+              PagedState<StudentLeaderboardEntry>
+            >;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                AsyncValue<PagedState<StudentLeaderboardEntry>>,
+                PagedState<StudentLeaderboardEntry>
+              >,
+              AsyncValue<PagedState<StudentLeaderboardEntry>>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(
+      ref,
+      () => build(monthly: _$args.monthly, search: _$args.search),
+    );
+  }
+}
+
+/// The college board, all time or this month, page by page; with a
+/// [search], only the colleges whose name or code matches, each at its
+/// rank on the whole board. Each is kept for a while once seen.
+
+@ProviderFor(CollegeBoard)
+final collegeBoardProvider = CollegeBoardFamily._();
+
+/// The college board, all time or this month, page by page; with a
+/// [search], only the colleges whose name or code matches, each at its
+/// rank on the whole board. Each is kept for a while once seen.
+final class CollegeBoardProvider
     extends
-        $FunctionalProvider<
-          AsyncValue<List<CollegeLeaderboardEntry>>,
-          List<CollegeLeaderboardEntry>,
-          FutureOr<List<CollegeLeaderboardEntry>>
-        >
-    with
-        $FutureModifier<List<CollegeLeaderboardEntry>>,
-        $FutureProvider<List<CollegeLeaderboardEntry>> {
-  CollegeLeaderboardProvider._({
-    required CollegeLeaderboardFamily super.from,
-    required bool super.argument,
+        $AsyncNotifierProvider<
+          CollegeBoard,
+          PagedState<CollegeLeaderboardEntry>
+        > {
+  /// The college board, all time or this month, page by page; with a
+  /// [search], only the colleges whose name or code matches, each at its
+  /// rank on the whole board. Each is kept for a while once seen.
+  CollegeBoardProvider._({
+    required CollegeBoardFamily super.from,
+    required ({bool monthly, String search}) super.argument,
   }) : super(
-         retry: null,
-         name: r'collegeLeaderboardProvider',
+         retry: noRetry,
+         name: r'collegeBoardProvider',
          isAutoDispose: true,
          dependencies: null,
          $allTransitiveDependencies: null,
        );
 
   @override
-  String debugGetCreateSourceHash() => _$collegeLeaderboardHash();
+  String debugGetCreateSourceHash() => _$collegeBoardHash();
 
   @override
   String toString() {
-    return r'collegeLeaderboardProvider'
+    return r'collegeBoardProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
   @override
-  $FutureProviderElement<List<CollegeLeaderboardEntry>> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<List<CollegeLeaderboardEntry>> create(Ref ref) {
-    final argument = this.argument as bool;
-    return collegeLeaderboard(ref, monthly: argument);
-  }
+  CollegeBoard create() => CollegeBoard();
 
   @override
   bool operator ==(Object other) {
-    return other is CollegeLeaderboardProvider && other.argument == argument;
+    return other is CollegeBoardProvider && other.argument == argument;
   }
 
   @override
@@ -256,27 +303,81 @@ final class CollegeLeaderboardProvider
   }
 }
 
-String _$collegeLeaderboardHash() =>
-    r'f831cdbfd5ad7426de890f775b2e6d9e65d9c4b3';
+String _$collegeBoardHash() => r'e99b8f0f13bfe64c25f4ab3bca97f2d8945ee719';
 
-final class CollegeLeaderboardFamily extends $Family
+/// The college board, all time or this month, page by page; with a
+/// [search], only the colleges whose name or code matches, each at its
+/// rank on the whole board. Each is kept for a while once seen.
+
+final class CollegeBoardFamily extends $Family
     with
-        $FunctionalFamilyOverride<
-          FutureOr<List<CollegeLeaderboardEntry>>,
-          bool
+        $ClassFamilyOverride<
+          CollegeBoard,
+          AsyncValue<PagedState<CollegeLeaderboardEntry>>,
+          PagedState<CollegeLeaderboardEntry>,
+          FutureOr<PagedState<CollegeLeaderboardEntry>>,
+          ({bool monthly, String search})
         > {
-  CollegeLeaderboardFamily._()
+  CollegeBoardFamily._()
     : super(
-        retry: null,
-        name: r'collegeLeaderboardProvider',
+        retry: noRetry,
+        name: r'collegeBoardProvider',
         dependencies: null,
         $allTransitiveDependencies: null,
         isAutoDispose: true,
       );
 
-  CollegeLeaderboardProvider call({required bool monthly}) =>
-      CollegeLeaderboardProvider._(argument: monthly, from: this);
+  /// The college board, all time or this month, page by page; with a
+  /// [search], only the colleges whose name or code matches, each at its
+  /// rank on the whole board. Each is kept for a while once seen.
+
+  CollegeBoardProvider call({required bool monthly, String search = ''}) =>
+      CollegeBoardProvider._(
+        argument: (monthly: monthly, search: search),
+        from: this,
+      );
 
   @override
-  String toString() => r'collegeLeaderboardProvider';
+  String toString() => r'collegeBoardProvider';
+}
+
+/// The college board, all time or this month, page by page; with a
+/// [search], only the colleges whose name or code matches, each at its
+/// rank on the whole board. Each is kept for a while once seen.
+
+abstract class _$CollegeBoard
+    extends $AsyncNotifier<PagedState<CollegeLeaderboardEntry>> {
+  late final _$args = ref.$arg as ({bool monthly, String search});
+  bool get monthly => _$args.monthly;
+  String get search => _$args.search;
+
+  FutureOr<PagedState<CollegeLeaderboardEntry>> build({
+    required bool monthly,
+    String search = '',
+  });
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<
+              AsyncValue<PagedState<CollegeLeaderboardEntry>>,
+              PagedState<CollegeLeaderboardEntry>
+            >;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                AsyncValue<PagedState<CollegeLeaderboardEntry>>,
+                PagedState<CollegeLeaderboardEntry>
+              >,
+              AsyncValue<PagedState<CollegeLeaderboardEntry>>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(
+      ref,
+      () => build(monthly: _$args.monthly, search: _$args.search),
+    );
+  }
 }

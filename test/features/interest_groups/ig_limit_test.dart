@@ -8,6 +8,7 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/interest_groups/ig_limit.dart';
 import 'package:mulearn_app/core/network/cache_config.dart';
 import 'package:mulearn_app/core/network/cache_scope_interceptor.dart';
+import 'package:mulearn_app/core/network/client_max_age_interceptor.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/storage/cache_store_provider.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
@@ -56,6 +57,9 @@ class _Server {
 
   /// Why a join is refused; null accepts it.
   String? rejectJoinWith;
+
+  /// Why the list of all groups is refused; null sends it.
+  String? refuseListWith;
 }
 
 void main() {
@@ -73,8 +77,8 @@ void main() {
     String? rejectJoinWith,
     // A group's own page instead of the list.
     String? detailOf,
-    // The list of groups through the app's HTTP cache, as the server sends
-    // it (`max-age=600`), instead of a stand-in.
+    // The list of groups through the app's HTTP cache, which keeps it ten
+    // minutes, instead of a stand-in.
     bool cachedCatalog = false,
   }) async {
     server = _Server(joined: joined, limit: serverLimit)
@@ -131,28 +135,35 @@ void main() {
           'response': <String, dynamic>{},
         });
       },
-      'GET /api/v1/dashboard/ig/list/': (_) => FakeResponse(
-        200,
-        {
-          'hasError': false,
-          'statusCode': 200,
-          'message': {'general': <String>[]},
-          'response': {
-            'interestGroup': [
-              for (var n = 1; n <= 7; n++)
-                {
-                  'id': 'g$n',
-                  'name': 'Group $n',
-                  'category': 'coder',
-                  'members': n == 7 ? server.members7 : 10 * n,
+      'GET /api/v1/dashboard/ig/list/': (_) => server.refuseListWith != null
+          ? FakeResponse(400, {
+              'hasError': true,
+              'statusCode': 400,
+              'message': {
+                'general': [server.refuseListWith],
+              },
+              'response': <String, dynamic>{},
+            })
+          : FakeResponse(
+              200,
+              {
+                'hasError': false,
+                'statusCode': 200,
+                'message': {'general': <String>[]},
+                'response': {
+                  'interestGroup': [
+                    for (var n = 1; n <= 7; n++)
+                      {
+                        'id': 'g$n',
+                        'name': 'Group $n',
+                        'category': 'coder',
+                        'members': n == 7 ? server.members7 : 10 * n,
+                      },
+                  ],
                 },
-            ],
-          },
-        },
-        headers: const {
-          'cache-control': ['max-age=600'],
-        },
-      ),
+              },
+              // Like the server since backend dd1fad92: no Cache-Control.
+            ),
       'DELETE /api/v1/dashboard/ig/g7/leave/': (_) =>
           FakeResponse(200, loadFixture('dev/ig_leave_ok')),
       'GET /api/v1/public/ig/g7/': (_) => FakeResponse(
@@ -170,9 +181,10 @@ void main() {
     final scope = CacheScope();
     final dio = fakeDio(adapter);
     if (cachedCatalog) {
-      dio.interceptors.add(
+      dio.interceptors.addAll([
+        const ClientMaxAgeInterceptor(CacheConfig.clientMaxAge),
         DioCacheInterceptor(options: CacheConfig.base(store, scope)),
-      );
+      ]);
     }
     final container = ProviderContainer(
       retry: (_, _) => null,
@@ -271,8 +283,60 @@ void main() {
     expect(
       find.text('71 members'),
       findsOneWidget,
-      reason: "the list's cached copy (max-age=600) is not shown",
+      reason: "the list's kept copy is not shown",
     );
+    await dismissToast(tester);
+  });
+
+  testWidgets('pull-to-refresh fetches the list past its kept copy', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      level: 'lvl4',
+      joined: 1,
+      serverLimit: 3,
+      cachedCatalog: true,
+    );
+    int listRequests() => adapter.requests
+        .where((r) => r.path == '/api/v1/dashboard/ig/list/')
+        .length;
+    expect(find.text('70 members'), findsOneWidget);
+    expect(listRequests(), 1);
+
+    server.members7 = 71; // someone joined on the web
+    // The refresh completes on its own; awaiting it here would block the pumps.
+    unawaited(
+      tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh(),
+    );
+    await settle(tester);
+
+    expect(listRequests(), 2, reason: 'not answered from the kept copy');
+    expect(find.text('71 members'), findsOneWidget);
+  });
+
+  testWidgets('a refused pull-to-refresh says why, and the list stays', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      level: 'lvl4',
+      joined: 1,
+      serverLimit: 3,
+      cachedCatalog: true,
+    );
+    server.refuseListWith = 'Interest groups are unavailable.';
+    unawaited(
+      tester
+          .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+          .onRefresh(),
+    );
+    await settle(tester);
+
+    expect(find.text('Interest groups are unavailable.'), findsOneWidget);
+    expect(find.text('70 members'), findsOneWidget);
     await dismissToast(tester);
   });
 

@@ -113,15 +113,33 @@ class InterestGroupMembershipController
     }
   }
 
+  /// Pull-to-refresh on the list of all groups: the same fetch past the
+  /// cache as after a join, in turn with any still on its way. Done once the
+  /// new copy is stored and the list told to read it. A failure is thrown,
+  /// for the pull to show; the list keeps what it shows.
+  Future<void> refreshCatalog() async {
+    (Object, StackTrace)? failure;
+    await _refreshCatalog(
+      ref.read(interestGroupsRepositoryProvider),
+      onError: (e, st) => failure = (e, st),
+    );
+    if (failure case (final e, final st)) Error.throwWithStackTrace(e, st);
+  }
+
   /// The list of all groups shows member counts, and the app keeps it for
-  /// ten minutes (the server's `max-age`). Fetch it past that cache, which
-  /// stores the new copy, then let the list read it again.
+  /// ten minutes (`CacheConfig.clientMaxAge`). Fetch it past that cache,
+  /// which stores the new copy, then let the list read it again.
   ///
   /// One at a time, in order: a join's fetch answered after a later leave's
   /// would otherwise store the older count over the newer one.
   ///
   /// Dropped if, by its turn, the user has signed out or switched accounts.
-  Future<void> _refreshCatalog(InterestGroupsRepository repo) {
+  ///
+  /// Never throws, so the next one always runs; [onError] hears a failure.
+  Future<void> _refreshCatalog(
+    InterestGroupsRepository repo, {
+    void Function(Object error, StackTrace stack)? onError,
+  }) {
     final link = ref.keepAlive(); // outlives the join that started it
     final tokens = ref.read(tokenStorageProvider);
     final previous = _catalogRefresh;
@@ -132,8 +150,9 @@ class InterestGroupMembershipController
         if (user == null || await _userId(tokens) != user) return;
         await repo.getCatalog(fresh: true);
         ref.invalidate(interestGroupsCatalogProvider);
-      } on Object catch (_) {
+      } on Object catch (e, st) {
         // The list keeps what it shows, and its own pull-to-refresh.
+        onError?.call(e, st);
       } finally {
         link.close();
       }

@@ -11,13 +11,15 @@ import 'package:mulearn_app/core/session/mentor_application.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
 import 'package:mulearn_app/core/utils/search_debouncer.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_application_form.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/mentor_applications_providers.dart';
 
-/// Apply to mentor, edit an application under review ([editId]), or apply
-/// again after a no ([fromId]) — the dashboard's `MentorOnboardingForm`.
+/// Apply to mentor, edit an application under review ([editId]), or send a
+/// rejected one again ([fromId]) — the dashboard's `MentorOnboardingForm`.
 /// What the mentor already told us (about, expertise, hours, LinkedIn, and
-/// the earlier application's answers) is filled in.
+/// the application's answers) is filled in: from the application itself
+/// when there is one, else from an approved mentor's profile.
 class MentorApplicationFormScreen extends ConsumerWidget {
   const MentorApplicationFormScreen({
     this.editId,
@@ -35,25 +37,67 @@ class MentorApplicationFormScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final snapshot = ref.watch(mentorProfileSnapshotProvider);
     final apps = ref.watch(mentorApplicationsProvider);
-    return snapshot.when(
-      loading: () => const MuWorkspacePage(body: Center(child: MuDotsLoader())),
-      error: (e, _) => MuWorkspacePage(
-        body: ErrorRetryView(
-          error: e,
-          onRetry: () => ref.invalidate(mentorProfileSnapshotProvider),
+    Widget form(MentorProfileSnapshot? s) => _Form(
+      snapshot: s ?? const MentorProfileSnapshot(),
+      applications: apps.value ?? const [],
+      editId: editId,
+      fromId: fromId,
+      tier: MentorTier.parse(tier),
+    );
+    const loading = MuWorkspacePage(body: Center(child: MuDotsLoader()));
+
+    // Editing or sending again needs the application's own answers.
+    if (editId ?? fromId case final id?) {
+      final own = mentorOwnApplicationProvider(id);
+      return ref
+          .watch(own)
+          .when(
+            loading: () => loading,
+            error: (e, _) => MuWorkspacePage(
+              body: ErrorRetryView(
+                error: e,
+                onRetry: () => ref.invalidate(own),
+              ),
+            ),
+            data: (s) => s == null ? _notFound : form(s),
+          );
+    }
+    // A new application: an approved mentor's profile fills it in (null for
+    // everyone else). Unread, the form would open blank, and what they type
+    // would replace that profile's answers, so it waits for a retry.
+    final profile = mentorProfileSnapshotProvider;
+    return ref
+        .watch(profile)
+        .when(
+          // Once open, the form stays: a send, even a refused one, reloads
+          // the applications this start may come from, and a loader or an
+          // error page in its place would drop what was typed and the field
+          // errors.
+          skipLoadingOnReload: true,
+          skipError: true,
+          loading: () => loading,
+          error: (e, _) => MuWorkspacePage(
+            body: ErrorRetryView(
+              error: e,
+              onRetry: () => ref.invalidate(profile),
+            ),
+          ),
+          data: form,
+        );
+  }
+
+  static const _notFound = MuWorkspacePage(
+    body: Center(
+      child: SingleChildScrollView(
+        child: MuStateDisplay(
+          variant: MuStateVariant.notFound,
+          title: 'Application not found',
+          description: 'Go back to see the applications you have.',
         ),
       ),
-      data: (s) => _Form(
-        snapshot: s ?? const MentorProfileSnapshot(),
-        applications: apps.value ?? const [],
-        editId: editId,
-        fromId: fromId,
-        tier: MentorTier.parse(tier),
-      ),
-    );
-  }
+    ),
+  );
 }
 
 class _Form extends ConsumerStatefulWidget {
@@ -80,20 +124,32 @@ class _FormState extends ConsumerState<_Form> {
     widget.editId ?? widget.fromId,
   );
 
-  /// An IG Mentor application can be open only once (`MentorRegistrationAPI`).
+  /// The application this form changes: one under review, or a rejected one
+  /// sent again.
+  String? get _applicationId => widget.editId ?? widget.fromId;
+
+  bool get _resubmitting => widget.editId == null && widget.fromId != null;
+
+  /// An IG Mentor application can be open only once. A new one is refused
+  /// next to a pending or approved one (`MentorRegistrationAPI`); a rejected
+  /// one sent again only next to a pending one, since an approved one makes
+  /// it a change request (`MentorUpdateSerializer`).
   late final bool _igTaken = widget.applications.any(
     (a) =>
         a.mentorTier == MentorTier.ig.value &&
-        (a.isPending || a.isApproved) &&
-        a.id != widget.editId,
+        a.id != _applicationId &&
+        (a.isPending || (a.isApproved && !_resubmitting)),
   );
+
+  /// A tier the user can pick here: one they can apply for, or the one the
+  /// application already has (a Campus Lead's nomination sent again).
+  bool _offered(MentorTier t) => t.selfService || t == _earlier?.tier;
 
   late MentorTier _tier =
       _earlier?.tier ??
       switch (widget.tier) {
-        MentorTier.ig when _igTaken => MentorTier.campus,
-        final MentorTier t => t,
-        null => _igTaken ? MentorTier.campus : MentorTier.ig,
+        final t? when _offered(t) && !(t == MentorTier.ig && _igTaken) => t,
+        _ => _igTaken ? MentorTier.company : MentorTier.ig,
       };
   late MentorChoice? _org = _earlier?.organization;
   late final _about = TextEditingController(text: widget.snapshot.about);
@@ -189,6 +245,7 @@ class _FormState extends ConsumerState<_Form> {
   }
 
   static const _backendFields = {
+    'mentor_tier': MentorField.tier,
     'org': MentorField.organization,
     'about': MentorField.about,
     'expertise': MentorField.expertise,
@@ -217,7 +274,7 @@ class _FormState extends ConsumerState<_Form> {
     try {
       final message = await ref
           .read(mentorApplicationSenderProvider.notifier)
-          .send(draft, editingId: widget.editId);
+          .send(draft, editingId: _applicationId, resubmit: _resubmitting);
       if (!mounted) return;
       MuToast.show(context, message: message, type: MuToastType.success);
       context.canPop()
@@ -274,6 +331,9 @@ class _FormState extends ConsumerState<_Form> {
             _editing
                 ? 'Change your answers while it’s under review. Its tier and '
                       'organisation stay as they are.'
+                : _resubmitting
+                ? 'Fix what the reviewer pointed out and send it again. '
+                      '${_tier.reviewer}'
                 : 'Tell us how you’ll mentor. ${_tier.reviewer}',
             style: mu.text.body.copyWith(color: mu.colors.ink2),
           ),
@@ -374,7 +434,7 @@ class _FormState extends ConsumerState<_Form> {
     return [
       Text('How you’ll mentor', style: mu.text.label),
       const SizedBox(height: MuSpacing.space2),
-      for (final t in MentorTier.values) ...[
+      for (final t in MentorTier.values.where(_offered)) ...[
         MuRadioCard<MentorTier>(
           value: t,
           groupValue: _tier,
@@ -391,11 +451,21 @@ class _FormState extends ConsumerState<_Form> {
               : (v) => setState(() {
                   if (v != _tier) _org = null;
                   _tier = v;
-                  _errors = {..._errors}..remove(MentorField.organization);
+                  _errors = {..._errors}
+                    ..remove(MentorField.organization)
+                    ..remove(MentorField.tier);
                 }),
         ),
         const SizedBox(height: MuSpacing.space2),
       ],
+      if (_errors[MentorField.tier] case final error?) ...[
+        Text(error, style: mu.text.caption.copyWith(color: mu.colors.danger)),
+        const SizedBox(height: MuSpacing.space2),
+      ],
+      Text(
+        'Campus Mentors are nominated by their college’s Campus Lead.',
+        style: mu.text.caption,
+      ),
       if (_tier == MentorTier.company) ...[
         const SizedBox(height: MuSpacing.space2),
         _CompanyPicker(

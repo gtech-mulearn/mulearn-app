@@ -49,8 +49,8 @@ void main() {
     final fields = find.byType(EditableText);
     await tester.enterText(fields.at(0), 'Ana Maria');
     await tester.enterText(fields.at(1), 'ana@college.edu');
-    await tester.enterText(fields.at(2), 'password123');
-    await tester.enterText(fields.at(3), 'password123');
+    await tester.enterText(fields.at(2), 'Passw0rd!23');
+    await tester.enterText(fields.at(3), 'Passw0rd!23');
   }
 
   testWidgets('a valid form cannot continue until the Terms are agreed', (

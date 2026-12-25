@@ -5,15 +5,24 @@ import 'package:mulearn_app/features/mentor/domain/entities/mentor_application_f
 /// Throws `ApiException` on failure, carrying the backend's message (e.g.
 /// "You already have an active or pending IG mentor application.").
 abstract interface class MentorApplicationsRepository {
-  /// Sends a new application (also how a rejected one is applied for
-  /// again). Returns the backend's message.
+  /// Sends a new application. Returns the backend's message.
   Future<String> submit(MentorApplicationDraft draft);
 
-  /// Edits a pending application: everything but its tier and organisation.
-  Future<String> update(String applicationId, MentorApplicationDraft draft);
+  /// Edits a pending application (everything but its tier and
+  /// organisation), or sends a rejected one again ([resubmit]: it turns
+  /// PENDING, and its tier and organisation may change).
+  Future<String> update(
+    String applicationId,
+    MentorApplicationDraft draft, {
+    bool resubmit = false,
+  });
 
-  /// The answers to fill the form with; null when there's no mentor profile
-  /// yet (first application).
+  /// One of the user's own applications with the profile answers, to edit
+  /// it or send it again; null when the backend doesn't find it.
+  Future<MentorProfileSnapshot?> ownApplication(String applicationId);
+
+  /// An approved mentor's profile, to fill a new application with; null for
+  /// everyone else (the backend allows only a verified Mentor).
   Future<MentorProfileSnapshot?> snapshot();
 
   /// Every Interest Group, to pick the ones to mentor.
