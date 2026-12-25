@@ -20,7 +20,7 @@ class CampaignStatusPill extends StatelessWidget {
       CampaignStatus.sent => (MuPillTone.success, LucideIcons.checkCircle2),
       CampaignStatus.cancelled => (MuPillTone.neutral, null),
       CampaignStatus.failed => (MuPillTone.danger, LucideIcons.alertCircle),
-      CampaignStatus.unknown => (MuPillTone.neutral, LucideIcons.helpCircle),
+      CampaignStatus.unknown => (MuPillTone.neutral, LucideIcons.info),
     };
     return MuPill(campaignStatusLabel(status), tone: tone, icon: icon);
   }
