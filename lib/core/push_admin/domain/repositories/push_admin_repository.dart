@@ -1,4 +1,4 @@
-import 'package:mulearn_app/features/push_admin/domain/entities/push_admin.dart';
+import 'package:mulearn_app/core/push_admin/domain/entities/push_admin.dart';
 
 /// The push engine's settings (`/api/v1/push/admin/config/`). Campaigns, the
 /// test push and delivery stats are Outreach's. Failures throw

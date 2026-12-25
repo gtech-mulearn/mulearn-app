@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
-import 'package:mulearn_app/features/push_admin/data/datasources/push_admin_remote_datasource.dart';
-import 'package:mulearn_app/features/push_admin/data/dtos/push_admin_dtos.dart';
-import 'package:mulearn_app/features/push_admin/domain/entities/push_admin.dart';
-import 'package:mulearn_app/features/push_admin/domain/repositories/push_admin_repository.dart';
+import 'package:mulearn_app/core/push_admin/data/datasources/push_admin_remote_datasource.dart';
+import 'package:mulearn_app/core/push_admin/data/dtos/push_admin_dtos.dart';
+import 'package:mulearn_app/core/push_admin/domain/entities/push_admin.dart';
+import 'package:mulearn_app/core/push_admin/domain/repositories/push_admin_repository.dart';
 
 class PushAdminRepositoryImpl implements PushAdminRepository {
   const PushAdminRepositoryImpl(this._remote);

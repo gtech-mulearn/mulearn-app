@@ -8,25 +8,94 @@ part of 'announcements_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Announcements, page by page. Loads on open, on pull-to-refresh and on
+/// The announcements list's search and filters. A change reloads the list
+/// from page 1.
+
+@ProviderFor(AnnouncementsFilter)
+final announcementsFilterProvider = AnnouncementsFilterProvider._();
+
+/// The announcements list's search and filters. A change reloads the list
+/// from page 1.
+final class AnnouncementsFilterProvider
+    extends $NotifierProvider<AnnouncementsFilter, AnnouncementFilter> {
+  /// The announcements list's search and filters. A change reloads the list
+  /// from page 1.
+  AnnouncementsFilterProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'announcementsFilterProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$announcementsFilterHash();
+
+  @$internal
+  @override
+  AnnouncementsFilter create() => AnnouncementsFilter();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AnnouncementFilter value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AnnouncementFilter>(value),
+    );
+  }
+}
+
+String _$announcementsFilterHash() =>
+    r'dfc9a712f1cc587ed1a1f42b69c4cf6a11195bb3';
+
+/// The announcements list's search and filters. A change reloads the list
+/// from page 1.
+
+abstract class _$AnnouncementsFilter extends $Notifier<AnnouncementFilter> {
+  AnnouncementFilter build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AnnouncementFilter, AnnouncementFilter>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AnnouncementFilter, AnnouncementFilter>,
+              AnnouncementFilter,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Announcements, page by page, narrowed by [AnnouncementsFilter]. Loads on
+/// open, on pull-to-refresh and on
 /// scroll-to-end; nothing polls. An edit or a delete changes the loaded rows
 /// in place, so later pages stay loaded; a send or a delete-all is followed
-/// by a refresh of the first page.
+/// by a refresh of the first page. When the page refetched after a delete
+/// doesn't make it onto the list, the next scroll reloads from page 1.
 
 @ProviderFor(AnnouncementsController)
 final announcementsControllerProvider = AnnouncementsControllerProvider._();
 
-/// Announcements, page by page. Loads on open, on pull-to-refresh and on
+/// Announcements, page by page, narrowed by [AnnouncementsFilter]. Loads on
+/// open, on pull-to-refresh and on
 /// scroll-to-end; nothing polls. An edit or a delete changes the loaded rows
 /// in place, so later pages stay loaded; a send or a delete-all is followed
-/// by a refresh of the first page.
+/// by a refresh of the first page. When the page refetched after a delete
+/// doesn't make it onto the list, the next scroll reloads from page 1.
 final class AnnouncementsControllerProvider
     extends
         $AsyncNotifierProvider<AnnouncementsController, AnnouncementsState> {
-  /// Announcements, page by page. Loads on open, on pull-to-refresh and on
+  /// Announcements, page by page, narrowed by [AnnouncementsFilter]. Loads on
+  /// open, on pull-to-refresh and on
   /// scroll-to-end; nothing polls. An edit or a delete changes the loaded rows
   /// in place, so later pages stay loaded; a send or a delete-all is followed
-  /// by a refresh of the first page.
+  /// by a refresh of the first page. When the page refetched after a delete
+  /// doesn't make it onto the list, the next scroll reloads from page 1.
   AnnouncementsControllerProvider._()
     : super(
         from: null,
@@ -47,12 +116,14 @@ final class AnnouncementsControllerProvider
 }
 
 String _$announcementsControllerHash() =>
-    r'1d8ae19b1142784c85b07a7e0ead738dd53a53ea';
+    r'8ce7cdb28306f0aede5157fcdabeb66eacd53065';
 
-/// Announcements, page by page. Loads on open, on pull-to-refresh and on
+/// Announcements, page by page, narrowed by [AnnouncementsFilter]. Loads on
+/// open, on pull-to-refresh and on
 /// scroll-to-end; nothing polls. An edit or a delete changes the loaded rows
 /// in place, so later pages stay loaded; a send or a delete-all is followed
-/// by a refresh of the first page.
+/// by a refresh of the first page. When the page refetched after a delete
+/// doesn't make it onto the list, the next scroll reloads from page 1.
 
 abstract class _$AnnouncementsController
     extends $AsyncNotifier<AnnouncementsState> {

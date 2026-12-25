@@ -303,7 +303,9 @@ as int,
 /// @nodoc
 mixin _$PushRuleConfig {
 
- String get key; bool get enabled; int get weight; bool get urgent;
+ String get key; bool get enabled; int get weight; bool get urgent;/// The rule's own settings by backend key (`lead_minutes_min`,
+/// `local_hour_start`, `tiers_days`…), as the backend sends them.
+ Map<String, Object?> get values;
 /// Create a copy of PushRuleConfig
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -315,20 +317,20 @@ $PushRuleConfigCopyWith<PushRuleConfig> get copyWith => _$PushRuleConfigCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as PushRuleConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PushRuleConfig&&(identical(other.key, _this.key) || other.key == _this.key)&&(identical(other.enabled, _this.enabled) || other.enabled == _this.enabled)&&(identical(other.weight, _this.weight) || other.weight == _this.weight)&&(identical(other.urgent, _this.urgent) || other.urgent == _this.urgent));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PushRuleConfig&&(identical(other.key, _this.key) || other.key == _this.key)&&(identical(other.enabled, _this.enabled) || other.enabled == _this.enabled)&&(identical(other.weight, _this.weight) || other.weight == _this.weight)&&(identical(other.urgent, _this.urgent) || other.urgent == _this.urgent)&&const DeepCollectionEquality().equals(other.values, _this.values));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PushRuleConfig;
-  return Object.hash(runtimeType,_this.key,_this.enabled,_this.weight,_this.urgent);
+  return Object.hash(runtimeType,_this.key,_this.enabled,_this.weight,_this.urgent,const DeepCollectionEquality().hash(_this.values));
 }
 
 @override
 String toString() {
   final _this = this as PushRuleConfig;
-  return 'PushRuleConfig(key: ${_this.key}, enabled: ${_this.enabled}, weight: ${_this.weight}, urgent: ${_this.urgent})';
+  return 'PushRuleConfig(key: ${_this.key}, enabled: ${_this.enabled}, weight: ${_this.weight}, urgent: ${_this.urgent}, values: ${_this.values})';
 }
 
 
@@ -339,7 +341,7 @@ abstract mixin class $PushRuleConfigCopyWith<$Res>  {
   factory $PushRuleConfigCopyWith(PushRuleConfig value, $Res Function(PushRuleConfig) _then) = _$PushRuleConfigCopyWithImpl;
 @useResult
 $Res call({
- String key, bool enabled, int weight, bool urgent
+ String key, bool enabled, int weight, bool urgent, Map<String, Object?> values
 });
 
 
@@ -356,13 +358,14 @@ class _$PushRuleConfigCopyWithImpl<$Res>
 
 /// Create a copy of PushRuleConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? enabled = null,Object? weight = null,Object? urgent = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? enabled = null,Object? weight = null,Object? urgent = null,Object? values = null,}) {
   return _then(PushRuleConfig(
 key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,enabled: null == enabled ? _self.enabled : enabled // ignore: cast_nullable_to_non_nullable
 as bool,weight: null == weight ? _self.weight : weight // ignore: cast_nullable_to_non_nullable
 as int,urgent: null == urgent ? _self.urgent : urgent // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,values: null == values ? _self.values : values // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 
@@ -447,10 +450,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  bool enabled,  int weight,  bool urgent)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key,  bool enabled,  int weight,  bool urgent,  Map<String, Object?> values)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PushRuleConfig() when $default != null:
-return $default(_that.key,_that.enabled,_that.weight,_that.urgent);case _:
+return $default(_that.key,_that.enabled,_that.weight,_that.urgent,_that.values);case _:
   return orElse();
 
 }
@@ -468,10 +471,10 @@ return $default(_that.key,_that.enabled,_that.weight,_that.urgent);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  bool enabled,  int weight,  bool urgent)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key,  bool enabled,  int weight,  bool urgent,  Map<String, Object?> values)  $default,) {final _that = this;
 switch (_that) {
 case _PushRuleConfig():
-return $default(_that.key,_that.enabled,_that.weight,_that.urgent);case _:
+return $default(_that.key,_that.enabled,_that.weight,_that.urgent,_that.values);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -488,10 +491,10 @@ return $default(_that.key,_that.enabled,_that.weight,_that.urgent);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  bool enabled,  int weight,  bool urgent)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key,  bool enabled,  int weight,  bool urgent,  Map<String, Object?> values)?  $default,) {final _that = this;
 switch (_that) {
 case _PushRuleConfig() when $default != null:
-return $default(_that.key,_that.enabled,_that.weight,_that.urgent);case _:
+return $default(_that.key,_that.enabled,_that.weight,_that.urgent,_that.values);case _:
   return null;
 
 }
@@ -503,13 +506,24 @@ return $default(_that.key,_that.enabled,_that.weight,_that.urgent);case _:
 
 
 class _PushRuleConfig implements PushRuleConfig {
-  const _PushRuleConfig({required this.key, required this.enabled, required this.weight, required this.urgent});
+  const _PushRuleConfig({required this.key, required this.enabled, required this.weight, required this.urgent,  Map<String, Object?> values = const <String, Object?>{}}): _values = values;
   
 
 @override final  String key;
 @override final  bool enabled;
 @override final  int weight;
 @override final  bool urgent;
+/// The rule's own settings by backend key (`lead_minutes_min`,
+/// `local_hour_start`, `tiers_days`…), as the backend sends them.
+ final  Map<String, Object?> _values;
+/// The rule's own settings by backend key (`lead_minutes_min`,
+/// `local_hour_start`, `tiers_days`…), as the backend sends them.
+@override@JsonKey() Map<String, Object?> get values {
+  if (_values is EqualUnmodifiableMapView) return _values;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_values);
+}
+
 
 /// Create a copy of PushRuleConfig
 /// with the given fields replaced by the non-null parameter values.
@@ -521,18 +535,18 @@ _$PushRuleConfigCopyWith<_PushRuleConfig> get copyWith => __$PushRuleConfigCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PushRuleConfig&&(identical(other.key, key) || other.key == key)&&(identical(other.enabled, enabled) || other.enabled == enabled)&&(identical(other.weight, weight) || other.weight == weight)&&(identical(other.urgent, urgent) || other.urgent == urgent));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PushRuleConfig&&(identical(other.key, key) || other.key == key)&&(identical(other.enabled, enabled) || other.enabled == enabled)&&(identical(other.weight, weight) || other.weight == weight)&&(identical(other.urgent, urgent) || other.urgent == urgent)&&const DeepCollectionEquality().equals(other.values, _values));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,key,enabled,weight,urgent);
+    return Object.hash(runtimeType,key,enabled,weight,urgent,const DeepCollectionEquality().hash(_values));
 }
 
 @override
 String toString() {
-    return 'PushRuleConfig(key: $key, enabled: $enabled, weight: $weight, urgent: $urgent)';
+    return 'PushRuleConfig(key: $key, enabled: $enabled, weight: $weight, urgent: $urgent, values: $values)';
 }
 
 
@@ -543,7 +557,7 @@ abstract mixin class _$PushRuleConfigCopyWith<$Res> implements $PushRuleConfigCo
   factory _$PushRuleConfigCopyWith(_PushRuleConfig value, $Res Function(_PushRuleConfig) _then) = __$PushRuleConfigCopyWithImpl;
 @override @useResult
 $Res call({
- String key, bool enabled, int weight, bool urgent
+ String key, bool enabled, int weight, bool urgent, Map<String, Object?> values
 });
 
 
@@ -560,13 +574,14 @@ class __$PushRuleConfigCopyWithImpl<$Res>
 
 /// Create a copy of PushRuleConfig
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? enabled = null,Object? weight = null,Object? urgent = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? enabled = null,Object? weight = null,Object? urgent = null,Object? values = null,}) {
   return _then(_PushRuleConfig(
 key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,enabled: null == enabled ? _self.enabled : enabled // ignore: cast_nullable_to_non_nullable
 as bool,weight: null == weight ? _self.weight : weight // ignore: cast_nullable_to_non_nullable
 as int,urgent: null == urgent ? _self.urgent : urgent // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,values: null == values ? _self._values : values // ignore: cast_nullable_to_non_nullable
+as Map<String, Object?>,
   ));
 }
 
@@ -576,7 +591,9 @@ as bool,
 /// @nodoc
 mixin _$PushAdminConfig {
 
- bool get configured; PushGlobalConfig get global; List<PushRuleConfig> get rules; Map<String, bool> get types;
+ bool get configured; PushGlobalConfig get global; List<PushRuleConfig> get rules; Map<String, bool> get types;/// What a save accepts for each numeric global setting, by backend key
+/// (`daily_cap`, `nudge_window_end`…).
+ Map<String, PushLimit> get limits;
 /// Create a copy of PushAdminConfig
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -588,20 +605,20 @@ $PushAdminConfigCopyWith<PushAdminConfig> get copyWith => _$PushAdminConfigCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as PushAdminConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PushAdminConfig&&(identical(other.configured, _this.configured) || other.configured == _this.configured)&&(identical(other.global, _this.global) || other.global == _this.global)&&const DeepCollectionEquality().equals(other.rules, _this.rules)&&const DeepCollectionEquality().equals(other.types, _this.types));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PushAdminConfig&&(identical(other.configured, _this.configured) || other.configured == _this.configured)&&(identical(other.global, _this.global) || other.global == _this.global)&&const DeepCollectionEquality().equals(other.rules, _this.rules)&&const DeepCollectionEquality().equals(other.types, _this.types)&&const DeepCollectionEquality().equals(other.limits, _this.limits));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PushAdminConfig;
-  return Object.hash(runtimeType,_this.configured,_this.global,const DeepCollectionEquality().hash(_this.rules),const DeepCollectionEquality().hash(_this.types));
+  return Object.hash(runtimeType,_this.configured,_this.global,const DeepCollectionEquality().hash(_this.rules),const DeepCollectionEquality().hash(_this.types),const DeepCollectionEquality().hash(_this.limits));
 }
 
 @override
 String toString() {
   final _this = this as PushAdminConfig;
-  return 'PushAdminConfig(configured: ${_this.configured}, global: ${_this.global}, rules: ${_this.rules}, types: ${_this.types})';
+  return 'PushAdminConfig(configured: ${_this.configured}, global: ${_this.global}, rules: ${_this.rules}, types: ${_this.types}, limits: ${_this.limits})';
 }
 
 
@@ -612,7 +629,7 @@ abstract mixin class $PushAdminConfigCopyWith<$Res>  {
   factory $PushAdminConfigCopyWith(PushAdminConfig value, $Res Function(PushAdminConfig) _then) = _$PushAdminConfigCopyWithImpl;
 @useResult
 $Res call({
- bool configured, PushGlobalConfig global, List<PushRuleConfig> rules, Map<String, bool> types
+ bool configured, PushGlobalConfig global, List<PushRuleConfig> rules, Map<String, bool> types, Map<String, PushLimit> limits
 });
 
 
@@ -629,13 +646,14 @@ class _$PushAdminConfigCopyWithImpl<$Res>
 
 /// Create a copy of PushAdminConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? configured = null,Object? global = null,Object? rules = null,Object? types = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? configured = null,Object? global = null,Object? rules = null,Object? types = null,Object? limits = null,}) {
   return _then(PushAdminConfig(
 configured: null == configured ? _self.configured : configured // ignore: cast_nullable_to_non_nullable
 as bool,global: null == global ? _self.global : global // ignore: cast_nullable_to_non_nullable
 as PushGlobalConfig,rules: null == rules ? _self.rules : rules // ignore: cast_nullable_to_non_nullable
 as List<PushRuleConfig>,types: null == types ? _self.types : types // ignore: cast_nullable_to_non_nullable
-as Map<String, bool>,
+as Map<String, bool>,limits: null == limits ? _self.limits : limits // ignore: cast_nullable_to_non_nullable
+as Map<String, PushLimit>,
   ));
 }
 /// Create a copy of PushAdminConfig
@@ -729,10 +747,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool configured,  PushGlobalConfig global,  List<PushRuleConfig> rules,  Map<String, bool> types)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool configured,  PushGlobalConfig global,  List<PushRuleConfig> rules,  Map<String, bool> types,  Map<String, PushLimit> limits)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PushAdminConfig() when $default != null:
-return $default(_that.configured,_that.global,_that.rules,_that.types);case _:
+return $default(_that.configured,_that.global,_that.rules,_that.types,_that.limits);case _:
   return orElse();
 
 }
@@ -750,10 +768,10 @@ return $default(_that.configured,_that.global,_that.rules,_that.types);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool configured,  PushGlobalConfig global,  List<PushRuleConfig> rules,  Map<String, bool> types)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool configured,  PushGlobalConfig global,  List<PushRuleConfig> rules,  Map<String, bool> types,  Map<String, PushLimit> limits)  $default,) {final _that = this;
 switch (_that) {
 case _PushAdminConfig():
-return $default(_that.configured,_that.global,_that.rules,_that.types);case _:
+return $default(_that.configured,_that.global,_that.rules,_that.types,_that.limits);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -770,10 +788,10 @@ return $default(_that.configured,_that.global,_that.rules,_that.types);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool configured,  PushGlobalConfig global,  List<PushRuleConfig> rules,  Map<String, bool> types)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool configured,  PushGlobalConfig global,  List<PushRuleConfig> rules,  Map<String, bool> types,  Map<String, PushLimit> limits)?  $default,) {final _that = this;
 switch (_that) {
 case _PushAdminConfig() when $default != null:
-return $default(_that.configured,_that.global,_that.rules,_that.types);case _:
+return $default(_that.configured,_that.global,_that.rules,_that.types,_that.limits);case _:
   return null;
 
 }
@@ -785,7 +803,7 @@ return $default(_that.configured,_that.global,_that.rules,_that.types);case _:
 
 
 class _PushAdminConfig implements PushAdminConfig {
-  const _PushAdminConfig({required this.configured, required this.global, required  List<PushRuleConfig> rules, required  Map<String, bool> types}): _rules = rules,_types = types;
+  const _PushAdminConfig({required this.configured, required this.global, required  List<PushRuleConfig> rules, required  Map<String, bool> types, required  Map<String, PushLimit> limits}): _rules = rules,_types = types,_limits = limits;
   
 
 @override final  bool configured;
@@ -804,6 +822,17 @@ class _PushAdminConfig implements PushAdminConfig {
   return EqualUnmodifiableMapView(_types);
 }
 
+/// What a save accepts for each numeric global setting, by backend key
+/// (`daily_cap`, `nudge_window_end`…).
+ final  Map<String, PushLimit> _limits;
+/// What a save accepts for each numeric global setting, by backend key
+/// (`daily_cap`, `nudge_window_end`…).
+@override Map<String, PushLimit> get limits {
+  if (_limits is EqualUnmodifiableMapView) return _limits;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_limits);
+}
+
 
 /// Create a copy of PushAdminConfig
 /// with the given fields replaced by the non-null parameter values.
@@ -815,18 +844,18 @@ _$PushAdminConfigCopyWith<_PushAdminConfig> get copyWith => __$PushAdminConfigCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PushAdminConfig&&(identical(other.configured, configured) || other.configured == configured)&&(identical(other.global, global) || other.global == global)&&const DeepCollectionEquality().equals(other.rules, _rules)&&const DeepCollectionEquality().equals(other.types, _types));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PushAdminConfig&&(identical(other.configured, configured) || other.configured == configured)&&(identical(other.global, global) || other.global == global)&&const DeepCollectionEquality().equals(other.rules, _rules)&&const DeepCollectionEquality().equals(other.types, _types)&&const DeepCollectionEquality().equals(other.limits, _limits));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,configured,global,const DeepCollectionEquality().hash(_rules),const DeepCollectionEquality().hash(_types));
+    return Object.hash(runtimeType,configured,global,const DeepCollectionEquality().hash(_rules),const DeepCollectionEquality().hash(_types),const DeepCollectionEquality().hash(_limits));
 }
 
 @override
 String toString() {
-    return 'PushAdminConfig(configured: $configured, global: $global, rules: $rules, types: $types)';
+    return 'PushAdminConfig(configured: $configured, global: $global, rules: $rules, types: $types, limits: $limits)';
 }
 
 
@@ -837,7 +866,7 @@ abstract mixin class _$PushAdminConfigCopyWith<$Res> implements $PushAdminConfig
   factory _$PushAdminConfigCopyWith(_PushAdminConfig value, $Res Function(_PushAdminConfig) _then) = __$PushAdminConfigCopyWithImpl;
 @override @useResult
 $Res call({
- bool configured, PushGlobalConfig global, List<PushRuleConfig> rules, Map<String, bool> types
+ bool configured, PushGlobalConfig global, List<PushRuleConfig> rules, Map<String, bool> types, Map<String, PushLimit> limits
 });
 
 
@@ -854,13 +883,14 @@ class __$PushAdminConfigCopyWithImpl<$Res>
 
 /// Create a copy of PushAdminConfig
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? configured = null,Object? global = null,Object? rules = null,Object? types = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? configured = null,Object? global = null,Object? rules = null,Object? types = null,Object? limits = null,}) {
   return _then(_PushAdminConfig(
 configured: null == configured ? _self.configured : configured // ignore: cast_nullable_to_non_nullable
 as bool,global: null == global ? _self.global : global // ignore: cast_nullable_to_non_nullable
 as PushGlobalConfig,rules: null == rules ? _self._rules : rules // ignore: cast_nullable_to_non_nullable
 as List<PushRuleConfig>,types: null == types ? _self._types : types // ignore: cast_nullable_to_non_nullable
-as Map<String, bool>,
+as Map<String, bool>,limits: null == limits ? _self._limits : limits // ignore: cast_nullable_to_non_nullable
+as Map<String, PushLimit>,
   ));
 }
 

@@ -9,15 +9,17 @@ part of 'activity_log_controller.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
 /// The team activity log, page by page, for one [action] filter (`null` is
-/// every action). Loads on open, on pull-to-refresh and on scroll-to-end;
-/// nothing polls.
+/// every action), narrowed to one [actor] (a μID) and to the UTC days
+/// [from] and [to] (`YYYY-MM-DD`) when given. Loads on open, on
+/// pull-to-refresh and on scroll-to-end; nothing polls.
 
 @ProviderFor(ActivityLogController)
 final activityLogControllerProvider = ActivityLogControllerFamily._();
 
 /// The team activity log, page by page, for one [action] filter (`null` is
-/// every action). Loads on open, on pull-to-refresh and on scroll-to-end;
-/// nothing polls.
+/// every action), narrowed to one [actor] (a μID) and to the UTC days
+/// [from] and [to] (`YYYY-MM-DD`) when given. Loads on open, on
+/// pull-to-refresh and on scroll-to-end; nothing polls.
 final class ActivityLogControllerProvider
     extends
         $AsyncNotifierProvider<
@@ -25,11 +27,13 @@ final class ActivityLogControllerProvider
           PagedState<ActivityEntry>
         > {
   /// The team activity log, page by page, for one [action] filter (`null` is
-  /// every action). Loads on open, on pull-to-refresh and on scroll-to-end;
-  /// nothing polls.
+  /// every action), narrowed to one [actor] (a μID) and to the UTC days
+  /// [from] and [to] (`YYYY-MM-DD`) when given. Loads on open, on
+  /// pull-to-refresh and on scroll-to-end; nothing polls.
   ActivityLogControllerProvider._({
     required ActivityLogControllerFamily super.from,
-    required String? super.argument,
+    required (String?, {String? actor, String? from, String? to})
+    super.argument,
   }) : super(
          retry: noRetry,
          name: r'activityLogControllerProvider',
@@ -45,7 +49,7 @@ final class ActivityLogControllerProvider
   String toString() {
     return r'activityLogControllerProvider'
         ''
-        '($argument)';
+        '$argument';
   }
 
   @$internal
@@ -64,11 +68,12 @@ final class ActivityLogControllerProvider
 }
 
 String _$activityLogControllerHash() =>
-    r'6577b98d3718c3ebf2d6021473db4bca20d4007a';
+    r'ca7be79456fa220d117d11cd67b1032006149964';
 
 /// The team activity log, page by page, for one [action] filter (`null` is
-/// every action). Loads on open, on pull-to-refresh and on scroll-to-end;
-/// nothing polls.
+/// every action), narrowed to one [actor] (a μID) and to the UTC days
+/// [from] and [to] (`YYYY-MM-DD`) when given. Loads on open, on
+/// pull-to-refresh and on scroll-to-end; nothing polls.
 
 final class ActivityLogControllerFamily extends $Family
     with
@@ -77,7 +82,7 @@ final class ActivityLogControllerFamily extends $Family
           AsyncValue<PagedState<ActivityEntry>>,
           PagedState<ActivityEntry>,
           FutureOr<PagedState<ActivityEntry>>,
-          String?
+          (String?, {String? actor, String? from, String? to})
         > {
   ActivityLogControllerFamily._()
     : super(
@@ -89,26 +94,44 @@ final class ActivityLogControllerFamily extends $Family
       );
 
   /// The team activity log, page by page, for one [action] filter (`null` is
-  /// every action). Loads on open, on pull-to-refresh and on scroll-to-end;
-  /// nothing polls.
+  /// every action), narrowed to one [actor] (a μID) and to the UTC days
+  /// [from] and [to] (`YYYY-MM-DD`) when given. Loads on open, on
+  /// pull-to-refresh and on scroll-to-end; nothing polls.
 
-  ActivityLogControllerProvider call(String? action) =>
-      ActivityLogControllerProvider._(argument: action, from: this);
+  ActivityLogControllerProvider call(
+    String? action, {
+    String? actor,
+    String? from,
+    String? to,
+  }) => ActivityLogControllerProvider._(
+    argument: (action, actor: actor, from: from, to: to),
+    from: this,
+  );
 
   @override
   String toString() => r'activityLogControllerProvider';
 }
 
 /// The team activity log, page by page, for one [action] filter (`null` is
-/// every action). Loads on open, on pull-to-refresh and on scroll-to-end;
-/// nothing polls.
+/// every action), narrowed to one [actor] (a μID) and to the UTC days
+/// [from] and [to] (`YYYY-MM-DD`) when given. Loads on open, on
+/// pull-to-refresh and on scroll-to-end; nothing polls.
 
 abstract class _$ActivityLogController
     extends $AsyncNotifier<PagedState<ActivityEntry>> {
-  late final _$args = ref.$arg as String?;
-  String? get action => _$args;
+  late final _$args =
+      ref.$arg as (String?, {String? actor, String? from, String? to});
+  String? get action => _$args.$1;
+  String? get actor => _$args.actor;
+  String? get from => _$args.from;
+  String? get to => _$args.to;
 
-  FutureOr<PagedState<ActivityEntry>> build(String? action);
+  FutureOr<PagedState<ActivityEntry>> build(
+    String? action, {
+    String? actor,
+    String? from,
+    String? to,
+  });
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
@@ -129,6 +152,14 @@ abstract class _$ActivityLogController
               Object?,
               Object?
             >;
-    return element.handleCreate(ref, () => build(_$args));
+    return element.handleCreate(
+      ref,
+      () => build(
+        _$args.$1,
+        actor: _$args.actor,
+        from: _$args.from,
+        to: _$args.to,
+      ),
+    );
   }
 }

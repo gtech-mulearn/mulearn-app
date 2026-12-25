@@ -33,9 +33,8 @@ abstract class PushStatsRowDto with _$PushStatsRowDto {
 }
 
 /// Parses `response` of `GET /api/v1/push/admin/stats/`:
-/// `{days, devices: {devices, users}, rows: [...], variants: [...]}`. The
-/// per-copy `variants` are not shown in the app. A malformed row is skipped
-/// and reported.
+/// `{days, devices: {devices, users}, rows: [...], variants: [{variant,
+/// sent, opened}]}`. A malformed row or variant is skipped and reported.
 PushStats parsePushStats(Map<String, dynamic> json, {required int days}) {
   final devices = json['devices'];
   return PushStats(
@@ -47,5 +46,23 @@ PushStats parsePushStats(Map<String, dynamic> json, {required int days}) {
       (row) => PushStatsRowDto.fromJson(row).toDomain(),
       what: 'PushStatsRowDto',
     ),
+    versions: parseEachOrReport(
+      json['variants'] as List<dynamic>? ?? const [],
+      _version,
+      what: 'PushVersionStat',
+    ),
+  );
+}
+
+/// `{variant: "RULE:key", sent, opened}`; a variant without a colon is all
+/// group.
+PushVersionStat _version(Map<String, dynamic> json) {
+  final variant = json['variant'] as String;
+  final colon = variant.indexOf(':');
+  return PushVersionStat(
+    group: colon < 0 ? variant : variant.substring(0, colon),
+    key: colon < 0 ? '' : variant.substring(colon + 1),
+    sent: (json['sent'] as num?)?.toInt() ?? 0,
+    opened: (json['opened'] as num?)?.toInt() ?? 0,
   );
 }

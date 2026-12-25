@@ -108,7 +108,7 @@ class _CampaignList extends ConsumerWidget {
           subject: c.title,
           body:
               '${campaignAudienceLabel(c)} · '
-              '~${countOf(c.targetCount, 'phone')} · '
+              '~${countOf(c.targetCount, 'person', 'people')} · '
               "${c.createdBy ?? '—'}",
           time: campaignRowTime(c, now),
           trailing: CampaignStatusPill(c.status),

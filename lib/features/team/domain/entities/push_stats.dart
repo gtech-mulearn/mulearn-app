@@ -12,6 +12,9 @@ abstract class PushStats with _$PushStats {
     required int devices,
     required int users,
     required List<PushStatsRow> rows,
+
+    /// How each copy version of a reminder did, sent pushes only.
+    @Default(<PushVersionStat>[]) List<PushVersionStat> versions,
   }) = _PushStats;
 
   const PushStats._();
@@ -50,6 +53,33 @@ abstract class PushStats with _$PushStats {
 
   static int _volume(PushStatsLine l) =>
       l.sent + l.failed + l.skipped.values.fold(0, (sum, n) => sum + n);
+
+  /// [versions] by reminder, then the best open rate first, as the
+  /// dashboard lists them.
+  List<PushVersionStat> sortedVersions() => [...versions]
+    ..sort((a, b) {
+      final byGroup = a.group.compareTo(b.group);
+      return byGroup != 0 ? byGroup : b.openRate.compareTo(a.openRate);
+    });
+}
+
+/// One copy version of a reminder: the backend's `variant`, `RULE:key`,
+/// split into the reminder ([group], an engagement rule key such as
+/// `STREAK_RESCUE`) and the version ([key]), with how many were sent and
+/// opened.
+@freezed
+abstract class PushVersionStat with _$PushVersionStat {
+  const factory PushVersionStat({
+    required String group,
+    required String key,
+    required int sent,
+    required int opened,
+  }) = _PushVersionStat;
+
+  const PushVersionStat._();
+
+  /// From 0 to 1; 0 when none was sent.
+  double get openRate => sent == 0 ? 0 : opened / sent;
 }
 
 /// One `(source, kind, status)` count from the delivery log. [source] is

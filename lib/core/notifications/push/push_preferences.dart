@@ -5,6 +5,7 @@ class PushPreferences {
     this.pushEnabled = true,
     this.engagementEnabled = true,
     this.mutedCategories = const [],
+    this.quietHoursEnabled = true,
     this.quietStart = 22,
     this.quietEnd = 8,
     this.timezone = 'Asia/Kolkata',
@@ -14,6 +15,9 @@ class PushPreferences {
     int hour(Object? v, int fallback) =>
         v is int && v >= 0 && v <= 23 ? v : fallback;
     final muted = json['muted_categories'];
+    final quietStart = hour(json['quiet_start'], 22);
+    final quietEnd = hour(json['quiet_end'], 8);
+    final quietFlag = json['quiet_hours_enabled'];
     return PushPreferences(
       pushEnabled: json['push_enabled'] != false,
       engagementEnabled: json['engagement_enabled'] != false,
@@ -22,8 +26,10 @@ class PushPreferences {
           for (final c in muted)
             if (c is String) c,
       ],
-      quietStart: hour(json['quiet_start'], 22),
-      quietEnd: hour(json['quiet_end'], 8),
+      // A backend without the flag: equal hours mean no quiet hours.
+      quietHoursEnabled: quietFlag is bool ? quietFlag : quietStart != quietEnd,
+      quietStart: quietStart,
+      quietEnd: quietEnd,
       timezone: json['timezone'] is String
           ? json['timezone'] as String
           : 'Asia/Kolkata',
@@ -39,6 +45,10 @@ class PushPreferences {
   /// Notification categories the user muted (backend `Category` values).
   final List<String> mutedCategories;
 
+  /// Whether the user has quiet hours at all. Off, the backend stores equal
+  /// hours, which never mute anything.
+  final bool quietHoursEnabled;
+
   /// Local hours with no pushes: from [quietStart] to [quietEnd].
   final int quietStart;
   final int quietEnd;
@@ -48,12 +58,14 @@ class PushPreferences {
     bool? pushEnabled,
     bool? engagementEnabled,
     List<String>? mutedCategories,
+    bool? quietHoursEnabled,
     int? quietStart,
     int? quietEnd,
   }) => PushPreferences(
     pushEnabled: pushEnabled ?? this.pushEnabled,
     engagementEnabled: engagementEnabled ?? this.engagementEnabled,
     mutedCategories: mutedCategories ?? this.mutedCategories,
+    quietHoursEnabled: quietHoursEnabled ?? this.quietHoursEnabled,
     quietStart: quietStart ?? this.quietStart,
     quietEnd: quietEnd ?? this.quietEnd,
     timezone: timezone,

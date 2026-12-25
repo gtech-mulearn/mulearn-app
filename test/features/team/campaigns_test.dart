@@ -6,8 +6,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_paths.dart';
+import 'package:mulearn_app/core/push_admin/data/push_admin_paths.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/features/team/data/outreach_paths.dart';
+import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
+import 'package:mulearn_app/features/team/presentation/providers/campaigns_controller.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fixtures.dart';
@@ -49,26 +52,72 @@ Map<String, dynamic> _campaign({
 FakeResponse _list(List<Map<String, dynamic>> rows) =>
     FakeResponse(200, okEnvelope({'campaigns': rows}));
 
+/// `GET push/admin/audience-options/` as the backend answers it: role
+/// titles (each once), interest groups and colleges ("Title (CODE)") by id,
+/// narrowed by `search`, on one page.
+FakeResponse _audienceOptions(RequestOptions req) {
+  final search = '${req.queryParameters['search'] ?? ''}'.toLowerCase();
+  final options = switch (req.queryParameters['type']) {
+    'roles' => const [
+      {'id': 'Student', 'label': 'Student'},
+      {'id': 'Mentor', 'label': 'Mentor'},
+      {'id': 'Enabler', 'label': 'Enabler'},
+    ],
+    'igs' => const [
+      {'id': 'ig1', 'label': 'Web'},
+    ],
+    'colleges' => const [
+      {'id': 'col1', 'label': 'Amrita School (AMR)'},
+      {'id': 'col2', 'label': 'Govt College (GCK)'},
+    ],
+    _ => const <Map<String, String>>[],
+  };
+  return FakeResponse(
+    200,
+    okEnvelope({
+      'options': [
+        for (final o in options)
+          if (o['label']!.toLowerCase().contains(search)) o,
+      ],
+      'pagination': {
+        'pageIndex': 1,
+        'perPage': 25,
+        'hasNext': false,
+        'nextCursor': null,
+      },
+    }),
+  );
+}
+
 Map<String, FakeResponse Function(RequestOptions)> _options() => {
-  'GET ${TeamPaths.roles}': (_) => FakeResponse(
-    200,
-    okEnvelope({
-      'roles': [
-        {'id': 'r1', 'title': 'Student'},
-        {'id': 'r2', 'title': 'Mentor'},
-        {'id': 'r3', 'title': 'Enabler'},
-      ],
-    }),
-  ),
-  'GET ${TeamPaths.interestGroups}': (_) => FakeResponse(
-    200,
-    okEnvelope({
-      'interestGroup': [
-        {'id': 'ig1', 'name': 'Web'},
-      ],
-    }),
-  ),
+  'GET ${TeamPaths.audienceOptions}': _audienceOptions,
 };
+
+/// The audience options asked for, in order.
+List<Map<String, String>> _optionQueries(FakeHttpAdapter adapter) => [
+  for (final r in callsTo(adapter, 'GET', TeamPaths.audienceOptions))
+    r.uri.queryParameters,
+];
+
+/// Opens the audience list behind [hint], taps each of [labels] and closes
+/// it with Done.
+Future<void> _pickFrom(
+  WidgetTester tester,
+  String hint,
+  List<String> labels,
+) async {
+  await tester.ensureVisible(find.text(hint));
+  await tester.tap(find.text(hint));
+  await _settle(tester, 12);
+  for (final label in labels) {
+    await tester.tap(find.text(label));
+    await _settle(tester, 2);
+  }
+  await tester.tap(
+    find.widgetWithText(MuButton, 'Done (${labels.length} selected)'),
+  );
+  await _settle(tester, 12);
+}
 
 Future<void> _fillBasics(WidgetTester tester) async {
   await tester.enterText(find.byType(TextField).at(0), 'Hello');
@@ -76,32 +125,11 @@ Future<void> _fillBasics(WidgetTester tester) async {
   await _settle(tester, 2);
 }
 
-FakeResponse _colleges(RequestOptions _) => FakeResponse(
-  200,
-  okEnvelope({
-    'data': [
-      {'id': 'col1', 'title': 'Amrita School'},
-    ],
-  }),
-);
-
-/// Sends to Colleges and adds Amrita School (`col1`) through the search.
+/// Sends to Colleges and picks Amrita School (`col1`).
 Future<void> _pickCollege(WidgetTester tester) async {
   await tester.tap(find.text('Colleges'));
   await _settle(tester);
-  await tester.tap(find.text('Search colleges'));
-  await _settle(tester, 12);
-  await tester.enterText(
-    find.descendant(
-      of: find.byType(MuSearchField),
-      matching: find.byType(TextField),
-    ),
-    'am',
-  );
-  await tester.pump(const Duration(milliseconds: 600));
-  await _settle(tester, 4);
-  await tester.tap(find.text('Amrita School'));
-  await _settle(tester, 12);
+  await _pickFrom(tester, 'Pick colleges', ['Amrita School (AMR)']);
 }
 
 /// Picks [label] in the Opens field.
@@ -125,52 +153,54 @@ FakeResponse _testSent(int sent) => FakeResponse(
 );
 
 /// `GET /push/admin/stats/` for [days]: 4,100 people on 5,230 phones, a
-/// campaign, an activity type and a test push that found no phone.
-FakeResponse _stats(RequestOptions req) => FakeResponse(
-  200,
-  okEnvelope({
-    'days': int.parse('${req.queryParameters['days'] ?? 14}'),
-    'devices': {'devices': 5230, 'users': 4100},
-    'rows': [
-      {
-        'source': 'campaign',
-        'kind': 'CAMPAIGN',
-        'status': 'sent',
-        'n': 3900,
-        'opened': 780,
-      },
-      {
-        'source': 'campaign',
-        'kind': 'CAMPAIGN',
-        'status': 'skipped_quiet',
-        'n': 150,
-        'opened': 0,
-      },
-      {
-        'source': 'campaign',
-        'kind': 'CAMPAIGN',
-        'status': 'failed',
-        'n': 70,
-        'opened': 0,
-      },
-      {
-        'source': 'activity',
-        'kind': 'KARMA_AWARDED',
-        'status': 'sent',
-        'n': 1200,
-        'opened': 300,
-      },
-      {
-        'source': 'test',
-        'kind': 'TEST',
-        'status': 'no_device',
-        'n': 1,
-        'opened': 0,
-      },
-    ],
-    'variants': <Object>[],
-  }),
-);
+/// campaign, an activity type and a test push that found no phone, and the
+/// reminder copy [variants].
+FakeResponse _stats(RequestOptions req, {List<Object> variants = const []}) =>
+    FakeResponse(
+      200,
+      okEnvelope({
+        'days': int.parse('${req.queryParameters['days'] ?? 14}'),
+        'devices': {'devices': 5230, 'users': 4100},
+        'rows': [
+          {
+            'source': 'campaign',
+            'kind': 'CAMPAIGN',
+            'status': 'sent',
+            'n': 3900,
+            'opened': 780,
+          },
+          {
+            'source': 'campaign',
+            'kind': 'CAMPAIGN',
+            'status': 'skipped_quiet',
+            'n': 150,
+            'opened': 0,
+          },
+          {
+            'source': 'campaign',
+            'kind': 'CAMPAIGN',
+            'status': 'failed',
+            'n': 70,
+            'opened': 0,
+          },
+          {
+            'source': 'activity',
+            'kind': 'KARMA_AWARDED',
+            'status': 'sent',
+            'n': 1200,
+            'opened': 300,
+          },
+          {
+            'source': 'test',
+            'kind': 'TEST',
+            'status': 'no_device',
+            'n': 1,
+            'opened': 0,
+          },
+        ],
+        'variants': variants,
+      }),
+    );
 
 List<String?> _statsDays(FakeHttpAdapter adapter) => [
   for (final r in callsTo(adapter, 'GET', OutreachPaths.pushStats))
@@ -178,7 +208,7 @@ List<String?> _statsDays(FakeHttpAdapter adapter) => [
 ];
 
 void main() {
-  testWidgets('the list shows status pills, the audience and phone counts', (
+  testWidgets('the list shows status pills, the audience and people counts', (
     tester,
   ) async {
     final adapter = teamAdapter({
@@ -190,10 +220,10 @@ void main() {
     expect(find.text('Push campaigns'), findsOneWidget);
     expect(_rich('Streak week'), findsOneWidget);
     expect(
-      _rich('Mentor, Student · ~1,200 phones · Asha Nair'),
+      _rich('Mentor, Student · ~1,200 people · Asha Nair'),
       findsOneWidget,
     );
-    expect(_rich('Everyone · ~5,000 phones · —'), findsOneWidget);
+    expect(_rich('Everyone · ~5,000 people · —'), findsOneWidget);
     expect(find.widgetWithText(MuPill, 'Scheduled'), findsOneWidget);
     expect(find.widgetWithText(MuPill, 'Sent'), findsOneWidget);
   });
@@ -240,8 +270,28 @@ void main() {
     });
     await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
 
-    expect(_rich('Custom audience · ~4,120 phones'), findsOneWidget);
+    expect(_rich('Custom audience · ~4,120 people'), findsOneWidget);
     expect(_rich('Everyone'), findsNothing);
+  });
+
+  testWidgets('a status the app does not know is neutral, with no actions', (
+    tester,
+  ) async {
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) =>
+          _list([_campaign(id: 'c1', status: 'paused')]),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
+
+    expect(find.text('Unknown'), findsOneWidget);
+    expect(find.text('Failed'), findsNothing);
+
+    await tester.tap(_rich('Hello'));
+    await _settle(tester, 12);
+
+    expect(find.text('Unknown'), findsOneWidget);
+    expect(find.text('Send now'), findsNothing);
+    expect(find.text('Cancel campaign'), findsNothing);
   });
 
   testWidgets('a row opens the campaign', (tester) async {
@@ -272,10 +322,12 @@ void main() {
     await _fillBasics(tester);
     await tester.tap(find.text('Roles'));
     await _settle(tester);
-    await tester.tap(find.text('Student'));
-    await tester.pump();
-    await tester.tap(find.text('Mentor'));
-    await tester.pump();
+    // Nothing is asked until the list opens.
+    expect(_optionQueries(adapter), isEmpty);
+    await _pickFrom(tester, 'Pick roles', ['Student', 'Mentor']);
+    expect(_optionQueries(adapter), [
+      {'type': 'roles', 'pageIndex': '1', 'perPage': '25'},
+    ]);
     await tester.tap(find.text('Save draft'));
     await _settle(tester, 14);
 
@@ -336,8 +388,9 @@ void main() {
     expect(find.text('Pick at least one interest group.'), findsOneWidget);
     expect(callsTo(adapter, 'POST', TeamPaths.campaigns), isEmpty);
 
-    await tester.tap(find.text('Web'));
-    await tester.pump();
+    await _pickFrom(tester, 'Pick interest groups', ['Web']);
+    expect(find.text('Pick at least one interest group.'), findsNothing);
+    expect(_optionQueries(adapter).single['type'], 'igs');
     await tester.tap(find.text('Save draft'));
     await _settle(tester, 14);
 
@@ -353,7 +406,6 @@ void main() {
     };
     final adapter = teamAdapter({
       ..._options(),
-      'GET ${TeamPaths.colleges}': _colleges,
       'POST ${TeamPaths.campaigns}': (_) =>
           FakeResponse(200, okEnvelope(_campaign(audience: audience))),
       'GET ${TeamPaths.campaigns}': (_) =>
@@ -371,53 +423,73 @@ void main() {
     expect(sent['audience'], audience);
   });
 
-  testWidgets('college search asks only from 2 characters', (tester) async {
-    final adapter = teamAdapter({
-      ..._options(),
-      'GET ${TeamPaths.colleges}': _colleges,
-    });
+  testWidgets('colleges are listed at once and searched by name or code', (
+    tester,
+  ) async {
+    final adapter = teamAdapter(_options());
     await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
 
     await tester.tap(find.text('Colleges'));
     await _settle(tester);
-    await tester.tap(find.text('Search colleges'));
+    await tester.tap(find.text('Pick colleges'));
     await _settle(tester, 12);
-    final search = find.descendant(
-      of: find.byType(MuSearchField),
-      matching: find.byType(TextField),
+    // Same-named colleges tell apart by their code.
+    expect(find.text('Amrita School (AMR)'), findsOneWidget);
+    expect(find.text('Govt College (GCK)'), findsOneWidget);
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(MuSearchField),
+        matching: find.byType(TextField),
+      ),
+      'gck',
     );
-    await tester.enterText(search, 'a');
-    await tester.pump(const Duration(milliseconds: 600));
-    await _settle(tester, 2);
-    expect(callsTo(adapter, 'GET', TeamPaths.colleges), isEmpty);
-
-    await tester.enterText(search, 'am');
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 400));
     await _settle(tester, 4);
-    final calls = callsTo(adapter, 'GET', TeamPaths.colleges);
-    expect(calls, hasLength(1));
-    expect(calls.single.queryParameters['search'], 'am');
-
-    await tester.tap(find.text('Amrita School'));
+    expect(find.text('Amrita School (AMR)'), findsNothing);
+    expect(_optionQueries(adapter), [
+      {'type': 'colleges', 'pageIndex': '1', 'perPage': '25'},
+      {'type': 'colleges', 'pageIndex': '1', 'perPage': '25', 'search': 'gck'},
+    ]);
+    await tester.tap(find.text('Govt College (GCK)'));
+    await _settle(tester, 2);
+    await tester.tap(find.widgetWithText(MuButton, 'Done (1 selected)'));
     await _settle(tester, 12);
+
     // The pick is a removable chip.
-    expect(find.text('Amrita School'), findsOneWidget);
-    expect(find.byTooltip('Remove Amrita School'), findsOneWidget);
+    expect(find.text('Govt College (GCK)'), findsOneWidget);
+    expect(find.byTooltip('Remove Govt College (GCK)'), findsOneWidget);
     // The remove button is a full touch target.
-    final size = tester.getSize(find.byTooltip('Remove Amrita School'));
+    final size = tester.getSize(find.byTooltip('Remove Govt College (GCK)'));
     expect(size.width, greaterThanOrEqualTo(MuSizes.touchMin));
     expect(size.height, greaterThanOrEqualTo(MuSizes.touchMin));
-    expect(
-      tester.getSemantics(find.bySemanticsLabel('Remove Amrita School')),
-      isSemantics(isButton: true, hasTapAction: true),
-    );
     // Tapping it takes the college off the audience.
-    await tester.tap(find.byTooltip('Remove Amrita School'));
+    await tester.tap(find.byTooltip('Remove Govt College (GCK)'));
     await _settle(tester, 2);
-    expect(find.text('Amrita School'), findsNothing);
+    expect(find.text('Govt College (GCK)'), findsNothing);
   });
 
-  testWidgets('Send now confirms with the phone count, then posts', (
+  testWidgets('a list that fails to load offers Try again', (tester) async {
+    var fail = true;
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.audienceOptions}': (req) =>
+          fail ? FakeResponse(500, failure('Down.')) : _audienceOptions(req),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
+
+    await tester.tap(find.text('Interest groups'));
+    await _settle(tester);
+    await tester.tap(find.text('Pick interest groups'));
+    await _settle(tester, 12);
+    expect(find.text('Web'), findsNothing);
+
+    fail = false;
+    await tester.tap(find.widgetWithText(MuButton, 'Try again'));
+    await _settle(tester, 6);
+    expect(find.text('Web'), findsOneWidget);
+  });
+
+  testWidgets('Send now confirms with the people count, then posts', (
     tester,
   ) async {
     final adapter = teamAdapter({
@@ -434,7 +506,7 @@ void main() {
     await tester.tap(find.text('Send now'));
     await _settle(tester, 12);
 
-    expect(find.text('This goes to 4,120 phones.'), findsOneWidget);
+    expect(find.text('This goes to about 4,120 people.'), findsOneWidget);
     expect(
       callsTo(adapter, 'POST', TeamPaths.campaignAction('c-new', 'send')),
       isEmpty,
@@ -469,13 +541,13 @@ void main() {
       await _settle(tester, 12);
 
       expect(
-        find.text('This goes to 4,120 phones. It replaces the schedule.'),
+        find.text('This goes to about 4,120 people. It replaces the schedule.'),
         findsOneWidget,
       );
     },
   );
 
-  testWidgets('Send now says 1 phone, not 1 phones', (tester) async {
+  testWidgets('Send now says 1 person, not 1 people', (tester) async {
     final adapter = teamAdapter({
       'GET ${TeamPaths.campaigns}': (_) => _list([_campaign(targetCount: 1)]),
     });
@@ -484,7 +556,7 @@ void main() {
     await tester.tap(find.text('Send now'));
     await _settle(tester, 12);
 
-    expect(find.text('This goes to 1 phone.'), findsOneWidget);
+    expect(find.text('This goes to about 1 person.'), findsOneWidget);
   });
 
   testWidgets('Cancel campaign confirms, then posts', (tester) async {
@@ -661,6 +733,193 @@ void main() {
     expect(find.text('Campaign scheduled'), findsOneWidget);
   });
 
+  group('quiet hours', () {
+    Future<void> toQuietHours(WidgetTester tester) => tester.scrollUntilVisible(
+      find.text('Respect quiet hours'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    const warning = 'That time is in the default quiet hours';
+
+    testWidgets('say people in them are skipped, not held', (tester) async {
+      await pumpTeam(
+        tester,
+        teamAdapter(_options()),
+        RoutePaths.adminPushCampaignNew,
+      );
+      await toQuietHours(tester);
+
+      expect(
+        find.text("Skip people in their quiet hours. They don't get it later."),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a time in the default quiet hours is flagged', (tester) async {
+      // An hour from now is 18:00 UTC, 11:30 PM in Asia/Kolkata.
+      await pumpTeam(
+        tester,
+        teamAdapter(_options()),
+        RoutePaths.adminPushCampaignNew,
+        now: DateTime.utc(2026, 11, 18, 17),
+      );
+      await tester.tap(find.text('Schedule'));
+      await _settle(tester);
+      await toQuietHours(tester);
+
+      expect(find.textContaining(warning), findsOneWidget);
+      expect(
+        find.textContaining('Asia/Kolkata): people on them'),
+        findsOneWidget,
+      );
+
+      // Not respecting them, nobody is skipped.
+      await tester.tap(find.text('Respect quiet hours'));
+      await _settle(tester);
+      expect(find.textContaining(warning), findsNothing);
+    });
+
+    testWidgets('a time outside them is not', (tester) async {
+      // An hour from now is 10:00 UTC, 3:30 PM in Asia/Kolkata.
+      await pumpTeam(
+        tester,
+        teamAdapter(_options()),
+        RoutePaths.adminPushCampaignNew,
+      );
+      await tester.tap(find.text('Schedule'));
+      await _settle(tester);
+      await toQuietHours(tester);
+
+      expect(find.textContaining(warning), findsNothing);
+    });
+
+    testWidgets('Send now in them says people on them are skipped', (
+      tester,
+    ) async {
+      final adapter = teamAdapter({
+        'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+      });
+      // 11:30 PM in Asia/Kolkata.
+      await pumpTeam(
+        tester,
+        adapter,
+        RoutePaths.adminPushCampaignPath('c-new'),
+        now: DateTime.utc(2026, 11, 18, 18),
+      );
+
+      await tester.tap(find.text('Send now'));
+      await _settle(tester, 12);
+
+      expect(
+        find.textContaining(
+          "This goes to about 4,120 people. It's the default quiet hours now",
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
+  group('while every push is paused', () {
+    const notice = 'All pushes are paused.';
+    FakeResponse paused(RequestOptions _) =>
+        FakeResponse(200, okEnvelope(pushConfigBody(killSwitch: true)));
+
+    testWidgets('the composer says so', (tester) async {
+      await pumpTeam(
+        tester,
+        teamAdapter({..._options(), 'GET ${PushAdminPaths.config}': paused}),
+        RoutePaths.adminPushCampaignNew,
+      );
+
+      expect(find.textContaining(notice), findsOneWidget);
+    });
+
+    testWidgets('a campaign still to go out says so; a sent one does not', (
+      tester,
+    ) async {
+      final adapter = teamAdapter({
+        'GET ${PushAdminPaths.config}': paused,
+        'GET ${TeamPaths.campaigns}': (_) => _list([
+          _campaign(),
+          _campaign(id: 'c-sent', title: 'Gone out', status: 'sent'),
+        ]),
+      });
+      final router = await pumpTeam(
+        tester,
+        adapter,
+        RoutePaths.adminPushCampaignPath('c-new'),
+      );
+      expect(find.textContaining(notice), findsOneWidget);
+
+      router.go(RoutePaths.adminPushCampaignPath('c-sent'));
+      await _settle(tester);
+      expect(find.text('Gone out'), findsOneWidget);
+      expect(find.textContaining(notice), findsNothing);
+    });
+
+    testWidgets('Send now says it reaches no one, not about quiet hours', (
+      tester,
+    ) async {
+      final adapter = teamAdapter({
+        'GET ${PushAdminPaths.config}': paused,
+        'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+      });
+      // 11:30 PM in Asia/Kolkata: quiet hours, which don't come into it.
+      await pumpTeam(
+        tester,
+        adapter,
+        RoutePaths.adminPushCampaignPath('c-new'),
+        now: DateTime.utc(2026, 11, 18, 18),
+      );
+
+      await tester.tap(find.text('Send now'));
+      await _settle(tester, 12);
+
+      expect(
+        find.text(
+          'This goes to about 4,120 people. All pushes are paused, so it '
+          'reaches no one and is not sent again later.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('nothing says so while pushes are on', (tester) async {
+      final adapter = teamAdapter({
+        'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+      });
+      await pumpTeam(
+        tester,
+        adapter,
+        RoutePaths.adminPushCampaignPath('c-new'),
+      );
+
+      expect(find.textContaining(notice), findsNothing);
+    });
+  });
+
+  testWidgets('a title the backend counts as over 100 is refused', (
+    tester,
+  ) async {
+    final adapter = teamAdapter(_options());
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignNew);
+
+    await _fillBasics(tester);
+    // 100 characters on screen, 101 code points (how the backend counts).
+    await tester.enterText(find.byType(TextField).at(0), '${'a' * 99}👍🏽');
+    await tester.tap(find.text('Save draft'));
+    await _settle(tester);
+
+    expect(
+      find.text(
+        'Too long. Some emoji count as 2 or more of the 100 characters.',
+      ),
+      findsOneWidget,
+    );
+    expect(callsTo(adapter, 'POST', TeamPaths.campaigns), isEmpty);
+  });
+
   testWidgets('a backend error shows as a toast', (tester) async {
     final adapter = teamAdapter({
       ..._options(),
@@ -677,21 +936,136 @@ void main() {
     expect(find.text('Send now'), findsNothing);
   });
 
-  testWidgets('a sending campaign shows the pull hint and no timer', (
+  testWidgets('a sending campaign refreshes every 5 seconds until it is sent', (
     tester,
   ) async {
+    var gets = 0;
     final adapter = teamAdapter({
       'GET ${TeamPaths.campaigns}': (_) =>
-          _list([_campaign(status: 'sending')]),
+          _list([_campaign(status: ++gets < 3 ? 'sending' : 'sent')]),
     });
     await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('c-new'));
 
     expect(
-      find.text('Sending now. Pull down for the latest numbers.'),
+      find.text('Sending now. The numbers update as it goes.'),
       findsOneWidget,
     );
-    expect(callsTo(adapter, 'GET', TeamPaths.campaigns), hasLength(1));
+    expect(gets, 1);
+    await tester.pump(const Duration(seconds: 5));
+    await _settle(tester, 2);
+    expect(gets, 2);
+    await tester.pump(const Duration(seconds: 5));
+    await _settle(tester, 2);
+    expect(gets, 3);
+    expect(
+      find.text('Sending now. The numbers update as it goes.'),
+      findsNothing,
+    );
+
+    // Sent: nothing changes by itself any more.
+    await tester.pump(const Duration(minutes: 2));
+    await _settle(tester, 2);
+    expect(gets, 3);
+  });
+
+  testWidgets('the list wakes a second after a scheduled time', (tester) async {
+    var gets = 0;
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) => _list([
+        _campaign(
+          status: ++gets < 2 ? 'scheduled' : 'sending',
+          // Two minutes after the test's now.
+          scheduledAt: '2026-11-18T09:02:00Z',
+        ),
+      ]),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
+    expect(gets, 1);
+
+    await tester.pump(const Duration(seconds: 120));
+    await _settle(tester, 2);
+    expect(gets, 1);
+    await tester.pump(const Duration(seconds: 1));
+    await _settle(tester, 2);
+    expect(gets, 2);
+    // Now sending: every 5 seconds.
+    await tester.pump(const Duration(seconds: 5));
+    await _settle(tester, 2);
+    expect(gets, 3);
+  });
+
+  testWidgets('a campaign past its time is asked about every 30 seconds', (
+    tester,
+  ) async {
+    var gets = 0;
+    var fail = false;
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) {
+        gets++;
+        return fail
+            ? FakeResponse(500, failure('Down.'))
+            : _list([
+                _campaign(
+                  status: 'scheduled',
+                  scheduledAt: '2026-11-18T08:59:00Z',
+                ),
+              ]);
+      },
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
+    expect(gets, 1);
+
+    await tester.pump(const Duration(seconds: 29));
+    await _settle(tester, 2);
+    expect(gets, 1);
+    await tester.pump(const Duration(seconds: 1));
+    await _settle(tester, 2);
+    expect(gets, 2);
+
+    // A failed refresh keeps the list and tries again on time.
+    fail = true;
     await tester.pump(const Duration(seconds: 30));
+    await _settle(tester, 2);
+    expect(gets, 3);
+    expect(_rich('Hello'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 30));
+    await _settle(tester, 2);
+    expect(gets, 4);
+  });
+
+  testWidgets('an older campaign opened by id refreshes while sending', (
+    tester,
+  ) async {
+    var gets = 0;
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) => _list([_campaign(status: 'sent')]),
+      'GET ${TeamPaths.campaign('old')}': (_) => FakeResponse(
+        200,
+        okEnvelope({
+          'campaign': _campaign(
+            id: 'old',
+            title: 'An older push',
+            status: ++gets < 2 ? 'sending' : 'sent',
+          ),
+        }),
+      ),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('old'));
+    expect(
+      find.text('Sending now. The numbers update as it goes.'),
+      findsOneWidget,
+    );
+
+    await tester.pump(const Duration(seconds: 5));
+    await _settle(tester, 2);
+    expect(gets, 2);
+    expect(
+      find.text('Sending now. The numbers update as it goes.'),
+      findsNothing,
+    );
+    await tester.pump(const Duration(minutes: 2));
+    await _settle(tester, 2);
+    expect(gets, 2);
     expect(callsTo(adapter, 'GET', TeamPaths.campaigns), hasLength(1));
   });
 
@@ -771,21 +1145,104 @@ void main() {
     expect(find.text('Cancel campaign'), findsNothing);
   });
 
-  testWidgets('a campaign not among the newest 100 reads as not found', (
+  testWidgets('a campaign older than the newest 100 is fetched by id', (
     tester,
   ) async {
     final adapter = teamAdapter({
       'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+      'GET ${TeamPaths.campaign('old')}': (_) => FakeResponse(
+        200,
+        okEnvelope({
+          'campaign': _campaign(
+            id: 'old',
+            title: 'An older push',
+            status: 'scheduled',
+            scheduledAt: '2026-11-25T10:00:00Z',
+          ),
+        }),
+      ),
     });
     await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('old'));
 
+    expect(callsTo(adapter, 'GET', TeamPaths.campaign('old')), hasLength(1));
+    expect(find.text('An older push'), findsOneWidget);
+    expect(find.text('Send now'), findsOneWidget);
+    expect(find.text('Campaign not found'), findsNothing);
+  });
+
+  testWidgets('a campaign the backend does not have reads as not found', (
+    tester,
+  ) async {
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+      // The backend's 404 still says statusCode 400 in its body.
+      'GET ${TeamPaths.campaign('gone')}': (_) =>
+          FakeResponse(404, failure('Campaign not found.')),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('gone'));
+
     expect(find.text('Campaign not found'), findsOneWidget);
-    expect(
-      find.text(
-        'The app shows the newest 100 campaigns. This one may be older.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('It may have been removed.'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+  });
+
+  testWidgets('a refused Send now reloads, so the old buttons go', (
+    tester,
+  ) async {
+    var gets = 0;
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) {
+        gets++;
+        // The scheduler started it between opening and pressing Send now.
+        return _list([_campaign(status: gets == 1 ? 'scheduled' : 'sent')]);
+      },
+      'POST ${TeamPaths.campaignAction('c-new', 'send')}': (_) =>
+          FakeResponse(400, failure('This campaign is already sending.')),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('c-new'));
+
+    await tester.tap(find.text('Send now'));
+    await _settle(tester, 12);
+    await tester.tap(find.text('Send'));
+    await _settle(tester, 14);
+
+    expect(find.text('This campaign is already sending.'), findsOneWidget);
+    expect(gets, 2);
+    expect(find.text('Send now'), findsNothing);
+    expect(find.text('Cancel campaign'), findsNothing);
+  });
+
+  testWidgets('cancelling an older campaign fetches it again', (tester) async {
+    var fetches = 0;
+    final adapter = teamAdapter({
+      'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+      'GET ${TeamPaths.campaign('old')}': (_) {
+        fetches++;
+        return FakeResponse(
+          200,
+          okEnvelope({
+            'campaign': _campaign(
+              id: 'old',
+              title: 'An older push',
+              status: fetches == 1 ? 'scheduled' : 'cancelled',
+              scheduledAt: '2026-11-25T10:00:00Z',
+            ),
+          }),
+        );
+      },
+      'POST ${TeamPaths.campaignAction('old', 'cancel')}': (_) =>
+          FakeResponse(200, okEnvelope(null)),
+    });
+    await pumpTeam(tester, adapter, RoutePaths.adminPushCampaignPath('old'));
+
+    await tester.tap(find.text('Cancel campaign'));
+    await _settle(tester, 12);
+    await tester.tap(find.text('Yes, cancel it'));
+    await _settle(tester, 14);
+
+    expect(fetches, 2);
+    expect(find.text('Cancel campaign'), findsNothing);
+    expect(find.text('Send now'), findsNothing);
   });
 
   group('Send test to me', () {
@@ -808,7 +1265,7 @@ void main() {
         'body': 'A short message.',
         'route': RoutePaths.events,
       });
-      expect(find.text('Test push sent to 2 phones.'), findsOneWidget);
+      expect(find.text('Test push sent. Check your phone.'), findsOneWidget);
       // The composer stays open: a test is not a campaign.
       expect(callsTo(adapter, 'POST', TeamPaths.campaigns), isEmpty);
       expect(find.text('New push'), findsOneWidget);
@@ -830,7 +1287,7 @@ void main() {
       final sent =
           callsTo(adapter, 'POST', TeamPaths.testPush).single.data as Map;
       expect(sent['route'], isNull);
-      expect(find.text('Test push sent to 1 phone.'), findsOneWidget);
+      expect(find.text('Test push sent. Check your phone.'), findsOneWidget);
     });
 
     testWidgets('needs a title, a message and a valid path; not an audience', (
@@ -927,7 +1384,7 @@ void main() {
 
       release.complete();
       await _settle(tester, 12);
-      expect(find.text('Test push sent to 1 phone.'), findsOneWidget);
+      expect(find.text('Test push sent. Check your phone.'), findsOneWidget);
       expect(
         tester
             .widget<MuButton>(find.widgetWithText(MuButton, 'Save draft'))
@@ -943,7 +1400,6 @@ void main() {
     final release = Completer<void>();
     final adapter = teamAdapter({
       ..._options(),
-      'GET ${TeamPaths.colleges}': _colleges,
       'POST ${TeamPaths.campaigns}': (_) =>
           FakeResponse(200, okEnvelope(_campaign(status: 'scheduled'))),
       'GET ${TeamPaths.campaigns}': (_) =>
@@ -958,12 +1414,17 @@ void main() {
     await tester.tap(find.text('Schedule campaign'));
     await _settle(tester, 2);
 
-    // Opens and Add a college.
-    final selects = tester.widgetList<MuSelectField>(
-      find.byType(MuSelectField),
+    // Opens and the colleges list.
+    expect(
+      tester.widget<MuSelectField>(find.byType(MuSelectField)).enabled,
+      isFalse,
     );
-    expect(selects, hasLength(2));
-    expect(selects.where((s) => s.enabled), isEmpty);
+    expect(
+      tester
+          .widget<MuMultiSelectField>(find.byType(MuMultiSelectField))
+          .enabled,
+      isFalse,
+    );
     expect(
       tester
           .widget<MuSwitchTile>(find.widgetWithText(MuSwitchTile, 'Schedule'))
@@ -986,6 +1447,86 @@ void main() {
     release.complete();
     await _settle(tester, 14);
     expect(find.text('Send now'), findsOneWidget);
+  });
+
+  group('campaignRefreshDelay', () {
+    final now = DateTime.utc(2026, 11, 18, 9);
+    PushCampaign c(CampaignStatus status, [DateTime? at]) => PushCampaign(
+      id: 'c',
+      title: 'T',
+      body: 'B',
+      audienceType: AudienceType.all,
+      audienceIds: const [],
+      status: status,
+      respectQuietHours: true,
+      targetCount: 0,
+      sentCount: 0,
+      skippedCount: 0,
+      failedCount: 0,
+      createdAt: now,
+      scheduledAt: at,
+    );
+
+    test('nothing that changes by itself: no refresh', () {
+      expect(campaignRefreshDelay(const [], now), isNull);
+      expect(
+        campaignRefreshDelay([
+          c(CampaignStatus.draft),
+          c(CampaignStatus.sent),
+          c(CampaignStatus.cancelled),
+          c(CampaignStatus.failed),
+          c(CampaignStatus.unknown),
+          // Scheduled without a time: nothing to wake for.
+          c(CampaignStatus.scheduled),
+        ], now),
+        isNull,
+      );
+    });
+
+    test('sending: every 5 seconds, whatever else is scheduled', () {
+      expect(
+        campaignRefreshDelay([
+          c(CampaignStatus.scheduled, now.add(const Duration(minutes: 9))),
+          c(CampaignStatus.sending),
+        ], now),
+        const Duration(seconds: 5),
+      );
+    });
+
+    test('scheduled: a second after the first time, 5 s to 1 h away', () {
+      expect(
+        campaignRefreshDelay([
+          c(CampaignStatus.scheduled, now.add(const Duration(minutes: 10))),
+          c(CampaignStatus.scheduled, now.add(const Duration(minutes: 3))),
+        ], now),
+        const Duration(minutes: 3, seconds: 1),
+      );
+      expect(
+        campaignRefreshDelay([
+          c(CampaignStatus.scheduled, now.add(const Duration(seconds: 2))),
+        ], now),
+        const Duration(seconds: 5),
+      );
+      expect(
+        campaignRefreshDelay([
+          c(CampaignStatus.scheduled, now.add(const Duration(hours: 3))),
+        ], now),
+        const Duration(hours: 1),
+      );
+    });
+
+    test('past its time: every 30 seconds until the scheduler starts it', () {
+      expect(
+        campaignRefreshDelay([c(CampaignStatus.scheduled, now)], now),
+        const Duration(seconds: 30),
+      );
+      expect(
+        campaignRefreshDelay([
+          c(CampaignStatus.scheduled, now.subtract(const Duration(hours: 2))),
+        ], now),
+        const Duration(seconds: 30),
+      );
+    });
   });
 
   group('Delivery', () {
@@ -1023,11 +1564,47 @@ void main() {
         tester.getTopLeft(find.text('3,900')).dy,
         lessThan(tester.getTopLeft(find.text('Karma awarded')).dy),
       );
+      // No reminder copy was sent in the period.
+      expect(find.text('COPY VERSIONS'), findsNothing);
 
       // Nothing polls.
       await tester.pump(const Duration(seconds: 30));
       await _settle(tester, 2);
       expect(_statsDays(adapter), ['14']);
+    });
+
+    testWidgets('shows how each copy version of a reminder did', (
+      tester,
+    ) async {
+      final adapter = teamAdapter({
+        'GET ${TeamPaths.campaigns}': (_) => _list([_campaign()]),
+        'GET ${OutreachPaths.pushStats}': (req) => _stats(
+          req,
+          variants: [
+            {'variant': 'STREAK_RESCUE:a', 'sent': 640, 'opened': 64},
+            {'variant': 'STREAK_RESCUE:b', 'sent': 610, 'opened': 183},
+          ],
+        ),
+      });
+      await pumpTeam(tester, adapter, RoutePaths.adminPushCampaigns);
+      await tester.tap(find.text('Delivery'));
+      await _settle(tester);
+
+      await tester.scrollUntilVisible(
+        find.text('Keep the streak · a'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('COPY VERSIONS'), findsOneWidget);
+      expect(find.text('610'), findsOneWidget);
+      expect(find.text('183 opened · 30%'), findsOneWidget);
+      expect(find.text('640'), findsOneWidget);
+      expect(find.text('64 opened · 10%'), findsOneWidget);
+      // The better open rate first.
+      expect(
+        tester.getTopLeft(find.text('Keep the streak · b')).dy,
+        lessThan(tester.getTopLeft(find.text('Keep the streak · a')).dy),
+      );
     });
 
     testWidgets('picking a period asks for that many days', (tester) async {

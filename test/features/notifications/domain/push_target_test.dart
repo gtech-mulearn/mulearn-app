@@ -70,6 +70,34 @@ void main() {
         (p.pushEnabled, p.engagementEnabled, p.quietStart, p.quietEnd),
         (true, true, 22, 8),
       );
+      expect(p.quietHoursEnabled, isTrue);
+    });
+
+    test('quiet hours are on as the backend says, or when the hours '
+        'differ', () {
+      expect(
+        PushPreferences.fromJson(const {
+          'quiet_hours_enabled': false,
+          'quiet_start': 22,
+          'quiet_end': 22,
+        }).quietHoursEnabled,
+        isFalse,
+      );
+      // A backend without the flag: equal hours never mute anything.
+      expect(
+        PushPreferences.fromJson(const {
+          'quiet_start': 22,
+          'quiet_end': 22,
+        }).quietHoursEnabled,
+        isFalse,
+      );
+      expect(
+        PushPreferences.fromJson(const {
+          'quiet_start': 22,
+          'quiet_end': 7,
+        }).quietHoursEnabled,
+        isTrue,
+      );
     });
   });
 

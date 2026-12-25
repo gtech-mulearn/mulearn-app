@@ -495,6 +495,10 @@ abstract final class TeamPaths {
   /// `GET` -> `{campaigns: [...]}`; `POST` a draft or scheduled campaign.
   static const String campaigns = '/api/v1/push/admin/campaigns/';
 
+  /// `GET` -> `{campaign}`: one campaign, also one older than the newest
+  /// 100 the list shows. HTTP 404 when there is none.
+  static String campaign(String id) => '/api/v1/push/admin/campaigns/$id/';
+
   /// `POST` `send` or `cancel` on one campaign.
   static String campaignAction(String id, String action) =>
       '/api/v1/push/admin/campaigns/$id/$action/';
@@ -506,19 +510,11 @@ abstract final class TeamPaths {
   /// `GET ?pageIndex&perPage&action` -> `{data, pagination}`.
   static const String activityLog = '/api/v1/notification/activity-log/';
 
-  /// `GET` (public) -> `response.roles`: `[{id, title}]`.
-  static const String roles = '/api/v1/register/role/list/';
-
-  /// `GET` (public) -> `response.interestGroup`: `[{id, name, ...}]`.
-  static const String interestGroups = '/api/v1/dashboard/ig/list/';
-
-  /// `GET ?search=&perPage=20` (public) -> `response.data`: `[{id, title}]`.
-  static const String colleges =
-      '/api/v1/dashboard/organisation/institutes/college/';
-
-  /// `GET ?type=muids&search&pageIndex&perPage&after` (push capability) ->
-  /// `{options: [{id, label}], pagination: {hasNext, nextCursor}}`; a muid's
-  /// label is "Full name (muid)".
+  /// `GET ?type=roles|igs|colleges|muids&search&pageIndex&perPage&after`
+  /// (push capability) -> `{options: [{id, label}], pagination: {hasNext,
+  /// nextCursor}}`. A role's id and label are its title (each once); a
+  /// college's label is "Title (CODE)", a muid's "Full name (muid)".
+  /// `after` (keyset paging) is for muids only.
   static const String audienceOptions = '/api/v1/push/admin/audience-options/';
 }
 
@@ -703,7 +699,7 @@ abstract final class PushPaths {
   /// `GET` / `PATCH` the user's push settings.
   static const String preferences = '$_base/preferences/';
 
-  // The Admin push endpoints live with the features that call them: the
-  // engine settings in push_admin (PushAdminPaths), campaigns, stats and the
+  // The Admin push endpoints live with the code that calls them: the engine
+  // settings in core/push_admin (PushAdminPaths), campaigns, stats and the
   // test push in team (TeamPaths, OutreachPaths).
 }

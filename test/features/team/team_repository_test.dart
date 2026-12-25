@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/core/models/reference_option.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/features/team/domain/entities/announcement.dart';
@@ -25,7 +26,6 @@ TeamRepository repoFor(FakeHttpAdapter adapter) {
 const _broadcasts = '$teamBase/notification/broadcast/list/all/';
 const _campaigns = '$teamBase/push/admin/campaigns/';
 const _activity = '$teamBase/notification/activity-log/';
-const _colleges = '$teamBase/dashboard/organisation/institutes/college/';
 const _audienceOptions = '$teamBase/push/admin/audience-options/';
 const _test = '$teamBase/push/admin/test/';
 const _stats = '$teamBase/push/admin/stats/';
@@ -187,28 +187,85 @@ void main() {
     );
   });
 
-  test('a test push held by the pause says pushes are paused', () async {
-    // The backend blames a missing phone even when every push is paused.
-    final adapter = teamAdapter({
+  group('a test push that reached no phone says why', () {
+    // Older backends blame a missing phone whatever the cause and append
+    // the raw delivery result.
+    FakeHttpAdapter oldBackend(String result) => teamAdapter({
       'POST $_test': (_) => FakeResponse(
-        200,
+        400,
         failure(
           'No push was sent: register this account on a phone first '
-          "({'sent': 0, 'failed': 0, 'skipped': {'skipped_disabled': 1}, "
-          "'deferred': 0, 'retry_after': 0}).",
+          '($result).',
         ),
       ),
     });
-    await expectLater(
+
+    Future<void> says(FakeHttpAdapter adapter, String message) => expectLater(
       repoFor(adapter).sendTestPush(title: 'Hi', body: 'There'),
-      throwsA(
-        isA<ApiException>().having(
-          (e) => e.message,
-          'message',
-          'No push was sent: all pushes are paused.',
-        ),
-      ),
+      throwsA(isA<ApiException>().having((e) => e.message, 'message', message)),
     );
+
+    test('paused, from an older backend', () async {
+      await says(
+        oldBackend(
+          "{'sent': 0, 'failed': 0, 'skipped': {'skipped_disabled': 1}, "
+          "'deferred': 0, 'retry_after': 0}",
+        ),
+        'Pushes are paused for everyone. Turn them back on in Push '
+        'settings, then send the test again.',
+      );
+    });
+
+    test('throttled, from an older backend', () async {
+      await says(
+        oldBackend(
+          "{'sent': 0, 'failed': 0, 'skipped': {}, 'deferred': 1, "
+          "'retry_after': 42}",
+        ),
+        "This minute's sending limit is used up. Try again in 42 seconds.",
+      );
+    });
+
+    test('refused by Firebase, from an older backend', () async {
+      await says(
+        oldBackend(
+          "{'sent': 0, 'failed': 2, 'skipped': {}, 'deferred': 0, "
+          "'retry_after': 0}",
+        ),
+        'Firebase refused the push to your phone. Try again, or sign in '
+        'to the app again on the phone to refresh it.',
+      );
+    });
+
+    test('no phone, from an older backend', () async {
+      await says(
+        oldBackend(
+          "{'sent': 0, 'failed': 0, 'skipped': {'no_device': 1}, "
+          "'deferred': 0, 'retry_after': 0}",
+        ),
+        'No push was sent: register this account on a phone first.',
+      );
+    });
+
+    test("a current backend's sentence passes through", () async {
+      const sentence =
+          'Pushes are paused for everyone. Turn them back on in Push '
+          'settings, then send the test again.';
+      final adapter = teamAdapter({
+        'POST $_test': (_) => FakeResponse(400, {
+          ...failure(sentence),
+          'response': {
+            'sent': 0,
+            'failed': 0,
+            'skipped': {'skipped_disabled': 1},
+            'deferred': 0,
+            'retry_after': 0,
+            'reason': 'paused',
+          },
+        }),
+      });
+      await says(adapter, sentence);
+    });
   });
 
   test('pushStats asks for the days and adds up the rows', () async {
@@ -259,6 +316,50 @@ void main() {
     ]);
   });
 
+  test(
+    'pushStats splits each copy version into its reminder and key',
+    () async {
+      final adapter = teamAdapter({
+        'GET $_stats': (_) => FakeResponse(
+          200,
+          okEnvelope({
+            'days': 14,
+            'devices': {'devices': 0, 'users': 0},
+            'rows': <Object>[],
+            'variants': [
+              {'variant': 'STREAK_RESCUE:b', 'sent': 10, 'opened': 4},
+              // A key may hold a colon: only the first one splits.
+              {'variant': 'COMEBACK:legacy:2', 'sent': 3, 'opened': 0},
+              {'variant': 'OLD', 'sent': 1},
+              // Malformed: skipped, the rest still shows.
+              {'sent': 5, 'opened': 1},
+            ],
+          }),
+        ),
+      });
+      final stats = await repoFor(adapter).pushStats(14);
+      expect(stats.versions, const [
+        PushVersionStat(group: 'STREAK_RESCUE', key: 'b', sent: 10, opened: 4),
+        PushVersionStat(group: 'COMEBACK', key: 'legacy:2', sent: 3, opened: 0),
+        PushVersionStat(group: 'OLD', key: '', sent: 1, opened: 0),
+      ]);
+    },
+  );
+
+  test('pushStats from a backend without variants has no versions', () async {
+    final adapter = teamAdapter({
+      'GET $_stats': (_) => FakeResponse(
+        200,
+        okEnvelope({
+          'days': 14,
+          'devices': {'devices': 0, 'users': 0},
+          'rows': <Object>[],
+        }),
+      ),
+    });
+    expect((await repoFor(adapter).pushStats(14)).versions, isEmpty);
+  });
+
   test('an unknown campaign status or audience type is not trusted', () async {
     Map<String, dynamic> campaign(String status, String type) => {
       'id': 'c1',
@@ -278,11 +379,11 @@ void main() {
     });
     final list = await repoFor(adapter).campaigns();
     // Never Send or Cancel, and never "Everyone".
-    expect(list.single.status, CampaignStatus.failed);
+    expect(list.single.status, CampaignStatus.unknown);
     expect(list.single.audienceType, AudienceType.custom);
   });
 
-  test('an unknown status in the activity log reads as failed, and missing '
+  test('an unknown status in the activity log reads as unknown, and missing '
       'counts as 0', () async {
     final adapter = teamAdapter({
       'GET $_activity': (_) => FakeResponse(
@@ -305,7 +406,7 @@ void main() {
     });
     final page = await repoFor(adapter).activity(1);
     final campaign = page.items.single.campaign!;
-    expect(campaign.status, CampaignStatus.failed);
+    expect(campaign.status, CampaignStatus.unknown);
     expect(campaign.targetCount, 7);
     expect(campaign.sentCount, 0);
     expect(campaign.skippedCount, 0);
@@ -359,35 +460,7 @@ void main() {
     expect(query.containsKey('action'), isFalse);
   });
 
-  test('searchColleges under 2 characters makes no request', () async {
-    final adapter = teamAdapter();
-    expect(await repoFor(adapter).searchColleges('a'), isEmpty);
-    expect(adapter.requests, isEmpty);
-  });
-
-  test('searchColleges queries search and perPage', () async {
-    final adapter = teamAdapter({
-      'GET $_colleges': (_) => FakeResponse(
-        200,
-        okEnvelope({
-          'data': [
-            {
-              'id': 'o1',
-              'title': 'College of Engineering Trivandrum',
-              'code': 'CET',
-            },
-          ],
-        }),
-      ),
-    });
-    final colleges = await repoFor(adapter).searchColleges('Engin');
-    expect(colleges.single.id, 'o1');
-    expect(colleges.single.title, 'College of Engineering Trivandrum');
-    final query = callsTo(adapter, 'GET', _colleges).single.uri.queryParameters;
-    expect(query, {'search': 'Engin', 'perPage': '20'});
-  });
-
-  test('searchPeople pages μIDs by keyset with the trimmed query', () async {
+  test('audienceOptions pages μIDs by keyset with the trimmed query', () async {
     final adapter = teamAdapter({
       'GET $_audienceOptions': (_) => FakeResponse(
         200,
@@ -404,9 +477,12 @@ void main() {
         }),
       ),
     });
-    final page = await repoFor(
-      adapter,
-    ).searchPeople(' asha ', pageIndex: 2, after: 'aa@mulearn');
+    final page = await repoFor(adapter).audienceOptions(
+      AudienceType.muids,
+      ' asha ',
+      pageIndex: 2,
+      after: 'aa@mulearn',
+    );
 
     expect(page.items.single.id, 'asha@mulearn');
     expect(page.items.single.title, 'Asha Nair (asha@mulearn)');
@@ -424,35 +500,49 @@ void main() {
     );
   });
 
-  test('interestGroups maps name to title', () async {
+  test('audienceOptions asks for roles, groups and colleges by type', () async {
     final adapter = teamAdapter({
-      'GET $teamBase/dashboard/ig/list/': (_) => FakeResponse(
+      'GET $_audienceOptions': (req) => FakeResponse(
         200,
         okEnvelope({
-          'interestGroup': [
-            {'id': 'ig1', 'name': 'Web Development', 'members': 10},
+          'options': [
+            {
+              'id': '${req.queryParameters['type']}-1',
+              'label': 'College of Engineering (CET)',
+            },
+            // Malformed: skipped.
+            {'id': 'x'},
           ],
+          'pagination': {'pageIndex': 1, 'perPage': 25, 'hasNext': false},
         }),
       ),
     });
-    final igs = await repoFor(adapter).interestGroups();
-    expect(igs.single.id, 'ig1');
-    expect(igs.single.title, 'Web Development');
-  });
-
-  test('roles maps id and title', () async {
-    final adapter = teamAdapter({
-      'GET $teamBase/register/role/list/': (_) => FakeResponse(
-        200,
-        okEnvelope({
-          'roles': [
-            {'id': 'r1', 'title': 'Mentor'},
-          ],
-        }),
-      ),
-    });
-    final roles = await repoFor(adapter).roles();
-    expect(roles.single.title, 'Mentor');
+    final repo = repoFor(adapter);
+    for (final type in [
+      AudienceType.roles,
+      AudienceType.igs,
+      AudienceType.colleges,
+    ]) {
+      final page = await repo.audienceOptions(type, 'eng');
+      expect(page.items, [
+        ReferenceOption(
+          id: '${type.name}-1',
+          title: 'College of Engineering (CET)',
+        ),
+      ]);
+      expect(page.hasNext, isFalse);
+      expect(page.nextCursor, isNull);
+    }
+    expect(
+      [
+        for (final r in callsTo(adapter, 'GET', _audienceOptions))
+          r.uri.queryParameters,
+      ],
+      [
+        for (final type in ['roles', 'igs', 'colleges'])
+          {'type': type, 'pageIndex': '1', 'perPage': '25', 'search': 'eng'},
+      ],
+    );
   });
 
   test('announcement writes use the broadcast paths', () async {

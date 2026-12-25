@@ -18,7 +18,10 @@ abstract class PushGlobalConfig with _$PushGlobalConfig {
   }) = _PushGlobalConfig;
 }
 
-/// One engagement rule's summary configuration.
+/// The range the backend accepts for one numeric global setting.
+typedef PushLimit = ({int min, int max});
+
+/// One engagement rule's configuration.
 @freezed
 abstract class PushRuleConfig with _$PushRuleConfig {
   const factory PushRuleConfig({
@@ -26,6 +29,10 @@ abstract class PushRuleConfig with _$PushRuleConfig {
     required bool enabled,
     required int weight,
     required bool urgent,
+
+    /// The rule's own settings by backend key (`lead_minutes_min`,
+    /// `local_hour_start`, `tiers_days`…), as the backend sends them.
+    @Default(<String, Object?>{}) Map<String, Object?> values,
   }) = _PushRuleConfig;
 }
 
@@ -37,5 +44,9 @@ abstract class PushAdminConfig with _$PushAdminConfig {
     required PushGlobalConfig global,
     required List<PushRuleConfig> rules,
     required Map<String, bool> types,
+
+    /// What a save accepts for each numeric global setting, by backend key
+    /// (`daily_cap`, `nudge_window_end`…).
+    required Map<String, PushLimit> limits,
   }) = _PushAdminConfig;
 }

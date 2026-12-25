@@ -11,6 +11,7 @@ import 'package:mulearn_app/features/team/data/dtos/push_stats_dto.dart';
 import 'package:mulearn_app/features/team/data/dtos/push_test_result_dto.dart';
 import 'package:mulearn_app/features/team/domain/entities/activity_entry.dart';
 import 'package:mulearn_app/features/team/domain/entities/announcement.dart';
+import 'package:mulearn_app/features/team/domain/entities/announcement_filter.dart';
 import 'package:mulearn_app/features/team/domain/entities/campaign_draft.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_campaign.dart';
 import 'package:mulearn_app/features/team/domain/entities/push_stats.dart';
@@ -23,8 +24,18 @@ class TeamRepositoryImpl implements TeamRepository {
   final TeamRemoteDataSource _remote;
 
   @override
-  Future<AnnouncementPage> announcements(int page) => _guard(() async {
-    final body = await _remote.fetchBroadcasts(page);
+  Future<AnnouncementPage> announcements(
+    int page, {
+    AnnouncementFilter filter = noAnnouncementFilter,
+  }) => _guard(() async {
+    final state = filter.state;
+    final source = filter.source;
+    final body = await _remote.fetchBroadcasts(
+      page,
+      search: filter.search.isEmpty ? null : filter.search,
+      status: state?.name,
+      source: source == null ? null : AnnouncementDto.sourceValue(source),
+    );
     final info = PagePaging.parse(body);
     final items = parseEachOrReport(
       body['results'] as List<dynamic>? ?? const [],
@@ -84,6 +95,21 @@ class TeamRepositoryImpl implements TeamRepository {
   });
 
   @override
+  Future<PushCampaign?> campaign(String id) async {
+    try {
+      final body = await _remote.fetchCampaign(id);
+      final row = body['campaign'];
+      if (row is! Map<String, dynamic>) return null;
+      return PushCampaignDto.fromJson(row).toDomain();
+    } on DioException catch (e) {
+      // The body says 400 on this backend's failures; the HTTP status is
+      // the one that tells "no such campaign" apart.
+      if (e.response?.statusCode == 404) return null;
+      throw ApiException.fromDioException(e);
+    }
+  }
+
+  @override
   Future<PushCampaign> createCampaign(CampaignDraft draft) => _guard(() async {
     final scheduledAt = draft.scheduledAt;
     final row = await _remote.createCampaign({
@@ -128,53 +154,40 @@ class TeamRepositoryImpl implements TeamRepository {
   );
 
   @override
-  Future<ActivityPage> activity(int pageIndex, {String? action}) =>
-      _guard(() async {
-        final body = await _remote.fetchActivity(pageIndex, action: action);
-        final items = parseEachOrReport(
-          body['data'] as List<dynamic>? ?? const [],
-          (json) => ActivityEntryDto.fromJson(json).toDomain(),
-          what: 'ActivityEntryDto',
-        );
-        final info = PageIndexPaging.parse(
-          body['pagination'] as Map<String, dynamic>?,
-        );
-        return (items: items, hasNext: info.hasNext);
-      });
-
-  @override
-  Future<List<ReferenceOption>> roles() => _guard(
-    () async =>
-        _options((await _remote.fetchRoles())['roles'], titleKey: 'title'),
-  );
-
-  @override
-  Future<List<ReferenceOption>> interestGroups() => _guard(
-    () async => _options(
-      (await _remote.fetchInterestGroups())['interestGroup'],
-      titleKey: 'name',
-    ),
-  );
-
-  @override
-  Future<List<ReferenceOption>> searchColleges(String query) {
-    final term = query.trim();
-    if (term.length < 2) return Future.value(const []);
-    return _guard(
-      () async => _options(
-        (await _remote.searchColleges(term))['data'],
-        titleKey: 'title',
-      ),
+  Future<ActivityPage> activity(
+    int pageIndex, {
+    String? action,
+    String? actor,
+    String? from,
+    String? to,
+  }) => _guard(() async {
+    final body = await _remote.fetchActivity(
+      pageIndex,
+      action: action,
+      actor: actor,
+      from: from,
+      to: to,
     );
-  }
+    final items = parseEachOrReport(
+      body['data'] as List<dynamic>? ?? const [],
+      (json) => ActivityEntryDto.fromJson(json).toDomain(),
+      what: 'ActivityEntryDto',
+    );
+    final info = PageIndexPaging.parse(
+      body['pagination'] as Map<String, dynamic>?,
+    );
+    return (items: items, hasNext: info.hasNext);
+  });
 
   @override
-  Future<PeoplePage> searchPeople(
+  Future<AudienceOptionsPage> audienceOptions(
+    AudienceType type,
     String query, {
     int pageIndex = 1,
     String? after,
   }) => _guard(() async {
-    final body = await _remote.searchPeople(
+    final body = await _remote.fetchAudienceOptions(
+      type.name,
       query.trim(),
       pageIndex: pageIndex,
       after: after,
@@ -199,17 +212,34 @@ class TeamRepositoryImpl implements TeamRepository {
           ReferenceOption(id: '${row['id']}', title: '${row[titleKey]}'),
   ];
 
-  /// The test push's "nothing was sent" error ends with the raw delivery
-  /// result, a Python dict (`… first ({'sent': 0, …}).`), and always says to
-  /// register a phone, even when every push is paused. Says it plainly.
+  /// Why a test push reached no phone, in the backend's own sentences.
+  /// Current backends send one sentence per cause, which passes through.
+  /// Older ones say "register this account on a phone first" whatever the
+  /// cause and append the raw delivery result, a Python dict
+  /// (`… first ({'sent': 0, …}).`); the cause is read from that dict.
   static ApiException _plainTestFailure(ApiException e) {
     final raw = e.message;
     final cut = raw.indexOf(' ({');
     if (cut < 0) return e;
+    final result = raw.substring(cut);
+    int count(String key) =>
+        int.tryParse(
+          RegExp("'$key': (\\d+)").firstMatch(result)?.group(1) ?? '',
+        ) ??
+        0;
+    final retryAfter = count('retry_after');
+    final message = count('skipped_disabled') > 0
+        ? 'Pushes are paused for everyone. Turn them back on in Push '
+              'settings, then send the test again.'
+        : retryAfter > 0
+        ? "This minute's sending limit is used up. Try again in "
+              '$retryAfter seconds.'
+        : count('no_device') == 0 && count('failed') > 0
+        ? 'Firebase refused the push to your phone. Try again, or sign in '
+              'to the app again on the phone to refresh it.'
+        : '${raw.substring(0, cut)}.';
     return ApiException(
-      message: raw.contains("'skipped_disabled'")
-          ? 'No push was sent: all pushes are paused.'
-          : '${raw.substring(0, cut)}.',
+      message: message,
       statusCode: e.statusCode,
       fieldErrors: e.fieldErrors,
       isNetworkError: e.isNetworkError,

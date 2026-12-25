@@ -14,13 +14,25 @@ class TeamRemoteDataSource {
   final Dio _dio;
 
   /// `{count, page, page_size, results}`.
-  Future<Map<String, dynamic>> fetchBroadcasts(int page) async =>
-      ApiEnvelope.unwrapObject(
-        await _dio.get<dynamic>(
-          TeamPaths.broadcasts,
-          queryParameters: PagePaging.query(page),
-        ),
-      );
+  /// Narrowed by [search] (title or message), [status] (`live` or
+  /// `expired`) and [source] (`team`, `learning_circle`, `event`, `project`
+  /// or `system`) when given.
+  Future<Map<String, dynamic>> fetchBroadcasts(
+    int page, {
+    String? search,
+    String? status,
+    String? source,
+  }) async => ApiEnvelope.unwrapObject(
+    await _dio.get<dynamic>(
+      TeamPaths.broadcasts,
+      queryParameters: {
+        ...PagePaging.query(page),
+        'search': ?search,
+        'status': ?status,
+        'source': ?source,
+      },
+    ),
+  );
 
   Future<void> sendToEveryone(Map<String, Object?> body) async =>
       ApiEnvelope.unwrapMessage(
@@ -46,6 +58,11 @@ class TeamRemoteDataSource {
   /// `{campaigns: [...]}`.
   Future<Map<String, dynamic>> fetchCampaigns() async =>
       ApiEnvelope.unwrapObject(await _dio.get<dynamic>(TeamPaths.campaigns));
+
+  /// `{campaign}`. Throws the raw `DioException` (HTTP 404 when there is
+  /// no such campaign).
+  Future<Map<String, dynamic>> fetchCampaign(String id) async =>
+      ApiEnvelope.unwrapObject(await _dio.get<dynamic>(TeamPaths.campaign(id)));
 
   /// The saved campaign.
   Future<Map<String, dynamic>> createCampaign(
@@ -80,38 +97,33 @@ class TeamRemoteDataSource {
       );
 
   /// `{data, pagination}`.
+  /// Narrowed by [action] (an action code), [actor] (who did it, by exact
+  /// μID) and [from] and [to] (`YYYY-MM-DD`, UTC days, both included) when
+  /// given.
   Future<Map<String, dynamic>> fetchActivity(
     int pageIndex, {
     String? action,
+    String? actor,
+    String? from,
+    String? to,
   }) async => ApiEnvelope.unwrapObject(
     await _dio.get<dynamic>(
       TeamPaths.activityLog,
       queryParameters: {
         ...PageIndexPaging.query(pageIndex),
         if (action != null && action.isNotEmpty) 'action': action,
+        if (actor != null && actor.isNotEmpty) 'actor': actor,
+        'from': ?from,
+        'to': ?to,
       },
     ),
   );
 
-  Future<Map<String, dynamic>> fetchRoles() async =>
-      ApiEnvelope.unwrapObject(await _dio.get<dynamic>(TeamPaths.roles));
-
-  Future<Map<String, dynamic>> fetchInterestGroups() async =>
-      ApiEnvelope.unwrapObject(
-        await _dio.get<dynamic>(TeamPaths.interestGroups),
-      );
-
-  Future<Map<String, dynamic>> searchColleges(String query) async =>
-      ApiEnvelope.unwrapObject(
-        await _dio.get<dynamic>(
-          TeamPaths.colleges,
-          queryParameters: {'search': query, 'perPage': 20},
-        ),
-      );
-
-  /// One page of people by name or muid. [after] is the previous page's
-  /// `nextCursor` (keyset paging).
-  Future<Map<String, dynamic>> searchPeople(
+  /// One page of audience options of [type] (`roles`, `igs`, `colleges` or
+  /// `muids`) matching [query]. [after] is the previous page's `nextCursor`
+  /// (μIDs page by keyset).
+  Future<Map<String, dynamic>> fetchAudienceOptions(
+    String type,
     String query, {
     required int pageIndex,
     String? after,
@@ -119,7 +131,7 @@ class TeamRemoteDataSource {
     await _dio.get<dynamic>(
       TeamPaths.audienceOptions,
       queryParameters: {
-        'type': 'muids',
+        'type': type,
         'pageIndex': pageIndex,
         'perPage': 25,
         if (query.isNotEmpty) 'search': query,
