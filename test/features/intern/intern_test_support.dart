@@ -60,14 +60,7 @@ Map<String, dynamic> internFixture(
 Map<String, dynamic> internTaskJson(
   String id, [
   Map<String, dynamic> changes = const {},
-]) {
-  final list =
-      loadFixtureResponse('serializer/intern_tasks')! as Map<String, dynamic>;
-  final task = (list['data'] as List<dynamic>)
-      .cast<Map<String, dynamic>>()
-      .singleWhere((task) => task['id'] == id);
-  return {...task, ...changes};
-}
+]) => {..._row('intern_tasks', id), ...changes};
 
 /// A page of a list with [rows]; [count] is how many there are in all.
 Map<String, dynamic> internPageOf(
@@ -104,6 +97,50 @@ FakeResponse internTimesheetsOf(RequestOptions request) =>
       _ => internPageOf(const []),
     });
 
+/// The recorded requests for leave (`leave-wedding` pending, `leave-exam`
+/// cancelled, `leave-dentist` rejected, `leave-trip` approved), or those with
+/// the status that is asked for.
+FakeResponse internLeavesOf(RequestOptions request) {
+  final status = request.uri.queryParameters['search'];
+  if (status == null) {
+    return FakeResponse(200, loadFixture('serializer/intern_leaves'));
+  }
+  return FakeResponse(
+    200,
+    internPageOf([
+      for (final id in ['wedding', 'exam', 'dentist', 'trip'])
+        if (internLeaveJson('leave-$id') case final leave
+            when leave['status'] == status)
+          leave,
+    ]),
+  );
+}
+
+/// One of the recorded requests for leave, with [changes] applied.
+Map<String, dynamic> internLeaveJson(
+  String id, [
+  Map<String, dynamic> changes = const {},
+]) => {..._row('intern_leaves', id), ...changes};
+
+/// Makes the backend answer with the recorded request for leave [id],
+/// [changes] applied, when its page asks for it.
+void serveInternLeave(
+  FakeHttpAdapter adapter,
+  String id, [
+  Map<String, dynamic> changes = const {},
+]) =>
+    adapter.routes['GET $internBase/leave/$id/'] = (_) =>
+        FakeResponse(200, internEnvelope(internLeaveJson(id, changes)));
+
+/// The row with [id] of the recorded list [fixture].
+Map<String, dynamic> _row(String fixture, String id) {
+  final list =
+      loadFixtureResponse('serializer/$fixture')! as Map<String, dynamic>;
+  return (list['data'] as List<dynamic>)
+      .cast<Map<String, dynamic>>()
+      .singleWhere((row) => row['id'] == id);
+}
+
 /// A recorded intern's account, and the workspace's reads. [verified] false
 /// is someone whose Intern role nobody has verified.
 FakeHttpAdapter internAdapter({bool verified = true}) => FakeHttpAdapter({
@@ -122,6 +159,9 @@ FakeHttpAdapter internAdapter({bool verified = true}) => FakeHttpAdapter({
   'GET $internBase/timesheets/': internTimesheetsOf,
   'GET $internBase/timesheets/prefill/': (_) =>
       FakeResponse(200, loadFixture('serializer/intern_timesheet_prefill')),
+  'GET $internBase/leave/': internLeavesOf,
+  'GET $internBase/leave/balance/': (_) =>
+      FakeResponse(200, loadFixture('serializer/intern_leave_balance')),
 });
 
 /// Opens the app's own intern routes, gate included, at [location]. [clock]

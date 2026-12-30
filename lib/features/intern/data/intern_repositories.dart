@@ -1,12 +1,15 @@
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/features/intern/data/datasources/intern_overview_remote_datasource.dart';
 import 'package:mulearn_app/features/intern/data/datasources/intern_tasks_remote_datasource.dart';
+import 'package:mulearn_app/features/intern/data/datasources/leave_remote_datasource.dart';
 import 'package:mulearn_app/features/intern/data/datasources/timesheets_remote_datasource.dart';
 import 'package:mulearn_app/features/intern/data/repositories/intern_overview_repository_impl.dart';
 import 'package:mulearn_app/features/intern/data/repositories/intern_tasks_repository_impl.dart';
+import 'package:mulearn_app/features/intern/data/repositories/leave_repository_impl.dart';
 import 'package:mulearn_app/features/intern/data/repositories/timesheets_repository_impl.dart';
 import 'package:mulearn_app/features/intern/domain/repositories/intern_overview_repository.dart';
 import 'package:mulearn_app/features/intern/domain/repositories/intern_tasks_repository.dart';
+import 'package:mulearn_app/features/intern/domain/repositories/leave_repository.dart';
 import 'package:mulearn_app/features/intern/domain/repositories/timesheets_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -30,3 +33,7 @@ InternTasksRepository internTasksRepository(Ref ref) =>
 TimesheetsRepository timesheetsRepository(Ref ref) => TimesheetsRepositoryImpl(
   TimesheetsRemoteDataSource(ref.watch(dioProvider)),
 );
+
+@riverpod
+LeaveRepository leaveRepository(Ref ref) =>
+    LeaveRepositoryImpl(LeaveRemoteDataSource(ref.watch(dioProvider)));

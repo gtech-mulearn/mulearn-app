@@ -10,6 +10,9 @@ import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/widgets/role_pending_banner.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_home_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_leave_request_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_leave_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_leaves_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_task_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_task_submit_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_tasks_screen.dart';
@@ -55,6 +58,9 @@ const _screens = {
     '/intern/timesheets/new': InternTimesheetLogScreen,
     '/intern/timesheets/s-1': InternTimesheetScreen,
     '/intern/timesheets/s-1/edit': InternTimesheetEditScreen,
+    '/intern/leave': InternLeavesScreen,
+    '/intern/leave/new': InternLeaveRequestScreen,
+    '/intern/leave/l-1': InternLeaveScreen,
   },
 };
 
@@ -127,7 +133,7 @@ void main() {
         );
         expect(find.byType(screen), findsOneWidget);
         // About one item: the one in the path.
-        if (RegExp('/([st]-1)').firstMatch(path) case final id?) {
+        if (RegExp('/([lst]-1)').firstMatch(path) case final id?) {
           expect(
             asked.requests.map((r) => r.uri.path),
             contains(contains('/${id[1]}/')),

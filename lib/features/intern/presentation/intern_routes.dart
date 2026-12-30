@@ -5,6 +5,9 @@ import 'package:mulearn_app/core/session/role_titles.dart';
 import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/core/widgets/workspace_gate.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_home_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_leave_request_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_leave_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_leaves_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_task_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_task_submit_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_tasks_screen.dart';
@@ -41,6 +44,13 @@ List<RouteBase> internRoutes() => [
   _route(
     RoutePaths.internTimesheetEdit,
     (state) => InternTimesheetEditScreen(id: state.pathParameters['id']!),
+  ),
+  _route(RoutePaths.internLeaves, (_) => const InternLeavesScreen()),
+  // Before the one with an id, too.
+  _route(RoutePaths.internLeaveNew, (_) => const InternLeaveRequestScreen()),
+  _route(
+    RoutePaths.internLeave,
+    (state) => InternLeaveScreen(id: state.pathParameters['id']!),
   ),
 ];
 

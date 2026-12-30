@@ -622,6 +622,21 @@ abstract final class InternPaths {
   /// deadline, output_link, …}], on_leave}`: this week's tasks; 400 with the
   /// reason for someone who can't log anything.
   static const String timesheetPrefill = '${timesheets}prefill/';
+
+  /// `GET ?search&sortBy&pageIndex&perPage` (`InternLeaveRequestAPI`) →
+  /// `{data, pagination}`: what the caller asked for. `search` looks in the
+  /// type and the status.
+  /// `POST {leave_type, start_date, end_date, reason}` asks for leave.
+  /// Answers with a message only.
+  static const String leave = '$_base/leave/';
+
+  /// `GET` one of the caller's requests; 400 when there is none.
+  /// `PATCH {action: "cancel"}` takes it back while it is pending.
+  static String leaveRequest(String id) => '$leave${Uri.encodeComponent(id)}/';
+
+  /// `GET` (`InternLeaveBalanceAPI`) → `{SICK: {used}, CASUAL: {used},
+  /// EMERGENCY: {used}}`: the days approved so far.
+  static const String leaveBalance = '${leave}balance/';
 }
 
 // --- Campus workspace — `api/dashboard/campus/urls.py` (Plan 4) ---

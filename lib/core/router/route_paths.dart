@@ -204,6 +204,13 @@ abstract final class RoutePaths {
   static String internTimesheetEditPath(String id) =>
       '${internTimesheetPath(id)}/edit';
 
+  /// The requests for leave, the form that asks for some, and one request.
+  static const String internLeaves = '/intern/leave';
+  static const String internLeaveNew = '/intern/leave/new';
+  static const String internLeave = '/intern/leave/:id';
+  static String internLeavePath(String id) =>
+      '$internLeaves/${Uri.encodeComponent(id)}';
+
   /// Read-only view of another user's profile by muid.
   static const String publicProfile = '/u/:muid';
   static String publicProfilePath(String muid) => '/u/$muid';

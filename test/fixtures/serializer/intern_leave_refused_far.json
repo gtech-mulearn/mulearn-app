@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "POST /api/v1/dashboard/intern/leave/",
+    "status": 400,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/leave/leave_views.py InternLeaveRequestAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up.",
+    "sent": {
+      "leave_type": "CASUAL",
+      "start_date": "2027-03-30",
+      "end_date": "2027-03-31",
+      "reason": "Trip"
+    }
+  },
+  "body": {
+    "hasError": true,
+    "statusCode": 400,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "end_date": [
+        "Leave cannot be requested more than 90 days in the future."
+      ]
+    }
+  }
+}

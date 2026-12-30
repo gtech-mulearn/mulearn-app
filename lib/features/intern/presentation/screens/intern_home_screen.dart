@@ -94,6 +94,15 @@ class InternHomeScreen extends ConsumerWidget {
                   urgent: false,
                   onTap: () => unawaited(context.push(RoutePaths.internTasks)),
                 ),
+                (
+                  icon: LucideIcons.calendarOff,
+                  tone: MuFeedTone.event,
+                  title: 'Leave',
+                  caption: 'Ask for days off',
+                  status: null,
+                  urgent: false,
+                  onTap: () => unawaited(context.push(RoutePaths.internLeaves)),
+                ),
               ],
             ),
             HubGroup(

@@ -310,6 +310,7 @@ void main() {
     FakeHttpAdapter withPages() {
       final adapter = internAdapter();
       serveInternTask(adapter, 'task-otp');
+      serveInternLeave(adapter, 'leave-trip');
       adapter.routes['GET $internBase/timesheets/sheet/'] = (_) =>
           FakeResponse(200, loadFixture('serializer/intern_timesheet'));
       return adapter;
@@ -321,6 +322,8 @@ void main() {
       '/intern/tasks/task-otp',
       '/intern/timesheets',
       '/intern/timesheets/sheet',
+      '/intern/leave',
+      '/intern/leave/leave-trip',
     ]) {
       testWidgets('$page closes on a pull when the role is gone', (
         tester,

@@ -9,14 +9,20 @@ import 'dart:io';
 /// `serializer/` come from the backend's code, for endpoints that have no
 /// data on dev yet: written by hand from a serializer, or what the real view
 /// answered on an in-memory database. Each names its source in `_meta`.
-Map<String, dynamic> loadFixture(String name) {
+Map<String, dynamic> loadFixture(String name) =>
+    _read(name)['body'] as Map<String, dynamic>;
+
+Map<String, dynamic> _read(String name) {
   final file = File('test/fixtures/$name.json');
   if (!file.existsSync()) {
     throw StateError('Missing fixture: ${file.path}');
   }
-  final decoded = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-  return decoded['body'] as Map<String, dynamic>;
+  return jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
 }
+
+/// What the backend was sent when it gave the answer [loadFixture] returns.
+Object? loadFixtureSent(String name) =>
+    (_read(name)['_meta'] as Map<String, dynamic>)['sent'];
 
 /// The `response` payload of [loadFixture], for tests that feed a
 /// datasource's already-unwrapped value.

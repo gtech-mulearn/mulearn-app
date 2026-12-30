@@ -152,3 +152,45 @@ final class TimesheetsRepositoryProvider
 
 String _$timesheetsRepositoryHash() =>
     r'a5cb049d43daed4a6ce37b56e643f0e67a2d94ca';
+
+@ProviderFor(leaveRepository)
+final leaveRepositoryProvider = LeaveRepositoryProvider._();
+
+final class LeaveRepositoryProvider
+    extends
+        $FunctionalProvider<LeaveRepository, LeaveRepository, LeaveRepository>
+    with $Provider<LeaveRepository> {
+  LeaveRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'leaveRepositoryProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$leaveRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<LeaveRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  LeaveRepository create(Ref ref) {
+    return leaveRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LeaveRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LeaveRepository>(value),
+    );
+  }
+}
+
+String _$leaveRepositoryHash() => r'192935836726fc01f45152b7a7ee84ce0b6aa042';
