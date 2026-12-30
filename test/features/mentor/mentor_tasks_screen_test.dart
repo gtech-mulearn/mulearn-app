@@ -396,6 +396,26 @@ void main() {
       expect(proposed, findsOneWidget);
     });
 
+    testWidgets('and another status can’t load: its retry shows that it '
+        'loads', (tester) async {
+      await pump(tester);
+      await propose(tester);
+      final served = adapter.routes['GET $_tasks']!;
+      adapter.routes['GET $_tasks'] = (_) => const FakeResponse(-1, null);
+      await tapChip(tester, 'Rejected');
+
+      adapter.routes['GET $_tasks'] = served;
+      final reply = Completer<void>();
+      adapter.holds['GET $_tasks'] = reply.future;
+      await tester.tap(find.widgetWithText(MuButton, 'Retry'));
+      await settleMentor(tester);
+      expect(find.byType(MuDotsLoader), findsOneWidget);
+
+      reply.complete();
+      await settleMentor(tester);
+      expect(find.text('Old no. 3'), findsOneWidget);
+    });
+
     testWidgets('but not sent: the list stays as it was', (tester) async {
       await pump(tester);
       await tapChip(tester, 'Rejected');

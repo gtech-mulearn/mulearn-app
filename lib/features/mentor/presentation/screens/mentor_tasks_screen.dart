@@ -98,8 +98,10 @@ class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen> {
     final mu = context.mu;
     final provider = mentorTasksControllerProvider(_filter);
     final latest = ref.watch(provider);
+    final rows = latest.value?.paged;
     // Without what came before: the outdated rows, or the error on a retry.
-    final loaded = latest.hasError && identical(latest.value?.paged, _outdated)
+    final loaded =
+        latest.hasError && (rows == null || identical(rows, _outdated))
         ? latest.unwrapPrevious()
         : latest;
     return MuWorkspacePage(
