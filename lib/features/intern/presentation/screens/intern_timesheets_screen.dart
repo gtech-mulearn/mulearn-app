@@ -56,8 +56,8 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
     if (logged == null || !mounted) return;
     final month = firstOfMonth(logged);
     setState(() => _month = month);
-    hideOutdated(ref.read(monthTimesheetsProvider(month)));
-    hideOutdated(ref.read(timesheetDaysProvider));
+    hideOutdated(monthTimesheetsProvider(month));
+    hideOutdated(timesheetDaysProvider);
   }
 
   /// Opens [sheet]'s page, which loads it fresh. When it says something else
@@ -71,7 +71,7 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
     if (!now.isLoading && !now.hasError && now.value == sheet) return;
     final month = monthTimesheetsProvider(firstOfMonth(sheet.day));
     if (!ref.read(month).isLoading) ref.invalidate(month);
-    hideOutdated(ref.read(month));
+    hideOutdated(month);
   }
 
   @override
@@ -80,8 +80,8 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
     final today = ref.watch(indiaTodayProvider);
     final month = _month ?? firstOfMonth(today);
     final provider = monthTimesheetsProvider(month);
-    final sheets = upToDate(ref.watch(provider));
-    final loadedDays = upToDate(ref.watch(timesheetDaysProvider));
+    final sheets = watchUpToDate(provider);
+    final loadedDays = watchUpToDate(timesheetDaysProvider);
     final days = loadedDays.value;
     final open = days?.open ?? const <DateTime>[];
     return MuWorkspacePage(

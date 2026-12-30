@@ -91,7 +91,7 @@ class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
     } else if (now.isLoading || now.hasError) {
       // What it is now isn't known. After a change the list loads again, too:
       // the old rows would show the task as it was before.
-      hideOutdated(ref.read(provider));
+      hideOutdated(provider);
     } else if (now.value case final newer?) {
       list.replaceRow(newer);
     }
@@ -152,7 +152,7 @@ class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
             ),
           ),
           Expanded(
-            child: upToDate(ref.watch(provider)).when(
+            child: watchUpToDate(provider).when(
               skipError: true,
               skipLoadingOnReload: true,
               loading: () =>

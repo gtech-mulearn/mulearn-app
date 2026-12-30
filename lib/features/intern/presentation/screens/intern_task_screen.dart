@@ -65,7 +65,7 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
     final sent =
         await context.push<bool>(RoutePaths.internTaskSubmitPath(widget.id)) ??
         false;
-    if (sent && mounted) hideOutdated(ref.read(provider));
+    if (sent && mounted) hideOutdated(provider);
   }
 
   @override
@@ -74,7 +74,7 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
     final canWork = ref.watch(internCanWorkProvider);
     return InternItemPage<InternTask>(
       title: 'Task',
-      item: upToDate(ref.watch(provider)),
+      item: watchUpToDate(provider),
       onRetry: () => ref.invalidate(provider),
       onRefresh: () => ref.refresh(provider.future),
       missingTitle: 'Task not found',

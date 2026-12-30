@@ -3,17 +3,21 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mulearn_app/core/network/paged_rows.dart';
-import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 
 /// Answers each load of [_value] in turn; a [Completer] keeps it waiting.
 late List<FutureOr<Object?> Function()> _answers;
-final _value = FutureProvider<Object?>((ref) async => _answers.removeAt(0)());
+final _value = FutureProvider.autoDispose<Object?>((ref) async {
+  ref.onDispose(() => _dropped = true);
+  return _answers.removeAt(0)();
+});
+
+/// Whether nobody waits for the last load of [_value] any more.
+var _dropped = false;
 
 /// Another value of the same page.
 late List<FutureOr<Object?> Function()> _otherAnswers;
-final _other = FutureProvider<Object?>(
+final _other = FutureProvider.autoDispose<Object?>(
   (ref) async => _otherAnswers.removeAt(0)(),
 );
 
@@ -25,16 +29,15 @@ class _Page extends ConsumerStatefulWidget {
 }
 
 class _PageState extends ConsumerState<_Page> with HidesOutdated<_Page> {
-  void saved() => hideOutdated(ref.read(_value));
+  void saved() => hideOutdated(_value);
 
   @override
-  Widget build(BuildContext context) => upToDate(ref.watch(_value)).when(
+  Widget build(BuildContext context) => watchUpToDate(_value).when(
     skipError: true,
     skipLoadingOnReload: true,
     loading: () => const Text('loading'),
     error: (error, _) => const Text('failed'),
-    data: (value) =>
-        Text(value is PagedRows<String> ? value.paged.items.join() : '$value'),
+    data: (value) => Text('$value'),
   );
 }
 
@@ -49,15 +52,15 @@ class _TwoValues extends ConsumerStatefulWidget {
 class _TwoValuesState extends ConsumerState<_TwoValues>
     with HidesOutdated<_TwoValues> {
   void saved() {
-    hideOutdated(ref.read(_value));
-    hideOutdated(ref.read(_other));
+    hideOutdated(_value);
+    hideOutdated(_other);
   }
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
       for (final (name, provider) in [('one', _value), ('two', _other)])
-        upToDate(ref.watch(provider)).when(
+        watchUpToDate(provider).when(
           skipError: true,
           skipLoadingOnReload: true,
           loading: () => Text('$name is loading'),
@@ -253,27 +256,42 @@ void main() {
     expect(find.text('one is new'), findsOneWidget);
   });
 
-  testWidgets('a paged list is told by its rows', (tester) async {
-    PagedRows<String> rows(String row) =>
-        (paged: PagedState(items: [row], hasMore: false), count: 1);
-    final next = Completer<Object>();
-    _answers = [() => rows('old'), () => next.future];
+  testWidgets('a value that the save didn’t change is kept again after it', (
+    tester,
+  ) async {
+    final later = Completer<Object?>();
+    _answers = [() => null, () => null, () => later.future];
     final page = await pump(tester);
-    expect(find.text('old'), findsOneWidget);
     container.invalidate(_value);
-    // The same rows in another record.
-    page.hideOutdated(
-      container.read(_value).whenData((value) {
-        final (:count, :paged) = value! as PagedRows<String>;
-        return (paged: paged, count: count);
-      }),
+    page.saved();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('null'), findsOneWidget);
+
+    // A later refresh is one like any other, also when it fails.
+    container.invalidate(_value);
+    await tester.pump();
+    expect(find.text('null'), findsOneWidget);
+    later.completeError(StateError('down'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('null'), findsOneWidget);
+  });
+
+  testWidgets('a page that closes stops waiting', (tester) async {
+    final next = Completer<Object>();
+    _answers = [() => 'old', () => next.future];
+    final page = await pump(tester);
+    container.invalidate(_value);
+    page.saved();
+    _dropped = false;
+    await tester.pump();
+    expect(_dropped, isFalse);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const SizedBox()),
     );
     await tester.pump();
-    expect(find.text('loading'), findsOneWidget);
-
-    next.complete(rows('new'));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('new'), findsOneWidget);
+    expect(_dropped, isTrue);
   });
 }

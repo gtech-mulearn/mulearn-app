@@ -1,6 +1,5 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mulearn_app/core/network/paged_rows.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:mulearn_app/core/utils/showing_retry.dart';
 
 /// For a page showing values that a form on top of it changes.
@@ -9,29 +8,35 @@ import 'package:mulearn_app/core/utils/showing_retry.dart';
 /// fails. That suits a refresh. But once the form has saved, that value is
 /// out of date, and the page would show the old state, perhaps for good. So
 /// the page calls [hideOutdated] when the form reports that it saved, once
-/// for each value it changes, and reads them through [upToDate]: a loader or
-/// the error, until the new value is there.
-mixin HidesOutdated<W extends StatefulWidget> on State<W> {
-  /// The values that are out of date. One can be null: nothing was there
-  /// yet.
-  final _outdated = Set<Object?>.identity();
+/// for each provider this changes, and reads them with [watchUpToDate]: a
+/// loader or the error, until the new value is there.
+mixin HidesOutdated<W extends ConsumerStatefulWidget> on ConsumerState<W> {
+  /// The providers whose value is out of date.
+  final _outdated = <ProviderListenable<Object?>>{};
 
-  /// What [now] holds is out of date. Not if it is neither loading nor
-  /// failed: then it is the new value already, because the form had to wait
-  /// for a page on top of it to close.
-  void hideOutdated(AsyncValue<Object?> now) {
-    if (!now.isLoading && !now.hasError) return;
-    setState(() => _outdated.add(_identity(now.value)));
+  /// What [provider] holds is out of date, until it has loaded again. It has
+  /// already if it is neither loading nor failed: the form had to wait for a
+  /// page on top of it to close.
+  void hideOutdated(ProviderListenable<AsyncValue<Object?>> provider) {
+    if (_hasLoaded(ref.read(provider)) || _outdated.contains(provider)) return;
+    setState(() => _outdated.add(provider));
+    late final ProviderSubscription<AsyncValue<Object?>> waiting;
+    waiting = ref.listenManual(provider, (_, now) {
+      if (!_hasLoaded(now)) return;
+      waiting.close();
+      _outdated.remove(provider);
+    });
   }
 
-  /// [loaded], without a value that is out of date. A Retry shows that it
-  /// loads ([ShowingRetry]).
-  AsyncValue<T> upToDate<T>(AsyncValue<T> loaded) =>
-      _outdated.contains(_identity(loaded.value))
-      ? loaded.unwrapPrevious()
-      : loaded.showingRetry;
+  /// Watches [provider], without a value that is out of date. A Retry shows
+  /// that it loads ([ShowingRetry]).
+  AsyncValue<T> watchUpToDate<T>(ProviderListenable<AsyncValue<T>> provider) {
+    final now = ref.watch(provider);
+    return _outdated.contains(provider)
+        ? now.unwrapPrevious()
+        : now.showingRetry;
+  }
 
-  /// A paged list is a record, which has no identity; its rows have one.
-  static Object? _identity(Object? value) =>
-      value is PagedRows<Object?> ? value.paged : value;
+  static bool _hasLoaded(AsyncValue<Object?> now) =>
+      !now.isLoading && !now.hasError;
 }

@@ -41,7 +41,7 @@ class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
           RoutePaths.internTimesheetEditPath(widget.id),
         ) ??
         false;
-    if (changed && mounted) hideOutdated(ref.read(provider));
+    if (changed && mounted) hideOutdated(provider);
   }
 
   @override
@@ -51,7 +51,7 @@ class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
     final today = ref.watch(indiaTodayProvider);
     return InternItemPage<InternTimesheet>(
       title: 'Timesheet',
-      item: upToDate(ref.watch(provider)),
+      item: watchUpToDate(provider),
       onRetry: () => ref.invalidate(provider),
       onRefresh: () => ref.refresh(provider.future),
       missingTitle: 'Timesheet not found',
