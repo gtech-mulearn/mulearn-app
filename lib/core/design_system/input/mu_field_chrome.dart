@@ -109,9 +109,34 @@ class MuFieldChrome extends StatelessWidget {
               onTap: onTap,
               child: box,
             ),
-          if (hasError) ...[
-            const SizedBox(height: 6),
-            Semantics(
+          MuFieldNote(help: help, error: error),
+        ],
+      ),
+    );
+  }
+}
+
+/// The line under a field: [error], how to fix it, or else [help]. Takes no
+/// room when there is neither.
+class MuFieldNote extends StatelessWidget {
+  /// The line under a field.
+  const MuFieldNote({this.help, this.error, super.key});
+
+  final String? help;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final mu = context.mu;
+    final c = mu.colors;
+    final error = this.error ?? '';
+    final help = this.help ?? '';
+    if (error.isEmpty && help.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: error.isEmpty
+          ? Text(help, style: mu.text.caption.copyWith(color: c.ink3))
+          : Semantics(
               liveRegion: true,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -127,7 +152,7 @@ class MuFieldChrome extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      error!,
+                      error,
                       style: mu.text.caption.copyWith(
                         color: c.danger,
                         fontWeight: FontWeight.w600,
@@ -137,12 +162,6 @@ class MuFieldChrome extends StatelessWidget {
                 ],
               ),
             ),
-          ] else if (help != null && help!.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(help!, style: mu.text.caption.copyWith(color: c.ink3)),
-          ],
-        ],
-      ),
     );
   }
 }

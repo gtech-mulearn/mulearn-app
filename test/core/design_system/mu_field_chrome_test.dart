@@ -34,6 +34,34 @@ Widget _field({
 );
 
 void main() {
+  testWidgets('the line under a field: the error, else the help, else none', (
+    tester,
+  ) async {
+    Future<void> pump(MuFieldNote note) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: Center(child: note)),
+      ),
+    );
+
+    await pump(const MuFieldNote(help: 'As on your card.'));
+    expect(find.text('As on your card.'), findsOneWidget);
+
+    await pump(const MuFieldNote(help: 'As on your card.', error: ''));
+    expect(find.text('As on your card.'), findsOneWidget);
+
+    await pump(
+      const MuFieldNote(help: 'As on your card.', error: 'Add your name'),
+    );
+    expect(find.text('As on your card.'), findsNothing);
+    expect(
+      tester.getSemantics(find.text('Add your name')),
+      isSemantics(isLiveRegion: true),
+    );
+
+    await pump(const MuFieldNote(help: ''));
+    expect(tester.getSize(find.byType(MuFieldNote)), Size.zero);
+  });
+
   // At large text sizes a single line outgrows the box's 56dp minimum.
   final cases = <(String, bool, double)>[
     ('', false, 1),

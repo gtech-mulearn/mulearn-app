@@ -74,6 +74,28 @@ void main() {
     expect(taps, 1);
   });
 
+  testWidgets('switched off, it says so and can’t be focused', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        MuTheme.light(),
+        const MuFilterChip(label: 'Web', selected: true, onTap: null),
+      ),
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Web')),
+      isSemantics(
+        isSelected: true,
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: false,
+        hasTapAction: false,
+      ),
+    );
+    final focus = Focus.of(tester.element(find.text('Web')))..requestFocus();
+    await tester.pump();
+    expect(focus.hasPrimaryFocus, isFalse);
+  });
+
   testWidgets('a keyboard reaches a chip, rings it and toggles it', (
     tester,
   ) async {

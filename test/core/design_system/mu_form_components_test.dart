@@ -479,6 +479,39 @@ void main() {
       );
     });
 
+    testWidgets('a screen reader hears a row’s second line too', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          Column(
+            children: [
+              MuCheckboxTile(
+                label: 'Build the search page',
+                subtitle: 'Due today',
+                value: true,
+                onChanged: (_) {},
+              ),
+              MuSwitchTile(
+                label: 'Reminders',
+                subtitle: 'An hour before',
+                value: false,
+                onChanged: (_) {},
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Build the search page')),
+        isSemantics(hint: 'Due today', isChecked: true),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Reminders')),
+        isSemantics(hint: 'An hour before', isToggled: false),
+      );
+    });
+
     testWidgets('a keyboard reaches a switch row, rings it and flips it', (
       tester,
     ) async {

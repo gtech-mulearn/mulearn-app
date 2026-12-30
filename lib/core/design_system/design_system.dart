@@ -21,6 +21,7 @@ export 'foundation/mu_avatar.dart';
 export 'foundation/mu_avatar_stack.dart';
 export 'foundation/mu_keep_words.dart';
 export 'input/mu_button.dart';
+export 'input/mu_chip_field.dart';
 export 'input/mu_field_chrome.dart';
 export 'input/mu_filter_chip.dart';
 export 'input/mu_focus_ring.dart';
