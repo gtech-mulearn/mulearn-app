@@ -29,6 +29,23 @@ void main() {
     expect(addDays(lastOfYear, 0), lastOfYear);
   });
 
+  test('a day that was moved is midnight, whatever the time was', () {
+    expect(addDays(DateTime(2026, 12, 31, 14, 30), 1), DateTime(2027));
+  });
+
+  // Only a phone in such a zone can get these wrong: run with
+  // TZ=America/New_York or TZ=Europe/London.
+  test('days count across a night the clocks change', () {
+    for (final (month, day) in [(3, 8), (3, 29), (10, 25), (11, 1)]) {
+      final before = DateTime(2026, month, day);
+      final after = DateTime(2026, month, day + 1);
+      expect(daysBetween(before, after), 1, reason: '$before');
+      expect(daysBetween(after, before), -1, reason: '$before');
+      expect(addDays(before, 1), after, reason: '$before');
+      expect(addDays(after, -1), before, reason: '$before');
+    }
+  });
+
   test('days between count whole days, either way', () {
     expect(daysBetween(DateTime(2026, 12, 30, 23, 59), lastOfYear), 1);
     expect(daysBetween(lastOfYear, DateTime(2026, 12, 29)), -2);
@@ -46,6 +63,13 @@ void main() {
     expect(tryParseDay('2026-12-31 23:45:00'), lastOfYear);
   });
 
+  test('an instant the backend sent is the day it was in India', () {
+    expect(tryParseDay('2026-12-30T20:00:00Z'), lastOfYear);
+    expect(tryParseDay('2026-12-31T18:29:59.5Z'), lastOfYear);
+    expect(tryParseDay('2026-12-31T00:00:00+05:30'), lastOfYear);
+    expect(tryParseDay('2026-02-30T20:00:00Z'), isNull);
+  });
+
   test('what is no day is null', () {
     for (final value in [
       null,
@@ -55,6 +79,7 @@ void main() {
       '2026-02-30',
       '2026-1-5',
       '2026-12-311',
+      'on 2026-12-31',
       20261231,
     ]) {
       expect(tryParseDay(value), isNull, reason: '$value');

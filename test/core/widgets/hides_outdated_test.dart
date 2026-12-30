@@ -8,8 +8,8 @@ import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 
 /// Answers each load of [_value] in turn; a [Completer] keeps it waiting.
-late List<FutureOr<Object> Function()> _answers;
-final _value = FutureProvider<Object>((ref) async => _answers.removeAt(0)());
+late List<FutureOr<Object?> Function()> _answers;
+final _value = FutureProvider<Object?>((ref) async => _answers.removeAt(0)());
 
 class _Page extends ConsumerStatefulWidget {
   const _Page();
@@ -108,6 +108,44 @@ void main() {
     expect(find.text('new'), findsOneWidget);
   });
 
+  testWidgets('also when loading it had failed before the form closed', (
+    tester,
+  ) async {
+    _answers = [() => 'old', () => throw StateError('down')];
+    final page = await pump(tester);
+    container.invalidate(_value);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('old'), findsOneWidget);
+
+    page.saved();
+    await tester.pump();
+    expect(find.text('failed'), findsOneWidget);
+  });
+
+  testWidgets('“nothing there yet” is out of date like any value', (
+    tester,
+  ) async {
+    final next = Completer<Object>();
+    _answers = [() => null, () => null, () => next.future];
+    final page = await pump(tester);
+    expect(find.text('null'), findsOneWidget);
+    // But not before something was saved.
+    container.invalidate(_value);
+    await tester.pump();
+    expect(find.text('null'), findsOneWidget);
+    await tester.pump();
+
+    container.invalidate(_value);
+    page.saved();
+    await tester.pump();
+    expect(find.text('loading'), findsOneWidget);
+    next.complete('new');
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('new'), findsOneWidget);
+  });
+
   testWidgets('a value that is new already stays', (tester) async {
     final later = Completer<Object>();
     _answers = [() => 'new', () => later.future];
@@ -131,7 +169,13 @@ void main() {
     final page = await pump(tester);
     expect(find.text('old'), findsOneWidget);
     container.invalidate(_value);
-    page.saved();
+    // The same rows in another record.
+    page.hideOutdated(
+      container.read(_value).whenData((value) {
+        final (:count, :paged) = value! as PagedRows<String>;
+        return (paged: paged, count: count);
+      }),
+    );
     await tester.pump();
     expect(find.text('loading'), findsOneWidget);
 

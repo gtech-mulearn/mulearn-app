@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:logger/logger.dart';
 import 'package:mulearn_app/core/network/paged_rows.dart';
 
 /// A list of numbers, ten to a page, that answers when the test says so.
@@ -52,7 +53,7 @@ class _Server {
   }
 }
 
-/// The paging every "load more" list shares.
+/// The paging of a list that uses [PagedRowsNotifier].
 void main() {
   late _Server server;
   late ProviderContainer container;
@@ -93,12 +94,25 @@ void main() {
     expect(view().paged.items, [for (var i = 0; i < 18; i++) i]);
   });
 
+  test('also when it changed on the way', () async {
+    await container.read(list.future);
+    // Page 2 starts with newer versions of 8 and 9.
+    server.offset = 998;
+    await loadMore();
+
+    expect(view().paged.items, [
+      for (var i = 0; i < 10; i++) i,
+      for (var i = 10; i < 18; i++) 1000 + i,
+    ]);
+  });
+
   test('two calls while a page is on its way ask for it once', () async {
     await container.read(list.future);
     server.hold = Completer();
     final both = Future.wait([loadMore(), loadMore()]);
     await pumpEventQueue();
     expect(view().paged.isLoadingMore, isTrue);
+    expect(view().count, 30, reason: 'the header still counts them all');
     server.hold!.complete();
     await both;
 
@@ -113,6 +127,7 @@ void main() {
       server.failing.add(2);
       await loadMore();
       expect(view().paged.items, hasLength(10));
+      expect(view().count, 30);
       expect(view().paged.loadMoreError, isStateError);
       expect(view().paged.isLoadingMore, isFalse);
       expect(view().paged.hasMore, isTrue);
@@ -169,6 +184,40 @@ void main() {
     expect(now.hasError, isTrue);
     expect(now.value!.paged.items, hasLength(10));
     expect(now.value!.paged.isLoadingMore, isFalse);
+  });
+
+  group('a page that comes after the list was closed', () {
+    final logged = <String>[];
+    void log(LogEvent event) => logged.add('${event.message}');
+
+    setUp(() {
+      logged.clear();
+      Logger.addLogListener(log);
+      addTearDown(() => Logger.removeLogListener(log));
+    });
+
+    test('is dropped', () async {
+      await container.read(list.future);
+      final late = server.hold = Completer();
+      final more = loadMore();
+      await pumpEventQueue();
+      container.dispose();
+      late.complete();
+      await expectLater(more, completes);
+      expect(logged, isEmpty, reason: 'nothing went wrong');
+    });
+
+    test('is dropped too when it failed', () async {
+      await container.read(list.future);
+      final late = server.hold = Completer();
+      server.failing.add(2);
+      final more = loadMore();
+      await pumpEventQueue();
+      container.dispose();
+      late.complete();
+      await expectLater(more, completes);
+      expect(logged, ['_Numbers: no next page']);
+    });
   });
 
   test('nothing is asked for while the first page loads', () async {

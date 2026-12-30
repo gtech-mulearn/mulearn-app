@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
+import 'package:mulearn_app/features/mentor/data/mentor_tasks_repository_provider.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_filter.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/mentor_tasks_providers.dart';
 
@@ -72,6 +73,15 @@ void main() {
     expect(asked(), [1, 2, 3, 4]);
     expect(view().paged.items, hasLength(80));
     expect(view().paged.hasMore, isFalse);
+  });
+
+  test('starts again when its repository is another one', () async {
+    await loadMore();
+    container.invalidate(mentorTasksRepositoryProvider);
+    await container.read(list.future);
+
+    expect(asked(), [1, 2, 1]);
+    expect(view().paged.items, hasLength(20));
   });
 
   test('a page that fails says so, keeps the tasks and can be tried '

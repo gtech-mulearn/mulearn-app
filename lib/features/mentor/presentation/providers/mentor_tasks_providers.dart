@@ -22,7 +22,9 @@ class MentorTasksController extends _$MentorTasksController
     with PagedRowsNotifier<MentorTask> {
   @override
   Future<MentorTasksView> build(MentorTaskFilter filter) {
-    ref.keepRecent();
+    ref
+      ..keepRecent()
+      ..watch(mentorTasksRepositoryProvider);
     return loadFirst();
   }
 

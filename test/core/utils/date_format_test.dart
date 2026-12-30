@@ -4,6 +4,32 @@ import 'package:mulearn_app/core/utils/date_format.dart';
 /// Times read the way people say them (user, 2026-11-13: "think about all
 /// these little things like an apple ux engineer").
 void main() {
+  test('every month has its name', () {
+    expect(
+      [
+        for (var month = 1; month <= 12; month++)
+          formatMonth(DateTime(2026, month)),
+      ],
+      [
+        for (final name in const [
+          'January',
+          'February',
+          'March',
+          'April',
+          'May',
+          'June',
+          'July',
+          'August',
+          'September',
+          'October',
+          'November',
+          'December',
+        ])
+          '$name 2026',
+      ],
+    );
+  });
+
   final now = DateTime(2026, 11, 13, 9);
 
   test('day headings say Today, Tomorrow and Yesterday', () {

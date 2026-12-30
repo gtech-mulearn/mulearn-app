@@ -3,7 +3,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 
 /// One row of a [HubGroup]. `status` is a few words at its end
-/// ("3 waiting"). An `urgent` row stands out: it has something to do.
+/// ("3 waiting"). An `urgent` row stands out: there is something to do.
 typedef HubRow = ({
   IconData icon,
   MuFeedTone tone,

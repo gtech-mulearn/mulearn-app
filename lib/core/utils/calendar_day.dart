@@ -34,15 +34,20 @@ String isoDay(DateTime day) => [
 
 final _iso = RegExp(r'^(\d{4})-(\d{2})-(\d{2})(?:$|[T ])');
 
-/// A day the backend sent, with or without a time after it. Null when it is
-/// missing or no real date.
+/// A day the backend sent, with or without a time after it. If that time
+/// has a zone, it is the day it was in India then. Null when it is missing or
+/// no real date.
 DateTime? tryParseDay(Object? value) {
-  final parts = _iso.firstMatch('${value ?? ''}');
+  final text = '${value ?? ''}';
+  final parts = _iso.firstMatch(text);
   if (parts == null) return null;
   final [year, month, day] = [
     for (final i in [1, 2, 3]) int.parse(parts[i]!),
   ];
   final date = DateTime(year, month, day);
   // DateTime turns 31 February into 3 March.
-  return date.month == month && date.day == day ? date : null;
+  if (date.month != month || date.day != day) return null;
+  final instant = DateTime.tryParse(text);
+  // Any zone is read as UTC, no zone as the phone's own.
+  return instant != null && instant.isUtc ? indiaDay(instant) : date;
 }

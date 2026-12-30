@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show protected;
 import 'package:mulearn_app/core/network/paged_reload.dart';
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
@@ -12,8 +13,8 @@ typedef PageOf<T> = ({List<T> items, bool hasNext, int count});
 /// in all.
 typedef PagedRows<T> = ({PagedState<T> paged, int count});
 
-/// A list that loads page by page: its `build` returns [loadFirst], and the
-/// end of the list calls [loadMore].
+/// A list that loads page by page: its `build` watches its repository and
+/// returns [loadFirst], and the end of the list calls [loadMore].
 ///
 /// A reload starts at the first page again and drops a page that was still
 /// on its way. A page that fails keeps the rows, with the error in
@@ -28,12 +29,15 @@ mixin PagedRowsNotifier<T>
   int _generation = 0;
 
   /// Asks for one page; the first is 1.
+  @protected
   Future<PageOf<T>> fetchPage(int pageIndex);
 
   /// What tells two rows apart. A row that a new one pushed onto the next
   /// page is shown once.
+  @protected
   Object idOf(T row);
 
+  @protected
   Future<PagedRows<T>> loadFirst() async {
     _pageIndex = 1;
     _inFlight.reset();
@@ -74,7 +78,7 @@ mixin PagedRowsNotifier<T>
         count: page.count,
       ));
     } on Object catch (e, st) {
-      appLogger.w('Loading the next page failed', error: e, stackTrace: st);
+      appLogger.w('$runtimeType: no next page', error: e, stackTrace: st);
       if (!ref.mounted || generation != _generation) return;
       final rows = state.value ?? current;
       state = AsyncData((
