@@ -260,8 +260,16 @@ void main() {
 
     testWidgets('comes too late once it was decided on', (tester) async {
       await pump(tester, 'leave-wedding');
+      final reload = Completer<void>();
       adapter.routes[change] = (_) {
-        serveInternLeave(adapter, 'leave-wedding', {'status': 'APPROVED'});
+        final approved = internEnvelope(
+          internLeaveJson('leave-wedding', {'status': 'APPROVED'}),
+        );
+        adapter.routes[detail] = (_) {
+          // This one is to find out why. The next is the page's.
+          adapter.holds[detail] = reload.future;
+          return FakeResponse(200, approved);
+        };
         return FakeResponse(
           400,
           loadFixture('serializer/intern_leave_not_pending'),
@@ -269,6 +277,11 @@ void main() {
       };
       await cancel(tester);
       expect(find.text('This request was decided on already.'), findsOneWidget);
+      expect(find.text('Waiting for your Lead'), findsNothing);
+      expect(find.byType(MuDotsLoader), findsOneWidget);
+
+      reload.complete();
+      await settleIntern(tester);
       expect(status(tester), 'Approved');
       expect(find.byType(MuButton), findsNothing);
       await letToastLeave(tester);
@@ -298,6 +311,8 @@ void main() {
       await cancel(tester);
       expect(find.textContaining('Could not reach the server'), findsOneWidget);
       expect(status(tester), 'Waiting for your Lead');
+      // Only the page asks again: nobody said that it was decided on.
+      expect(sentTo(adapter, detail), hasLength(2));
       await letToastLeave(tester);
 
       // It got there, only the answer was lost.

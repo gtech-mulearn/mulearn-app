@@ -36,13 +36,6 @@ class _InternLeavesScreenState extends ConsumerState<InternLeavesScreen>
 
   LeaveActions get _leave => ref.read(leaveActionsProvider.notifier);
 
-  @override
-  void initState() {
-    super.initState();
-    // A form that was opened by a link leads here once it has sent a request.
-    hideIfReloaded(internLeavesControllerProvider);
-  }
-
   Future<void> _reload() => reloadInWorkspace(ref, () {
     _leave.reload();
     ref.invalidate(internOverviewProvider);
