@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/config/flavor_config.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
+import 'package:mulearn_app/core/router/material_pages.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
@@ -73,7 +74,7 @@ Future<GoRouter> pumpMentor(
     }),
   ]);
   addTearDown(container.dispose);
-  final router = GoRouter(initialLocation: location, routes: [
+  final router = GoRouter(initialLocation: location, routes: withMaterialPages([
     GoRoute(path: '/mentor', builder: (_, __) => const MentorHubScreen()),
     GoRoute(path: '/mentor/sessions', builder: (_, __) => const MentorSessionsScreen()),
     GoRoute(path: '/mentor/sessions/new', builder: (_, __) => const SessionFormScreen()),
@@ -85,7 +86,7 @@ Future<GoRouter> pumpMentor(
     GoRoute(path: '/mentor/tasks/:id', builder: (_, s) => MentorTaskScreen(id: s.pathParameters['id']!)),
     GoRoute(path: '/mentor/sessions/:id/edit', builder: (_, s) => SessionFormScreen(sessionId: s.pathParameters['id'])),
     GoRoute(path: '/mentor/sessions/:id', builder: (_, s) => MentorSessionDetailScreen(sessionId: s.pathParameters['id']!)),
-  ]);
+  ]));
   addTearDown(router.dispose);
   tester.view.physicalSize = const Size(1080, 4200);
   addTearDown(tester.view.resetPhysicalSize);
@@ -94,8 +95,9 @@ Future<GoRouter> pumpMentor(
   return router;
 }
 
+/// Long enough for replies to land and for a page to slide in or out.
 Future<void> settleMentor(WidgetTester tester) async {
-  for (var i = 0; i < 8; i++) {
+  for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 50));
   }
 }

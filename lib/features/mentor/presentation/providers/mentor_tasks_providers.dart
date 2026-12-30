@@ -106,12 +106,21 @@ Future<MentorTaskCounts> mentorTaskCounts(Ref ref) async {
 Future<MentorTask> mentorTask(Ref ref, String id) =>
     ref.watch(mentorTasksRepositoryProvider).get(id);
 
-/// What a task's group, type, level and skills are picked from. Kept for a
-/// little while, so opening the form again doesn't fetch them each time.
+/// What a task's group, type, level and skills are picked from.
 @Riverpod(retry: noRetry)
-Future<MentorTaskChoices> mentorTaskChoices(Ref ref) {
-  ref.keepRecent();
-  return ref.watch(mentorTasksRepositoryProvider).choices();
+Future<MentorTaskChoices> mentorTaskChoices(Ref ref) =>
+    ref.watch(mentorTasksRepositoryProvider).choices();
+
+/// What the form needs to open: the choices, and the task when it edits one.
+/// Both as they are now, because the fields are filled in only once.
+@Riverpod(retry: noRetry)
+Future<({MentorTaskChoices choices, MentorTask? task})> mentorTaskForm(
+  Ref ref,
+  String? id,
+) async {
+  final choices = ref.watch(mentorTaskChoicesProvider.future);
+  final task = id == null ? null : ref.watch(mentorTaskProvider(id).future);
+  return (choices: await choices, task: await task);
 }
 
 /// Proposing, changing and deleting a task. Each reloads the lists and the
@@ -135,17 +144,29 @@ class MentorTaskActions extends _$MentorTaskActions {
   /// Sends what differs from [before], [task] as the form opened. Not when
   /// a reviewer answered meanwhile: the backend takes an edit in any status,
   /// so it would take an approved task offline or wipe a note the mentor
-  /// hasn't read.
+  /// hasn't read. Nor when it would replace what someone else changed since
+  /// [task] was loaded.
   Future<String> update(
     MentorTask task,
     MentorTaskDraft draft, {
     required MentorTaskDraft before,
+    required MentorTaskChoices choices,
   }) => _run((tasks) async {
     try {
       final now = await tasks.get(task.id);
-      if (now.hasMovedOnSince(task)) {
-        throw const ApiException(
+      final replaced = draft.replaces(
+        before: before,
+        then: MentorTaskDraft.of(task, choices),
+        now: MentorTaskDraft.of(now, choices),
+      );
+      if (now.hasMovedOnSince(task) || replaced.isNotEmpty) {
+        const why =
+            'This changed while you were editing. Saving again replaces it.';
+        throw ApiException(
           message: 'Not saved: this task changed while you were editing.',
+          fieldErrors: {
+            for (final field in replaced) field: const [why],
+          },
         );
       }
       return await tasks.update(task.id, draft, before: before);

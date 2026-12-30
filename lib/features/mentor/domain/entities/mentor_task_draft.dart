@@ -107,6 +107,18 @@ abstract class MentorTaskDraft with _$MentorTaskDraft {
     };
   }
 
+  /// The fields where an edit of [before] would replace something newer: the
+  /// task was [then] when it was loaded, and is [now] after someone else
+  /// changed it.
+  Set<String> replaces({
+    required MentorTaskDraft before,
+    required MentorTaskDraft then,
+    required MentorTaskDraft now,
+  }) => toUpdateJson(before).keys
+      .toSet()
+      .intersection(now.toUpdateJson(then).keys.toSet())
+      .intersection(toUpdateJson(now).keys.toSet());
+
   static bool _same(Object? a, Object? b) => a is List && b is List
       ? a.length == b.length && a.toSet().containsAll(b)
       : a == b;

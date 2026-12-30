@@ -30,47 +30,39 @@ class MentorTaskFormScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final id = taskId;
     final title = id == null ? 'New task request' : 'Edit task request';
-    final choices = ref.watch(mentorTaskChoicesProvider);
-
-    Widget whenLoaded<T>(
-      AsyncValue<T> value, {
-      required VoidCallback retry,
-      required Widget Function(T value) builder,
-    }) => value.when(
-      // A reload behind the form keeps it on screen, also one that fails.
-      skipError: true,
-      skipLoadingOnReload: true,
-      loading: () => MuWorkspacePage(
-        title: title,
-        body: const Center(child: MuDotsLoader(label: 'Loading the form…')),
-      ),
-      error: (error, _) => MuWorkspacePage(
-        title: title,
-        body: ErrorRetryView(error: error, onRetry: retry),
-      ),
-      data: builder,
-    );
-
-    Widget form({MentorTask? editing}) => whenLoaded(
-      choices,
-      retry: () => ref.invalidate(mentorTaskChoicesProvider),
-      builder: (choices) => editing == null && choices.interestGroups.isEmpty
-          ? MuWorkspacePage(title: title, body: const _NoInterestGroup())
-          : _TaskForm(title: title, choices: choices, editing: editing),
-    );
-
-    if (id == null) return form();
-    final task = mentorTaskProvider(id);
-    return whenLoaded(
-      ref.watch(task),
-      retry: () => ref.invalidate(task),
-      builder: (task) => task.status.canEdit
-          ? form(editing: task)
-          : MuWorkspacePage(
-              title: title,
-              body: _NotEditable(id: id),
+    Widget page(Widget body) => MuWorkspacePage(title: title, body: body);
+    return ref
+        .watch(mentorTaskFormProvider(id))
+        .when(
+          // A reload behind the form keeps it on screen, also one that fails.
+          skipError: true,
+          skipLoadingOnReload: true,
+          loading: () => page(
+            const Center(child: MuDotsLoader(label: 'Loading the form…')),
+          ),
+          error: (error, _) => page(
+            ErrorRetryView(
+              error: error,
+              onRetry: () {
+                ref.invalidate(mentorTaskChoicesProvider);
+                if (id != null) ref.invalidate(mentorTaskProvider(id));
+              },
             ),
-    );
+          ),
+          data: (form) => switch (form.task) {
+            null when form.choices.interestGroups.isEmpty => page(
+              const _NoInterestGroup(),
+            ),
+            final task? when !task.status.canEdit => page(
+              _NotEditable(id: task.id),
+            ),
+            final task => _TaskForm(
+              title: title,
+              choices: form.choices,
+              editing: task,
+            ),
+          },
+        );
   }
 }
 
@@ -146,6 +138,9 @@ class _TaskFormState extends ConsumerState<_TaskForm>
   /// The "none" choice of the level picker.
   static const _noLevel = '';
 
+  /// A longer number may not fit the backend's column.
+  static const _maxDigits = 9;
+
   /// The fields in order, under the backend's names. An error shows under
   /// its field.
   final _fields = {
@@ -162,13 +157,19 @@ class _TaskFormState extends ConsumerState<_TaskForm>
     ])
       name: GlobalKey(),
   };
-  final _note = GlobalKey();
+
+  /// What is said about the task, above its fields.
+  final _about = GlobalKey();
+
+  /// The task as the form shows it. It stands still while the form is sent:
+  /// a saved task has lost its note, and the page would jump as it closes.
+  late MentorTask? _task = widget.editing;
 
   /// The fields as the form opened, to tell what was changed since.
   late final MentorTaskDraft _start;
 
   /// What the pickers offer, with the task's own values among them.
-  MentorTaskChoices get _choices => switch (widget.editing) {
+  MentorTaskChoices get _choices => switch (_task) {
     null => widget.choices,
     final task => widget.choices.including(task),
   };
@@ -176,7 +177,7 @@ class _TaskFormState extends ConsumerState<_TaskForm>
   /// The backend drops a skill that is no longer offered from a changed
   /// list, without a word.
   String? get _skillsHelp {
-    final gone = switch (widget.editing) {
+    final gone = switch (_task) {
       null => const <String>[],
       final task => [
         for (final skill in widget.choices.goneSkills(task)) skill.name,
@@ -193,7 +194,7 @@ class _TaskFormState extends ConsumerState<_TaskForm>
   }
 
   /// The reviewer sent the task back: saving it asks for another review.
-  bool get _sendsAgain => switch (widget.editing?.status) {
+  bool get _sendsAgain => switch (_task?.status) {
     TaskRequestStatus.changesRequested || TaskRequestStatus.rejected => true,
     _ => false,
   };
@@ -211,7 +212,7 @@ class _TaskFormState extends ConsumerState<_TaskForm>
   @override
   void initState() {
     super.initState();
-    _start = switch (widget.editing) {
+    _start = switch (_task) {
       null => MentorTaskDraft.blank(_choices),
       final task => MentorTaskDraft.of(task, _choices),
     };
@@ -228,11 +229,12 @@ class _TaskFormState extends ConsumerState<_TaskForm>
   @override
   void didUpdateWidget(_TaskForm old) {
     super.didUpdateWidget(old);
-    final task = widget.editing;
-    if (task == null || ReviewerNoteCard.headingFor(task) == null) return;
-    if (task.reviewerNote == old.editing?.reviewerNote) return;
-    // The reviewer answered while this was open: show what they wrote.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(_note));
+    if (_sending) return;
+    final (before, now) = (_task, widget.editing);
+    _task = now;
+    if (before == null || now == null || !now.hasMovedOnSince(before)) return;
+    // A reviewer answered while this was open: show what they wrote.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(_about));
   }
 
   @override
@@ -255,7 +257,7 @@ class _TaskFormState extends ConsumerState<_TaskForm>
     // Two taps can land before the button is switched off.
     if (_sending) return;
     final draft = _draft;
-    final editing = widget.editing;
+    final editing = _task;
     final problems = draft.problems(before: editing == null ? null : _start);
     if (problems.isNotEmpty) {
       _showErrors(problems);
@@ -274,7 +276,12 @@ class _TaskFormState extends ConsumerState<_TaskForm>
     try {
       final message = editing == null
           ? await actions.propose(draft)
-          : await actions.update(editing, draft, before: _start);
+          : await actions.update(
+              editing,
+              draft,
+              before: _start,
+              choices: widget.choices,
+            );
       if (!mounted) return;
       MuToast.show(context, message: message, type: MuToastType.success);
       _leave();
@@ -299,7 +306,7 @@ class _TaskFormState extends ConsumerState<_TaskForm>
   }
 
   void _leave() => closePage(
-    orGoTo: switch (widget.editing) {
+    orGoTo: switch (_task) {
       null => RoutePaths.mentorTasks,
       final task => RoutePaths.mentorTaskPath(task.id),
     },
@@ -344,12 +351,26 @@ class _TaskFormState extends ConsumerState<_TaskForm>
 
   @override
   Widget build(BuildContext context) {
-    final mu = context.mu;
-    final editing = widget.editing;
+    final task = _task;
     final choices = _choices;
     final fields = [
-      if (editing != null && ReviewerNoteCard.headingFor(editing) != null)
-        ReviewerNoteCard(key: _note, task: editing),
+      Column(
+        key: _about,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (task != null && ReviewerNoteCard.headingFor(task) != null) ...[
+            ReviewerNoteCard(task: task),
+            const SizedBox(height: MuSpacing.space4),
+          ],
+          Text(
+            task != null && task.isSwitchedOn
+                ? 'Learners can earn it now. Saving takes it offline until '
+                      'it’s approved.'
+                : 'A reviewer approves it before learners see it.',
+            style: context.mu.text.caption,
+          ),
+        ],
+      ),
       MuTextField(
         key: _fields['title'],
         enabled: !_sending,
@@ -389,7 +410,6 @@ class _TaskFormState extends ConsumerState<_TaskForm>
         key: _fields['ig'],
         enabled: !_sending,
         label: 'Interest group',
-        hint: 'Pick an interest group',
         options: [
           for (final group in choices.interestGroups)
             MuOption(group.id, group.name),
@@ -402,7 +422,6 @@ class _TaskFormState extends ConsumerState<_TaskForm>
         key: _fields['type'],
         enabled: !_sending,
         label: 'Type',
-        hint: 'Pick a type',
         options: [
           for (final type in choices.types) MuOption(type.id, type.name),
         ],
@@ -452,6 +471,7 @@ class _TaskFormState extends ConsumerState<_TaskForm>
         enabled: !_sending,
         label: 'Karma',
         controller: _karma,
+        maxLength: _maxDigits,
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         textInputAction: TextInputAction.next,
@@ -463,6 +483,7 @@ class _TaskFormState extends ConsumerState<_TaskForm>
         enabled: !_sending,
         label: 'Usage count',
         controller: _usage,
+        maxLength: _maxDigits,
         help: 'How many times one learner can earn it.',
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -476,31 +497,18 @@ class _TaskFormState extends ConsumerState<_TaskForm>
       saving: _sending,
       child: MuWorkspacePage(
         title: widget.title,
-        bottom: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              editing != null && editing.isSwitchedOn
-                  ? 'Learners can earn it now. Saving takes it offline until '
-                        'it’s approved.'
-                  : 'A reviewer approves it before learners see it.',
-              textAlign: TextAlign.center,
-              style: mu.text.caption,
-            ),
-            const SizedBox(height: MuSpacing.space2),
-            MuButton(
-              label: _sendsAgain
-                  ? 'Send again'
-                  : editing == null
-                  ? 'Send for approval'
-                  : 'Save changes',
-              loadingLabel: 'Sending…',
-              block: true,
-              loading: _sending,
-              onPressed: _sending ? null : () => unawaited(_send()),
-            ),
-          ],
+        // Only the button: with the keyboard open, all else takes room from
+        // the fields.
+        bottom: MuButton(
+          label: _sendsAgain
+              ? 'Send again'
+              : task == null
+              ? 'Send for approval'
+              : 'Save changes',
+          loadingLabel: 'Sending…',
+          block: true,
+          loading: _sending,
+          onPressed: _sending ? null : () => unawaited(_send()),
         ),
         // Not a lazy list: an error's field is found even when off screen.
         body: SingleChildScrollView(

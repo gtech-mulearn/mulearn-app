@@ -2,12 +2,10 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/features/mentor/presentation/providers/mentor_tasks_providers.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_task_form_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/student_requests_screen.dart';
 
@@ -146,7 +144,7 @@ void main() {
       expect(typed(tester, 'Usage count'), '1');
       for (final (label, value) in [
         ('Interest group', 'Web Development'),
-        ('Type', 'Pick a type'),
+        ('Type', 'Select'),
         ('Level (optional)', 'No level'),
       ]) {
         expect(
@@ -165,13 +163,15 @@ void main() {
     });
 
     testWidgets('takes 75 characters at most for the title and the hashtag, '
-        'and only digits for the numbers', (tester) async {
+        'and only nine digits for the numbers', (tester) async {
       await openNew(tester);
       for (final (label, text, kept) in [
         ('Title', 'a' * 80, 'a' * 75),
         ('Hashtag', '#${'a' * 80}', '#${'a' * 74}'),
         ('Karma', '-1x0', '10'),
         ('Usage count', '-2.5', '25'),
+        ('Karma', '1' * 20, '1' * 9),
+        ('Usage count', '2' * 20, '2' * 9),
       ]) {
         await type(tester, label, text);
         expect(typed(tester, label), kept, reason: label);
@@ -293,19 +293,35 @@ void main() {
       expect(find.text('Add a title.'), findsOneWidget);
     });
 
-    testWidgets('the first problem is brought into view', (tester) async {
-      await openNew(tester);
-      tester.view.physicalSize = const Size(1080, 1920);
-      await tester.pump();
-      await tester.ensureVisible(field('Usage count'));
-      await tester.pump();
-      expect(field('Title').hitTestable(), findsNothing);
+    for (final (how, motion) in [
+      ('', true),
+      (', at once without motion', false),
+    ]) {
+      testWidgets('the first problem is brought into view$how', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            FakeAccessibilityFeatures(disableAnimations: !motion);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        await openNew(tester);
+        tester.view.physicalSize = const Size(1080, 1920);
+        await tester.pump();
+        await tester.ensureVisible(field('Usage count'));
+        await tester.pump();
+        expect(field('Title').hitTestable(), findsNothing);
 
-      await tapButton(tester, 'Send for approval');
+        await tester.tap(find.widgetWithText(MuButton, 'Send for approval'));
+        await tester.pump();
+        expect(
+          field('Title').hitTestable(),
+          motion ? findsNothing : findsOneWidget,
+        );
+        await settleMentor(tester);
 
-      expect(field('Title').hitTestable(), findsOneWidget);
-      expect(find.text('Add a title.').hitTestable(), findsOneWidget);
-    });
+        expect(field('Title').hitTestable(), findsOneWidget);
+        expect(find.text('Add a title.').hitTestable(), findsOneWidget);
+      });
+    }
 
     testWidgets('a hashtag that is taken says so until it is changed', (
       tester,
@@ -375,6 +391,25 @@ void main() {
           findsOneWidget,
         );
       }
+    });
+
+    testWidgets('a refused field that isn’t on the form is told in a message', (
+      tester,
+    ) async {
+      adapter.routes['POST $_tasks'] = (_) => FakeResponse(400, {
+        ...loadFixture('serializer/mentor_task_invalid'),
+        'message': {
+          'general': <String>[],
+          'bonus_karma': ['A valid integer is required.'],
+        },
+      });
+      await openNew(tester);
+      await fillRequired(tester);
+      await tapButton(tester, 'Send for approval');
+
+      expect(find.text('A valid integer is required.'), findsOneWidget);
+      expect(typed(tester, 'Title'), 'Intro to Git');
+      await endToast(tester);
     });
 
     for (final (what, reply, message) in [
@@ -462,54 +497,38 @@ void main() {
       expect(router.state.uri.path, '/mentor/applications');
     });
 
-    testWidgets('opened again soon, it doesn’t load the choices again', (
-      tester,
-    ) async {
-      await pump(tester, '/mentor/tasks');
-      for (var i = 0; i < 2; i++) {
-        await tapButton(tester, 'New task request');
-        expect(field('Title'), findsOneWidget);
-        await pressBack(tester);
-        await tester.pump(const Duration(seconds: 1));
-      }
-
-      expect(sent('GET', _groups), hasLength(1));
-    });
-
-    testWidgets('choices that load again behind it leave what was filled in, '
-        'and new ones are offered', (tester) async {
-      await openNew(tester);
-      await type(tester, 'Title', 'Intro to Git');
-      Future<void> reload(FakeResponse groups) async {
-        adapter.routes['GET $_groups'] = (_) => groups;
-        ProviderScope.containerOf(
-          tester.element(find.byType(MentorTaskFormScreen)),
-        ).invalidate(mentorTaskChoicesProvider);
-        await settleMentor(tester);
-      }
-
-      await reload(const FakeResponse(-1, null));
-      expect(typed(tester, 'Title'), 'Intro to Git');
-
-      await reload(
-        FakeResponse(
+    for (final (what, before) in [
+      ('failed to load', () => const FakeResponse(-1, null)),
+      ('were none', () => FakeResponse(200, okEnvelope(const <Object>[]))),
+      (
+        'were others',
+        () => FakeResponse(
           200,
           okEnvelope([
-            {'id': _webDevelopment, 'name': 'Web Development'},
             {'id': 'ig-cyber', 'name': 'Cyber Security'},
           ]),
         ),
-      );
-      expect(typed(tester, 'Title'), 'Intro to Git');
-      await pick(tester, 'Interest group', 'Cyber Security');
-      expect(
-        find.descendant(
-          of: select('Interest group'),
-          matching: find.text('Cyber Security'),
-        ),
-        findsOneWidget,
-      );
-    });
+      ),
+    ]) {
+      testWidgets('groups that $what a moment ago are asked for again', (
+        tester,
+      ) async {
+        adapter.routes['GET $_groups'] = (_) => before();
+        await pump(tester, '/mentor/tasks');
+        await tapButton(tester, 'New task request');
+        await pressBack(tester);
+        await tester.pump(const Duration(seconds: 1));
+
+        adapter.routes['GET $_groups'] = (_) =>
+            FakeResponse(200, loadFixture('dev/mentor_ig_dropdown'));
+        await tapButton(tester, 'New task request');
+        await fillRequired(tester);
+        await tapButton(tester, 'Send for approval');
+
+        expect(sent('POST', _tasks), [containsPair('ig', _webDevelopment)]);
+        await endToast(tester);
+      });
+    }
 
     testWidgets('a failed load offers a retry', (tester) async {
       adapter.routes['GET $_groups'] = (_) => const FakeResponse(-1, null);
@@ -549,6 +568,23 @@ void main() {
       await settleMentor(tester);
       expect(find.byType(MentorTaskFormScreen), findsNothing);
       await endToast(tester);
+    });
+
+    testWidgets('an earlier refusal no longer shows', (tester) async {
+      adapter.routes['POST $_tasks'] = (_) =>
+          recorded(400, 'mentor_task_hashtag_taken');
+      await openNew(tester);
+      await fillRequired(tester);
+      await tapButton(tester, 'Send for approval');
+      final taken = find.text('A task with this hashtag already exists.');
+      expect(taken, findsOneWidget);
+
+      final reply = hold();
+      await tapButton(tester, 'Send for approval');
+      expect(taken, findsNothing);
+      reply.complete();
+      await settleMentor(tester);
+      expect(taken, findsOneWidget);
     });
 
     testWidgets('nothing can be typed or picked, and back waits', (
@@ -674,6 +710,120 @@ void main() {
   });
 
   group('changing a task', () {
+    testWidgets(
+      'starts with the task as it is now, not as its page showed it',
+      (tester) async {
+        await pump(tester, '/mentor/tasks/task-1');
+        serve({'title': 'Renamed on the web', 'karma': 50});
+        final slow = Completer<void>();
+        adapter.holds['GET $_task'] = slow.future;
+        await tester.tap(find.byTooltip('Edit task'));
+        await settleMentor(tester);
+        expect(find.byType(MuTextField), findsNothing);
+
+        slow.complete();
+        await settleMentor(tester);
+        expect(typed(tester, 'Title'), 'Renamed on the web');
+        expect(typed(tester, 'Karma'), '50');
+      },
+    );
+
+    testWidgets('a field that changed elsewhere meanwhile is replaced only on '
+        'a second try', (tester) async {
+      await openEdit(tester);
+      await type(tester, 'Title', 'My title');
+      await type(tester, 'Karma', '25');
+      serve({'title': 'Their title', 'usage_count': 3});
+      await tapButton(tester, 'Save changes');
+
+      expect(sent('PUT', _task), isEmpty);
+      final overtaken = find.text(
+        'This changed while you were editing. Saving again replaces it.',
+      );
+      expect(overtaken, findsOneWidget);
+      expect(
+        find.descendant(of: field('Title'), matching: overtaken),
+        findsOneWidget,
+      );
+      expect(typed(tester, 'Title'), 'My title');
+
+      await tapButton(tester, 'Save changes');
+      expect(sent('PUT', _task), [
+        {'title': 'My title', 'karma': 25},
+      ]);
+      await endToast(tester);
+    });
+
+    testWidgets('other fields that changed elsewhere meanwhile stay as they '
+        'are', (tester) async {
+      await openEdit(tester);
+      await type(tester, 'Karma', '25');
+      serve({'title': 'Their title', 'usage_count': 3});
+      await tapButton(tester, 'Save changes');
+
+      expect(sent('PUT', _task), [
+        {'karma': 25},
+      ]);
+      await endToast(tester);
+    });
+
+    testWidgets('a save whose reply got lost goes through on the next try', (
+      tester,
+    ) async {
+      await openEdit(tester);
+      await type(tester, 'Title', 'Task one');
+      adapter.routes['PUT $_task'] = (_) {
+        // It arrived, and the connection dropped after that.
+        adapter.routes['GET $_task'] = (_) => const FakeResponse(-1, null);
+        return const FakeResponse(-1, null);
+      };
+      await tapButton(tester, 'Save changes');
+      expect(find.textContaining('Could not reach the server'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 7));
+
+      serve({'title': 'Task one'});
+      adapter.routes['PUT $_task'] = (_) =>
+          recorded(200, 'mentor_task_updated');
+      await tapButton(tester, 'Save changes');
+      expect(sent('PUT', _task), hasLength(2));
+      expect(find.byType(MentorTaskFormScreen), findsNothing);
+      await endToast(tester);
+    });
+
+    testWidgets('a field it doesn’t send is not in the way', (tester) async {
+      // Only staff can set such karma.
+      serve({'karma': 20000});
+      await openEdit(tester);
+      await type(tester, 'Title', 'Task one');
+      await tapButton(tester, 'Save changes');
+
+      expect(sent('PUT', _task), [
+        {'title': 'Task one'},
+      ]);
+      await endToast(tester);
+    });
+
+    testWidgets('leaves the fields room above the keyboard, also with large '
+        'text', (tester) async {
+      serve({'active': true});
+      tester.platformDispatcher.textScaleFactorTestValue = 3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pump(tester, '/mentor/tasks/task-1/edit');
+      // A 320 × 568 phone with its keyboard open.
+      tester.view
+        ..physicalSize = const Size(960, 1704)
+        ..viewInsets = const FakeViewPadding(bottom: 759);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pump();
+      await settleMentor(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(SingleChildScrollView)).height,
+        greaterThan(100),
+      );
+    });
+
     testWidgets('starts with the task and sends only what changed', (
       tester,
     ) async {
@@ -701,7 +851,10 @@ void main() {
       expect(find.text('Flutter'), findsOneWidget);
 
       await type(tester, 'Karma', '25');
-      serve({'karma': 25});
+      adapter.routes['PUT $_task'] = (_) {
+        serve({'karma': 25});
+        return recorded(200, 'mentor_task_updated');
+      };
       await tapButton(tester, 'Save changes');
 
       expect(sent('PUT', _task), [
@@ -864,11 +1017,15 @@ void main() {
       await endToast(tester);
     });
 
-    testWidgets('a failed load offers a retry', (tester) async {
+    testWidgets('offline at first, one retry loads all of it', (tester) async {
       adapter.routes['GET $_task'] = (_) => const FakeResponse(-1, null);
+      adapter.routes['GET $_groups'] = (_) => const FakeResponse(-1, null);
       await pump(tester, '/mentor/tasks/task-1/edit');
+      expect(find.textContaining('Could not reach the server'), findsOneWidget);
 
       serve();
+      adapter.routes['GET $_groups'] = (_) =>
+          FakeResponse(200, loadFixture('dev/mentor_ig_dropdown'));
       await tapButton(tester, 'Retry');
       expect(typed(tester, 'Title'), 'Task 1');
     });
@@ -899,16 +1056,23 @@ void main() {
       expect(find.widgetWithText(MuPill, 'Approved'), findsOneWidget);
     });
 
-    testWidgets('approved while its page was open: the form doesn’t open', (
-      tester,
-    ) async {
-      await pump(tester, '/mentor/tasks/task-1');
+    testWidgets('approved while its page was open: the form doesn’t open, and '
+        'leads back to that page', (tester) async {
+      final router = await pump(tester, '/mentor/requests');
+      unawaited(router.push('/mentor/tasks/task-1'));
+      await settleMentor(tester);
       serve({'approval_status': 'approved', 'active': true});
       await tester.tap(find.byTooltip('Edit task'));
       await settleMentor(tester);
 
       expect(find.text('This task can’t be changed'), findsOneWidget);
       expect(field('Karma'), findsNothing);
+      await tapButton(tester, 'See the task');
+      await tester.pump(const Duration(seconds: 1));
+      expect(router.state.uri.path, '/mentor/tasks/task-1');
+      await pressBack(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(router.state.uri.path, '/mentor/requests');
     });
 
     testWidgets('sent back while the form was open: shows the note first, and '
@@ -1014,6 +1178,34 @@ void main() {
         await endToast(tester);
       });
     }
+
+    testWidgets('keeps its note on screen until it has closed', (tester) async {
+      serve({
+        'approval_status': 'changes_requested',
+        'rejection_reason': 'Add clear steps.',
+      });
+      await openEdit(tester);
+      adapter.routes['PUT $_task'] = (_) {
+        serve();
+        return recorded(200, 'mentor_task_updated');
+      };
+      await tester.tap(find.widgetWithText(MuButton, 'Send again'));
+      await tester.pump();
+
+      final form = find.byType(MentorTaskFormScreen);
+      var frames = 0;
+      while (form.evaluate().isNotEmpty && frames < 100) {
+        expect(
+          find.descendant(of: form, matching: find.text('Add clear steps.')),
+          findsOneWidget,
+          reason: 'frame $frames',
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+        frames++;
+      }
+      expect(form, findsNothing);
+      await endToast(tester);
+    });
 
     testWidgets('a refused field comes into view, not the note again', (
       tester,

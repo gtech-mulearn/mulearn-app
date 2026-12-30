@@ -229,14 +229,12 @@ final class MentorTaskFamily extends $Family
   String toString() => r'mentorTaskProvider';
 }
 
-/// What a task's group, type, level and skills are picked from. Kept for a
-/// little while, so opening the form again doesn't fetch them each time.
+/// What a task's group, type, level and skills are picked from.
 
 @ProviderFor(mentorTaskChoices)
 final mentorTaskChoicesProvider = MentorTaskChoicesProvider._();
 
-/// What a task's group, type, level and skills are picked from. Kept for a
-/// little while, so opening the form again doesn't fetch them each time.
+/// What a task's group, type, level and skills are picked from.
 
 final class MentorTaskChoicesProvider
     extends
@@ -248,8 +246,7 @@ final class MentorTaskChoicesProvider
     with
         $FutureModifier<MentorTaskChoices>,
         $FutureProvider<MentorTaskChoices> {
-  /// What a task's group, type, level and skills are picked from. Kept for a
-  /// little while, so opening the form again doesn't fetch them each time.
+  /// What a task's group, type, level and skills are picked from.
   MentorTaskChoicesProvider._()
     : super(
         from: null,
@@ -276,7 +273,101 @@ final class MentorTaskChoicesProvider
   }
 }
 
-String _$mentorTaskChoicesHash() => r'4ac8f1689387774014de46da0a4de3a69f249a62';
+String _$mentorTaskChoicesHash() => r'b0cd6601a4d8f3c1f890cb8eb8b48fa0ecb71329';
+
+/// What the form needs to open: the choices, and the task when it edits one.
+/// Both as they are now, because the fields are filled in only once.
+
+@ProviderFor(mentorTaskForm)
+final mentorTaskFormProvider = MentorTaskFormFamily._();
+
+/// What the form needs to open: the choices, and the task when it edits one.
+/// Both as they are now, because the fields are filled in only once.
+
+final class MentorTaskFormProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<({MentorTaskChoices choices, MentorTask? task})>,
+          ({MentorTaskChoices choices, MentorTask? task}),
+          FutureOr<({MentorTaskChoices choices, MentorTask? task})>
+        >
+    with
+        $FutureModifier<({MentorTaskChoices choices, MentorTask? task})>,
+        $FutureProvider<({MentorTaskChoices choices, MentorTask? task})> {
+  /// What the form needs to open: the choices, and the task when it edits one.
+  /// Both as they are now, because the fields are filled in only once.
+  MentorTaskFormProvider._({
+    required MentorTaskFormFamily super.from,
+    required String? super.argument,
+  }) : super(
+         retry: noRetry,
+         name: r'mentorTaskFormProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$mentorTaskFormHash();
+
+  @override
+  String toString() {
+    return r'mentorTaskFormProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<({MentorTaskChoices choices, MentorTask? task})>
+  $createElement($ProviderPointer pointer) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<({MentorTaskChoices choices, MentorTask? task})> create(Ref ref) {
+    final argument = this.argument as String?;
+    return mentorTaskForm(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is MentorTaskFormProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$mentorTaskFormHash() => r'65a465ce6bca97a6dd06cd3f4cd0b15800e01055';
+
+/// What the form needs to open: the choices, and the task when it edits one.
+/// Both as they are now, because the fields are filled in only once.
+
+final class MentorTaskFormFamily extends $Family
+    with
+        $FunctionalFamilyOverride<
+          FutureOr<({MentorTaskChoices choices, MentorTask? task})>,
+          String?
+        > {
+  MentorTaskFormFamily._()
+    : super(
+        retry: noRetry,
+        name: r'mentorTaskFormProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// What the form needs to open: the choices, and the task when it edits one.
+  /// Both as they are now, because the fields are filled in only once.
+
+  MentorTaskFormProvider call(String? id) =>
+      MentorTaskFormProvider._(argument: id, from: this);
+
+  @override
+  String toString() => r'mentorTaskFormProvider';
+}
 
 /// Proposing, changing and deleting a task. Each reloads the lists and the
 /// hub's counts, even if the screen closed meanwhile (keep-alive), and
@@ -323,7 +414,7 @@ final class MentorTaskActionsProvider
   }
 }
 
-String _$mentorTaskActionsHash() => r'4ab57ded83ade886a2b1e4f23c492a703f96d29a';
+String _$mentorTaskActionsHash() => r'15424fe5c6909fa2a1068f1a73e4d287a0d1c901';
 
 /// Proposing, changing and deleting a task. Each reloads the lists and the
 /// hub's counts, even if the screen closed meanwhile (keep-alive), and

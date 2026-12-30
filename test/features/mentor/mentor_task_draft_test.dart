@@ -333,6 +333,72 @@ void main() {
       });
     });
 
+    group('of a task that changed elsewhere meanwhile', () {
+      Set<String> replaces(MentorTaskDraft mine, MentorTask now) =>
+          mine.replaces(
+            before: before,
+            then: before,
+            now: MentorTaskDraft.of(now, choices),
+          );
+      final mine = before.copyWith(
+        title: 'Mine',
+        hashtag: 'mine',
+        description: 'Mine.',
+        karma: 50,
+        usageCount: 5,
+        interestGroupId: 'ig-ai',
+        typeId: 'type-project',
+        levelId: 'lvl-1',
+        skillIds: ['skill-dart'],
+      );
+      final theirs = task.copyWith(
+        title: 'Theirs',
+        hashtag: '#theirs',
+        description: null,
+        karma: 70,
+        usageCount: 7,
+        interestGroup: 'Cyber Security',
+        type: 'Quiz',
+        level: null,
+        skills: [],
+      );
+
+      test('replaces a newer value in each field it sends', () {
+        expect(replaces(mine, theirs), mine.toUpdateJson(before).keys.toSet());
+        expect(replaces(mine, theirs), hasLength(9));
+        expect(replaces(before.copyWith(karma: 50), theirs), {'karma'});
+      });
+
+      test('replaces nothing when it sends other fields', () {
+        expect(
+          replaces(before.copyWith(title: 'Mine'), task.copyWith(karma: 70)),
+          isEmpty,
+        );
+        expect(replaces(before, theirs), isEmpty);
+        expect(replaces(mine, task), isEmpty);
+      });
+
+      // Such as when the reply to an earlier save got lost.
+      test('replaces nothing when the newer value is the same', () {
+        expect(
+          replaces(
+            mine.copyWith(interestGroupId: 'ig-web'),
+            task.copyWith(
+              title: 'Mine',
+              hashtag: '#mine',
+              description: 'Mine.',
+              karma: 50,
+              usageCount: 5,
+              type: 'Project',
+              level: 'lvl1',
+              skills: [(id: 'skill-dart', name: 'Dart')],
+            ),
+          ),
+          isEmpty,
+        );
+      });
+    });
+
     test('checks only what it sends', () {
       // The Admin's own endpoint takes any number, or no karma at all.
       final odd = MentorTaskDraft.of(
