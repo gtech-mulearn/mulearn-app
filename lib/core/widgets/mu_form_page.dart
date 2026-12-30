@@ -22,7 +22,9 @@ class MuFormPage extends StatelessWidget {
   final String title;
   final List<Widget> fields;
   final String submitLabel;
-  final VoidCallback onSubmit;
+
+  /// Null while there is nothing that can be sent.
+  final VoidCallback? onSubmit;
 
   /// While true the button waits, and so does going back.
   final bool sending;

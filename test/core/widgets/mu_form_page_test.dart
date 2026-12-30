@@ -3,13 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/widgets/mu_form_page.dart';
 
+void _nothing() {}
+
 void main() {
   final name = TextEditingController();
 
   /// Opens the form over another page.
   Future<void> open(
     WidgetTester tester, {
-    VoidCallback? onSubmit,
+    VoidCallback? onSubmit = _nothing,
     bool sending = false,
     bool dirty = false,
     int fields = 1,
@@ -30,7 +32,7 @@ void main() {
                 builder: (_) => MuFormPage(
                   title: 'New thing',
                   submitLabel: 'Create thing',
-                  onSubmit: onSubmit ?? () {},
+                  onSubmit: onSubmit,
                   sending: sending,
                   dirty: dirty,
                   controllers: [name],
@@ -67,6 +69,16 @@ void main() {
 
     await tester.tap(find.text('Create thing'));
     expect(sent, 1);
+  });
+
+  testWidgets('without anything to send the button is off, not the page', (
+    tester,
+  ) async {
+    await open(tester, onSubmit: null);
+    expect(tester.widget<MuButton>(find.byType(MuButton)).onPressed, isNull);
+    expect(find.text('Create thing'), findsOneWidget);
+    await goBack(tester);
+    expect(find.text('New thing'), findsNothing);
   });
 
   testWidgets('while it is sent the button and going back wait', (
