@@ -13,9 +13,13 @@ import 'package:mulearn_app/core/utils/web_link.dart';
 /// browser. Only web links open: any other scheme a description carries
 /// (an app handoff, a file, a phone number) is ignored.
 class MuMarkdown extends ConsumerWidget {
-  const MuMarkdown(this.text, {super.key});
+  const MuMarkdown(this.text, {this.keepLineBreaks = false, super.key});
 
   final String text;
+
+  /// Whether a single line break in [text] is one on screen too. Markdown
+  /// makes a space of it, which surprises whoever typed the text in the app.
+  final bool keepLineBreaks;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -24,6 +28,7 @@ class MuMarkdown extends ConsumerWidget {
     final body = mu.text.body.copyWith(color: c.ink2, height: 1.55);
     return MarkdownBody(
       data: unescapeLiteralUnicode(text),
+      softLineBreak: keepLineBreaks,
       onTapLink: (_, href, _) {
         if (tryParseWebLink(href) case final uri?) {
           unawaited(ref.read(openExternalProvider)(uri));
