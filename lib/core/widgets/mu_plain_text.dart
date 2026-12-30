@@ -23,7 +23,9 @@ class MuPlainText extends ConsumerStatefulWidget {
 }
 
 class _MuPlainTextState extends ConsumerState<MuPlainText> {
-  static final _link = RegExp(r'https?://[^\s<>"]+', caseSensitive: false);
+  /// A bar or a backtick can't be in a link: it stands around one, in a
+  /// table or as Markdown.
+  static final _link = RegExp(r'https?://[^\s<>"|`]+', caseSensitive: false);
 
   /// The text in parts; a part with a link opens it.
   List<({String text, TapGestureRecognizer? open})> _parts = const [];
@@ -77,21 +79,21 @@ class _MuPlainTextState extends ConsumerState<MuPlainText> {
     return parts;
   }
 
-  /// A full stop or a bracket right after a link belongs to the sentence,
-  /// unless the bracket was opened inside the link.
+  /// A full stop, a Markdown mark or a bracket right after a link belongs to
+  /// the sentence, unless the bracket was opened inside the link.
   static String _withoutPunctuation(String link) {
+    /// How many more brackets are closed than opened.
+    int unopened(String open, String close) =>
+        close.allMatches(link).length - open.allMatches(link).length;
+    var round = unopened('(', ')');
+    var square = unopened('[', ']');
     var end = link.length;
     while (end > 0) {
-      final last = link[end - 1];
-      final opening = switch (last) {
-        ')' => '(',
-        ']' => '[',
-        _ => null,
+      final belongs = switch (link[end - 1]) {
+        ')' => round-- <= 0,
+        ']' => square-- <= 0,
+        final last => !".,;:!?'’”…*_~".contains(last),
       };
-      final kept = link.substring(0, end);
-      final belongs = opening == null
-          ? !".,;:!?'’”…".contains(last)
-          : opening.allMatches(kept).length >= last.allMatches(kept).length;
       if (belongs) break;
       end--;
     }

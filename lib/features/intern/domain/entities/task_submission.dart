@@ -42,8 +42,7 @@ abstract class TaskSubmission with _$TaskSubmission {
         linkField: 'Enter the link to your work.'
       else if (tryParseWebLink(link) == null)
         linkField:
-            'Enter a full link that starts with https://, like '
-            'https://github.com/…'
+            'Enter one full link without spaces, like https://github.com/…'
       else if (link.length > linkMax)
         linkField: 'A link can have at most $linkMax characters.',
       if (task.needsLateReason && lateReason.isEmpty)

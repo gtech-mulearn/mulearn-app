@@ -125,7 +125,7 @@ void main() {
       await tester.pump();
       expect(find.text('Enter the link to your work.'), findsNothing);
       await send(tester);
-      expect(find.textContaining('Enter a full link'), findsOneWidget);
+      expect(find.textContaining('Enter one full link'), findsOneWidget);
       expect(sent('task-checklist'), isEmpty);
     });
 

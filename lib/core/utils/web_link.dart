@@ -3,8 +3,11 @@
 bool isWebLink(Uri uri) =>
     (uri.isScheme('https') || uri.isScheme('http')) && uri.host.isNotEmpty;
 
-/// [text] as a web link, or null when it is something else.
+/// [text] as a web link, or null when it is something else: words around a
+/// link, for one, or two links.
 Uri? tryParseWebLink(String? text) {
-  final uri = Uri.tryParse(text?.trim() ?? '');
+  final link = text?.trim() ?? '';
+  if (link.contains(RegExp(r'\s'))) return null;
+  final uri = Uri.tryParse(link);
   return uri != null && isWebLink(uri) ? uri : null;
 }

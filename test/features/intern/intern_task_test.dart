@@ -180,10 +180,11 @@ void main() {
         'javascript:alert(1)',
         'https://',
         'my work',
+        '$good and $good',
       ]) {
         expect(
           problems(link)['output_link'],
-          startsWith('Enter a full link that starts with https://'),
+          startsWith('Enter one full link'),
           reason: link,
         );
       }

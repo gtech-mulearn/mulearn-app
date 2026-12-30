@@ -23,6 +23,8 @@ void main() {
       'file:///etc/hosts',
       'tel:+911234567890',
       'https://[bad',
+      'https://example.org and more',
+      'https://example.org\nhttps://example.com',
     ]) {
       expect(tryParseWebLink(other), isNull, reason: '$other');
     }
