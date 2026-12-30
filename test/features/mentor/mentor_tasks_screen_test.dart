@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 
@@ -77,24 +80,36 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('an approved task that was switched off is not shown as live', (
-    tester,
-  ) async {
+  testWidgets('each status has its own icon and colour', (tester) async {
+    final looks = [
+      ('pending', false, LucideIcons.clock, MuFeedTone.pending),
+      ('changes_requested', false, LucideIcons.pencil, MuFeedTone.problem),
+      ('rejected', false, LucideIcons.x, MuFeedTone.problem),
+      ('approved', true, LucideIcons.check, MuFeedTone.done),
+      ('approved', false, LucideIcons.pause, MuFeedTone.neutral),
+    ];
     adapter.routes['GET $_tasks'] = (_) => FakeResponse(
       200,
       pagedEnvelope([
-        row({'approval_status': 'approved', 'active': false}),
+        for (final (i, (status, active, _, _)) in looks.indexed)
+          row({'id': 't-$i', 'approval_status': status, 'active': active}),
       ]),
     );
     await pump(tester);
 
     expect(
+      [
+        for (final look in tester.widgetList<MuFeedIcon>(
+          find.byType(MuFeedIcon),
+        ))
+          (look.icon, look.tone),
+      ],
+      [for (final (_, _, icon, tone) in looks) (icon, tone)],
+    );
+    // Approved, then switched off: not shown as live.
+    expect(
       find.text('Approved, inactive · #task-1 · Web Development'),
       findsOneWidget,
-    );
-    expect(
-      tester.widget<MuFeedIcon>(find.byType(MuFeedIcon)).tone,
-      MuFeedTone.neutral,
     );
   });
 
@@ -144,35 +159,46 @@ void main() {
     expect(find.text('4 tasks'), findsOneWidget);
   });
 
-  testWidgets('search and status go together', (tester) async {
+  testWidgets('search and status go together, whichever comes first', (
+    tester,
+  ) async {
     await pump(tester);
-    await tapChip(tester, 'Rejected');
+    for (final (search, chip, status) in [
+      ('git', 'Rejected', 'rejected'),
+      ('docker', 'Approved', 'approved'),
+    ]) {
+      await tester.enterText(find.byType(TextField), search);
+      await tester.pump(const Duration(seconds: 1));
+      await settleMentor(tester);
+      await tapChip(tester, chip);
 
-    await tester.enterText(find.byType(TextField), 'git');
-    await tester.pump(const Duration(seconds: 1));
-    await settleMentor(tester);
-
-    expect(queriesTo(adapter, _tasks).last, {
-      'pageIndex': '1',
-      'perPage': '20',
-      'sortBy': '-created_at',
-      'search': 'git',
-      'approval_status': 'rejected',
-    });
+      expect(queriesTo(adapter, _tasks).last, {
+        'pageIndex': '1',
+        'perPage': '20',
+        'sortBy': '-created_at',
+        'search': search,
+        'approval_status': status,
+      });
+    }
   });
 
   testWidgets('scrolling to the end adds the next page', (tester) async {
     adapter.routes['GET $_tasks'] = (o) {
       final first = o.uri.queryParameters['pageIndex'] == '1';
-      return FakeResponse(
-        200,
-        pagedEnvelope([
-          for (var i = first ? 1 : 21; i <= (first ? 20 : 22); i++)
-            row({'id': 't-$i', 'title': 'Task no. $i'}),
-        ], isNext: first),
-      );
+      final body = pagedEnvelope([
+        for (var i = first ? 1 : 21; i <= (first ? 20 : 22); i++)
+          row({'id': 't-$i', 'title': 'Task no. $i'}),
+      ], isNext: first);
+      final page = body['response'] as Map<String, dynamic>;
+      (page['pagination'] as Map<String, dynamic>)['count'] = 22;
+      return FakeResponse(200, body);
     };
     await pump(tester);
+    expect(
+      find.text('22 tasks'),
+      findsOneWidget,
+      reason: 'all there are, not the 20 loaded',
+    );
 
     await tester.scrollUntilVisible(
       find.text('Task no. 22'),
@@ -209,6 +235,34 @@ void main() {
     expect(find.text('Task 1'), findsOneWidget);
   });
 
+  testWidgets('a refresh while the next page loads keeps the tasks on '
+      'screen', (tester) async {
+    // Three tasks end above the fold, so page 2 is asked for at once.
+    adapter.routes['GET $_tasks'] = (o) {
+      final first = o.uri.queryParameters['pageIndex'] == '1';
+      return FakeResponse(
+        200,
+        pagedEnvelope([
+          for (var i = first ? 1 : 4; i <= (first ? 3 : 6); i++)
+            row({'id': 't-$i', 'title': 'Task no. $i'}),
+        ], isNext: first),
+      );
+    };
+    await pumpMentor(tester, adapter, '/mentor/tasks');
+    final replies = Completer<void>();
+    adapter.holds['GET $_tasks'] = replies.future;
+    await tester.fling(find.text('Task no. 1'), const Offset(0, 500), 1000);
+    await tester.pump(const Duration(seconds: 1));
+    await settleMentor(tester);
+
+    expect(queriesTo(adapter, _tasks).last['pageIndex'], '1');
+    expect(find.text('Task no. 1'), findsOneWidget);
+
+    replies.complete();
+    await tester.pump(const Duration(seconds: 1));
+    await settleMentor(tester);
+  });
+
   testWidgets('no tasks at all says what a request is', (tester) async {
     adapter.routes['GET $_tasks'] = (_) =>
         FakeResponse(200, pagedEnvelope(const []));
@@ -219,6 +273,7 @@ void main() {
       MuStateVariant.noTasks,
     );
     expect(find.text('No task requests yet'), findsOneWidget);
+    expect(find.text('0 tasks'), findsNothing);
 
     await tapChip(tester, 'Rejected');
     expect(
