@@ -154,6 +154,9 @@ abstract final class RoutePaths {
   static const String mentorSessionDetail = '/mentor/sessions/:id';
   static String mentorSessionDetailPath(String id) => '/mentor/sessions/$id';
 
+  /// The tasks a mentor proposed.
+  static const String mentorTasks = '/mentor/tasks';
+
   /// A mentor's applications, and the form (open to anyone with the Mentor
   /// role, approved or not: it's how they get approved).
   static const String mentorApplications = '/mentor/applications';

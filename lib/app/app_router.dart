@@ -62,6 +62,7 @@ import 'package:mulearn_app/features/mentor/presentation/screens/mentor_applicat
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_hub_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_session_detail_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_sessions_screen.dart';
+import 'package:mulearn_app/features/mentor/presentation/screens/mentor_tasks_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/session_form_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/student_requests_screen.dart';
 import 'package:mulearn_app/features/notifications/presentation/screens/notifications_screen.dart';
@@ -449,6 +450,14 @@ GoRouter goRouter(Ref ref) {
           select: (a) => a.mentor,
           role: 'Mentor',
           builder: (_) => const StudentRequestsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.mentorTasks,
+        builder: (_, __) => WorkspaceGate(
+          select: (a) => a.mentor,
+          role: 'Mentor',
+          builder: (_) => const MentorTasksScreen(),
         ),
       ),
       // No WorkspaceGate: applying is how a mentor gets the workspace.
