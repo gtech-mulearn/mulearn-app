@@ -10,3 +10,10 @@ String? textOrNull(Object? value) {
 
 int? intOrNull(Object? value) =>
     value is num ? value.toInt() : int.tryParse('${value ?? ''}');
+
+/// Null in the database counts as no.
+bool isTrue(Object? value) => value == true;
+
+/// A moment, in UTC.
+DateTime? instantOrNull(Object? value) =>
+    DateTime.tryParse('${value ?? ''}')?.toUtc();

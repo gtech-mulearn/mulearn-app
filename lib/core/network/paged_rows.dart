@@ -89,17 +89,27 @@ mixin PagedRowsNotifier<T>
   }
 
   /// Puts [row] in the place of the one with its id, for a row whose own
-  /// page loaded or changed it since the list did. A list that is loading
-  /// again goes on doing so.
-  void replaceRow(T row) {
+  /// page loaded or changed it since the list did.
+  void replaceRow(T row) =>
+      _edit(idOf(row), (rows, at) => [...rows]..[at] = row);
+
+  /// Takes the row with [id] out: it no longer exists. Load the list again,
+  /// too, if it has more pages: they all moved up by one.
+  void removeRow(Object id) => _edit(id, (rows, at) => [...rows]..removeAt(at));
+
+  /// Changes the rows where the one with [id] is, if it is there. A list that
+  /// is loading again goes on doing so.
+  void _edit(Object id, List<T> Function(List<T> rows, int at) change) {
     final current = state.value;
-    final items = current?.paged.items ?? <T>[];
-    final at = items.indexWhere((other) => idOf(other) == idOf(row));
-    if (current == null || at < 0) return;
+    if (current == null) return;
+    final rows = current.paged.items;
+    final at = rows.indexWhere((row) => idOf(row) == id);
+    if (at < 0) return;
+    final changed = change(rows, at);
     final reloads = state.isLoading;
     state = AsyncData((
-      paged: current.paged.copyWith(items: [...items]..[at] = row),
-      count: current.count,
+      paged: current.paged.copyWith(items: changed),
+      count: current.count - rows.length + changed.length,
     ));
     // Keeps the rows it is set over.
     if (reloads) state = const AsyncLoading();

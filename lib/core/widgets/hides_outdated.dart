@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mulearn_app/core/network/paged_rows.dart';
+import 'package:mulearn_app/core/utils/showing_retry.dart';
 
 /// For a page showing a value that a form on top of it changes.
 ///
@@ -23,11 +24,12 @@ mixin HidesOutdated<W extends StatefulWidget> on State<W> {
     setState(() => _outdated = (_identity(now.value),));
   }
 
-  /// [loaded], without a value that is out of date.
+  /// [loaded], without a value that is out of date. A Retry shows that it
+  /// loads ([ShowingRetry]).
   AsyncValue<T> upToDate<T>(AsyncValue<T> loaded) => switch (_outdated) {
     (final old,) when identical(_identity(loaded.value), old) =>
       loaded.unwrapPrevious(),
-    _ => loaded,
+    _ => loaded.showingRetry,
   };
 
   /// A paged list is a record, which has no identity; its rows have one.

@@ -310,6 +310,42 @@ void main() {
     }
   });
 
+  group('removing a row', () {
+    void remove(int id) => container.read(list.notifier).removeRow(id);
+
+    test('takes it out, and counts one less', () async {
+      await container.read(list.future);
+      remove(5);
+
+      expect(view().paged.items, [0, 1, 2, 3, 4, 6, 7, 8, 9]);
+      expect(view().count, 29);
+      expect(view().paged.hasMore, isTrue);
+      expect(server.asked, [1], reason: 'nothing is loaded again');
+    });
+
+    test('changes nothing when the list does not have it', () async {
+      await container.read(list.future);
+      final before = container.read(list);
+      remove(77);
+      expect(container.read(list), same(before));
+    });
+
+    test('a list that is loading again goes on doing so', () async {
+      await container.read(list.future);
+      final reload = server.hold = Completer();
+      container
+        ..invalidate(list)
+        ..read(list);
+      remove(5);
+      expect(container.read(list).isLoading, isTrue);
+      expect(view().paged.items, isNot(contains(5)));
+
+      final fresh = container.read(list.future);
+      reload.complete();
+      expect((await fresh).count, 30, reason: 'what the server says counts');
+    });
+  });
+
   test('a list that closed meanwhile takes nothing in', () async {
     await container.read(list.future);
     final late = server.hold = Completer();

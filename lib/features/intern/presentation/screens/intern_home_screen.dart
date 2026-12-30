@@ -1,11 +1,16 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
+import 'package:mulearn_app/core/utils/showing_retry.dart';
 import 'package:mulearn_app/core/widgets/hub_group.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_overview.dart';
@@ -43,6 +48,7 @@ class InternHomeScreen extends ConsumerWidget {
             const SizedBox(height: MuSpacing.space3),
             ref
                 .watch(internOverviewProvider)
+                .showingRetry
                 .when(
                   skipError: true,
                   skipLoadingOnReload: true,
@@ -58,6 +64,20 @@ class InternHomeScreen extends ConsumerWidget {
                       ? const _NoTeamCard()
                       : _Standing(overview),
                 ),
+            HubGroup(
+              'Your work',
+              rows: [
+                (
+                  icon: LucideIcons.listChecks,
+                  tone: MuFeedTone.event,
+                  title: 'Tasks',
+                  caption: 'What your Lead assigned to you',
+                  status: null,
+                  urgent: false,
+                  onTap: () => unawaited(context.push(RoutePaths.internTasks)),
+                ),
+              ],
+            ),
             HubGroup(
               'Help',
               rows: [

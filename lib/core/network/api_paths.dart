@@ -589,6 +589,20 @@ abstract final class InternPaths {
   /// join_date, total_intern_karma, completed_tasks, total_interns}`; 400
   /// "Not an intern." for someone in no team.
   static const String status = '$_base/overview/status/';
+
+  /// `GET ?all&search&sortBy&pageIndex&perPage` (`InternTaskMineAPI`) →
+  /// `{data, pagination}`: the caller's tasks. Without `all=true` those of
+  /// earlier teams are left out. `search` looks in the title and the status.
+  static const String tasks = '$_base/tasks/mine/';
+
+  /// `PATCH {status?, output_link?, late_reason?}` (`InternTaskSubmitAPI`):
+  /// moves one of the caller's tasks, hands it in or changes what was handed
+  /// in. Answers with a message only; 400 for whatever isn't allowed.
+  static String task(String id) => '$_base/tasks/${Uri.encodeComponent(id)}/';
+
+  /// `GET` one of the caller's tasks (`InternTaskDetailAPI`); 400 when there
+  /// is none.
+  static String taskDetail(String id) => '${task(id)}detail/';
 }
 
 // --- Campus workspace — `api/dashboard/campus/urls.py` (Plan 4) ---

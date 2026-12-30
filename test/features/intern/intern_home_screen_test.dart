@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fixtures.dart';
@@ -78,8 +81,15 @@ void main() {
     expect(find.text('Retry'), findsOneWidget);
     expect(find.text('You’re not in an intern team yet'), findsNothing);
 
-    adapter.routes[_status] = works;
+    final reply = Completer<void>();
+    adapter
+      ..routes[_status] = works
+      ..holds[_status] = reply.future;
     await tester.tap(find.text('Retry'));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Retry'), findsNothing);
+    expect(find.byType(MuDotsLoader), findsOneWidget);
+    reply.complete();
     await settleIntern(tester);
     expect(find.text('168'), findsOneWidget);
     expect(find.text('Retry'), findsNothing);

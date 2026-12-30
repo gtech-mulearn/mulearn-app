@@ -1,0 +1,89 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/network/missing_item.dart';
+import 'package:mulearn_app/core/utils/showing_retry.dart';
+import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/core/widgets/mu_refresh.dart';
+import 'package:mulearn_app/core/widgets/mu_state_display.dart';
+
+/// The page of one of the intern's records: a loader, what went wrong with a
+/// Retry, "not found" with a way back, or the record, which can be pulled
+/// down to load it again.
+class InternItemPage<T extends Object> extends StatelessWidget {
+  const InternItemPage({
+    required this.title,
+    required this.item,
+    required this.onRetry,
+    required this.onRefresh,
+    required this.missingTitle,
+    required this.missingText,
+    required this.orGoTo,
+    required this.builder,
+    this.bottom,
+    super.key,
+  });
+
+  /// The top bar's title.
+  final String title;
+  final AsyncValue<T> item;
+  final VoidCallback onRetry;
+
+  /// Await the real refetch here.
+  final Future<void> Function() onRefresh;
+
+  /// Shown when the backend has no such record (any more).
+  final String missingTitle;
+  final String missingText;
+
+  /// Where "Go back" leads when the page was opened by a link.
+  final String orGoTo;
+
+  /// What the page shows of the record, from top to bottom.
+  final List<Widget> Function(T item) builder;
+
+  /// The record's main action, pinned under the page.
+  final Widget? Function(T item)? bottom;
+
+  @override
+  Widget build(BuildContext context) {
+    // Also when it goes missing while it is on screen.
+    final missing = item.isMissing;
+    final shown = missing ? null : item.value;
+    return MuWorkspacePage(
+      title: title,
+      bottom: shown == null ? null : bottom?.call(shown),
+      body: missing
+          ? SingleChildScrollView(
+              padding: muListPadding,
+              child: MuStateDisplay(
+                variant: MuStateVariant.notFound,
+                title: missingTitle,
+                description: missingText,
+                action: MuButton(
+                  label: 'Go back',
+                  variant: MuButtonVariant.ghost,
+                  onPressed: () =>
+                      context.canPop() ? context.pop() : context.go(orGoTo),
+                ),
+              ),
+            )
+          : item.showingRetry.when(
+              skipError: true,
+              skipLoadingOnReload: true,
+              loading: () => const Center(child: MuDotsLoader()),
+              error: (error, _) =>
+                  ErrorRetryView(error: error, onRetry: onRetry),
+              data: (item) => MuRefresh(
+                onRefresh: onRefresh,
+                child: ListView(
+                  padding: muListPadding,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: builder(item),
+                ),
+              ),
+            ),
+    );
+  }
+}

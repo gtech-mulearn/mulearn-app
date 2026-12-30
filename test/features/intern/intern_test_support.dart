@@ -54,6 +54,46 @@ Map<String, dynamic> internFixture(
   };
 }
 
+/// One of the recorded tasks (`task-otp`, `task-notes`, …) as the backend
+/// sends it, in a list or by itself, with [changes] applied.
+Map<String, dynamic> internTaskJson(
+  String id, [
+  Map<String, dynamic> changes = const {},
+]) {
+  final list =
+      loadFixtureResponse('serializer/intern_tasks')! as Map<String, dynamic>;
+  final task = (list['data'] as List<dynamic>)
+      .cast<Map<String, dynamic>>()
+      .singleWhere((task) => task['id'] == id);
+  return {...task, ...changes};
+}
+
+/// A page of a list with [rows]; [count] is how many there are in all.
+Map<String, dynamic> internPageOf(
+  List<Map<String, dynamic>> rows, {
+  bool hasNext = false,
+  int? count,
+}) => internEnvelope({
+  'data': rows,
+  'pagination': {
+    'count': count ?? rows.length,
+    'totalPages': hasNext ? 2 : 1,
+    'isNext': hasNext,
+    'isPrev': false,
+    'nextPage': hasNext ? 2 : null,
+  },
+});
+
+/// Makes the backend answer with the recorded task [id], [changes] applied,
+/// when its page asks for it.
+void serveInternTask(
+  FakeHttpAdapter adapter,
+  String id, [
+  Map<String, dynamic> changes = const {},
+]) =>
+    adapter.routes['GET $internBase/tasks/$id/detail/'] = (_) =>
+        FakeResponse(200, internEnvelope(internTaskJson(id, changes)));
+
 /// A recorded intern's account, and the workspace's reads. [verified] false
 /// is someone whose Intern role nobody has verified.
 FakeHttpAdapter internAdapter({bool verified = true}) => FakeHttpAdapter({
@@ -67,6 +107,8 @@ FakeHttpAdapter internAdapter({bool verified = true}) => FakeHttpAdapter({
   ),
   'GET $internBase/overview/status/': (_) =>
       FakeResponse(200, loadFixture('serializer/intern_status')),
+  'GET $internBase/tasks/mine/': (_) =>
+      FakeResponse(200, loadFixture('serializer/intern_tasks')),
 });
 
 /// Opens the app's own intern routes, gate included, at [location].
@@ -130,6 +172,18 @@ Future<void> settleIntern(WidgetTester tester) async {
   for (var i = 0; i < 12; i++) {
     await tester.pump(const Duration(milliseconds: 50));
   }
+}
+
+/// Long enough for a toast to leave; it covers the top bar.
+Future<void> letToastLeave(WidgetTester tester) async {
+  await tester.pump(const Duration(seconds: 7));
+  await settleIntern(tester);
+}
+
+/// Goes back like the phone's own back button or gesture.
+Future<void> goBack(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await settleIntern(tester);
 }
 
 /// Pulls the page down as far as a refresh needs, and lets it load.

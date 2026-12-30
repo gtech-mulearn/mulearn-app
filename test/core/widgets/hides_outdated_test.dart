@@ -161,6 +161,24 @@ void main() {
     expect(find.text('newer'), findsOneWidget);
   });
 
+  testWidgets('a retry after a failed first load shows that it loads', (
+    tester,
+  ) async {
+    final second = Completer<Object>();
+    _answers = [() => throw StateError('down'), () => second.future];
+    await pump(tester);
+    await tester.pump();
+    expect(find.text('failed'), findsOneWidget);
+
+    container.invalidate(_value);
+    await tester.pump();
+    expect(find.text('loading'), findsOneWidget);
+    second.complete('here');
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('here'), findsOneWidget);
+  });
+
   testWidgets('a paged list is told by its rows', (tester) async {
     PagedRows<String> rows(String row) =>
         (paged: PagedState(items: [row], hasMore: false), count: 1);

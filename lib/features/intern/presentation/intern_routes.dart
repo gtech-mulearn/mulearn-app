@@ -4,11 +4,23 @@ import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/role_titles.dart';
 import 'package:mulearn_app/core/widgets/workspace_gate.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_home_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_task_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_task_submit_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_tasks_screen.dart';
 
 /// The intern workspace's routes, each behind the verified Intern role.
 /// `app_router.dart` spreads them in.
 List<RouteBase> internRoutes() => [
   _route(RoutePaths.intern, (_) => const InternHomeScreen()),
+  _route(RoutePaths.internTasks, (_) => const InternTasksScreen()),
+  _route(
+    RoutePaths.internTask,
+    (state) => InternTaskScreen(id: state.pathParameters['id']!),
+  ),
+  _route(
+    RoutePaths.internTaskSubmit,
+    (state) => InternTaskSubmitScreen(id: state.pathParameters['id']!),
+  ),
 ];
 
 GoRoute _route(String path, Widget Function(GoRouterState state) build) =>

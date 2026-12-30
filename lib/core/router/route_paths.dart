@@ -180,6 +180,15 @@ abstract final class RoutePaths {
   /// The intern workspace's home.
   static const String intern = '/intern';
 
+  /// The tasks the Lead assigned, one of them, and the form that hands it in.
+  static const String internTasks = '/intern/tasks';
+  static const String internTask = '/intern/tasks/:id';
+  static const String internTaskSubmit = '/intern/tasks/:id/submit';
+  static String internTaskPath(String id) =>
+      '/intern/tasks/${Uri.encodeComponent(id)}';
+  static String internTaskSubmitPath(String id) =>
+      '${internTaskPath(id)}/submit';
+
   /// Read-only view of another user's profile by muid.
   static const String publicProfile = '/u/:muid';
   static String publicProfilePath(String muid) => '/u/$muid';
