@@ -11,7 +11,6 @@ import '../../support/fixtures.dart';
 import 'mentor_test_support.dart';
 
 const _tasks = '$mentorBase/tasks/';
-const _failure = FakeResponse(-1, null);
 
 /// Paging through the proposed tasks, and reloading them meanwhile.
 void main() {
@@ -19,25 +18,15 @@ void main() {
   late FakeHttpAdapter adapter;
   late ProviderContainer container;
 
+  /// The pages that never arrive.
+  late Set<int> failing;
+
   Map<String, dynamic> task(String id) {
     final page = loadFixtureResponse('serializer/mentor_tasks')! as Map;
     return {...(page['data'] as List).last as Map<String, dynamic>, 'id': id};
   }
 
   int pageOf(Uri uri) => int.parse(uri.queryParameters['pageIndex']!);
-
-  /// Four pages of 20 tasks; the pages in [failing] never arrive.
-  void serve({Set<int> failing = const {}}) =>
-      adapter.routes['GET $_tasks'] = (o) {
-        final page = pageOf(o.uri);
-        if (failing.contains(page)) return _failure;
-        return FakeResponse(
-          200,
-          pagedEnvelope([
-            for (var i = 1; i <= 20; i++) task('page $page, task $i'),
-          ], isNext: page < 4),
-        );
-      };
 
   /// Holds the next replies back until [release] is called.
   Completer<void> hold() {
@@ -51,8 +40,20 @@ void main() {
   List<int> asked() => [for (final r in adapter.requests) pageOf(r.uri)];
 
   setUp(() async {
-    adapter = FakeHttpAdapter({});
-    serve();
+    failing = {};
+    // Four pages of 20 tasks.
+    adapter = FakeHttpAdapter({
+      'GET $_tasks': (o) {
+        final page = pageOf(o.uri);
+        if (failing.contains(page)) return const FakeResponse(-1, null);
+        return FakeResponse(
+          200,
+          pagedEnvelope([
+            for (var i = 1; i <= 20; i++) task('page $page, task $i'),
+          ], isNext: page < 4),
+        );
+      },
+    });
     container = ProviderContainer(
       retry: (_, __) => null,
       overrides: [dioProvider.overrideWithValue(fakeDio(adapter))],
@@ -74,14 +75,14 @@ void main() {
 
   test('a page that fails says so, keeps the tasks and can be tried '
       'again', () async {
-    serve(failing: {2});
+    failing = {2};
     await loadMore();
 
     expect(view().paged.loadMoreError, isNotNull);
     expect(view().paged.isLoadingMore, isFalse);
     expect(view().paged.items, hasLength(20));
 
-    serve();
+    failing = {};
     await loadMore();
     expect(asked(), [1, 2, 2]);
     expect(view().paged.loadMoreError, isNull);
@@ -100,11 +101,9 @@ void main() {
     expect(ids.last, 'page 2, task 1');
   });
 
-  for (final (what, failing) in [
-    ('lands', <int>{}),
-    ('fails', {3}),
-  ]) {
-    test('a page asked for before a reload is dropped when it $what', () async {
+  for (final fails in [false, true]) {
+    test('a page asked for before a reload is dropped when it '
+        '${fails ? 'fails' : 'lands'}', () async {
       await loadMore();
       final late = hold();
       final loading = loadMore();
@@ -125,14 +124,13 @@ void main() {
       reload.complete();
       await fresh;
 
-      serve(failing: failing);
+      if (fails) failing = {3};
       late.complete();
       await loading;
       expect(view().paged.items, hasLength(20));
       expect(view().paged.isLoadingMore, isFalse);
       expect(view().paged.loadMoreError, isNull);
 
-      serve();
       await loadMore();
       expect(asked().last, 2);
       expect(view().paged.items, hasLength(40));
@@ -144,7 +142,7 @@ void main() {
     final loading = loadMore();
     await pumpEventQueue();
     unawaited(adapter.holds.remove('GET $_tasks'));
-    serve(failing: {1});
+    failing = {1};
     await expectLater(container.refresh(list.future), throwsA(anything));
     expect(view().paged.isLoadingMore, isFalse);
     late.complete();
