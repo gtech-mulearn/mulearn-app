@@ -1,8 +1,6 @@
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
-import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_state.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
@@ -108,15 +106,3 @@ String taskRatingLabel(TaskRating rating) => switch (rating) {
   TaskRating.good => 'Good',
   TaskRating.excellent => 'Excellent',
 };
-
-/// "Due today", "Due Fri 2 Jan", "Was due yesterday".
-String taskDueLabel(DateTime deadline, DateTime today) {
-  final days = daysBetween(today, deadline);
-  final day = switch (days) {
-    0 => 'today',
-    1 => 'tomorrow',
-    -1 => 'yesterday',
-    _ => formatDayNear(deadline, today),
-  };
-  return days < 0 ? 'Was due $day' : 'Due $day';
-}

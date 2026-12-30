@@ -6,6 +6,7 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/reload_in_workspace.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
+import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/utils/search_debouncer.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
@@ -239,7 +240,7 @@ class _TaskRow extends StatelessWidget {
         // Only the first submission has to be in time.
         if (task.deadline case final deadline?
             when task.isOpen && task.submittedAt == null)
-          taskDueLabel(deadline, today),
+          formatDue(deadline, today),
         if (showTeam) ?task.team?.name,
       ].join(' · '),
       trailing: karma > 0 ? MuFeedAmount('+${formatCount(karma)}') : null,

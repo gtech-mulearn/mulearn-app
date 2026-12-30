@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/named_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_task_choice.dart';
@@ -120,7 +121,7 @@ class _Task extends StatelessWidget {
           subtitle: [
             if (choice.status case final status?) taskStatusLabel(status),
             if (choice.deadline case final deadline? when !choice.isSubmitted)
-              taskDueLabel(deadline, today),
+              formatDue(deadline, today),
           ].join(' · '),
           value: picked != null,
           onChanged: onChanged == null

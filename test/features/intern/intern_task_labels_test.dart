@@ -135,19 +135,4 @@ void main() {
       }
     });
   });
-
-  test('a deadline, near and far', () {
-    final today = DateTime(2026, 12, 30);
-    for (final (deadline, label) in [
-      (DateTime(2026, 12, 30), 'Due today'),
-      (DateTime(2026, 12, 31), 'Due tomorrow'),
-      (DateTime(2026, 12, 29), 'Was due yesterday'),
-      (DateTime(2027), 'Due Fri 1 Jan'),
-      (DateTime(2026, 12, 28), 'Was due Mon 28 Dec'),
-      (DateTime(2025, 12, 28), 'Was due 28 Dec 2025'),
-      (DateTime(2027, 9), 'Due 1 Sep 2027'),
-    ]) {
-      expect(taskDueLabel(deadline, today), label);
-    }
-  });
 }

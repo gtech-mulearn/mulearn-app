@@ -86,6 +86,19 @@ String formatDayNear(DateTime day, DateTime today) =>
     ? formatDate(day)
     : formatDayHeading(day, today);
 
+/// Until when something is wanted: "Due today", "Due Fri 2 Jan", "Was due
+/// yesterday".
+String formatDue(DateTime day, DateTime today) {
+  final days = daysBetween(today, day);
+  final near = switch (days) {
+    0 => 'today',
+    1 => 'tomorrow',
+    -1 => 'yesterday',
+    _ => formatDayNear(day, today),
+  };
+  return days < 0 ? 'Was due $near' : 'Due $near';
+}
+
 /// When something happens, as people say it: "Starts in 30 min",
 /// "Live now", "Today · 6:00 PM", "Tomorrow · 6:00 PM", "Fri 20 Nov ·
 /// 6:00 PM", "Ended · Today". All arguments are local.
