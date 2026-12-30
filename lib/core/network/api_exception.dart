@@ -40,7 +40,10 @@ enum ApiErrorKind {
 ///     `message.user.full_name` / `message.user.email`, not flat. Flattened
 ///     to the leaf field name (`errorFor('full_name')`) regardless of
 ///     nesting depth, since that's what a form field needs to key off of.
-///  3. Raw top-level field-keyed errors (`{"email": ["..."]}`, no `message`
+///  3. The same field-keyed errors as one object inside `general`
+///     (`CustomResponse(general_message=serializer.errors)`, about 40 views):
+///     read like shape 2.
+///  4. Raw top-level field-keyed errors (`{"email": ["..."]}`, no `message`
 ///     wrapper) — kept as a fallback; not observed on this backend but cheap
 ///     to keep covering in case a future endpoint uses it.
 class ApiException implements Exception {
@@ -78,18 +81,28 @@ class ApiException implements Exception {
       case DioExceptionType.badResponse:
         final data = e.response?.data;
         if (data is Map<String, dynamic>) {
-          return ApiException.fromEnvelopeBody(data, statusCode: e.response?.statusCode);
+          return ApiException.fromEnvelopeBody(
+            data,
+            statusCode: e.response?.statusCode,
+          );
         }
         // DRF's default handler: a ValidationError raised outside
         // is_valid() (e.g. in a serializer's create()) is a bare list.
         if (data is List) {
-          final messages = [for (final m in data) if (m is String && m.trim().isNotEmpty) m.trim()];
+          final messages = [
+            for (final m in data)
+              if (m is String && m.trim().isNotEmpty) m.trim(),
+          ];
           if (messages.isNotEmpty) {
-            return ApiException(message: messages.join('\n'), statusCode: e.response?.statusCode);
+            return ApiException(
+              message: messages.join('\n'),
+              statusCode: e.response?.statusCode,
+            );
           }
         }
         return ApiException(
-          message: 'Request failed'
+          message:
+              'Request failed'
               '${e.response?.statusCode != null ? ' (${e.response?.statusCode})' : ''}.',
           statusCode: e.response?.statusCode,
         );
@@ -109,9 +122,17 @@ class ApiException implements Exception {
     if (message is Map<String, dynamic>) {
       final general = message['general'];
       final fieldErrors = _flattenFieldErrors(message);
-      if (general is List && general.isNotEmpty) {
+      final sentences = <String>[];
+      for (final item in general is List ? general : const <dynamic>[]) {
+        if (item is Map<String, dynamic>) {
+          _addErrors(fieldErrors, _flattenFieldErrors(item));
+        } else {
+          sentences.add(item.toString());
+        }
+      }
+      if (sentences.isNotEmpty) {
         return ApiException(
-          message: general.map((e) => e.toString()).join('\n'),
+          message: sentences.join('\n'),
           statusCode: status,
           fieldErrors: fieldErrors,
         );
@@ -134,10 +155,14 @@ class ApiException implements Exception {
     // envelope's `response` can also carry plain data strings.
     final response = data['response'];
     if (response is Map<String, dynamic>) {
-      final responseErrors = _flattenFieldErrors(response, acceptStrings: false);
+      final responseErrors = _flattenFieldErrors(
+        response,
+        acceptStrings: false,
+      );
       if (responseErrors.isNotEmpty) {
         return ApiException(
-          message: responseErrors.values.first.firstOrNull ?? 'Validation failed.',
+          message:
+              responseErrors.values.first.firstOrNull ?? 'Validation failed.',
           statusCode: status,
           fieldErrors: responseErrors,
         );
@@ -207,6 +232,8 @@ class ApiException implements Exception {
   /// Recursively flattens field errors to leaf field names, skipping
   /// `general` (handled separately) at every nesting level. E.g.
   /// `{"general": [], "user": {"email": ["..."]}}` → `{"email": ["..."]}`.
+  /// A list of objects (one per row of a `many=True` field) is read the same
+  /// way.
   /// [acceptStrings] keeps bare string leaves as errors; pass `false` for
   /// `response` bodies, where only DRF's list-of-messages leaves are errors.
   static Map<String, List<String>> _flattenFieldErrors(
@@ -217,7 +244,14 @@ class ApiException implements Exception {
     for (final entry in node.entries) {
       if (entry.key == 'general') continue;
       final value = entry.value;
-      if (value is List) {
+      if (value is List && value.any((e) => e is Map)) {
+        for (final row in value.whereType<Map<String, dynamic>>()) {
+          _addErrors(
+            result,
+            _flattenFieldErrors(row, acceptStrings: acceptStrings),
+          );
+        }
+      } else if (value is List) {
         result[entry.key] = value.map((e) => e.toString()).toList();
       } else if (value is Map<String, dynamic>) {
         result.addAll(_flattenFieldErrors(value, acceptStrings: acceptStrings));
@@ -228,13 +262,27 @@ class ApiException implements Exception {
     return result;
   }
 
+  /// Adds [more] to [errors], keeping both when a field is in each.
+  static void _addErrors(
+    Map<String, List<String>> errors,
+    Map<String, List<String>> more,
+  ) {
+    for (final MapEntry(key: field, value: messages) in more.entries) {
+      errors[field] = [...?errors[field], ...messages];
+    }
+  }
+
   static Map<String, List<String>> _parseFieldErrors(
     Map<String, dynamic> data,
   ) {
     final result = <String, List<String>>{};
     for (final entry in data.entries) {
-      if (const {'hasError', 'statusCode', 'message', 'response'}
-          .contains(entry.key)) {
+      if (const {
+        'hasError',
+        'statusCode',
+        'message',
+        'response',
+      }.contains(entry.key)) {
         continue;
       }
       final value = entry.value;
