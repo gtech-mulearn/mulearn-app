@@ -2,9 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/core/network/missing_item.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/reload_in_workspace.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
@@ -14,6 +12,7 @@ import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/mu_paged_list.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
+import 'package:mulearn_app/core/widgets/opens_rows.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_filter.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
@@ -32,7 +31,7 @@ class InternTasksScreen extends ConsumerStatefulWidget {
 }
 
 class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
-    with HidesOutdated<InternTasksScreen> {
+    with HidesOutdated<InternTasksScreen>, OpensRows<InternTasksScreen> {
   /// The chips after "All", what needs work first.
   static const _statuses = [
     InternTaskStatus.overdue,
@@ -73,37 +72,14 @@ class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
     );
   }
 
-  /// Opens [task]'s page, which loads it fresh. If it changed there or
-  /// meanwhile, or is gone, its row says so afterwards.
-  Future<void> _open(InternTask task) async {
-    final before = ref.read(internTasksControllerProvider(_filter));
-    final page = ref.listenManual(
-      internTaskControllerProvider(task.id),
-      (_, _) {},
-    );
-    await context.push<void>(RoutePaths.internTaskPath(task.id));
-    if (!mounted) return;
-    final now = page.read();
-    page.close();
-    final provider = internTasksControllerProvider(_filter);
-    final list = ref.read(provider.notifier);
-    if (now.isMissing) {
-      list.removeRow(task.id);
-    } else if (now.isLoading || now.hasError) {
-      // What it is now isn't known. After a change the list loads again, too:
-      // the old rows would show the task as it was before.
-      return hideIfReloaded(provider, since: before);
-    } else if (now.value case final newer? when newer != task) {
-      list.replaceRow(newer);
-    } else {
-      return;
-    }
-    // It may belong in other lists than before. After a change they load
-    // again already.
-    if (!ref.read(provider).isLoading) {
-      ref.invalidate(internTasksControllerProvider);
-    }
-  }
+  Future<void> _open(InternTask task) => openRow(
+    task,
+    path: RoutePaths.internTaskPath(task.id),
+    item: internTaskControllerProvider(task.id),
+    list: () => internTasksControllerProvider(_filter),
+    rows: () => ref.read(internTasksControllerProvider(_filter).notifier),
+    reload: () => ref.invalidate(internTasksControllerProvider),
+  );
 
   @override
   Widget build(BuildContext context) {

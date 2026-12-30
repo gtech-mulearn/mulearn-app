@@ -444,7 +444,7 @@ void main() {
   });
 
   group('removing a row', () {
-    void remove(int id) => container.read(list.notifier).removeRow(id);
+    void remove(int row) => container.read(list.notifier).removeRow(row);
 
     test('takes it out, and counts one less', () async {
       await container.read(list.future);

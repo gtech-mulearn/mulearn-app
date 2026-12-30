@@ -115,9 +115,10 @@ mixin PagedRowsNotifier<T>
   void replaceRow(T row) =>
       _edit(idOf(row), (rows, at) => [...rows]..[at] = row);
 
-  /// Takes the row with [id] out: it no longer exists. Load the list again,
-  /// too, if it has more pages: they all moved up by one.
-  void removeRow(Object id) => _edit(id, (rows, at) => [...rows]..removeAt(at));
+  /// Takes the one with the id of [row] out: it no longer exists. Load the
+  /// list again, too, if it has more pages: they all moved up by one.
+  void removeRow(T row) =>
+      _edit(idOf(row), (rows, at) => [...rows]..removeAt(at));
 
   /// Changes the rows where the one with [id] is, if it is there. A list that
   /// is loading again goes on doing so.
