@@ -414,7 +414,7 @@ final class MentorTaskActionsProvider
   }
 }
 
-String _$mentorTaskActionsHash() => r'15424fe5c6909fa2a1068f1a73e4d287a0d1c901';
+String _$mentorTaskActionsHash() => r'a3dc87f64a21c7a8e02851e04c078623491bd064';
 
 /// Proposing, changing and deleting a task. Each reloads the lists and the
 /// hub's counts, even if the screen closed meanwhile (keep-alive), and

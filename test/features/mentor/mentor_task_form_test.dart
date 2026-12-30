@@ -26,13 +26,16 @@ void main() {
       FakeResponse(status, loadFixture('serializer/$fixture'));
 
   /// The recorded task (waiting for approval) with [changes] applied.
-  void serve([Map<String, dynamic> changes = const {}]) {
+  FakeResponse taskWith(Map<String, dynamic> changes) {
     final task = loadFixtureResponse('serializer/mentor_task_detail')!;
-    adapter.routes['GET $_task'] = (_) => FakeResponse(
+    return FakeResponse(
       200,
       okEnvelope({...task as Map<String, dynamic>, ...changes}),
     );
   }
+
+  void serve([Map<String, dynamic> changes = const {}]) =>
+      adapter.routes['GET $_task'] = (_) => taskWith(changes);
 
   setUp(() {
     adapter = mentorAdapter();
@@ -57,8 +60,8 @@ void main() {
       pump(tester, '/mentor/tasks/new');
 
   /// Opens the edit form from the task's page, as a mentor does.
-  Future<void> openEdit(WidgetTester tester) async {
-    await pump(tester, '/mentor/tasks/task-1');
+  Future<GoRouter> openEdit(WidgetTester tester) async {
+    final router = await pump(tester, '/mentor/tasks/task-1');
     final edit = find.byTooltip('Edit task');
     await tester.tap(
       edit.evaluate().isEmpty
@@ -66,6 +69,7 @@ void main() {
           : edit,
     );
     await settleMentor(tester);
+    return router;
   }
 
   Future<void> pressBack(WidgetTester tester) async {
@@ -74,6 +78,13 @@ void main() {
   }
 
   Finder field(String label) => find.widgetWithText(MuTextField, label);
+
+  /// What a field says when someone else changed it too.
+  final overtaken = find.text(
+    'This changed while you were editing. Saving again replaces it.',
+  );
+  Finder overtakenIn(Finder field) =>
+      find.descendant(of: field, matching: overtaken);
 
   String typed(WidgetTester tester, String label) => tester
       .widget<EditableText>(
@@ -89,6 +100,10 @@ void main() {
   }
 
   Finder select(String label) => find.widgetWithText(MuSelectField, label);
+
+  /// What a picker shows as picked.
+  Finder pickedIn(String label, String option) =>
+      find.descendant(of: select(label), matching: find.text(option));
 
   Future<void> pick(WidgetTester tester, String label, String option) async {
     await tester.ensureVisible(select(label));
@@ -723,68 +738,6 @@ void main() {
       },
     );
 
-    testWidgets('a field that changed elsewhere meanwhile is replaced only on '
-        'a second try', (tester) async {
-      await openEdit(tester);
-      await type(tester, 'Title', 'My title');
-      await type(tester, 'Karma', '25');
-      serve({'title': 'Their title', 'usage_count': 3});
-      await tapButton(tester, 'Save changes');
-
-      expect(sent('PUT', _task), isEmpty);
-      final overtaken = find.text(
-        'This changed while you were editing. Saving again replaces it.',
-      );
-      expect(overtaken, findsOneWidget);
-      expect(
-        find.descendant(of: field('Title'), matching: overtaken),
-        findsOneWidget,
-      );
-      expect(typed(tester, 'Title'), 'My title');
-
-      await tapButton(tester, 'Save changes');
-      expect(sent('PUT', _task), [
-        {'title': 'My title', 'karma': 25},
-      ]);
-      await endToast(tester);
-    });
-
-    testWidgets('other fields that changed elsewhere meanwhile stay as they '
-        'are', (tester) async {
-      await openEdit(tester);
-      await type(tester, 'Karma', '25');
-      serve({'title': 'Their title', 'usage_count': 3});
-      await tapButton(tester, 'Save changes');
-
-      expect(sent('PUT', _task), [
-        {'karma': 25},
-      ]);
-      await endToast(tester);
-    });
-
-    testWidgets('a save whose reply got lost goes through on the next try', (
-      tester,
-    ) async {
-      await openEdit(tester);
-      await type(tester, 'Title', 'Task one');
-      adapter.routes['PUT $_task'] = (_) {
-        // It arrived, and the connection dropped after that.
-        adapter.routes['GET $_task'] = (_) => const FakeResponse(-1, null);
-        return const FakeResponse(-1, null);
-      };
-      await tapButton(tester, 'Save changes');
-      expect(find.textContaining('Could not reach the server'), findsOneWidget);
-      await tester.pump(const Duration(seconds: 7));
-
-      serve({'title': 'Task one'});
-      adapter.routes['PUT $_task'] = (_) =>
-          recorded(200, 'mentor_task_updated');
-      await tapButton(tester, 'Save changes');
-      expect(sent('PUT', _task), hasLength(2));
-      expect(find.byType(MentorTaskFormScreen), findsNothing);
-      await endToast(tester);
-    });
-
     testWidgets('a field it doesn’t send is not in the way', (tester) async {
       // Only staff can set such karma.
       serve({'karma': 20000});
@@ -1021,8 +974,340 @@ void main() {
       serve();
       adapter.routes['GET $_groups'] = (_) =>
           FakeResponse(200, loadFixture('dev/mentor_ig_dropdown'));
+      final slow = Completer<void>();
+      adapter.holds['GET $_task'] = slow.future;
       await tapButton(tester, 'Retry');
+      expect(find.textContaining('Could not reach the server'), findsNothing);
+      expect(find.byType(MuDotsLoader), findsOneWidget);
+
+      slow.complete();
+      await settleMentor(tester);
       expect(typed(tester, 'Title'), 'Task 1');
+    });
+  });
+
+  /// An Admin can change a task while its form is open.
+  group('a task that changed elsewhere meanwhile', () {
+    /// A PUT that fails after `then` ran.
+    void failPut(void Function() then) => adapter.routes['PUT $_task'] = (_) {
+      then();
+      return const FakeResponse(-1, null);
+    };
+    void acceptPut() =>
+        adapter.routes['PUT $_task'] = (_) =>
+            recorded(200, 'mentor_task_updated');
+
+    /// Longer than [endToast]: a failure stays for six seconds.
+    Future<void> endFailure(WidgetTester tester) =>
+        tester.pump(const Duration(seconds: 7));
+
+    testWidgets('is not replaced without a word: the field says so, and '
+        'saving again replaces it', (tester) async {
+      await openEdit(tester);
+      await type(tester, 'Title', 'My title');
+      await type(tester, 'Karma', '25');
+      serve({'title': 'Their title', 'usage_count': 3});
+      await tapButton(tester, 'Save changes');
+
+      expect(sent('PUT', _task), isEmpty);
+      expect(overtakenIn(field('Title')), findsOneWidget);
+      expect(overtaken, findsOneWidget, reason: 'nowhere else');
+      expect(
+        find.text('Not saved: this task changed while you were editing.'),
+        findsOneWidget,
+      );
+      expect(typed(tester, 'Title'), 'My title');
+
+      await tapButton(tester, 'Save changes');
+      expect(sent('PUT', _task), [
+        {'title': 'My title', 'karma': 25},
+      ]);
+      await endFailure(tester);
+    });
+
+    testWidgets('shows its new values in the fields the mentor left alone', (
+      tester,
+    ) async {
+      await openEdit(tester);
+      await type(tester, 'Title', 'My title');
+      serve({
+        'title': 'Their title',
+        'hashtag': '#theirs',
+        'description': 'Their description.',
+        'karma': 70,
+        'usage_count': 3,
+        'type': 'Project',
+        'level': 'lvl1',
+        'skills': [
+          {'id': 'skill-dart', 'name': 'Dart', 'code': 'dart'},
+        ],
+      });
+      await tapButton(tester, 'Save changes');
+
+      expect(
+        [
+          for (final label in [
+            'Title',
+            'Hashtag',
+            'Description (optional)',
+            'Karma',
+            'Usage count',
+          ])
+            typed(tester, label),
+        ],
+        ['My title', '#theirs', 'Their description.', '70', '3'],
+      );
+      expect(pickedIn('Type', 'Project'), findsOneWidget);
+      expect(pickedIn('Level (optional)', 'Level 1'), findsOneWidget);
+      expect(find.text('Dart'), findsOneWidget);
+      expect(find.text('Flutter'), findsNothing);
+      expect(overtaken, findsOneWidget);
+
+      // From here, these are what the mentor changes.
+      await type(
+        tester,
+        'Description (optional)',
+        'Their description, and mine.',
+      );
+      await tapButton(tester, 'Save changes');
+      expect(sent('PUT', _task), [
+        {'title': 'My title', 'description': 'Their description, and mine.'},
+      ]);
+      await endFailure(tester);
+    });
+
+    testWidgets('a save that touches other fields goes through', (
+      tester,
+    ) async {
+      await openEdit(tester);
+      await type(tester, 'Karma', '25');
+      serve({'title': 'Their title', 'usage_count': 3});
+      await tapButton(tester, 'Save changes');
+
+      expect(sent('PUT', _task), [
+        {'karma': 25},
+      ]);
+      await endToast(tester);
+    });
+
+    // The save reloads the task whatever comes of it.
+    for (final (what, answer, error) in [
+      (
+        'got no answer',
+        () => const FakeResponse(-1, null),
+        'Could not reach the server. Check your connection.',
+      ),
+      (
+        'was refused',
+        () => recorded(400, 'mentor_task_hashtag_taken'),
+        'A task with this hashtag already exists.',
+      ),
+    ]) {
+      testWidgets('says so as well when the save $what', (tester) async {
+        await openEdit(tester);
+        await type(tester, 'Title', 'My title');
+        await type(tester, 'Hashtag', '#taken');
+        adapter.routes['PUT $_task'] = (_) {
+          serve({'title': 'Their title'});
+          return answer();
+        };
+        await tapButton(tester, 'Save changes');
+
+        expect(find.textContaining(error), findsOneWidget);
+        expect(overtakenIn(field('Title')), findsOneWidget);
+        expect(overtaken, findsOneWidget);
+        await endFailure(tester);
+      });
+    }
+
+    testWidgets('says so when a page on top of the form was refreshed', (
+      tester,
+    ) async {
+      final router = await openEdit(tester);
+      await type(tester, 'Title', 'My title');
+      serve({'title': 'Their title', 'karma': 70});
+      unawaited(router.push('/mentor/tasks/task-1'));
+      await settleMentor(tester);
+      await tester.fling(
+        find.byType(ListView).last,
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await settleMentor(tester);
+      await pressBack(tester);
+
+      expect(overtakenIn(field('Title')), findsOneWidget);
+      expect(typed(tester, 'Title'), 'My title');
+      expect(typed(tester, 'Karma'), '70');
+    });
+
+    testWidgets('says so when that loaded during a save that failed', (
+      tester,
+    ) async {
+      await openEdit(tester);
+      await type(tester, 'Title', 'My title');
+      final (reload, check) = (Completer<void>(), Completer<void>());
+      // The first save gets no answer, and what it reloads takes long.
+      var answer = () {
+        adapter.holds['GET $_task'] = reload.future;
+        return const FakeResponse(-1, null);
+      };
+      adapter.routes['GET $_task'] = (_) => answer();
+      await tapButton(tester, 'Save changes');
+      adapter.holds['GET $_task'] = check.future;
+      await tapButton(tester, 'Save changes');
+      answer = () => taskWith({'title': 'Their title', 'karma': 70});
+      reload.complete();
+      await settleMentor(tester);
+      expect(typed(tester, 'Karma'), '10', reason: 'still as it was sent');
+
+      answer = () => const FakeResponse(-1, null);
+      check.complete();
+      await settleMentor(tester);
+      expect(overtakenIn(field('Title')), findsOneWidget);
+      expect(typed(tester, 'Karma'), '70');
+      expect(sent('PUT', _task), isEmpty);
+      await endFailure(tester);
+    });
+
+    testWidgets('saving again doesn’t wait until the task has loaded', (
+      tester,
+    ) async {
+      await openEdit(tester);
+      await type(tester, 'Title', 'My title');
+      // The check gets through. What is asked for after it doesn't, until
+      // the next check.
+      var asked = 0;
+      adapter.routes['GET $_task'] = (_) {
+        if (asked++ == 0) {
+          adapter.holds['GET $_task'] = Completer<void>().future;
+        }
+        return taskWith({'title': 'Their title'});
+      };
+      await tapButton(tester, 'Save changes');
+      expect(overtaken, findsOneWidget);
+      expect(sent('PUT', _task), isEmpty);
+
+      adapter.holds.clear();
+      await tapButton(tester, 'Save changes');
+      expect(sent('PUT', _task), [
+        {'title': 'My title'},
+      ]);
+      await endFailure(tester);
+    });
+
+    for (final (what, change) in [
+      ('told that it changed', () => serve({'title': 'Their title'})),
+      (
+        'whose reply got lost',
+        () {
+          // It arrived.
+          failPut(() => serve({'title': 'My title'}));
+        },
+      ),
+    ]) {
+      testWidgets('a save $what: the first title put back is saved', (
+        tester,
+      ) async {
+        await openEdit(tester);
+        await type(tester, 'Title', 'My title');
+        change();
+        await tapButton(tester, 'Save changes');
+        await endFailure(tester);
+        adapter.requests.clear();
+
+        acceptPut();
+        await type(tester, 'Title', 'Task 1');
+        await tapButton(tester, 'Save changes');
+        expect(sent('PUT', _task), [
+          {'title': 'Task 1'},
+        ]);
+        await endToast(tester);
+      });
+    }
+
+    for (final (what, status) in [
+      ('waiting', 'pending'),
+      ('sent back', 'changes_requested'),
+    ]) {
+      testWidgets('a save of a task $what whose reply got lost goes through '
+          'on the next try', (tester) async {
+        serve({'approval_status': status, 'rejection_reason': 'Add steps.'});
+        await openEdit(tester);
+        await type(tester, 'Title', 'Task one');
+        final button = status == 'pending' ? 'Save changes' : 'Send again';
+        // It arrived, and the connection dropped after that.
+        failPut(
+          () =>
+              adapter.routes['GET $_task'] = (_) =>
+                  const FakeResponse(-1, null),
+        );
+        await tapButton(tester, button);
+        expect(
+          find.textContaining('Could not reach the server'),
+          findsOneWidget,
+        );
+        await endFailure(tester);
+
+        serve({'title': 'Task one'});
+        acceptPut();
+        await tapButton(tester, button);
+        expect(sent('PUT', _task), hasLength(2));
+        expect(find.byType(MentorTaskFormScreen), findsNothing);
+        await endToast(tester);
+      });
+    }
+
+    testWidgets('moved to a group the mentor isn’t in: that group is never '
+        'sent, its made-up id would be refused', (tester) async {
+      await openEdit(tester);
+      await type(tester, 'Karma', '25');
+      serve({
+        'ig': 'Cyber Security',
+        'approval_status': 'changes_requested',
+        'rejection_reason': 'Moved to Cyber Security.',
+      });
+      await tapButton(tester, 'Save changes');
+      await endFailure(tester);
+      expect(pickedIn('Interest group', 'Cyber Security'), findsOneWidget);
+
+      await pick(tester, 'Interest group', 'Web Development');
+      await pick(tester, 'Interest group', 'Cyber Security');
+      await tapButton(tester, 'Send again');
+      expect(sent('PUT', _task), [
+        {'karma': 25},
+      ]);
+      await endToast(tester);
+    });
+
+    testWidgets('only the mentor’s own changes are asked about on leaving', (
+      tester,
+    ) async {
+      final router = await openEdit(tester);
+      serve({'title': 'Their title', 'type': 'Project'});
+      unawaited(router.push('/mentor/tasks/task-1'));
+      await settleMentor(tester);
+      await tester.fling(
+        find.byType(ListView).last,
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await settleMentor(tester);
+      await pressBack(tester);
+      expect(typed(tester, 'Title'), 'Their title');
+
+      // As the form opened, but no longer what the task is.
+      await type(tester, 'Title', 'Task 1');
+      await pressBack(tester);
+      expect(find.text('Discard your changes?'), findsOneWidget);
+      await tapButton(tester, 'Keep editing');
+
+      await type(tester, 'Title', 'Their title');
+      await pressBack(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(MentorTaskFormScreen), findsNothing);
     });
   });
 
@@ -1049,6 +1334,29 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(MentorTaskFormScreen), findsNothing);
       expect(find.widgetWithText(MuPill, 'Approved'), findsOneWidget);
+    });
+
+    testWidgets('approved, and the connection dropped after the check: still '
+        'can’t be sent', (tester) async {
+      await openEdit(tester);
+      await type(tester, 'Karma', '25');
+      var asked = 0;
+      adapter.routes['GET $_task'] = (_) => asked++ == 0
+          ? taskWith({'approval_status': 'approved', 'active': true})
+          : const FakeResponse(-1, null);
+      await tapButton(tester, 'Save changes');
+
+      expect(find.text('This task can’t be changed'), findsOneWidget);
+      expect(field('Karma'), findsNothing);
+      expect(sent('PUT', _task), isEmpty);
+      await endToast(tester);
+      await tester.pump(const Duration(seconds: 2));
+
+      // Nothing is left to discard.
+      await pressBack(tester);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Discard your changes?'), findsNothing);
+      expect(find.byType(MentorTaskFormScreen), findsNothing);
     });
 
     testWidgets('approved while its page was open: the form doesn’t open, and '
@@ -1098,6 +1406,48 @@ void main() {
         {'karma': 25},
       ]);
       await endToast(tester);
+    });
+
+    for (final (what, now) in [
+      ('approved', {'approval_status': 'approved', 'active': true}),
+      ('switched on', {'approval_status': 'pending', 'active': true}),
+    ]) {
+      testWidgets('$what since it was sent back: isn’t taken offline by '
+          'sending it again as it is', (tester) async {
+        serve({
+          'approval_status': 'changes_requested',
+          'rejection_reason': 'Add clear steps.',
+        });
+        await openEdit(tester);
+        serve(now);
+        await tapButton(tester, 'Send again');
+
+        expect(sent('PUT', _task), isEmpty);
+        expect(find.text(changed), findsOneWidget);
+        await endToast(tester);
+        await tester.pump(const Duration(seconds: 2));
+      });
+    }
+
+    testWidgets('sent back and changed: says that it isn’t saved, though the '
+        'field is below the note', (tester) async {
+      await openEdit(tester);
+      tester.view.physicalSize = const Size(1080, 1920);
+      await tester.pump();
+      await type(tester, 'Karma', '25');
+      serve({
+        'karma': 50,
+        'approval_status': 'changes_requested',
+        'rejection_reason': 'Add clear steps.',
+      });
+      await tapButton(tester, 'Save changes');
+      await settleMentor(tester);
+
+      expect(find.text(changed), findsOneWidget);
+      expect(find.text('Add clear steps.').hitTestable(), findsOneWidget);
+      expect(overtakenIn(field('Karma')), findsOneWidget);
+      await endToast(tester);
+      await tester.pump(const Duration(seconds: 2));
     });
 
     testWidgets('switched on while the form was open: says that saving takes '

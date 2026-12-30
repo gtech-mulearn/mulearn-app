@@ -335,11 +335,7 @@ void main() {
 
     group('of a task that changed elsewhere meanwhile', () {
       Set<String> replaces(MentorTaskDraft mine, MentorTask now) =>
-          mine.replaces(
-            before: before,
-            then: before,
-            now: MentorTaskDraft.of(now, choices),
-          );
+          mine.replaces(MentorTaskDraft.of(now, choices), before: before);
       final mine = before.copyWith(
         title: 'Mine',
         hashtag: 'mine',
@@ -396,6 +392,39 @@ void main() {
           ),
           isEmpty,
         );
+      });
+
+      test('goes on with the newer values, and its own changes', () {
+        final now = MentorTaskDraft.of(theirs, choices);
+
+        expect(mine.onto(now, before: before), mine);
+        expect(before.onto(now, before: before), now);
+        for (final (change, expected) in [
+          (
+            before.copyWith(title: 'Mine', interestGroupId: 'ig-ai'),
+            now.copyWith(title: 'Mine', interestGroupId: 'ig-ai'),
+          ),
+          (
+            before.copyWith(hashtag: 'mine', typeId: 'type-project'),
+            now.copyWith(hashtag: 'mine', typeId: 'type-project'),
+          ),
+          (
+            before.copyWith(description: 'Mine.', levelId: 'lvl-1'),
+            now.copyWith(description: 'Mine.', levelId: 'lvl-1'),
+          ),
+          (
+            before.copyWith(karma: 50, skillIds: ['skill-dart']),
+            now.copyWith(karma: 50, skillIds: ['skill-dart']),
+          ),
+          (before.copyWith(usageCount: 5), now.copyWith(usageCount: 5)),
+          // Taken off, not left alone.
+          (
+            before.copyWith(karma: null, levelId: null, skillIds: []),
+            now.copyWith(karma: null, levelId: null, skillIds: []),
+          ),
+        ]) {
+          expect(change.onto(now, before: before), expected);
+        }
       });
     });
 

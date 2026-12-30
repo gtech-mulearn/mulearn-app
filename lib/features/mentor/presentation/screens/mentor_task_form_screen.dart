@@ -13,6 +13,7 @@ import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task.dart';
+import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_changed.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_choices.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_draft.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/task_request_status.dart';
@@ -31,38 +32,35 @@ class MentorTaskFormScreen extends ConsumerWidget {
     final id = taskId;
     final title = id == null ? 'New task request' : 'Edit task request';
     Widget page(Widget body) => MuWorkspacePage(title: title, body: body);
-    return ref
-        .watch(mentorTaskFormProvider(id))
-        .when(
-          // A reload behind the form keeps it on screen, also one that fails.
-          skipError: true,
-          skipLoadingOnReload: true,
-          loading: () => page(
-            const Center(child: MuDotsLoader(label: 'Loading the form…')),
-          ),
-          error: (error, _) => page(
-            ErrorRetryView(
-              error: error,
-              onRetry: () {
-                ref.invalidate(mentorTaskChoicesProvider);
-                if (id != null) ref.invalidate(mentorTaskProvider(id));
-              },
-            ),
-          ),
-          data: (form) => switch (form.task) {
-            null when form.choices.interestGroups.isEmpty => page(
-              const _NoInterestGroup(),
-            ),
-            final task? when !task.status.canEdit => page(
-              _NotEditable(id: task.id),
-            ),
-            final task => _TaskForm(
-              title: title,
-              choices: form.choices,
-              editing: task,
-            ),
+    final latest = ref.watch(mentorTaskFormProvider(id));
+    // Without a form yet, a retry shows that it loads.
+    final loaded = latest.hasValue ? latest : latest.unwrapPrevious();
+    return loaded.when(
+      // A reload behind the form keeps it on screen, also one that fails.
+      skipError: true,
+      skipLoadingOnReload: true,
+      loading: () =>
+          page(const Center(child: MuDotsLoader(label: 'Loading the form…'))),
+      error: (error, _) => page(
+        ErrorRetryView(
+          error: error,
+          onRetry: () {
+            ref.invalidate(mentorTaskChoicesProvider);
+            if (id != null) ref.invalidate(mentorTaskProvider(id));
           },
-        );
+        ),
+      ),
+      data: (form) => switch (form.task) {
+        null when form.choices.interestGroups.isEmpty => page(
+          const _NoInterestGroup(),
+        ),
+        final task => _TaskForm(
+          title: title,
+          choices: form.choices,
+          editing: task,
+        ),
+      },
+    );
   }
 }
 
@@ -126,7 +124,7 @@ class _TaskForm extends ConsumerStatefulWidget {
   final String title;
   final MentorTaskChoices choices;
 
-  /// The task as it is now: a reviewer can answer while the form is open.
+  /// The task as last loaded: others can change it while the form is open.
   final MentorTask? editing;
 
   @override
@@ -161,12 +159,19 @@ class _TaskFormState extends ConsumerState<_TaskForm>
   /// What is said about the task, above its fields.
   final _about = GlobalKey();
 
-  /// The task as the form shows it. It stands still while the form is sent:
+  /// The task as the form knows it. It stands still while the form is sent:
   /// a saved task has lost its note, and the page would jump as it closes.
   late MentorTask? _task = widget.editing;
 
-  /// The fields as the form opened, to tell what was changed since.
-  late final MentorTaskDraft _start;
+  /// The one last loaded behind the form when [_task] was set. A save that
+  /// was held back may know a newer one.
+  late MentorTask? _loaded = widget.editing;
+
+  /// The fields of [_task], to tell what the mentor changed.
+  late MentorTaskDraft _start = switch (_task) {
+    null => MentorTaskDraft.blank(_choices),
+    final task => MentorTaskDraft.of(task, _choices),
+  };
 
   /// What the pickers offer, with the task's own values among them.
   MentorTaskChoices get _choices => switch (_task) {
@@ -200,41 +205,76 @@ class _TaskFormState extends ConsumerState<_TaskForm>
   };
 
   /// The pickers' values. What is typed is in the controllers.
-  late MentorTaskDraft _picked;
-  late final TextEditingController _title;
-  late final TextEditingController _hashtag;
-  late final TextEditingController _description;
-  late final TextEditingController _karma;
-  late final TextEditingController _usage;
+  late MentorTaskDraft _picked = _start;
+  final _title = TextEditingController();
+  final _hashtag = TextEditingController();
+  final _description = TextEditingController();
+  final _karma = TextEditingController();
+  final _usage = TextEditingController();
+  late final _typed = [_title, _hashtag, _description, _karma, _usage];
   Map<String, String> _errors = const {};
   bool _sending = false;
 
   @override
   void initState() {
     super.initState();
-    _start = switch (_task) {
-      null => MentorTaskDraft.blank(_choices),
-      final task => MentorTaskDraft.of(task, _choices),
-    };
-    _picked = _start;
-    _title = TextEditingController(text: _start.title);
-    _hashtag = TextEditingController(text: _start.hashtag);
-    _description = TextEditingController(text: _start.description);
-    _karma = TextEditingController(text: _start.karma?.toString());
-    _usage = TextEditingController(text: _start.usageCount?.toString());
+    _fillIn(_start);
   }
 
-  late final _typed = [_title, _hashtag, _description, _karma, _usage];
+  /// Puts [draft] into the text fields. One that already reads so is left
+  /// alone, with its cursor where it is.
+  void _fillIn(MentorTaskDraft draft) {
+    for (final (controller, text) in [
+      (_title, draft.title),
+      (_hashtag, draft.hashtag),
+      (_description, draft.description),
+      (_karma, '${draft.karma ?? ''}'),
+      (_usage, '${draft.usageCount ?? ''}'),
+    ]) {
+      if (controller.text != text) controller.text = text;
+    }
+  }
 
   @override
   void didUpdateWidget(_TaskForm old) {
     super.didUpdateWidget(old);
-    if (_sending) return;
-    final (before, now) = (_task, widget.editing);
-    _task = now;
-    if (before == null || now == null || !now.hasMovedOnSince(before)) return;
-    // A reviewer answered while this was open: show what they wrote.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(_about));
+    _catchUp();
+  }
+
+  /// Takes in what was loaded behind the form, once it isn't being sent.
+  void _catchUp() {
+    final loaded = widget.editing;
+    if (_sending || loaded == null || loaded == _loaded) return;
+    _takeIn(loaded);
+  }
+
+  /// Goes on with the task as it is [now]. A field the mentor left alone
+  /// shows its new value. One they changed keeps theirs, and says so when it
+  /// changed elsewhere too: only then may the next save replace it.
+  void _takeIn(MentorTask now) {
+    _loaded = widget.editing;
+    final before = _task;
+    if (before == null || now == before) return;
+    final latest = MentorTaskDraft.of(now, widget.choices);
+    final (mine, overtaken) = (
+      _draft.onto(latest, before: _start),
+      _draft.replaces(latest, before: _start),
+    );
+    setState(() {
+      _task = now;
+      _start = latest;
+      _picked = mine;
+      _errors = {
+        ..._errors,
+        for (final field in overtaken)
+          field:
+              'This changed while you were editing. Saving again replaces it.',
+      };
+    });
+    _fillIn(mine);
+    // A reviewer answered: show what they wrote, once it is on the page.
+    final show = now.hasMovedOnSince(before) ? _about : _firstOf(overtaken);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(show));
   }
 
   @override
@@ -285,6 +325,15 @@ class _TaskFormState extends ConsumerState<_TaskForm>
       if (!mounted) return;
       MuToast.show(context, message: message, type: MuToastType.success);
       _leave(sent: true);
+    } on MentorTaskChanged catch (e) {
+      if (!mounted) return;
+      setState(() => _sending = false);
+      _takeIn(e.now);
+      MuToast.show(
+        context,
+        message: 'Not saved: this task changed while you were editing.',
+        type: MuToastType.error,
+      );
     } on Object catch (e) {
       if (!mounted) return;
       setState(() => _sending = false);
@@ -302,6 +351,7 @@ class _TaskFormState extends ConsumerState<_TaskForm>
           type: MuToastType.error,
         );
       }
+      _catchUp();
     }
   }
 
@@ -318,16 +368,18 @@ class _TaskFormState extends ConsumerState<_TaskForm>
   /// button stays on screen, the field may not.
   void _showErrors(Map<String, String> errors) {
     setState(() => _errors = errors);
-    final first = _fields.entries
-        .where((field) => errors.containsKey(field.key))
-        .firstOrNull
-        ?.value;
-    if (first != null) _reveal(first);
+    _reveal(_firstOf(errors.keys));
   }
 
+  /// The one of [names] that comes first on the page.
+  GlobalKey? _firstOf(Iterable<String> names) => _fields.entries
+      .where((field) => names.contains(field.key))
+      .firstOrNull
+      ?.value;
+
   /// Scrolls to what [key] is on.
-  void _reveal(GlobalKey key) {
-    final target = key.currentContext;
+  void _reveal(GlobalKey? key) {
+    final target = key?.currentContext;
     if (target == null) return;
     unawaited(
       Scrollable.ensureVisible(
@@ -354,6 +406,12 @@ class _TaskFormState extends ConsumerState<_TaskForm>
   @override
   Widget build(BuildContext context) {
     final task = _task;
+    if (task != null && !task.status.canEdit) {
+      return MuWorkspacePage(
+        title: widget.title,
+        body: _NotEditable(id: task.id),
+      );
+    }
     final choices = _choices;
     final fields = [
       Column(
@@ -493,10 +551,13 @@ class _TaskFormState extends ConsumerState<_TaskForm>
         onChanged: (_) => _clearError('usage_count'),
       ),
     ];
-    return MuDiscardGuard(
-      controllers: _typed,
-      dirty: _picked != _start,
-      saving: _sending,
+    return ListenableBuilder(
+      listenable: Listenable.merge(_typed),
+      builder: (context, page) => MuDiscardGuard(
+        dirty: _draft.toUpdateJson(_start).isNotEmpty,
+        saving: _sending,
+        child: page!,
+      ),
       child: MuWorkspacePage(
         title: widget.title,
         // Only the button: with the keyboard open, all else takes room from

@@ -95,7 +95,7 @@ abstract class MentorTaskDraft with _$MentorTaskDraft {
   };
 
   /// `PUT mentor/tasks/<id>/`: only what differs from [before], the task as
-  /// the form opened. Sending more does harm: the backend refuses an
+  /// the form knows it. Sending more does harm: the backend refuses an
   /// unchanged group the mentor has left, and `skill_ids: []` deletes the
   /// skills. An empty one does something too: every PUT puts the task back
   /// in review.
@@ -107,17 +107,32 @@ abstract class MentorTaskDraft with _$MentorTaskDraft {
     };
   }
 
-  /// The fields where an edit of [before] would replace something newer: the
-  /// task was [then] when it was loaded, and is [now] after someone else
-  /// changed it.
-  Set<String> replaces({
-    required MentorTaskDraft before,
-    required MentorTaskDraft then,
-    required MentorTaskDraft now,
-  }) => toUpdateJson(before).keys
-      .toSet()
-      .intersection(now.toUpdateJson(then).keys.toSet())
-      .intersection(toUpdateJson(now).keys.toSet());
+  Set<String> _changedSince(MentorTaskDraft before) =>
+      toUpdateJson(before).keys.toSet();
+
+  /// The fields where this edit of [before] would replace what someone else
+  /// changed since: the task is [now].
+  Set<String> replaces(MentorTaskDraft now, {required MentorTaskDraft before}) {
+    final changes = _changedSince(before).intersection(_changedSince(now));
+    return changes.intersection(now._changedSince(before));
+  }
+
+  /// The task as it is [now], with what this edit of [before] changed.
+  MentorTaskDraft onto(MentorTaskDraft now, {required MentorTaskDraft before}) {
+    final changed = _changedSince(before);
+    MentorTaskDraft from(String field) => changed.contains(field) ? this : now;
+    return MentorTaskDraft(
+      title: from('title').title,
+      hashtag: from('hashtag').hashtag,
+      description: from('description').description,
+      karma: from('karma').karma,
+      usageCount: from('usage_count').usageCount,
+      interestGroupId: from('ig').interestGroupId,
+      typeId: from('type').typeId,
+      levelId: from('level').levelId,
+      skillIds: from('skill_ids').skillIds,
+    );
+  }
 
   static bool _same(Object? a, Object? b) => a is List && b is List
       ? a.length == b.length && a.toSet().containsAll(b)

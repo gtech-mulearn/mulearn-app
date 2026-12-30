@@ -1,4 +1,3 @@
-import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/paged_reload.dart';
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
@@ -7,6 +6,7 @@ import 'package:mulearn_app/core/utils/recent_results.dart';
 import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/mentor/data/mentor_tasks_repository_provider.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task.dart';
+import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_changed.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_choices.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_draft.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_filter.dart';
@@ -141,11 +141,11 @@ class MentorTaskActions extends _$MentorTaskActions {
   Future<String> propose(MentorTaskDraft draft) =>
       _run((tasks) => tasks.propose(draft));
 
-  /// Sends what differs from [before], [task] as the form opened. Not when
-  /// a reviewer answered meanwhile: the backend takes an edit in any status,
-  /// so it would take an approved task offline or wipe a note the mentor
-  /// hasn't read. Nor when it would replace what someone else changed since
-  /// [task] was loaded.
+  /// Sends what differs from [before], the fields of [task] as the form
+  /// knows it. Throws [MentorTaskChanged] when a reviewer answered since: the
+  /// backend takes an edit in any status, so it would take an approved task
+  /// offline or wipe a note the mentor hasn't read. Also when it would
+  /// replace what someone else changed since.
   Future<String> update(
     MentorTask task,
     MentorTaskDraft draft, {
@@ -154,20 +154,16 @@ class MentorTaskActions extends _$MentorTaskActions {
   }) => _run((tasks) async {
     try {
       final now = await tasks.get(task.id);
-      final replaced = draft.replaces(
-        before: before,
-        then: MentorTaskDraft.of(task, choices),
-        now: MentorTaskDraft.of(now, choices),
-      );
-      if (now.hasMovedOnSince(task) || replaced.isNotEmpty) {
-        const why =
-            'This changed while you were editing. Saving again replaces it.';
-        throw ApiException(
-          message: 'Not saved: this task changed while you were editing.',
-          fieldErrors: {
-            for (final field in replaced) field: const [why],
-          },
-        );
+      final latest = MentorTaskDraft.of(now, choices);
+      // This very edit, sent before: it arrived, but its reply got lost.
+      final arrived =
+          now.status == TaskRequestStatus.pending &&
+          !now.active &&
+          draft.toUpdateJson(latest).isEmpty;
+      if (!arrived &&
+          (now.hasMovedOnSince(task) ||
+              draft.replaces(latest, before: before).isNotEmpty)) {
+        throw MentorTaskChanged(now);
       }
       return await tasks.update(task.id, draft, before: before);
     } finally {
