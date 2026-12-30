@@ -1,7 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_team.dart';
-import 'package:mulearn_app/features/intern/domain/entities/timesheet_task.dart';
+import 'package:mulearn_app/features/intern/domain/entities/named_task.dart';
 
 part 'intern_timesheet.freezed.dart';
 
@@ -18,7 +18,7 @@ abstract class InternTimesheet with _$InternTimesheet {
     required String description,
 
     /// The tasks worked on, as they were that day.
-    @Default([]) List<TimesheetTask> tasks,
+    @Default([]) List<NamedTask> tasks,
     String? blockers,
     String? endOfDayNote,
 

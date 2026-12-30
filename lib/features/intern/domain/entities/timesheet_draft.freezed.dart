@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$TimesheetDraft {
 
- DateTime get day; TimesheetText get text; List<TimesheetTask> get tasks;
+ DateTime get day; TimesheetText get text; List<NamedTask> get tasks;
 /// Create a copy of TimesheetDraft
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -51,7 +51,7 @@ abstract mixin class $TimesheetDraftCopyWith<$Res>  {
   factory $TimesheetDraftCopyWith(TimesheetDraft value, $Res Function(TimesheetDraft) _then) = _$TimesheetDraftCopyWithImpl;
 @useResult
 $Res call({
- DateTime day, TimesheetText text, List<TimesheetTask> tasks
+ DateTime day, TimesheetText text, List<NamedTask> tasks
 });
 
 
@@ -73,7 +73,7 @@ class _$TimesheetDraftCopyWithImpl<$Res>
 day: null == day ? _self.day : day // ignore: cast_nullable_to_non_nullable
 as DateTime,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as TimesheetText,tasks: null == tasks ? _self.tasks : tasks // ignore: cast_nullable_to_non_nullable
-as List<TimesheetTask>,
+as List<NamedTask>,
   ));
 }
 /// Create a copy of TimesheetDraft
@@ -167,7 +167,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime day,  TimesheetText text,  List<TimesheetTask> tasks)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime day,  TimesheetText text,  List<NamedTask> tasks)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TimesheetDraft() when $default != null:
 return $default(_that.day,_that.text,_that.tasks);case _:
@@ -188,7 +188,7 @@ return $default(_that.day,_that.text,_that.tasks);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime day,  TimesheetText text,  List<TimesheetTask> tasks)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime day,  TimesheetText text,  List<NamedTask> tasks)  $default,) {final _that = this;
 switch (_that) {
 case _TimesheetDraft():
 return $default(_that.day,_that.text,_that.tasks);case _:
@@ -208,7 +208,7 @@ return $default(_that.day,_that.text,_that.tasks);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime day,  TimesheetText text,  List<TimesheetTask> tasks)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime day,  TimesheetText text,  List<NamedTask> tasks)?  $default,) {final _that = this;
 switch (_that) {
 case _TimesheetDraft() when $default != null:
 return $default(_that.day,_that.text,_that.tasks);case _:
@@ -223,13 +223,13 @@ return $default(_that.day,_that.text,_that.tasks);case _:
 
 
 class _TimesheetDraft extends TimesheetDraft {
-  const _TimesheetDraft({required this.day, required this.text,  List<TimesheetTask> tasks = const []}): _tasks = tasks,super._();
+  const _TimesheetDraft({required this.day, required this.text,  List<NamedTask> tasks = const []}): _tasks = tasks,super._();
   
 
 @override final  DateTime day;
 @override final  TimesheetText text;
- final  List<TimesheetTask> _tasks;
-@override@JsonKey() List<TimesheetTask> get tasks {
+ final  List<NamedTask> _tasks;
+@override@JsonKey() List<NamedTask> get tasks {
   if (_tasks is EqualUnmodifiableListView) return _tasks;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_tasks);
@@ -268,7 +268,7 @@ abstract mixin class _$TimesheetDraftCopyWith<$Res> implements $TimesheetDraftCo
   factory _$TimesheetDraftCopyWith(_TimesheetDraft value, $Res Function(_TimesheetDraft) _then) = __$TimesheetDraftCopyWithImpl;
 @override @useResult
 $Res call({
- DateTime day, TimesheetText text, List<TimesheetTask> tasks
+ DateTime day, TimesheetText text, List<NamedTask> tasks
 });
 
 
@@ -290,7 +290,7 @@ class __$TimesheetDraftCopyWithImpl<$Res>
 day: null == day ? _self.day : day // ignore: cast_nullable_to_non_nullable
 as DateTime,text: null == text ? _self.text : text // ignore: cast_nullable_to_non_nullable
 as TimesheetText,tasks: null == tasks ? _self._tasks : tasks // ignore: cast_nullable_to_non_nullable
-as List<TimesheetTask>,
+as List<NamedTask>,
   ));
 }
 

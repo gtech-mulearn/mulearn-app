@@ -3,7 +3,7 @@
 // ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
-part of 'timesheet_task_dto.dart';
+part of 'named_task_dto.dart';
 
 // **************************************************************************
 // FreezedGenerator
@@ -14,44 +14,44 @@ part of 'timesheet_task_dto.dart';
 T _$identity<T>(T value) => value;
 
 /// @nodoc
-mixin _$TimesheetTaskDto {
+mixin _$NamedTaskDto {
 
 @JsonKey(fromJson: textOrNull) String? get taskId;@JsonKey(fromJson: textOrNull) String? get title;@JsonKey(fromJson: textOrNull) String? get status;@JsonKey(fromJson: textOrNull) String? get remark;
-/// Create a copy of TimesheetTaskDto
+/// Create a copy of NamedTaskDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$TimesheetTaskDtoCopyWith<TimesheetTaskDto> get copyWith => _$TimesheetTaskDtoCopyWithImpl<TimesheetTaskDto>(this as TimesheetTaskDto, _$identity);
+$NamedTaskDtoCopyWith<NamedTaskDto> get copyWith => _$NamedTaskDtoCopyWithImpl<NamedTaskDto>(this as NamedTaskDto, _$identity);
 
-  /// Serializes this TimesheetTaskDto to a JSON map.
+  /// Serializes this NamedTaskDto to a JSON map.
   Map<String, dynamic> toJson();
 
 
 @override
 bool operator ==(Object other) {
-  final _this = this as TimesheetTaskDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimesheetTaskDto&&(identical(other.taskId, _this.taskId) || other.taskId == _this.taskId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.remark, _this.remark) || other.remark == _this.remark));
+  final _this = this as NamedTaskDto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NamedTaskDto&&(identical(other.taskId, _this.taskId) || other.taskId == _this.taskId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.remark, _this.remark) || other.remark == _this.remark));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-  final _this = this as TimesheetTaskDto;
+  final _this = this as NamedTaskDto;
   return Object.hash(runtimeType,_this.taskId,_this.title,_this.status,_this.remark);
 }
 
 @override
 String toString() {
-  final _this = this as TimesheetTaskDto;
-  return 'TimesheetTaskDto(taskId: ${_this.taskId}, title: ${_this.title}, status: ${_this.status}, remark: ${_this.remark})';
+  final _this = this as NamedTaskDto;
+  return 'NamedTaskDto(taskId: ${_this.taskId}, title: ${_this.title}, status: ${_this.status}, remark: ${_this.remark})';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $TimesheetTaskDtoCopyWith<$Res>  {
-  factory $TimesheetTaskDtoCopyWith(TimesheetTaskDto value, $Res Function(TimesheetTaskDto) _then) = _$TimesheetTaskDtoCopyWithImpl;
+abstract mixin class $NamedTaskDtoCopyWith<$Res>  {
+  factory $NamedTaskDtoCopyWith(NamedTaskDto value, $Res Function(NamedTaskDto) _then) = _$NamedTaskDtoCopyWithImpl;
 @useResult
 $Res call({
 @JsonKey(fromJson: textOrNull) String? taskId,@JsonKey(fromJson: textOrNull) String? title,@JsonKey(fromJson: textOrNull) String? status,@JsonKey(fromJson: textOrNull) String? remark
@@ -62,17 +62,17 @@ $Res call({
 
 }
 /// @nodoc
-class _$TimesheetTaskDtoCopyWithImpl<$Res>
-    implements $TimesheetTaskDtoCopyWith<$Res> {
-  _$TimesheetTaskDtoCopyWithImpl(this._self, this._then);
+class _$NamedTaskDtoCopyWithImpl<$Res>
+    implements $NamedTaskDtoCopyWith<$Res> {
+  _$NamedTaskDtoCopyWithImpl(this._self, this._then);
 
-  final TimesheetTaskDto _self;
-  final $Res Function(TimesheetTaskDto) _then;
+  final NamedTaskDto _self;
+  final $Res Function(NamedTaskDto) _then;
 
-/// Create a copy of TimesheetTaskDto
+/// Create a copy of NamedTaskDto
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? taskId = freezed,Object? title = freezed,Object? status = freezed,Object? remark = freezed,}) {
-  return _then(TimesheetTaskDto(
+  return _then(NamedTaskDto(
 taskId: freezed == taskId ? _self.taskId : taskId // ignore: cast_nullable_to_non_nullable
 as String?,title: freezed == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String?,status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
@@ -84,8 +84,8 @@ as String?,
 }
 
 
-/// Adds pattern-matching-related methods to [TimesheetTaskDto].
-extension TimesheetTaskDtoPatterns on TimesheetTaskDto {
+/// Adds pattern-matching-related methods to [NamedTaskDto].
+extension NamedTaskDtoPatterns on NamedTaskDto {
 /// A variant of `map` that fallback to returning `orElse`.
 ///
 /// It is equivalent to doing:
@@ -98,10 +98,10 @@ extension TimesheetTaskDtoPatterns on TimesheetTaskDto {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _TimesheetTaskDto value)?  $default,{required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _NamedTaskDto value)?  $default,{required TResult orElse(),}){
 final _that = this;
 switch (_that) {
-case _TimesheetTaskDto() when $default != null:
+case _NamedTaskDto() when $default != null:
 return $default(_that);case _:
   return orElse();
 
@@ -120,10 +120,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _TimesheetTaskDto value)  $default,){
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _NamedTaskDto value)  $default,){
 final _that = this;
 switch (_that) {
-case _TimesheetTaskDto():
+case _NamedTaskDto():
 return $default(_that);case _:
   throw StateError('Unexpected subclass');
 
@@ -141,10 +141,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _TimesheetTaskDto value)?  $default,){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _NamedTaskDto value)?  $default,){
 final _that = this;
 switch (_that) {
-case _TimesheetTaskDto() when $default != null:
+case _NamedTaskDto() when $default != null:
 return $default(_that);case _:
   return null;
 
@@ -164,7 +164,7 @@ return $default(_that);case _:
 
 @optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: textOrNull)  String? taskId, @JsonKey(fromJson: textOrNull)  String? title, @JsonKey(fromJson: textOrNull)  String? status, @JsonKey(fromJson: textOrNull)  String? remark)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
-case _TimesheetTaskDto() when $default != null:
+case _NamedTaskDto() when $default != null:
 return $default(_that.taskId,_that.title,_that.status,_that.remark);case _:
   return orElse();
 
@@ -185,7 +185,7 @@ return $default(_that.taskId,_that.title,_that.status,_that.remark);case _:
 
 @optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: textOrNull)  String? taskId, @JsonKey(fromJson: textOrNull)  String? title, @JsonKey(fromJson: textOrNull)  String? status, @JsonKey(fromJson: textOrNull)  String? remark)  $default,) {final _that = this;
 switch (_that) {
-case _TimesheetTaskDto():
+case _NamedTaskDto():
 return $default(_that.taskId,_that.title,_that.status,_that.remark);case _:
   throw StateError('Unexpected subclass');
 
@@ -205,7 +205,7 @@ return $default(_that.taskId,_that.title,_that.status,_that.remark);case _:
 
 @optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: textOrNull)  String? taskId, @JsonKey(fromJson: textOrNull)  String? title, @JsonKey(fromJson: textOrNull)  String? status, @JsonKey(fromJson: textOrNull)  String? remark)?  $default,) {final _that = this;
 switch (_that) {
-case _TimesheetTaskDto() when $default != null:
+case _NamedTaskDto() when $default != null:
 return $default(_that.taskId,_that.title,_that.status,_that.remark);case _:
   return null;
 
@@ -217,29 +217,29 @@ return $default(_that.taskId,_that.title,_that.status,_that.remark);case _:
 /// @nodoc
 @JsonSerializable()
 
-class _TimesheetTaskDto extends TimesheetTaskDto {
-  const _TimesheetTaskDto({@JsonKey(fromJson: textOrNull) this.taskId, @JsonKey(fromJson: textOrNull) this.title, @JsonKey(fromJson: textOrNull) this.status, @JsonKey(fromJson: textOrNull) this.remark}): super._();
-  factory _TimesheetTaskDto.fromJson(Map<String, dynamic> json) => _$TimesheetTaskDtoFromJson(json);
+class _NamedTaskDto extends NamedTaskDto {
+  const _NamedTaskDto({@JsonKey(fromJson: textOrNull) this.taskId, @JsonKey(fromJson: textOrNull) this.title, @JsonKey(fromJson: textOrNull) this.status, @JsonKey(fromJson: textOrNull) this.remark}): super._();
+  factory _NamedTaskDto.fromJson(Map<String, dynamic> json) => _$NamedTaskDtoFromJson(json);
 
 @override@JsonKey(fromJson: textOrNull) final  String? taskId;
 @override@JsonKey(fromJson: textOrNull) final  String? title;
 @override@JsonKey(fromJson: textOrNull) final  String? status;
 @override@JsonKey(fromJson: textOrNull) final  String? remark;
 
-/// Create a copy of TimesheetTaskDto
+/// Create a copy of NamedTaskDto
 /// with the given fields replaced by the non-null parameter values.
 @override @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-_$TimesheetTaskDtoCopyWith<_TimesheetTaskDto> get copyWith => __$TimesheetTaskDtoCopyWithImpl<_TimesheetTaskDto>(this, _$identity);
+_$NamedTaskDtoCopyWith<_NamedTaskDto> get copyWith => __$NamedTaskDtoCopyWithImpl<_NamedTaskDto>(this, _$identity);
 
 @override
 Map<String, dynamic> toJson() {
-  return _$TimesheetTaskDtoToJson(this, );
+  return _$NamedTaskDtoToJson(this, );
 }
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TimesheetTaskDto&&(identical(other.taskId, taskId) || other.taskId == taskId)&&(identical(other.title, title) || other.title == title)&&(identical(other.status, status) || other.status == status)&&(identical(other.remark, remark) || other.remark == remark));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NamedTaskDto&&(identical(other.taskId, taskId) || other.taskId == taskId)&&(identical(other.title, title) || other.title == title)&&(identical(other.status, status) || other.status == status)&&(identical(other.remark, remark) || other.remark == remark));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -250,15 +250,15 @@ int get hashCode {
 
 @override
 String toString() {
-    return 'TimesheetTaskDto(taskId: $taskId, title: $title, status: $status, remark: $remark)';
+    return 'NamedTaskDto(taskId: $taskId, title: $title, status: $status, remark: $remark)';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class _$TimesheetTaskDtoCopyWith<$Res> implements $TimesheetTaskDtoCopyWith<$Res> {
-  factory _$TimesheetTaskDtoCopyWith(_TimesheetTaskDto value, $Res Function(_TimesheetTaskDto) _then) = __$TimesheetTaskDtoCopyWithImpl;
+abstract mixin class _$NamedTaskDtoCopyWith<$Res> implements $NamedTaskDtoCopyWith<$Res> {
+  factory _$NamedTaskDtoCopyWith(_NamedTaskDto value, $Res Function(_NamedTaskDto) _then) = __$NamedTaskDtoCopyWithImpl;
 @override @useResult
 $Res call({
 @JsonKey(fromJson: textOrNull) String? taskId,@JsonKey(fromJson: textOrNull) String? title,@JsonKey(fromJson: textOrNull) String? status,@JsonKey(fromJson: textOrNull) String? remark
@@ -269,17 +269,17 @@ $Res call({
 
 }
 /// @nodoc
-class __$TimesheetTaskDtoCopyWithImpl<$Res>
-    implements _$TimesheetTaskDtoCopyWith<$Res> {
-  __$TimesheetTaskDtoCopyWithImpl(this._self, this._then);
+class __$NamedTaskDtoCopyWithImpl<$Res>
+    implements _$NamedTaskDtoCopyWith<$Res> {
+  __$NamedTaskDtoCopyWithImpl(this._self, this._then);
 
-  final _TimesheetTaskDto _self;
-  final $Res Function(_TimesheetTaskDto) _then;
+  final _NamedTaskDto _self;
+  final $Res Function(_NamedTaskDto) _then;
 
-/// Create a copy of TimesheetTaskDto
+/// Create a copy of NamedTaskDto
 /// with the given fields replaced by the non-null parameter values.
 @override @pragma('vm:prefer-inline') $Res call({Object? taskId = freezed,Object? title = freezed,Object? status = freezed,Object? remark = freezed,}) {
-  return _then(_TimesheetTaskDto(
+  return _then(_NamedTaskDto(
 taskId: freezed == taskId ? _self.taskId : taskId // ignore: cast_nullable_to_non_nullable
 as String?,title: freezed == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String?,status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable

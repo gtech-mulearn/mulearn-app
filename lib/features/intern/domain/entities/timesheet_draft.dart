@@ -1,6 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
-import 'package:mulearn_app/features/intern/domain/entities/timesheet_task.dart';
+import 'package:mulearn_app/features/intern/domain/entities/named_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_text.dart';
 
 part 'timesheet_draft.freezed.dart';
@@ -11,7 +11,7 @@ abstract class TimesheetDraft with _$TimesheetDraft {
   const factory TimesheetDraft({
     required DateTime day,
     required TimesheetText text,
-    @Default([]) List<TimesheetTask> tasks,
+    @Default([]) List<NamedTask> tasks,
   }) = _TimesheetDraft;
 
   const TimesheetDraft._();
@@ -27,6 +27,6 @@ abstract class TimesheetDraft with _$TimesheetDraft {
       text.changedFrom(TimesheetText.of(sheet)).isEmpty &&
       _ids(sheet.tasks) == _ids(tasks);
 
-  static String _ids(List<TimesheetTask> tasks) =>
+  static String _ids(List<NamedTask> tasks) =>
       ([for (final task in tasks) task.id]..sort()).join(' ');
 }

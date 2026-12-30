@@ -17,7 +17,7 @@ mixin _$InternTimesheet {
 
  String get id;/// The day it is about, in India.
  DateTime get day; double get hours; String get description;/// The tasks worked on, as they were that day.
- List<TimesheetTask> get tasks; String? get blockers; String? get endOfDayNote;/// Why it was changed last; null when it never was.
+ List<NamedTask> get tasks; String? get blockers; String? get endOfDayNote;/// Why it was changed last; null when it never was.
  String? get editReason;/// What the Lead wrote about it.
  String? get reviewNote; String? get reviewedByName; DateTime? get reviewedAt;/// The team it was logged in: also an earlier one. Null for one from
 /// before there were teams.
@@ -58,7 +58,7 @@ abstract mixin class $InternTimesheetCopyWith<$Res>  {
   factory $InternTimesheetCopyWith(InternTimesheet value, $Res Function(InternTimesheet) _then) = _$InternTimesheetCopyWithImpl;
 @useResult
 $Res call({
- String id, DateTime day, double hours, String description, List<TimesheetTask> tasks, String? blockers, String? endOfDayNote, String? editReason, String? reviewNote, String? reviewedByName, DateTime? reviewedAt, InternTeam? team, bool isCurrentTeam, DateTime? createdAt
+ String id, DateTime day, double hours, String description, List<NamedTask> tasks, String? blockers, String? endOfDayNote, String? editReason, String? reviewNote, String? reviewedByName, DateTime? reviewedAt, InternTeam? team, bool isCurrentTeam, DateTime? createdAt
 });
 
 
@@ -82,7 +82,7 @@ as String,day: null == day ? _self.day : day // ignore: cast_nullable_to_non_nul
 as DateTime,hours: null == hours ? _self.hours : hours // ignore: cast_nullable_to_non_nullable
 as double,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String,tasks: null == tasks ? _self.tasks : tasks // ignore: cast_nullable_to_non_nullable
-as List<TimesheetTask>,blockers: freezed == blockers ? _self.blockers : blockers // ignore: cast_nullable_to_non_nullable
+as List<NamedTask>,blockers: freezed == blockers ? _self.blockers : blockers // ignore: cast_nullable_to_non_nullable
 as String?,endOfDayNote: freezed == endOfDayNote ? _self.endOfDayNote : endOfDayNote // ignore: cast_nullable_to_non_nullable
 as String?,editReason: freezed == editReason ? _self.editReason : editReason // ignore: cast_nullable_to_non_nullable
 as String?,reviewNote: freezed == reviewNote ? _self.reviewNote : reviewNote // ignore: cast_nullable_to_non_nullable
@@ -188,7 +188,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  DateTime day,  double hours,  String description,  List<TimesheetTask> tasks,  String? blockers,  String? endOfDayNote,  String? editReason,  String? reviewNote,  String? reviewedByName,  DateTime? reviewedAt,  InternTeam? team,  bool isCurrentTeam,  DateTime? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  DateTime day,  double hours,  String description,  List<NamedTask> tasks,  String? blockers,  String? endOfDayNote,  String? editReason,  String? reviewNote,  String? reviewedByName,  DateTime? reviewedAt,  InternTeam? team,  bool isCurrentTeam,  DateTime? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _InternTimesheet() when $default != null:
 return $default(_that.id,_that.day,_that.hours,_that.description,_that.tasks,_that.blockers,_that.endOfDayNote,_that.editReason,_that.reviewNote,_that.reviewedByName,_that.reviewedAt,_that.team,_that.isCurrentTeam,_that.createdAt);case _:
@@ -209,7 +209,7 @@ return $default(_that.id,_that.day,_that.hours,_that.description,_that.tasks,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  DateTime day,  double hours,  String description,  List<TimesheetTask> tasks,  String? blockers,  String? endOfDayNote,  String? editReason,  String? reviewNote,  String? reviewedByName,  DateTime? reviewedAt,  InternTeam? team,  bool isCurrentTeam,  DateTime? createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  DateTime day,  double hours,  String description,  List<NamedTask> tasks,  String? blockers,  String? endOfDayNote,  String? editReason,  String? reviewNote,  String? reviewedByName,  DateTime? reviewedAt,  InternTeam? team,  bool isCurrentTeam,  DateTime? createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _InternTimesheet():
 return $default(_that.id,_that.day,_that.hours,_that.description,_that.tasks,_that.blockers,_that.endOfDayNote,_that.editReason,_that.reviewNote,_that.reviewedByName,_that.reviewedAt,_that.team,_that.isCurrentTeam,_that.createdAt);case _:
@@ -229,7 +229,7 @@ return $default(_that.id,_that.day,_that.hours,_that.description,_that.tasks,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  DateTime day,  double hours,  String description,  List<TimesheetTask> tasks,  String? blockers,  String? endOfDayNote,  String? editReason,  String? reviewNote,  String? reviewedByName,  DateTime? reviewedAt,  InternTeam? team,  bool isCurrentTeam,  DateTime? createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  DateTime day,  double hours,  String description,  List<NamedTask> tasks,  String? blockers,  String? endOfDayNote,  String? editReason,  String? reviewNote,  String? reviewedByName,  DateTime? reviewedAt,  InternTeam? team,  bool isCurrentTeam,  DateTime? createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _InternTimesheet() when $default != null:
 return $default(_that.id,_that.day,_that.hours,_that.description,_that.tasks,_that.blockers,_that.endOfDayNote,_that.editReason,_that.reviewNote,_that.reviewedByName,_that.reviewedAt,_that.team,_that.isCurrentTeam,_that.createdAt);case _:
@@ -244,7 +244,7 @@ return $default(_that.id,_that.day,_that.hours,_that.description,_that.tasks,_th
 
 
 class _InternTimesheet extends InternTimesheet {
-  const _InternTimesheet({required this.id, required this.day, required this.hours, required this.description,  List<TimesheetTask> tasks = const [], this.blockers, this.endOfDayNote, this.editReason, this.reviewNote, this.reviewedByName, this.reviewedAt, this.team, this.isCurrentTeam = true, this.createdAt}): _tasks = tasks,super._();
+  const _InternTimesheet({required this.id, required this.day, required this.hours, required this.description,  List<NamedTask> tasks = const [], this.blockers, this.endOfDayNote, this.editReason, this.reviewNote, this.reviewedByName, this.reviewedAt, this.team, this.isCurrentTeam = true, this.createdAt}): _tasks = tasks,super._();
   
 
 @override final  String id;
@@ -253,9 +253,9 @@ class _InternTimesheet extends InternTimesheet {
 @override final  double hours;
 @override final  String description;
 /// The tasks worked on, as they were that day.
- final  List<TimesheetTask> _tasks;
+ final  List<NamedTask> _tasks;
 /// The tasks worked on, as they were that day.
-@override@JsonKey() List<TimesheetTask> get tasks {
+@override@JsonKey() List<NamedTask> get tasks {
   if (_tasks is EqualUnmodifiableListView) return _tasks;
   // ignore: implicit_dynamic_type
   return EqualUnmodifiableListView(_tasks);
@@ -308,7 +308,7 @@ abstract mixin class _$InternTimesheetCopyWith<$Res> implements $InternTimesheet
   factory _$InternTimesheetCopyWith(_InternTimesheet value, $Res Function(_InternTimesheet) _then) = __$InternTimesheetCopyWithImpl;
 @override @useResult
 $Res call({
- String id, DateTime day, double hours, String description, List<TimesheetTask> tasks, String? blockers, String? endOfDayNote, String? editReason, String? reviewNote, String? reviewedByName, DateTime? reviewedAt, InternTeam? team, bool isCurrentTeam, DateTime? createdAt
+ String id, DateTime day, double hours, String description, List<NamedTask> tasks, String? blockers, String? endOfDayNote, String? editReason, String? reviewNote, String? reviewedByName, DateTime? reviewedAt, InternTeam? team, bool isCurrentTeam, DateTime? createdAt
 });
 
 
@@ -332,7 +332,7 @@ as String,day: null == day ? _self.day : day // ignore: cast_nullable_to_non_nul
 as DateTime,hours: null == hours ? _self.hours : hours // ignore: cast_nullable_to_non_nullable
 as double,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
 as String,tasks: null == tasks ? _self._tasks : tasks // ignore: cast_nullable_to_non_nullable
-as List<TimesheetTask>,blockers: freezed == blockers ? _self.blockers : blockers // ignore: cast_nullable_to_non_nullable
+as List<NamedTask>,blockers: freezed == blockers ? _self.blockers : blockers // ignore: cast_nullable_to_non_nullable
 as String?,endOfDayNote: freezed == endOfDayNote ? _self.endOfDayNote : endOfDayNote // ignore: cast_nullable_to_non_nullable
 as String?,editReason: freezed == editReason ? _self.editReason : editReason // ignore: cast_nullable_to_non_nullable
 as String?,reviewNote: freezed == reviewNote ? _self.reviewNote : reviewNote // ignore: cast_nullable_to_non_nullable

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
-import 'package:mulearn_app/features/intern/domain/entities/timesheet_task.dart';
+import 'package:mulearn_app/features/intern/domain/entities/named_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_task_choice.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_task_labels.dart';
 
@@ -26,12 +26,12 @@ class TimesheetTasksField extends StatelessWidget {
   final bool loading;
 
   /// The ticked ones, by their id.
-  final Map<String, TimesheetTask> picked;
+  final Map<String, NamedTask> picked;
   final DateTime today;
 
   /// Called with the ticked ones after each change. Null switches the field
   /// off.
-  final ValueChanged<Map<String, TimesheetTask>>? onChanged;
+  final ValueChanged<Map<String, NamedTask>>? onChanged;
 
   /// Loads [choices] again.
   final VoidCallback onRetry;
@@ -39,7 +39,7 @@ class TimesheetTasksField extends StatelessWidget {
   /// What is wrong with the ticked ones.
   final String? error;
 
-  void _set(String id, TimesheetTask? task) => onChanged!({
+  void _set(String id, NamedTask? task) => onChanged!({
     for (final MapEntry(:key, :value) in picked.entries)
       if (key != id) key: value,
     id: ?task,
@@ -101,11 +101,11 @@ class _Task extends StatelessWidget {
   final TimesheetTaskChoice choice;
 
   /// As it is on the timesheet; null when it isn't.
-  final TimesheetTask? picked;
+  final NamedTask? picked;
   final DateTime today;
 
   /// Null takes it off.
-  final ValueChanged<TimesheetTask?>? onChanged;
+  final ValueChanged<NamedTask?>? onChanged;
 
   @override
   Widget build(BuildContext context) {

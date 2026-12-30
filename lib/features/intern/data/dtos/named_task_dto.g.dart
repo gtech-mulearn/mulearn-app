@@ -1,20 +1,20 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
-part of 'timesheet_task_dto.dart';
+part of 'named_task_dto.dart';
 
 // **************************************************************************
 // JsonSerializableGenerator
 // **************************************************************************
 
-_TimesheetTaskDto _$TimesheetTaskDtoFromJson(Map<String, dynamic> json) =>
-    _TimesheetTaskDto(
+_NamedTaskDto _$NamedTaskDtoFromJson(Map<String, dynamic> json) =>
+    _NamedTaskDto(
       taskId: textOrNull(json['task_id']),
       title: textOrNull(json['title']),
       status: textOrNull(json['status']),
       remark: textOrNull(json['remark']),
     );
 
-Map<String, dynamic> _$TimesheetTaskDtoToJson(_TimesheetTaskDto instance) =>
+Map<String, dynamic> _$NamedTaskDtoToJson(_NamedTaskDto instance) =>
     <String, dynamic>{
       'task_id': instance.taskId,
       'title': instance.title,

@@ -2,7 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/features/intern/data/dtos/intern_json.dart';
 import 'package:mulearn_app/features/intern/data/dtos/intern_team_dto.dart';
-import 'package:mulearn_app/features/intern/data/dtos/timesheet_task_dto.dart';
+import 'package:mulearn_app/features/intern/data/dtos/named_task_dto.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
 
 part 'intern_timesheet_dto.freezed.dart';
@@ -46,7 +46,7 @@ abstract class InternTimesheetDto with _$InternTimesheetDto {
     hours: hours ?? 0,
     description: description ?? '',
     tasks: [
-      for (final json in task) TimesheetTaskDto.fromJson(json).toDomain(),
+      for (final json in task) NamedTaskDto.fromJson(json).toDomain(),
     ],
     blockers: blockers,
     endOfDayNote: endOfDayNote,

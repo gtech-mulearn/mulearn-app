@@ -4,12 +4,12 @@ import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.d
 import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
 import 'package:mulearn_app/features/intern/domain/entities/leave_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/leave_type.dart';
+import 'package:mulearn_app/features/intern/domain/entities/named_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_change.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_day_state.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_days.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_draft.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_prefill.dart';
-import 'package:mulearn_app/features/intern/domain/entities/timesheet_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_task_choice.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_text.dart';
 
@@ -353,7 +353,7 @@ void main() {
       ]);
       expect(
         icons.named(),
-        const TimesheetTask(
+        const NamedTask(
           id: 't',
           title: 'Icon set',
           status: InternTaskStatus.inProgress,
@@ -361,7 +361,7 @@ void main() {
       );
       expect(
         icons.named(status: InternTaskStatus.onHold, remark: 'No copy'),
-        const TimesheetTask(
+        const NamedTask(
           id: 't',
           title: 'Icon set',
           status: InternTaskStatus.onHold,
@@ -399,7 +399,7 @@ void main() {
   });
 
   test('a stored timesheet is the draft when day, text and tasks agree', () {
-    const task = TimesheetTask(id: 'a', title: 'A');
+    const task = NamedTask(id: 'a', title: 'A');
     final draft = TimesheetDraft(
       day: today,
       text: const TimesheetText(
@@ -408,7 +408,7 @@ void main() {
       ),
       tasks: const [
         task,
-        TimesheetTask(id: 'b', title: 'B'),
+        NamedTask(id: 'b', title: 'B'),
       ],
     );
     final stored = InternTimesheet(
@@ -417,7 +417,7 @@ void main() {
       hours: 7.5,
       description: 'Fixed the footer links on every page.',
       tasks: const [
-        TimesheetTask(id: 'b', title: 'B'),
+        NamedTask(id: 'b', title: 'B'),
         task,
       ],
     );
@@ -431,7 +431,7 @@ void main() {
         stored.copyWith(
           tasks: const [
             task,
-            TimesheetTask(id: 'c', title: 'C'),
+            NamedTask(id: 'c', title: 'C'),
           ],
         ),
       ),

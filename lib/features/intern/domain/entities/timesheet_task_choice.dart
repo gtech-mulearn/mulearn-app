@@ -1,6 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
-import 'package:mulearn_app/features/intern/domain/entities/timesheet_task.dart';
+import 'package:mulearn_app/features/intern/domain/entities/named_task.dart';
 
 part 'timesheet_task_choice.freezed.dart';
 
@@ -40,8 +40,8 @@ abstract class TimesheetTaskChoice with _$TimesheetTaskChoice {
   /// How a timesheet names it, with [status] if that can be chosen. One that
   /// was handed in is named with the status it has: the backend stores what
   /// it is sent.
-  TimesheetTask named({InternTaskStatus? status, String? remark}) =>
-      TimesheetTask(
+  NamedTask named({InternTaskStatus? status, String? remark}) =>
+      NamedTask(
         id: id,
         title: title,
         status: isSubmitted

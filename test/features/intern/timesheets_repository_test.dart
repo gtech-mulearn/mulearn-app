@@ -5,10 +5,10 @@ import 'package:mulearn_app/features/intern/data/repositories/timesheets_reposit
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_team.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
+import 'package:mulearn_app/features/intern/domain/entities/named_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_change.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_draft.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_prefill.dart';
-import 'package:mulearn_app/features/intern/domain/entities/timesheet_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_task_choice.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_text.dart';
 
@@ -44,13 +44,13 @@ void main() {
               'Planned the week with the team and started the onboarding '
               'checklist.',
           tasks: const [
-            TimesheetTask(
+            NamedTask(
               id: 'task-checklist',
               title: 'Onboarding checklist',
               status: InternTaskStatus.inProgress,
               remark: 'First three steps done',
             ),
-            TimesheetTask(
+            NamedTask(
               id: 'task-storybook',
               title: 'Storybook setup',
               status: InternTaskStatus.onHold,
@@ -243,13 +243,13 @@ void main() {
             endOfDayNote: 'Icons next.',
           ),
           tasks: const [
-            TimesheetTask(
+            NamedTask(
               id: 'task-checklist',
               title: 'Onboarding checklist',
               status: InternTaskStatus.onHold,
               remark: ' Waiting for copy ',
             ),
-            TimesheetTask(
+            NamedTask(
               id: 'task-dark',
               title: 'Dark mode audit',
               status: InternTaskStatus.waitingForReview,

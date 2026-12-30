@@ -15,9 +15,9 @@ import 'package:mulearn_app/core/widgets/form_errors.dart';
 import 'package:mulearn_app/core/widgets/mu_form_page.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
+import 'package:mulearn_app/features/intern/domain/entities/named_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_days.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_draft.dart';
-import 'package:mulearn_app/features/intern/domain/entities/timesheet_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_task_choice.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_text.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
@@ -119,7 +119,7 @@ class _LogFormState extends ConsumerState<_LogForm>
       ? _days.open.first
       : _days.open.where((day) => day == widget.day).firstOrNull;
   late DateTime? _day = _firstDay;
-  Map<String, TimesheetTask> _picked = const {};
+  Map<String, NamedTask> _picked = const {};
   bool _sending = false;
 
   @override

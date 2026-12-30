@@ -11,12 +11,11 @@ import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/mu_plain_text.dart';
-import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_item_page.dart';
-import 'package:mulearn_app/features/intern/presentation/widgets/intern_task_labels.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/named_tasks.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/timesheet_labels.dart';
 
 /// One day's timesheet, with what the Lead wrote about it. Until the end of
@@ -96,7 +95,7 @@ class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
         MuPlainText(sheet.description),
         if (sheet.tasks.isNotEmpty) ...[
           const MuSectionEyebrow('Tasks'),
-          _Tasks(sheet),
+          NamedTasks(sheet.tasks),
         ],
         if (sheet.blockers case final blockers?) ...[
           const MuSectionEyebrow('What held you up'),
@@ -127,33 +126,4 @@ class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
     if (sheet.editReason case final reason?)
       MuFact('Why it was changed', reason),
   ];
-}
-
-/// The tasks as they were that day. Each opens the task as it is now.
-class _Tasks extends StatelessWidget {
-  const _Tasks(this.sheet);
-
-  final InternTimesheet sheet;
-
-  @override
-  Widget build(BuildContext context) => MuFeedGroup(
-    children: [
-      for (final (i, task) in sheet.tasks.indexed)
-        MuFeedRow(
-          leading: MuFeedIcon(switch (task.status) {
-            InternTaskStatus.inProgress => LucideIcons.playCircle,
-            InternTaskStatus.onHold => LucideIcons.pauseCircle,
-            InternTaskStatus.waitingForReview ||
-            InternTaskStatus.completed => LucideIcons.checkCircle2,
-            _ => LucideIcons.circle,
-          }),
-          subject: task.title,
-          body: task.remark,
-          time: task.status == null ? null : taskStatusLabel(task.status!),
-          divider: i < sheet.tasks.length - 1,
-          onTap: () =>
-              unawaited(context.push(RoutePaths.internTaskPath(task.id))),
-        ),
-    ],
-  );
 }
