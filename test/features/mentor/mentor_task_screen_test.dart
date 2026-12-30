@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
@@ -35,15 +35,15 @@ void main() {
     serve();
   });
 
-  Future<GoRouter> pump(WidgetTester tester, {String at = '/mentor/tasks'}) =>
-      pumpMentor(tester, adapter, at);
-
   /// Straight to the task, as from a link: no list behind it.
-  Future<GoRouter> pumpTask(WidgetTester tester) =>
-      pump(tester, at: '/mentor/tasks/task-1');
+  Future<void> pumpTask(WidgetTester tester) =>
+      pumpMentor(tester, adapter, '/mentor/tasks/task-1');
 
+  /// As a mentor gets there: from the hub to the list, then the task.
   Future<void> open(WidgetTester tester) async {
-    await pump(tester);
+    final router = await pumpMentor(tester, adapter, '/mentor');
+    unawaited(router.push('/mentor/tasks'));
+    await settleMentor(tester);
     await tester.tap(find.text('Task 1'));
     await settleMentor(tester);
   }
@@ -268,6 +268,11 @@ void main() {
       expect(find.text('Task not found'), findsNothing);
       expect(find.text('Task requests'), findsOneWidget);
       expect(find.text('Task 2'), findsOneWidget);
+      expect(
+        find.byTooltip('Back'),
+        byLink ? findsNothing : findsOneWidget,
+        reason: 'the list it came from still leads back to the hub',
+      );
     });
   }
 
@@ -385,11 +390,16 @@ void main() {
 
       expect(sent('DELETE', _task), 1);
       expect(find.text('Task deleted successfully.'), findsOneWidget);
+      expect(
+        find.byIcon(LucideIcons.check),
+        findsOneWidget,
+        reason: 'the message reads as good news',
+      );
       expect(find.text('Task requests'), findsOneWidget);
       expect(
         find.byTooltip('Back'),
-        findsNothing,
-        reason: 'the same list, not a second one on top',
+        findsOneWidget,
+        reason: 'the list it came from still leads back to the hub',
       );
       expect(sent('GET', _tasks), listed + 1);
       expect(find.text('Task 1'), findsNothing);
@@ -435,6 +445,7 @@ void main() {
       reply.complete();
       await settleMentor(tester);
       expect(find.textContaining('Could not reach the server'), findsOneWidget);
+      expect(find.byIcon(LucideIcons.alertTriangle), findsOneWidget);
       expect(action('Delete task'), isNotNull);
       expect(action('Edit task'), isNotNull);
     });
