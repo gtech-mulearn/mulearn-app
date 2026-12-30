@@ -219,51 +219,25 @@ class _TaskPageState extends ConsumerState<_TaskPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _Fact(
+                  MuFact(
                     'Interest group',
                     named(
                       task.interestGroupId,
                       choices.interestGroupName(task.interestGroupId),
                     ),
                   ),
-                  _Fact(
+                  MuFact(
                     'Type',
                     named(task.typeId, choices.typeName(task.typeId)),
                   ),
-                  _Fact(
+                  MuFact(
                     'Level',
                     named(task.levelId, choices.levelName(task.levelId)),
                   ),
-                  _Fact('Usage count', formatCount(task.usageCount)),
+                  MuFact('Usage count', formatCount(task.usageCount)),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A label over its value.
-class _Fact extends StatelessWidget {
-  const _Fact(this.label, this.value);
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final mu = context.mu;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: MuSpacing.space2),
-      child: MergeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: mu.text.caption),
-            const SizedBox(height: 2),
-            Text(value, style: mu.text.body),
           ],
         ),
       ),
