@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,6 +95,15 @@ void serveInternTask(
     adapter.routes['GET $internBase/tasks/$id/detail/'] = (_) =>
         FakeResponse(200, internEnvelope(internTaskJson(id, changes)));
 
+/// The recorded timesheets of the month that is asked for: December has
+/// three, November two.
+FakeResponse internTimesheetsOf(RequestOptions request) =>
+    FakeResponse(200, switch (request.uri.queryParameters['search']) {
+      '2026-12' => loadFixture('serializer/intern_timesheets_december'),
+      '2026-11' => loadFixture('serializer/intern_timesheets_november'),
+      _ => internPageOf(const []),
+    });
+
 /// A recorded intern's account, and the workspace's reads. [verified] false
 /// is someone whose Intern role nobody has verified.
 FakeHttpAdapter internAdapter({bool verified = true}) => FakeHttpAdapter({
@@ -109,6 +119,9 @@ FakeHttpAdapter internAdapter({bool verified = true}) => FakeHttpAdapter({
       FakeResponse(200, loadFixture('serializer/intern_status')),
   'GET $internBase/tasks/mine/': (_) =>
       FakeResponse(200, loadFixture('serializer/intern_tasks')),
+  'GET $internBase/timesheets/': internTimesheetsOf,
+  'GET $internBase/timesheets/prefill/': (_) =>
+      FakeResponse(200, loadFixture('serializer/intern_timesheet_prefill')),
 });
 
 /// Opens the app's own intern routes, gate included, at [location]. [clock]

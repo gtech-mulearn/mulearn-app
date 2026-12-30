@@ -603,6 +603,25 @@ abstract final class InternPaths {
   /// `GET` one of the caller's tasks (`InternTaskDetailAPI`); 400 when there
   /// is none.
   static String taskDetail(String id) => '${task(id)}detail/';
+
+  /// `GET ?scope&search&sortBy&pageIndex&perPage` (`InternTimesheetAPI`) →
+  /// `{data, pagination}`: the caller's timesheets. `scope=all` has those of
+  /// earlier teams too; `search` looks in the day, "2026-12" for a month.
+  /// `POST {entry_date, hours, description, task?: [{task_id, status,
+  /// remark?}], blockers?, end_of_day_note?}` logs today or yesterday. It
+  /// answers with a message only; 409 when the day has one already.
+  static const String timesheets = '$_base/timesheets/';
+
+  /// `GET` one of the caller's timesheets; 400 when there is none.
+  /// `PATCH {hours?, description?, blockers?, end_of_day_note?, edit_reason}`
+  /// changes it until the end of the second day after its own.
+  static String timesheet(String id) =>
+      '$timesheets${Uri.encodeComponent(id)}/';
+
+  /// `GET` (`InternTimesheetPrefillAPI`) → `{tasks: [{task_id, title, status,
+  /// deadline, output_link, …}], on_leave}`: this week's tasks; 400 with the
+  /// reason for someone who can't log anything.
+  static const String timesheetPrefill = '${timesheets}prefill/';
 }
 
 // --- Campus workspace — `api/dashboard/campus/urls.py` (Plan 4) ---

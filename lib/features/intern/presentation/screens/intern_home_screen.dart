@@ -16,6 +16,7 @@ import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_overview.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_status.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_status_pill.dart';
 
 /// The program's handbook, the dashboard's link.
@@ -29,9 +30,18 @@ class InternHomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final days = ref.watch(timesheetDaysProvider).value;
+    // Weekends count when they are logged, but nobody has to.
+    final logToday =
+        days != null &&
+        days.today.weekday <= DateTime.friday &&
+        days.open.contains(days.today);
     return MuWorkspacePage(
       body: MuRefresh(
-        onRefresh: () => ref.refresh(internOverviewProvider.future),
+        onRefresh: () {
+          ref.read(timesheetActionsProvider.notifier).reload();
+          return ref.refresh(internOverviewProvider.future);
+        },
         child: ListView(
           physics: const BouncingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics(),
@@ -67,6 +77,16 @@ class InternHomeScreen extends ConsumerWidget {
             HubGroup(
               'Your work',
               rows: [
+                (
+                  icon: LucideIcons.clipboardCheck,
+                  tone: MuFeedTone.event,
+                  title: 'Timesheets',
+                  caption: 'What you did each day',
+                  status: logToday ? 'Log today' : null,
+                  urgent: false,
+                  onTap: () =>
+                      unawaited(context.push(RoutePaths.internTimesheets)),
+                ),
                 (
                   icon: LucideIcons.listChecks,
                   tone: MuFeedTone.event,

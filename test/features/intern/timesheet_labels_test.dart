@@ -1,0 +1,93 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/core/utils/calendar_day.dart';
+import 'package:mulearn_app/features/intern/domain/entities/timesheet_days.dart';
+import 'package:mulearn_app/features/intern/domain/entities/timesheet_prefill.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/timesheet_labels.dart';
+
+void main() {
+  final today = DateTime(2026, 12, 30);
+  final yesterday = addDays(today, -1);
+
+  test('hours, without zeros nobody needs', () {
+    expect(hoursLabel(8), '8 hours');
+    expect(hoursLabel(1), '1 hour');
+    expect(hoursLabel(0.5), '0.5 hours');
+    expect(hoursLabel(5.25), '5.25 hours');
+  });
+
+  test('a day, with today and yesterday said', () {
+    expect(timesheetDayLabel(today, today), 'Today, Wed 30 Dec');
+    expect(timesheetDayLabel(yesterday, today), 'Yesterday, Tue 29 Dec');
+    expect(timesheetDayLabel(addDays(today, -2), today), 'Mon 28 Dec');
+  });
+
+  group('what can be logged now', () {
+    String standing({
+      Set<DateTime> logged = const {},
+      TimesheetPrefill? prefill = const TimesheetPrefill(),
+      bool canWork = true,
+    }) => timesheetStanding(
+      TimesheetDays(today: today, logged: logged, prefill: prefill),
+      canWork: canWork,
+    );
+
+    test('today and yesterday, each once', () {
+      expect(standing(), 'You can log today and yesterday.');
+      expect(standing(logged: {yesterday}), 'You can log today.');
+      expect(
+        standing(logged: {today}),
+        'Today is logged. You can still log yesterday.',
+      );
+      expect(
+        standing(logged: {today, yesterday}),
+        'Today and yesterday are logged.',
+      );
+    });
+
+    test('the same while it isn’t known what the backend would say', () {
+      expect(standing(prefill: null), 'You can log today and yesterday.');
+    });
+
+    test('nothing on leave', () {
+      expect(
+        standing(prefill: const TimesheetPrefill(onLeave: true)),
+        'You’re on approved leave, so there’s nothing to log.',
+      );
+    });
+
+    test('nothing before an internship starts, in the backend’s words', () {
+      const text = 'Your internship starts on 01 Feb 2027.';
+      expect(standing(prefill: const TimesheetPrefill(refusal: text)), text);
+    });
+
+    test('the last day, on the day after it', () {
+      const text = 'Your internship ended on 29 Dec 2026.';
+      final ended = TimesheetPrefill(refusal: text, lastDay: yesterday);
+      expect(
+        standing(prefill: ended),
+        '$text You can still log your last day.',
+      );
+      expect(standing(prefill: ended, logged: {yesterday}), text);
+      expect(
+        standing(
+          prefill: TimesheetPrefill(
+            refusal: text,
+            lastDay: addDays(today, -20),
+          ),
+          canWork: false,
+        ),
+        text,
+      );
+    });
+
+    test('nothing for someone who isn’t active any more', () {
+      const refused = TimesheetPrefill(refusal: 'Not an active intern.');
+      expect(
+        standing(prefill: refused, canWork: false),
+        'Your internship isn’t active, so you can’t log new days.',
+      );
+      // Not known here why: then the backend's words are the best there are.
+      expect(standing(prefill: refused), 'Not an active intern.');
+    });
+  });
+}

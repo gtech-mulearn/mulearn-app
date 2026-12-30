@@ -104,3 +104,51 @@ final class InternTasksRepositoryProvider
 
 String _$internTasksRepositoryHash() =>
     r'08fdddb51bb5a8c3c60a9c02aca90687fd59bc62';
+
+@ProviderFor(timesheetsRepository)
+final timesheetsRepositoryProvider = TimesheetsRepositoryProvider._();
+
+final class TimesheetsRepositoryProvider
+    extends
+        $FunctionalProvider<
+          TimesheetsRepository,
+          TimesheetsRepository,
+          TimesheetsRepository
+        >
+    with $Provider<TimesheetsRepository> {
+  TimesheetsRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'timesheetsRepositoryProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$timesheetsRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<TimesheetsRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  TimesheetsRepository create(Ref ref) {
+    return timesheetsRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(TimesheetsRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<TimesheetsRepository>(value),
+    );
+  }
+}
+
+String _$timesheetsRepositoryHash() =>
+    r'a5cb049d43daed4a6ce37b56e643f0e67a2d94ca';

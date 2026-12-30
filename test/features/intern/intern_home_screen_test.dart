@@ -107,6 +107,72 @@ void main() {
     expect(find.text('276'), findsOneWidget);
   });
 
+  group('the timesheets’ row', () {
+    const list = 'GET $internBase/timesheets/';
+
+    /// Noon in India.
+    DateTime noon(int year, int month, int day) =>
+        DateTime.utc(year, month, day, 6, 30);
+
+    testWidgets('says when today isn’t logged yet', (tester) async {
+      await pumpIntern(tester, internAdapter(), '/intern');
+      expect(find.text('Timesheets'), findsOneWidget);
+      expect(find.text('Log today'), findsOneWidget);
+    });
+
+    testWidgets('not on a weekend, when nobody has to', (tester) async {
+      await pumpIntern(
+        tester,
+        internAdapter(),
+        '/intern',
+        // A Saturday.
+        clock: () => noon(2027, 1, 2),
+      );
+      expect(find.text('Timesheets'), findsOneWidget);
+      expect(find.text('Log today'), findsNothing);
+    });
+
+    testWidgets('not on leave', (tester) async {
+      final adapter = internAdapter();
+      adapter.routes['GET $internBase/timesheets/prefill/'] = (_) =>
+          FakeResponse(
+            200,
+            loadFixture('serializer/intern_timesheet_prefill_on_leave'),
+          );
+      await pumpIntern(tester, adapter, '/intern');
+      expect(find.text('Log today'), findsNothing);
+    });
+
+    testWidgets('is there without it when that isn’t known', (tester) async {
+      final adapter = internAdapter();
+      adapter.routes[list] = (_) => internRefusal('Down.', status: 500);
+      await pumpIntern(tester, adapter, '/intern');
+      expect(find.text('Timesheets'), findsOneWidget);
+      expect(find.text('Log today'), findsNothing);
+      expect(find.text('Retry'), findsNothing);
+      expect(find.text('168'), findsOneWidget);
+    });
+
+    testWidgets('follows once today is logged elsewhere', (tester) async {
+      final adapter = internAdapter();
+      await pumpIntern(tester, adapter, '/intern');
+      adapter.routes[list] = (_) {
+        final month = internFixture('intern_timesheets_december');
+        final sheets = (month['response'] as Map<String, dynamic>)['data'];
+        return FakeResponse(
+          200,
+          internPageOf([
+            for (final sheet
+                in (sheets as List<dynamic>).cast<Map<String, dynamic>>())
+              {...sheet, 'entry_date': '2026-12-30'},
+          ]),
+        );
+      };
+      await pullToRefresh(tester, find.text('Intern workspace'));
+      expect(find.text('Log today'), findsNothing);
+    });
+  });
+
   testWidgets('the playbook opens in the browser', (tester) async {
     final opened = <Uri>[];
     await pumpIntern(tester, internAdapter(), '/intern', opened: opened);

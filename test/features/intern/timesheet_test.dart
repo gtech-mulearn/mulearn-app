@@ -1,0 +1,364 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
+import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
+import 'package:mulearn_app/features/intern/domain/entities/timesheet_change.dart';
+import 'package:mulearn_app/features/intern/domain/entities/timesheet_day_state.dart';
+import 'package:mulearn_app/features/intern/domain/entities/timesheet_days.dart';
+import 'package:mulearn_app/features/intern/domain/entities/timesheet_draft.dart';
+import 'package:mulearn_app/features/intern/domain/entities/timesheet_prefill.dart';
+import 'package:mulearn_app/features/intern/domain/entities/timesheet_task.dart';
+import 'package:mulearn_app/features/intern/domain/entities/timesheet_task_choice.dart';
+import 'package:mulearn_app/features/intern/domain/entities/timesheet_text.dart';
+
+/// Which days can be logged and changed, and what a timesheet accepts.
+void main() {
+  // A Wednesday.
+  final today = DateTime(2026, 12, 30);
+  final yesterday = DateTime(2026, 12, 29);
+
+  group('changing one', () {
+    final sheet = InternTimesheet(
+      id: 's',
+      day: DateTime(2026, 12, 28),
+      hours: 7,
+      description: 'Planned the week.',
+    );
+
+    test('is possible until the end of the second day after it', () {
+      expect(sheet.editableUntil, DateTime(2026, 12, 30));
+      expect(sheet.isEditable(DateTime(2026, 12, 28)), isTrue);
+      expect(sheet.isEditable(DateTime(2026, 12, 30)), isTrue);
+      expect(sheet.isEditable(DateTime(2026, 12, 31)), isFalse);
+    });
+
+    test('sends only what differs, and needs a reason', () {
+      const from = TimesheetText(
+        hours: '7',
+        description: 'Planned the week with the whole team.',
+        blockers: 'No copy yet.',
+      );
+      TimesheetChange change(TimesheetText to, {String reason = 'Typo'}) =>
+          TimesheetChange(from: from, to: to, reason: reason);
+
+      expect(change(from.copyWith(hours: ' 7.00 ')).fields, isEmpty);
+      expect(change(from.copyWith(hours: '7.5')).fields, {'hours'});
+      expect(change(from.copyWith(blockers: '')).fields, {'blockers'});
+      expect(
+        change(
+          from.copyWith(
+            description: 'Planned the week with everyone in it.',
+            endOfDayNote: 'Icons next.',
+          ),
+        ).fields,
+        {'description', 'end_of_day_note'},
+      );
+
+      expect(change(from).problems, isEmpty);
+      expect(change(from, reason: ' ').problems, {
+        'edit_reason': 'Say why you’re changing it.',
+      });
+      expect(change(from, reason: 'a' * 300).problems, isEmpty);
+      expect(change(from, reason: 'a' * 301).problems, {
+        'edit_reason': 'Use at most 300 characters.',
+      });
+      expect(change(from.copyWith(hours: '0'), reason: '').problems.keys, [
+        'hours',
+        'edit_reason',
+      ]);
+    });
+  });
+
+  group('the days', () {
+    TimesheetDays days({
+      Set<DateTime> logged = const {},
+      TimesheetPrefill? prefill = const TimesheetPrefill(),
+      DateTime? addedOn,
+    }) => TimesheetDays(
+      today: today,
+      logged: logged,
+      prefill: prefill,
+      addedOn: addedOn,
+    );
+
+    test('today and yesterday can be logged, each once', () {
+      expect(days().open, [today, yesterday]);
+      expect(days(logged: {yesterday}).open, [today]);
+      expect(days(logged: {today}).open, [yesterday]);
+      expect(days(logged: {today, yesterday}).open, isEmpty);
+    });
+
+    test('whatever the backend would say, while that isn’t known', () {
+      expect(days(prefill: null).open, [today, yesterday]);
+    });
+
+    test('none on leave, and none before an internship starts', () {
+      expect(
+        days(prefill: const TimesheetPrefill(onLeave: true)).open,
+        isEmpty,
+      );
+      expect(
+        days(
+          prefill: const TimesheetPrefill(refusal: 'It starts on 01 Feb 2027.'),
+        ).open,
+        isEmpty,
+      );
+    });
+
+    test('the last day of an internship, on the day after it', () {
+      TimesheetPrefill ended(DateTime lastDay) =>
+          TimesheetPrefill(refusal: 'It ended.', lastDay: lastDay);
+      expect(days(prefill: ended(yesterday)).open, [yesterday]);
+      expect(
+        days(prefill: ended(yesterday), logged: {yesterday}).open,
+        isEmpty,
+      );
+      expect(days(prefill: ended(DateTime(2026, 12, 28))).open, isEmpty);
+    });
+
+    test('how a day stands in the calendar', () {
+      final all = days(addedOn: DateTime(2026, 12, 17));
+      TimesheetDayState state(int day, {bool isLogged = false}) =>
+          all.stateOf(DateTime(2026, 12, day), isLogged: isLogged);
+
+      expect(state(30), TimesheetDayState.open);
+      expect(state(29), TimesheetDayState.open);
+      expect(state(29, isLogged: true), TimesheetDayState.logged);
+      // A Monday.
+      expect(state(28), TimesheetDayState.missed);
+      expect(state(28, isLogged: true), TimesheetDayState.logged);
+      // Sunday, Saturday, Friday.
+      expect(state(27), TimesheetDayState.none);
+      expect(state(26), TimesheetDayState.none);
+      expect(state(26, isLogged: true), TimesheetDayState.logged);
+      expect(state(25), TimesheetDayState.missed);
+      // The day they were added, and the one before.
+      expect(state(17), TimesheetDayState.missed);
+      expect(state(16), TimesheetDayState.none);
+      // Tomorrow.
+      expect(state(31), TimesheetDayState.none);
+    });
+
+    test('a weekend can be logged like any day', () {
+      final sunday = TimesheetDays(
+        today: DateTime(2026, 12, 27),
+        logged: const {},
+        prefill: const TimesheetPrefill(),
+      );
+      expect(
+        sunday.stateOf(DateTime(2026, 12, 26), isLogged: false),
+        TimesheetDayState.open,
+      );
+    });
+
+    test('nothing is missed when it isn’t known since when, or till when', () {
+      final monday = DateTime(2026, 12, 28);
+      TimesheetDayState state(TimesheetDays days, [DateTime? day]) =>
+          days.stateOf(day ?? monday, isLogged: false);
+      final added = DateTime(2026, 11, 2);
+
+      expect(state(days()), TimesheetDayState.none);
+      expect(state(days(addedOn: added)), TimesheetDayState.missed);
+      expect(
+        state(days(addedOn: added, prefill: null)),
+        TimesheetDayState.missed,
+      );
+      // Not an active intern.
+      const refused = TimesheetPrefill(refusal: 'No.');
+      expect(
+        state(days(addedOn: added, prefill: refused)),
+        TimesheetDayState.none,
+      );
+      // It ended: that day still counts, the next doesn't.
+      final friday = DateTime(2026, 12, 25);
+      final ended = refused.copyWith(lastDay: friday);
+      expect(
+        state(days(addedOn: added, prefill: ended), friday),
+        TimesheetDayState.missed,
+      );
+      expect(
+        state(days(addedOn: added, prefill: ended)),
+        TimesheetDayState.none,
+      );
+    });
+  });
+
+  group('the hours', () {
+    for (final (typed, value) in [
+      ('8', 8.0),
+      (' 7.5 ', 7.5),
+      ('7,5', 7.5),
+      ('.5', 0.5),
+      ('7.', 7.0),
+      ('5.25', 5.25),
+      ('24', 24.0),
+      ('8.000', 8.0),
+    ]) {
+      test('“$typed” is $value', () {
+        final text = TimesheetText(hours: typed);
+        expect(text.hoursValue, value);
+        expect(text.problems, isNot(contains('hours')));
+      });
+    }
+
+    for (final (typed, problem) in [
+      ('', 'Enter how many hours you worked.'),
+      ('  ', 'Enter how many hours you worked.'),
+      ('eight', 'Enter a number, like 7.5.'),
+      ('.', 'Enter a number, like 7.5.'),
+      ('7.5.1', 'Enter a number, like 7.5.'),
+      ('-2', 'Enter a number, like 7.5.'),
+      ('1e1', 'Enter a number, like 7.5.'),
+      ('0', 'Enter more than 0 hours.'),
+      ('0.00', 'Enter more than 0 hours.'),
+      ('7.255', 'Use at most two decimals, like 7.25.'),
+      ('24.01', 'A day has at most 24 hours.'),
+      ('80', 'A day has at most 24 hours.'),
+    ]) {
+      test('“$typed”: $problem', () {
+        expect(TimesheetText(hours: typed).problems['hours'], problem);
+      });
+    }
+  });
+
+  group('the description', () {
+    String? problem(String description) =>
+        TimesheetText(description: description).problems['description'];
+
+    test('has 30 to 2,000 characters, spaces around it not counted', () {
+      expect(problem('  '), 'Write what you did, in at least 30 characters.');
+      expect(problem('${'a' * 29}     '), 'Write at least 30 characters.');
+      expect(problem('a' * 30), isNull);
+      expect(problem('a' * 2000), isNull);
+      expect(problem('a' * 2001), 'Use at most 2,000 characters.');
+    });
+
+    test('is counted as the backend counts it: an emoji is one', () {
+      expect(problem('🎉' * 29), 'Write at least 30 characters.');
+      expect(problem('🎉' * 30), isNull);
+      expect(
+        TimesheetText(description: ' ${'🎉' * 12} ').descriptionLength,
+        12,
+      );
+    });
+  });
+
+  test('the notes are optional, with a limit each', () {
+    const text = TimesheetText(
+      hours: '8',
+      description: 'It went as planned today.',
+    );
+    final fine = text.copyWith(description: 'a' * 30);
+    expect(fine.problems, isEmpty);
+    expect(fine.copyWith(blockers: 'a' * 1000).problems, isEmpty);
+    expect(fine.copyWith(blockers: 'a' * 1001).problems, {
+      'blockers': 'Use at most 1,000 characters.',
+    });
+    expect(fine.copyWith(endOfDayNote: 'a' * 1001).problems, {
+      'end_of_day_note': 'Use at most 1,000 characters.',
+    });
+  });
+
+  group('a task on it', () {
+    TimesheetTaskChoice choice(InternTaskStatus? status, {bool link = false}) =>
+        TimesheetTaskChoice(
+          id: 't',
+          title: 'Icon set',
+          status: status,
+          hasLink: link,
+        );
+
+    test('is in progress unless something else is picked', () {
+      final icons = choice(InternTaskStatus.overdue);
+      expect(icons.choices, [
+        InternTaskStatus.inProgress,
+        InternTaskStatus.onHold,
+        InternTaskStatus.notStarted,
+      ]);
+      expect(
+        icons.named(),
+        const TimesheetTask(
+          id: 't',
+          title: 'Icon set',
+          status: InternTaskStatus.inProgress,
+        ),
+      );
+      expect(
+        icons.named(status: InternTaskStatus.onHold, remark: 'No copy'),
+        const TimesheetTask(
+          id: 't',
+          title: 'Icon set',
+          status: InternTaskStatus.onHold,
+          remark: 'No copy',
+        ),
+      );
+    });
+
+    test('can be handed in only when its link is stored', () {
+      const review = InternTaskStatus.waitingForReview;
+      expect(choice(null, link: true).choices.last, review);
+      expect(choice(null, link: true).named(status: review).status, review);
+      // The link is gone since it was picked.
+      expect(choice(null).choices, isNot(contains(review)));
+      expect(
+        choice(null).named(status: review).status,
+        InternTaskStatus.inProgress,
+      );
+    });
+
+    test('keeps the status it was handed in with', () {
+      for (final status in [
+        InternTaskStatus.waitingForReview,
+        InternTaskStatus.completed,
+      ]) {
+        final submitted = choice(status, link: true);
+        expect(submitted.isSubmitted, isTrue);
+        expect(submitted.choices, isEmpty);
+        expect(
+          submitted.named(status: InternTaskStatus.inProgress).status,
+          status,
+        );
+      }
+    });
+  });
+
+  test('a stored timesheet is the draft when day, text and tasks agree', () {
+    const task = TimesheetTask(id: 'a', title: 'A');
+    final draft = TimesheetDraft(
+      day: today,
+      text: const TimesheetText(
+        hours: '7,50',
+        description: ' Fixed the footer links on every page. ',
+      ),
+      tasks: const [
+        task,
+        TimesheetTask(id: 'b', title: 'B'),
+      ],
+    );
+    final stored = InternTimesheet(
+      id: 's',
+      day: today,
+      hours: 7.5,
+      description: 'Fixed the footer links on every page.',
+      tasks: const [
+        TimesheetTask(id: 'b', title: 'B'),
+        task,
+      ],
+    );
+    expect(draft.isSavedAs(stored), isTrue);
+    expect(draft.isSavedAs(stored.copyWith(day: yesterday)), isFalse);
+    expect(draft.isSavedAs(stored.copyWith(hours: 7)), isFalse);
+    expect(draft.isSavedAs(stored.copyWith(blockers: 'None')), isFalse);
+    expect(draft.isSavedAs(stored.copyWith(tasks: const [task])), isFalse);
+    expect(
+      draft.isSavedAs(
+        stored.copyWith(
+          tasks: const [
+            task,
+            TimesheetTask(id: 'c', title: 'C'),
+          ],
+        ),
+      ),
+      isFalse,
+    );
+  });
+}

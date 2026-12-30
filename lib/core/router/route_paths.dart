@@ -189,6 +189,21 @@ abstract final class RoutePaths {
   static String internTaskSubmitPath(String id) =>
       '${internTaskPath(id)}/submit';
 
+  /// The daily timesheets, the form that logs a day, one timesheet, and the
+  /// form that changes it.
+  static const String internTimesheets = '/intern/timesheets';
+  static const String internTimesheetLog = '/intern/timesheets/new';
+  static const String internTimesheet = '/intern/timesheets/:id';
+  static const String internTimesheetEdit = '/intern/timesheets/:id/edit';
+
+  /// The form with a day already picked ("2026-12-31").
+  static String internTimesheetLogPath(String day) =>
+      '$internTimesheetLog?day=${Uri.encodeQueryComponent(day)}';
+  static String internTimesheetPath(String id) =>
+      '/intern/timesheets/${Uri.encodeComponent(id)}';
+  static String internTimesheetEditPath(String id) =>
+      '${internTimesheetPath(id)}/edit';
+
   /// Read-only view of another user's profile by muid.
   static const String publicProfile = '/u/:muid';
   static String publicProfilePath(String muid) => '/u/$muid';

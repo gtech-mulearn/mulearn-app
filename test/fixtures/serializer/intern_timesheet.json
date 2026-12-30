@@ -1,0 +1,54 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/intern/timesheets/sheet-dec-28/",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/timesheet/timesheet_views.py InternTimesheetAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "id": "sheet-dec-28",
+      "entry_date": "2026-12-28",
+      "task": [
+        {
+          "task_id": "task-checklist",
+          "title": "Onboarding checklist",
+          "status": "IN_PROGRESS",
+          "remark": "First three steps done"
+        },
+        {
+          "task_id": "task-storybook",
+          "title": "Storybook setup",
+          "status": "ON_HOLD",
+          "remark": ""
+        }
+      ],
+      "description": "Planned the week with the team and started the onboarding checklist.",
+      "hours": "7.00",
+      "blockers": "Waiting for the copy from the content team.",
+      "end_of_day_note": "Checklist first, then icons.",
+      "edit_reason": "Forgot the evening call",
+      "review_note": "Ask me for the copy, I have it.",
+      "reviewed_by": {
+        "id": "meera",
+        "full_name": "Meera Nair",
+        "muid": "meera@mulearn"
+      },
+      "reviewed_at": "2027-01-07T03:38:20Z",
+      "team": {
+        "id": "team-pix",
+        "name": "Pixel Pioneers",
+        "code": "PIX",
+        "is_active": true
+      },
+      "is_current_team": true,
+      "created_at": "2026-12-28T12:50:20Z"
+    }
+  }
+}
