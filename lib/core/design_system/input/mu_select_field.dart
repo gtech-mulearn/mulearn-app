@@ -150,11 +150,11 @@ class MuSelectField extends StatelessWidget {
               search: search,
             ),
           );
-          if (picked != null) {
-            field.didChange(picked.id);
-            onChanged(picked.id);
-            onPicked?.call(picked);
-          }
+          if (picked == null || !context.mounted) return;
+          // Not mounted once the value changed behind the sheet (see key).
+          if (field.mounted) field.didChange(picked.id);
+          onChanged(picked.id);
+          onPicked?.call(picked);
         }
 
         return _FieldSemantics(
@@ -533,9 +533,7 @@ class MuMultiSelectField extends StatelessWidget {
           searchPaged: searchPaged,
         ),
       );
-      if (result != null) {
-        onChanged(result);
-      }
+      if (result != null && context.mounted) onChanged(result);
     }
 
     return Column(

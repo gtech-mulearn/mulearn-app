@@ -115,12 +115,14 @@ void main() {
       tester,
     ) async {
       String? picked;
+      MuOption? whole;
       await tester.pumpWidget(
         _host(
           MuSelectField(
             label: 'College',
             options: colleges,
             onChanged: (v) => picked = v,
+            onPicked: (o) => whole = o,
           ),
         ),
       );
@@ -135,6 +137,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(picked, 'gec');
+      expect(whole, const MuOption('gec', 'GEC Thrissur'));
       expect(find.text('GEC Thrissur'), findsOneWidget);
     });
 
@@ -290,6 +293,77 @@ void main() {
             isSemantics(isButton: true, isLiveRegion: told, hasTapAction: true),
           );
         }
+      }
+    });
+
+    testWidgets('a pick counts when the value changed behind the sheet', (
+      tester,
+    ) async {
+      String? value = 'cet';
+      late StateSetter set;
+      await tester.pumpWidget(
+        _host(
+          StatefulBuilder(
+            builder: (context, setState) {
+              set = setState;
+              return MuSelectField(
+                label: 'College',
+                options: colleges,
+                value: value,
+                onChanged: (v) => setState(() => value = v),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.tap(find.bySemanticsLabel('College, CET Trivandrum'));
+      await tester.pumpAndSettle();
+      set(() => value = null);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('GEC Thrissur'));
+      await tester.pumpAndSettle();
+
+      expect(value, 'gec');
+      expect(find.bySemanticsLabel('College, GEC Thrissur'), findsOneWidget);
+    });
+
+    testWidgets('a field that went away behind its sheet reports nothing', (
+      tester,
+    ) async {
+      final reported = <Object?>[];
+      for (final (label, done, field) in [
+        (
+          'College, Select',
+          null,
+          MuSelectField(
+            label: 'College',
+            options: colleges,
+            onChanged: reported.add,
+            onPicked: reported.add,
+          ),
+        ),
+        (
+          'Colleges, 0 selected',
+          'Done (1 selected)',
+          MuMultiSelectField(
+            label: 'Colleges',
+            options: colleges,
+            selected: const [],
+            onChanged: reported.add,
+          ),
+        ),
+      ]) {
+        await tester.pumpWidget(_host(field));
+        await tester.tap(find.bySemanticsLabel(label));
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(_host(const SizedBox()));
+        await tester.tap(find.text('GEC Thrissur'));
+        await tester.pump();
+        if (done != null) await tester.tap(find.text(done));
+        await tester.pumpAndSettle();
+
+        expect(find.text('GEC Thrissur'), findsNothing, reason: label);
+        expect(reported, isEmpty, reason: label);
       }
     });
   });
