@@ -6,6 +6,8 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
+import 'package:mulearn_app/features/mentor/presentation/screens/mentor_task_screen.dart';
+import 'package:mulearn_app/features/mentor/presentation/screens/student_requests_screen.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fixtures.dart';
@@ -448,6 +450,30 @@ void main() {
       expect(find.byIcon(LucideIcons.alertTriangle), findsOneWidget);
       expect(action('Delete task'), isNotNull);
       expect(action('Edit task'), isNotNull);
+    });
+
+    testWidgets('with another page opened on top: that one stays, and the '
+        'task’s page is gone after it', (tester) async {
+      final reply = Completer<void>();
+      adapter.holds['DELETE $_task'] = reply.future;
+      adapter.routes['DELETE $_task'] = (_) => FakeResponse(
+        200,
+        okEnvelope(<String, dynamic>{}, message: 'Task deleted successfully.'),
+      );
+      final router = await pumpMentor(tester, adapter, '/mentor/tasks/task-1');
+      await confirmDelete(tester);
+      unawaited(router.push('/mentor/requests'));
+      await settleMentor(tester);
+      reply.complete();
+      await settleMentor(tester);
+      expect(find.text('Task deleted successfully.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.byType(StudentRequestsScreen), findsOneWidget);
+
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.byType(MentorTaskScreen, skipOffstage: false), findsNothing);
+      expect(router.state.uri.path, '/mentor/tasks');
     });
 
     testWidgets('that fails after the mentor left does no harm', (

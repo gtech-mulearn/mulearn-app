@@ -1,3 +1,4 @@
+import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/paged_reload.dart';
 import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/app_logger.dart';
@@ -131,17 +132,26 @@ class MentorTaskActions extends _$MentorTaskActions {
   Future<String> propose(MentorTaskDraft draft) =>
       _run((tasks) => tasks.propose(draft));
 
-  /// Sends what differs from [before], the task as the form opened.
+  /// Sends what differs from [before], [task] as the form opened. Not when
+  /// a reviewer answered meanwhile: the backend takes an edit in any status,
+  /// so it would take an approved task offline or wipe a note the mentor
+  /// hasn't read.
   Future<String> update(
-    String id,
+    MentorTask task,
     MentorTaskDraft draft, {
     required MentorTaskDraft before,
   }) => _run((tasks) async {
     try {
-      return await tasks.update(id, draft, before: before);
+      final now = await tasks.get(task.id);
+      if (now.hasMovedOnSince(task)) {
+        throw const ApiException(
+          message: 'Not saved: this task changed while you were editing.',
+        );
+      }
+      return await tasks.update(task.id, draft, before: before);
     } finally {
-      // After a refusal too: the task may be gone.
-      ref.invalidate(mentorTaskProvider(id));
+      // After a refusal too: show where the task is now.
+      ref.invalidate(mentorTaskProvider(task.id));
     }
   });
 

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/router/closes_when_done.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/level_label.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
@@ -36,7 +37,7 @@ class MentorTaskFormScreen extends ConsumerWidget {
       required VoidCallback retry,
       required Widget Function(T value) builder,
     }) => value.when(
-      // A reload behind the form never takes away what is being filled in.
+      // A reload behind the form keeps it on screen, also one that fails.
       skipError: true,
       skipLoadingOnReload: true,
       loading: () => MuWorkspacePage(
@@ -63,9 +64,40 @@ class MentorTaskFormScreen extends ConsumerWidget {
     return whenLoaded(
       ref.watch(task),
       retry: () => ref.invalidate(task),
-      builder: (task) => form(editing: task),
+      builder: (task) => task.status.canEdit
+          ? form(editing: task)
+          : MuWorkspacePage(
+              title: title,
+              body: _NotEditable(id: id),
+            ),
     );
   }
+}
+
+/// The task was approved while its form was open, or the form was opened by
+/// a link.
+class _NotEditable extends StatelessWidget {
+  const _NotEditable({required this.id});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    padding: muListPadding,
+    child: MuStateDisplay(
+      variant: MuStateVariant.noResults,
+      title: 'This task can’t be changed',
+      description:
+          'You can change a task while it waits for approval or when it was '
+          'sent back. Changing an approved one would take it offline.',
+      action: MuButton(
+        label: 'See the task',
+        onPressed: () => context.canPop()
+            ? context.pop()
+            : context.go(RoutePaths.mentorTaskPath(id)),
+      ),
+    ),
+  );
 }
 
 /// Every task belongs to an interest group, so without one there is nothing
@@ -80,7 +112,7 @@ class _NoInterestGroup extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: muListPadding,
       child: MuStateDisplay(
-        variant: MuStateVariant.noTasks,
+        variant: MuStateVariant.noResults,
         title: 'You don’t mentor an interest group yet',
         description:
             'Every task belongs to an interest group you mentor. Apply for '
@@ -101,13 +133,16 @@ class _TaskForm extends ConsumerStatefulWidget {
   /// The top bar's title.
   final String title;
   final MentorTaskChoices choices;
+
+  /// The task as it is now: a reviewer can answer while the form is open.
   final MentorTask? editing;
 
   @override
   ConsumerState<_TaskForm> createState() => _TaskFormState();
 }
 
-class _TaskFormState extends ConsumerState<_TaskForm> {
+class _TaskFormState extends ConsumerState<_TaskForm>
+    with ClosesWhenDone<_TaskForm> {
   /// The "none" choice of the level picker.
   static const _noLevel = '';
 
@@ -127,14 +162,19 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
     ])
       name: GlobalKey(),
   };
+  final _note = GlobalKey();
 
-  // As the form opened: a reload must not change it halfway.
-  late final _editing = widget.editing;
-  late final MentorTaskChoices _choices;
+  /// The fields as the form opened, to tell what was changed since.
   late final MentorTaskDraft _start;
 
+  /// What the pickers offer, with the task's own values among them.
+  MentorTaskChoices get _choices => switch (widget.editing) {
+    null => widget.choices,
+    final task => widget.choices.including(task),
+  };
+
   /// The reviewer sent the task back: saving it asks for another review.
-  bool get _sendsAgain => switch (_editing?.status) {
+  bool get _sendsAgain => switch (widget.editing?.status) {
     TaskRequestStatus.changesRequested || TaskRequestStatus.rejected => true,
     _ => false,
   };
@@ -152,14 +192,10 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
   @override
   void initState() {
     super.initState();
-    final editing = _editing;
-    if (editing == null) {
-      _choices = widget.choices;
-      _start = MentorTaskDraft.blank(_choices);
-    } else {
-      _choices = widget.choices.including(editing);
-      _start = MentorTaskDraft.of(editing, _choices);
-    }
+    _start = switch (widget.editing) {
+      null => MentorTaskDraft.blank(_choices),
+      final task => MentorTaskDraft.of(task, _choices),
+    };
     _picked = _start;
     _title = TextEditingController(text: _start.title);
     _hashtag = TextEditingController(text: _start.hashtag);
@@ -169,6 +205,16 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
   }
 
   late final _typed = [_title, _hashtag, _description, _karma, _usage];
+
+  @override
+  void didUpdateWidget(_TaskForm old) {
+    super.didUpdateWidget(old);
+    final task = widget.editing;
+    if (task == null || ReviewerNoteCard.headingFor(task) == null) return;
+    if (task.reviewerNote == old.editing?.reviewerNote) return;
+    // The reviewer answered while this was open: show what they wrote.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(_note));
+  }
 
   @override
   void dispose() {
@@ -187,8 +233,10 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
   );
 
   Future<void> _send() async {
+    // Two taps can land before the button is switched off.
+    if (_sending) return;
     final draft = _draft;
-    final editing = _editing;
+    final editing = widget.editing;
     final problems = draft.problems(before: editing == null ? null : _start);
     if (problems.isNotEmpty) {
       _showErrors(problems);
@@ -199,7 +247,6 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
       _leave();
       return;
     }
-    FocusScope.of(context).unfocus();
     setState(() {
       _sending = true;
       _errors = const {};
@@ -208,7 +255,7 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
     try {
       final message = editing == null
           ? await actions.propose(draft)
-          : await actions.update(editing.id, draft, before: _start);
+          : await actions.update(editing, draft, before: _start);
       if (!mounted) return;
       MuToast.show(context, message: message, type: MuToastType.success);
       _leave();
@@ -232,13 +279,12 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
     }
   }
 
-  void _leave() => context.canPop()
-      ? context.pop()
-      : context.go(
-          _editing == null
-              ? RoutePaths.mentorTasks
-              : RoutePaths.mentorTaskPath(_editing.id),
-        );
+  void _leave() => closePage(
+    orGoTo: switch (widget.editing) {
+      null => RoutePaths.mentorTasks,
+      final task => RoutePaths.mentorTaskPath(task.id),
+    },
+  );
 
   /// Puts [errors] under their fields and brings the first into view: the
   /// button stays on screen, the field may not.
@@ -247,12 +293,17 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
     final first = _fields.entries
         .where((field) => errors.containsKey(field.key))
         .firstOrNull
-        ?.value
-        .currentContext;
-    if (first == null) return;
+        ?.value;
+    if (first != null) _reveal(first);
+  }
+
+  /// Scrolls to what [key] is on.
+  void _reveal(GlobalKey key) {
+    final target = key.currentContext;
+    if (target == null) return;
     unawaited(
       Scrollable.ensureVisible(
-        first,
+        target,
         alignment: 0.1,
         duration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
@@ -275,12 +326,14 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
   @override
   Widget build(BuildContext context) {
     final mu = context.mu;
-    final editing = _editing;
+    final editing = widget.editing;
+    final choices = _choices;
     final fields = [
       if (editing != null && ReviewerNoteCard.headingFor(editing) != null)
-        ReviewerNoteCard(task: editing),
+        ReviewerNoteCard(key: _note, task: editing),
       MuTextField(
         key: _fields['title'],
+        enabled: !_sending,
         label: 'Title',
         controller: _title,
         maxLength: MentorTaskDraft.titleMax,
@@ -291,6 +344,7 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
       ),
       MuTextField(
         key: _fields['hashtag'],
+        enabled: !_sending,
         label: 'Hashtag',
         controller: _hashtag,
         hint: '#intro-to-git',
@@ -302,6 +356,7 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
       ),
       MuTextField(
         key: _fields['description'],
+        enabled: !_sending,
         label: 'Description (optional)',
         controller: _description,
         hint: 'What learners should do and share',
@@ -313,10 +368,11 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
       ),
       MuSelectField(
         key: _fields['ig'],
+        enabled: !_sending,
         label: 'Interest group',
         hint: 'Pick an interest group',
         options: [
-          for (final group in _choices.interestGroups)
+          for (final group in choices.interestGroups)
             MuOption(group.id, group.name),
         ],
         value: _picked.interestGroupId,
@@ -325,10 +381,11 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
       ),
       MuSelectField(
         key: _fields['type'],
+        enabled: !_sending,
         label: 'Type',
         hint: 'Pick a type',
         options: [
-          for (final type in _choices.types) MuOption(type.id, type.name),
+          for (final type in choices.types) MuOption(type.id, type.name),
         ],
         value: _picked.typeId,
         error: _errors['type'],
@@ -336,10 +393,11 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
       ),
       MuSelectField(
         key: _fields['level'],
+        enabled: !_sending,
         label: 'Level (optional)',
         options: [
           const MuOption(_noLevel, 'No level'),
-          for (final level in _choices.levels)
+          for (final level in choices.levels)
             MuOption(level.id, levelLabel(level.name)),
         ],
         value: _picked.levelId ?? _noLevel,
@@ -351,14 +409,15 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
       ),
       MuMultiSelectField(
         key: _fields['skill_ids'],
+        enabled: !_sending,
         label: 'Skills (optional)',
         hint: 'Pick skills',
         searchHint: 'Search skills',
         options: [
-          for (final skill in _choices.skills) MuOption(skill.id, skill.name),
+          for (final skill in choices.skills) MuOption(skill.id, skill.name),
         ],
         selected: [
-          for (final skill in _choices.skills)
+          for (final skill in choices.skills)
             if (_picked.skillIds.contains(skill.id))
               MuOption(skill.id, skill.name),
         ],
@@ -370,6 +429,7 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
       ),
       MuTextField(
         key: _fields['karma'],
+        enabled: !_sending,
         label: 'Karma',
         controller: _karma,
         keyboardType: TextInputType.number,
@@ -380,6 +440,7 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
       ),
       MuTextField(
         key: _fields['usage_count'],
+        enabled: !_sending,
         label: 'Usage count',
         controller: _usage,
         help: 'How many times one learner can earn it.',
@@ -400,9 +461,10 @@ class _TaskFormState extends ConsumerState<_TaskForm> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              _sendsAgain
-                  ? 'It goes back to an admin for approval.'
-                  : 'An admin approves it before learners see it.',
+              editing != null && editing.isSwitchedOn
+                  ? 'Learners can earn it now. Saving takes it offline until '
+                        'it’s approved.'
+                  : 'A reviewer approves it before learners see it.',
               textAlign: TextAlign.center,
               style: mu.text.caption,
             ),

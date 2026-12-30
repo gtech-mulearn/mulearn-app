@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/config/flavor_config.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/features/mentor/data/mentor_tasks_data.dart';
+import 'package:mulearn_app/features/mentor/domain/entities/mentor_task.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_draft.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_filter.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/task_request_status.dart';
@@ -399,5 +400,24 @@ void main() {
     expect(TaskRequestStatus.values.where((s) => s.canDelete), [
       TaskRequestStatus.pending,
     ]);
+  });
+
+  test('a task has moved on when its review or its availability changed', () {
+    const task = MentorTask(
+      id: 'task-1',
+      title: 'Task 1',
+      hashtag: '#task-1',
+      status: TaskRequestStatus.changesRequested,
+      reviewerNote: 'Add steps.',
+    );
+    for (final (now, movedOn) in [
+      (task, false),
+      (task.copyWith(title: 'Task one', karma: 50), false),
+      (task.copyWith(status: TaskRequestStatus.rejected), true),
+      (task.copyWith(reviewerNote: 'Add more steps.'), true),
+      (task.copyWith(active: true), true),
+    ]) {
+      expect(now.hasMovedOnSince(task), movedOn, reason: '$now');
+    }
   });
 }

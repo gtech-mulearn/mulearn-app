@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/router/closes_when_done.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
@@ -31,7 +32,8 @@ class MentorTaskScreen extends ConsumerStatefulWidget {
   ConsumerState<MentorTaskScreen> createState() => _MentorTaskScreenState();
 }
 
-class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen> {
+class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen>
+    with ClosesWhenDone<MentorTaskScreen> {
   bool _deleting = false;
 
   Future<void> _delete(MentorTask task) async {
@@ -64,9 +66,7 @@ class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen> {
     }
   }
 
-  /// Back, or to the list when the task was opened by a link.
-  void _leave() =>
-      context.canPop() ? context.pop() : context.go(RoutePaths.mentorTasks);
+  void _leave() => closePage(orGoTo: RoutePaths.mentorTasks);
 
   @override
   Widget build(BuildContext context) {
@@ -82,8 +82,12 @@ class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen> {
     // A task that was sent back is the mentor's move: its edit button says
     // so. While it waits, editing and deleting are small actions on top.
     final canDelete = task != null && task.status.canDelete;
-    void edit() =>
-        unawaited(context.push(RoutePaths.mentorTaskEditPath(widget.id)));
+    void edit() {
+      // It may have been reviewed since this page was loaded.
+      ref.invalidate(provider);
+      unawaited(context.push(RoutePaths.mentorTaskEditPath(widget.id)));
+    }
+
     return MuWorkspacePage(
       title: 'Task request',
       action: canDelete

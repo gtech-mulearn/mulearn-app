@@ -2,10 +2,14 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/features/mentor/presentation/providers/mentor_tasks_providers.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_task_form_screen.dart';
+import 'package:mulearn_app/features/mentor/presentation/screens/student_requests_screen.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fixtures.dart';
@@ -71,6 +75,11 @@ void main() {
     await settleMentor(tester);
   }
 
+  Future<void> pressBack(WidgetTester tester) async {
+    await tester.binding.handlePopRoute();
+    await settleMentor(tester);
+  }
+
   Finder field(String label) => find.widgetWithText(MuTextField, label);
 
   String typed(WidgetTester tester, String label) => tester
@@ -111,6 +120,22 @@ void main() {
     await pick(tester, 'Type', 'Project');
   }
 
+  /// Which of the nine fields take input now.
+  List<bool> takingInput(WidgetTester tester) => [
+    for (final field in tester.widgetList<MuTextField>(
+      find.byType(MuTextField),
+    ))
+      field.enabled,
+    for (final field in tester.widgetList<MuSelectField>(
+      find.byType(MuSelectField),
+    ))
+      field.enabled,
+    for (final field in tester.widgetList<MuMultiSelectField>(
+      find.byType(MuMultiSelectField),
+    ))
+      field.enabled,
+  ];
+
   group('a new task', () {
     testWidgets('starts with the dashboard’s values and the only group', (
       tester,
@@ -130,10 +155,27 @@ void main() {
           reason: label,
         );
       }
-      expect(
-        find.text('An admin approves it before learners see it.'),
-        findsOneWidget,
-      );
+      for (final text in [
+        'Learners start their Discord post with it.',
+        'How many times one learner can earn it.',
+        'A reviewer approves it before learners see it.',
+      ]) {
+        expect(find.text(text), findsOneWidget);
+      }
+    });
+
+    testWidgets('takes 75 characters at most for the title and the hashtag, '
+        'and only digits for the numbers', (tester) async {
+      await openNew(tester);
+      for (final (label, text, kept) in [
+        ('Title', 'a' * 80, 'a' * 75),
+        ('Hashtag', '#${'a' * 80}', '#${'a' * 74}'),
+        ('Karma', '-1x0', '10'),
+        ('Usage count', '-2.5', '25'),
+      ]) {
+        await type(tester, label, text);
+        expect(typed(tester, label), kept, reason: label);
+      }
     });
 
     testWidgets('is sent as filled in, and is on the list after that', (
@@ -222,12 +264,14 @@ void main() {
     testWidgets('is not sent while something is missing', (tester) async {
       await openNew(tester);
       await type(tester, 'Karma', '');
+      await type(tester, 'Usage count', '');
       await tapButton(tester, 'Send for approval');
 
       for (final (label, error) in [
         ('Title', 'Add a title.'),
         ('Hashtag', 'Add a hashtag.'),
         ('Karma', 'Add the karma.'),
+        ('Usage count', 'Add the usage count.'),
       ]) {
         expect(
           find.descendant(of: field(label), matching: find.text(error)),
@@ -281,21 +325,35 @@ void main() {
           findsOneWidget,
           reason: 'also when the second one is taken too',
         );
+        expect(taken, findsOneWidget, reason: 'not in a message as well');
       }
-      expect(find.byType(MuToast), findsNothing);
       expect(typed(tester, 'Title'), 'Intro to Git');
     });
 
     testWidgets('every refused field says why in its own place', (
       tester,
     ) async {
-      adapter.routes['POST $_tasks'] = (_) =>
-          recorded(400, 'mentor_task_invalid');
+      final refused = loadFixture('serializer/mentor_task_invalid');
+      adapter.routes['POST $_tasks'] = (_) => FakeResponse(400, {
+        ...refused,
+        'message': {
+          ...refused['message'] as Map<String, dynamic>,
+          // The form never sends what these are about.
+          'skill_ids': ['Expected a list of items but got type "str".'],
+          'usage_count': ['A valid integer is required.', 'And more.'],
+        },
+      });
       await openNew(tester);
       await fillRequired(tester);
       await tapButton(tester, 'Send for approval');
 
+      expect(find.text('And more.'), findsNothing, reason: 'one at a time');
       for (final (place, error) in [
+        (field('Usage count'), 'A valid integer is required.'),
+        (
+          find.widgetWithText(MuMultiSelectField, 'Skills (optional)'),
+          'Expected a list of items but got type "str".',
+        ),
         (field('Hashtag'), "hashtag must start with '#'"),
         (field('Title'), 'Value contains disallowed HTML/script content.'),
         (
@@ -340,36 +398,23 @@ void main() {
         await tapButton(tester, 'Send for approval');
 
         expect(find.textContaining(message), findsOneWidget);
+        expect(
+          find.byIcon(LucideIcons.alertTriangle),
+          findsOneWidget,
+          reason: 'the message reads as a failure',
+        );
         expect(typed(tester, 'Title'), 'Intro to Git');
+        expect(takingInput(tester), List.filled(9, true));
         await endToast(tester);
 
         adapter.routes['POST $_tasks'] = (_) =>
             recorded(200, 'mentor_task_created');
         await tapButton(tester, 'Send for approval');
         expect(find.text('Task submitted for approval.'), findsOneWidget);
+        expect(find.byIcon(LucideIcons.alertTriangle), findsNothing);
         await endToast(tester);
       });
     }
-
-    testWidgets('a second tap while it is on its way sends nothing more', (
-      tester,
-    ) async {
-      final reply = Completer<void>();
-      adapter.holds['POST $_tasks'] = reply.future;
-      await openNew(tester);
-      await fillRequired(tester);
-      await tapButton(tester, 'Send for approval');
-
-      expect(find.text('Sending…'), findsOneWidget);
-      await tester.tap(find.byType(MuButton).last);
-      await settleMentor(tester);
-      expect(sent('POST', _tasks), hasLength(1));
-
-      reply.complete();
-      await settleMentor(tester);
-      expect(find.byType(MentorTaskFormScreen), findsNothing);
-      await endToast(tester);
-    });
 
     testWidgets('needs an interest group: without one it says how to get it', (
       tester,
@@ -382,11 +427,14 @@ void main() {
         find.text('You don’t mentor an interest group yet'),
         findsOneWidget,
       );
-      expect(find.widgetWithText(MuButton, 'Send for approval'), findsNothing);
       expect(
-        find.widgetWithText(MuButton, 'Your applications'),
+        find.text(
+          'Every task belongs to an interest group you mentor. Apply for '
+          'one, or ask an admin to link you to it.',
+        ),
         findsOneWidget,
       );
+      expect(find.widgetWithText(MuButton, 'Send for approval'), findsNothing);
 
       // Linked meanwhile: pulling down finds the group.
       adapter.routes['GET $_groups'] = (_) =>
@@ -404,6 +452,65 @@ void main() {
       );
     });
 
+    testWidgets('without an interest group, the button leads to the '
+        'applications', (tester) async {
+      adapter.routes['GET $_groups'] = (_) =>
+          FakeResponse(200, okEnvelope(const <Object>[]));
+      final router = await openNew(tester);
+      await tapButton(tester, 'Your applications');
+
+      expect(router.state.uri.path, '/mentor/applications');
+    });
+
+    testWidgets('opened again soon, it doesn’t load the choices again', (
+      tester,
+    ) async {
+      await pump(tester, '/mentor/tasks');
+      for (var i = 0; i < 2; i++) {
+        await tapButton(tester, 'New task request');
+        expect(field('Title'), findsOneWidget);
+        await pressBack(tester);
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      expect(sent('GET', _groups), hasLength(1));
+    });
+
+    testWidgets('choices that load again behind it leave what was filled in, '
+        'and new ones are offered', (tester) async {
+      await openNew(tester);
+      await type(tester, 'Title', 'Intro to Git');
+      Future<void> reload(FakeResponse groups) async {
+        adapter.routes['GET $_groups'] = (_) => groups;
+        ProviderScope.containerOf(
+          tester.element(find.byType(MentorTaskFormScreen)),
+        ).invalidate(mentorTaskChoicesProvider);
+        await settleMentor(tester);
+      }
+
+      await reload(const FakeResponse(-1, null));
+      expect(typed(tester, 'Title'), 'Intro to Git');
+
+      await reload(
+        FakeResponse(
+          200,
+          okEnvelope([
+            {'id': _webDevelopment, 'name': 'Web Development'},
+            {'id': 'ig-cyber', 'name': 'Cyber Security'},
+          ]),
+        ),
+      );
+      expect(typed(tester, 'Title'), 'Intro to Git');
+      await pick(tester, 'Interest group', 'Cyber Security');
+      expect(
+        find.descendant(
+          of: select('Interest group'),
+          matching: find.text('Cyber Security'),
+        ),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a failed load offers a retry', (tester) async {
       adapter.routes['GET $_groups'] = (_) => const FakeResponse(-1, null);
       await openNew(tester);
@@ -416,12 +523,124 @@ void main() {
     });
   });
 
-  group('leaving with something filled in', () {
-    Future<void> goBack(WidgetTester tester) async {
-      await tester.binding.handlePopRoute();
-      await settleMentor(tester);
+  group('while it is on its way', () {
+    /// Holds the reply back until it is completed.
+    Completer<void> hold() {
+      final reply = Completer<void>();
+      adapter.holds['POST $_tasks'] = reply.future;
+      adapter.holds['PUT $_task'] = reply.future;
+      return reply;
     }
 
+    testWidgets('further taps send nothing more', (tester) async {
+      final reply = hold();
+      await openNew(tester);
+      await fillRequired(tester);
+      final send = find.widgetWithText(MuButton, 'Send for approval');
+      await tester.tap(send);
+      await tester.tap(send);
+      await settleMentor(tester);
+      expect(find.text('Sending…'), findsOneWidget);
+      await tester.tap(find.byType(MuButton).last);
+      await settleMentor(tester);
+      expect(sent('POST', _tasks), hasLength(1));
+
+      reply.complete();
+      await settleMentor(tester);
+      expect(find.byType(MentorTaskFormScreen), findsNothing);
+      await endToast(tester);
+    });
+
+    testWidgets('nothing can be typed or picked, and back waits', (
+      tester,
+    ) async {
+      final reply = hold();
+      await openNew(tester);
+      await fillRequired(tester);
+      await tester.showKeyboard(
+        find.descendant(
+          of: field('Title'),
+          matching: find.byType(EditableText),
+        ),
+      );
+      await tapButton(tester, 'Send for approval');
+
+      expect(tester.testTextInput.isVisible, isFalse);
+      expect(takingInput(tester), List.filled(9, false));
+      await pressBack(tester);
+      expect(find.byType(MentorTaskFormScreen), findsOneWidget);
+      expect(find.text('Discard your changes?'), findsNothing);
+
+      reply.complete();
+      await settleMentor(tester);
+      expect(find.byType(MentorTaskFormScreen), findsNothing);
+      await endToast(tester);
+    });
+
+    for (final (what, from, open, to) in [
+      ('a new task', '/mentor/tasks', 'New task request', '/mentor/tasks'),
+      ('a new task by link', '/mentor/tasks/new', null, '/mentor/tasks'),
+      (
+        'a task sent back',
+        '/mentor/tasks/task-1',
+        'Edit and send again',
+        '/mentor/tasks/task-1',
+      ),
+    ]) {
+      testWidgets('$what: a page opened on top stays, and the form is gone '
+          'after it', (tester) async {
+        final reply = hold();
+        serve({'approval_status': 'rejected', 'rejection_reason': 'Too easy.'});
+        final router = await pump(tester, from);
+        if (open != null) await tapButton(tester, open);
+        if (what == 'a task sent back') {
+          await tapButton(tester, 'Send again');
+        } else {
+          await fillRequired(tester);
+          await tapButton(tester, 'Send for approval');
+        }
+        unawaited(router.push('/mentor/requests'));
+        await settleMentor(tester);
+        reply.complete();
+        await settleMentor(tester);
+        expect(find.textContaining('submitted for approval.'), findsOneWidget);
+        await endToast(tester);
+        expect(find.byType(StudentRequestsScreen), findsOneWidget);
+
+        await pressBack(tester);
+        await tester.pump(const Duration(seconds: 1));
+        expect(
+          find.byType(MentorTaskFormScreen, skipOffstage: false),
+          findsNothing,
+        );
+        expect(router.state.uri.path, to);
+      });
+    }
+
+    for (final (what, answer) in [
+      ('sent', () => recorded(200, 'mentor_task_created')),
+      ('refused', () => recorded(400, 'mentor_task_invalid')),
+    ]) {
+      testWidgets('$what after the mentor went elsewhere: nothing breaks', (
+        tester,
+      ) async {
+        final reply = hold();
+        adapter.routes['POST $_tasks'] = (_) => answer();
+        final router = await openNew(tester);
+        await fillRequired(tester);
+        await tapButton(tester, 'Send for approval');
+        router.go('/mentor');
+        await settleMentor(tester);
+        reply.complete();
+        await settleMentor(tester);
+
+        expect(tester.takeException(), isNull);
+        expect(router.state.uri.path, '/mentor');
+      });
+    }
+  });
+
+  group('leaving with something filled in', () {
     for (final (what, change) in [
       ('typed', (WidgetTester t) => type(t, 'Title', 'Intro to Git')),
       ('picked', (WidgetTester t) => pick(t, 'Type', 'Project')),
@@ -430,13 +649,13 @@ void main() {
         await pump(tester, '/mentor/tasks');
         await tapButton(tester, 'New task request');
         await change(tester);
-        await goBack(tester);
+        await pressBack(tester);
 
         expect(find.text('Discard your changes?'), findsOneWidget);
         await tapButton(tester, 'Keep editing');
         expect(find.byType(MentorTaskFormScreen), findsOneWidget);
 
-        await goBack(tester);
+        await pressBack(tester);
         await tapButton(tester, 'Discard');
         await tester.pump(const Duration(seconds: 1));
         expect(find.byType(MentorTaskFormScreen), findsNothing);
@@ -446,7 +665,7 @@ void main() {
     testWidgets('does not ask when nothing was', (tester) async {
       await pump(tester, '/mentor/tasks');
       await tapButton(tester, 'New task request');
-      await goBack(tester);
+      await pressBack(tester);
       await tester.pump(const Duration(seconds: 1));
 
       expect(find.text('Discard your changes?'), findsNothing);
@@ -561,16 +780,45 @@ void main() {
       expect(field('Title'), findsOneWidget);
     });
 
-    testWidgets('a task that is gone says so when it is saved', (tester) async {
+    testWidgets('a lost connection says so and keeps what was typed', (
+      tester,
+    ) async {
       await openEdit(tester);
       await type(tester, 'Karma', '25');
-      adapter.routes['PUT $_task'] = adapter.routes['GET $_task'] = (_) =>
-          recorded(400, 'mentor_task_missing');
+      adapter.routes['GET $_task'] = (_) => const FakeResponse(-1, null);
+      await tapButton(tester, 'Save changes');
+
+      expect(find.textContaining('Could not reach the server'), findsOneWidget);
+      expect(typed(tester, 'Karma'), '25');
+      await endToast(tester);
+
+      serve();
+      await tapButton(tester, 'Save changes');
+      expect(sent('PUT', _task), [
+        {'karma': 25},
+      ]);
+      await endToast(tester);
+    });
+
+    testWidgets('a refused one says why, and the task’s page shows where it '
+        'is now', (tester) async {
+      await openEdit(tester);
+      await type(tester, 'Karma', '25');
+      adapter.routes['PUT $_task'] = (_) {
+        final gone = recorded(400, 'mentor_task_missing');
+        adapter.routes['GET $_task'] = (_) => gone;
+        return gone;
+      };
       await tapButton(tester, 'Save changes');
 
       expect(find.text('Task not found.'), findsOneWidget);
       expect(typed(tester, 'Karma'), '25');
       await endToast(tester);
+
+      await pressBack(tester);
+      await tapButton(tester, 'Discard');
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Task not found'), findsOneWidget);
     });
 
     testWidgets('opened by link, it goes to the task afterwards', (
@@ -594,6 +842,116 @@ void main() {
     });
   });
 
+  /// Any edit takes a task offline and wipes the reviewer's note, and the
+  /// backend takes one in any status.
+  group('a task that was reviewed meanwhile', () {
+    const changed = 'Not saved: this task changed while you were editing.';
+
+    testWidgets('approved while the form was open: is not sent', (
+      tester,
+    ) async {
+      await openEdit(tester);
+      await type(tester, 'Karma', '25');
+      serve({'approval_status': 'approved', 'active': true});
+      await tapButton(tester, 'Save changes');
+
+      expect(sent('PUT', _task), isEmpty);
+      expect(find.text(changed), findsOneWidget);
+      expect(find.text('This task can’t be changed'), findsOneWidget);
+      expect(field('Karma'), findsNothing);
+      await endToast(tester);
+
+      await tapButton(tester, 'See the task');
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(MentorTaskFormScreen), findsNothing);
+      expect(find.widgetWithText(MuPill, 'Approved'), findsOneWidget);
+    });
+
+    testWidgets('approved while its page was open: the form doesn’t open', (
+      tester,
+    ) async {
+      await pump(tester, '/mentor/tasks/task-1');
+      serve({'approval_status': 'approved', 'active': true});
+      await tester.tap(find.byTooltip('Edit task'));
+      await settleMentor(tester);
+
+      expect(find.text('This task can’t be changed'), findsOneWidget);
+      expect(field('Karma'), findsNothing);
+    });
+
+    testWidgets('sent back while the form was open: shows the note first, and '
+        'keeps what was typed', (tester) async {
+      await openEdit(tester);
+      tester.view.physicalSize = const Size(1080, 1920);
+      await tester.pump();
+      await type(tester, 'Karma', '25');
+      expect(field('Title').hitTestable(), findsNothing);
+      serve({
+        'approval_status': 'changes_requested',
+        'rejection_reason': 'Add clear steps.',
+      });
+      await tapButton(tester, 'Save changes');
+      await settleMentor(tester);
+
+      expect(sent('PUT', _task), isEmpty);
+      expect(find.text(changed), findsOneWidget);
+      expect(
+        find.text('Add clear steps.').hitTestable(),
+        findsOneWidget,
+        reason: 'in view, and not under the message',
+      );
+      await endToast(tester);
+
+      await tapButton(tester, 'Send again');
+      expect(sent('PUT', _task), [
+        {'karma': 25},
+      ]);
+      await endToast(tester);
+    });
+
+    testWidgets('switched on while the form was open: says that saving takes '
+        'it offline', (tester) async {
+      await openEdit(tester);
+      await type(tester, 'Karma', '25');
+      serve({'active': true});
+      await tapButton(tester, 'Save changes');
+
+      expect(sent('PUT', _task), isEmpty);
+      expect(
+        find.text(
+          'Learners can earn it now. Saving takes it offline until it’s '
+          'approved.',
+        ),
+        findsOneWidget,
+      );
+      await endToast(tester);
+
+      await tapButton(tester, 'Save changes');
+      expect(sent('PUT', _task), hasLength(1));
+      await endToast(tester);
+    });
+
+    for (final status in ['approved', 'something_new']) {
+      testWidgets('$status, opened by link: leads to the task instead', (
+        tester,
+      ) async {
+        serve({'approval_status': status});
+        final router = await pump(tester, '/mentor/tasks/task-1/edit');
+
+        expect(field('Title'), findsNothing);
+        expect(
+          find.text(
+            'You can change a task while it waits for approval or when it '
+            'was sent back. Changing an approved one would take it offline.',
+          ),
+          findsOneWidget,
+        );
+        await tapButton(tester, 'See the task');
+        expect(router.state.uri.path, '/mentor/tasks/task-1');
+      });
+    }
+  });
+
   group('a task that was sent back', () {
     for (final (status, heading) in [
       ('changes_requested', 'What to change'),
@@ -610,12 +968,10 @@ void main() {
 
         expect(find.text(heading), findsOneWidget);
         expect(find.text('Add clear steps.'), findsOneWidget);
-        expect(
-          find.text('It goes back to an admin for approval.'),
-          findsOneWidget,
-        );
-
-        serve();
+        adapter.routes['PUT $_task'] = (_) {
+          serve();
+          return recorded(200, 'mentor_task_updated');
+        };
         await tapButton(tester, 'Send again');
         expect(sent('PUT', _task), [<String, dynamic>{}]);
         expect(find.byType(MentorTaskFormScreen), findsNothing);
@@ -626,6 +982,33 @@ void main() {
         await endToast(tester);
       });
     }
+
+    testWidgets('a refused field comes into view, not the note again', (
+      tester,
+    ) async {
+      serve({
+        'approval_status': 'changes_requested',
+        'rejection_reason': 'Add clear steps.',
+      });
+      adapter.routes['PUT $_task'] = (_) => FakeResponse(400, {
+        ...loadFixture('serializer/mentor_task_invalid'),
+        'message': {
+          'general': <String>[],
+          'usage_count': ['A valid integer is required.'],
+        },
+      });
+      await openEdit(tester);
+      tester.view.physicalSize = const Size(1080, 1920);
+      await tester.pump();
+      await type(tester, 'Karma', '25');
+      await tapButton(tester, 'Send again');
+      await settleMentor(tester);
+
+      expect(
+        find.text('A valid integer is required.').hitTestable(),
+        findsOneWidget,
+      );
+    });
 
     testWidgets('waits again on the list too, loaded once more', (
       tester,

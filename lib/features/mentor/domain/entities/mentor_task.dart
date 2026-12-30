@@ -53,6 +53,13 @@ abstract class MentorTask with _$MentorTask {
       active &&
       status != TaskRequestStatus.approved &&
       status != TaskRequestStatus.unknown;
+
+  /// Its review, or whether learners can earn it, changed since [earlier]
+  /// was loaded.
+  bool hasMovedOnSince(MentorTask earlier) =>
+      status != earlier.status ||
+      reviewerNote != earlier.reviewerNote ||
+      active != earlier.active;
 }
 
 /// One page of the mentor's tasks, with the total the backend reports.
