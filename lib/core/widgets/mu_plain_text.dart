@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
-import 'package:mulearn_app/core/widgets/mu_markdown.dart';
+import 'package:mulearn_app/core/utils/web_link.dart';
 
 /// Text someone typed into a plain field: its line breaks are kept, nothing
-/// in it is read as Markdown ([MuMarkdown] does that), and the web links in
+/// in it is read as Markdown (`MuMarkdown` does that), and the web links in
 /// it open in the browser.
 class MuPlainText extends ConsumerStatefulWidget {
   const MuPlainText(this.text, {this.style, super.key});
@@ -59,8 +59,8 @@ class _MuPlainTextState extends ConsumerState<MuPlainText> {
     var from = 0;
     for (final match in _link.allMatches(text)) {
       final link = _withoutPunctuation(match[0]!);
-      final uri = Uri.tryParse(link);
-      if (uri == null || !isWebLink(uri)) continue;
+      final uri = tryParseWebLink(link);
+      if (uri == null) continue;
       if (match.start > from) {
         parts.add((text: text.substring(from, match.start), open: null));
       }

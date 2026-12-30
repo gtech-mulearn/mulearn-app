@@ -6,15 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
 import 'package:mulearn_app/core/utils/unescape_literal_unicode.dart';
+import 'package:mulearn_app/core/utils/web_link.dart';
 
 /// Markdown written on the dashboard (descriptions, briefs), in the design
 /// system's type: body text in ink-2, links in cobalt that open in the
 /// browser. Only web links open: any other scheme a description carries
 /// (an app handoff, a file, a phone number) is ignored.
-/// An http(s) link with a host: the only kind [MuMarkdown] opens.
-bool isWebLink(Uri uri) =>
-    (uri.isScheme('https') || uri.isScheme('http')) && uri.host.isNotEmpty;
-
 class MuMarkdown extends ConsumerWidget {
   const MuMarkdown(this.text, {super.key});
 
@@ -28,8 +25,7 @@ class MuMarkdown extends ConsumerWidget {
     return MarkdownBody(
       data: unescapeLiteralUnicode(text),
       onTapLink: (_, href, _) {
-        final uri = href == null ? null : Uri.tryParse(href);
-        if (uri != null && isWebLink(uri)) {
+        if (tryParseWebLink(href) case final uri?) {
           unawaited(ref.read(openExternalProvider)(uri));
         }
       },
