@@ -25,7 +25,7 @@ class MentorTasksController extends _$MentorTasksController
     ref
       ..keepRecent()
       ..watch(mentorTasksRepositoryProvider);
-    return loadFirst();
+    return loadRows();
   }
 
   @override

@@ -1,11 +1,12 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
 import 'package:mulearn_app/core/network/paged_rows.dart';
 
-/// A list of numbers, ten to a page, that answers when the test says so.
+/// A list of numbers, ten to a page.
 class _Numbers extends AsyncNotifier<PagedRows<int>>
     with PagedRowsNotifier<int> {
   _Numbers(this.server);
@@ -13,7 +14,7 @@ class _Numbers extends AsyncNotifier<PagedRows<int>>
   final _Server server;
 
   @override
-  Future<PagedRows<int>> build() => loadFirst();
+  Future<PagedRows<int>> build() => loadRows();
 
   @override
   Future<PageOf<int>> fetchPage(int pageIndex) => server.page(pageIndex);
@@ -37,18 +38,28 @@ class _Server {
   /// While set, replies wait for it.
   Completer<void>? hold;
 
+  /// The same, for one page.
+  final holds = <int, Completer<void>>{};
+
+  /// Added to the numbers of one page.
+  final shifted = <int, int>{};
+
   /// Added to every number, so a reload can answer with other rows.
   int offset = 0;
 
+  /// Like the backend, it answers with the last page for one after it.
   Future<PageOf<int>> page(int index) async {
     asked.add(index);
-    final (first, total) = (offset + (index - 1) * 10, pages * 10);
+    final page = min(index, pages);
+    final first = offset + (page - 1) * 10 + (shifted[index] ?? 0);
+    final last = pages;
     await hold?.future;
+    await holds[index]?.future;
     if (failing.contains(index)) throw StateError('page $index');
     return (
       items: [for (var i = 0; i < 10; i++) first + i],
-      hasNext: index < pages,
-      count: total,
+      hasNext: page < last,
+      count: last * 10,
     );
   }
 }
@@ -144,7 +155,7 @@ void main() {
     },
   );
 
-  test('a reload starts at page 1 and drops a page still on its way', () async {
+  test('a reload drops a page that is still on its way', () async {
     await container.read(list.future);
     await loadMore();
     final late = server.hold = Completer();
@@ -158,12 +169,134 @@ void main() {
     await container.read(list.future);
     // Without waiting for the page that was dropped.
     await loadMore();
-    expect(server.asked, [1, 2, 3, 1, 2]);
+    expect(server.asked, [1, 2, 3, 1, 2, 3]);
     late.complete();
     await dropped;
 
-    expect(view().paged.items, [for (var i = 0; i < 20; i++) 100 + i]);
+    expect(view().paged.items, [for (var i = 0; i < 30; i++) 100 + i]);
     expect(view().paged.isLoadingMore, isFalse);
+  });
+
+  group('a reload', () {
+    Future<void> reload() {
+      container.invalidate(list);
+      return container.read(list.future);
+    }
+
+    /// Loads the first [pages] of the list.
+    Future<void> scrollTo(int pages) async {
+      await container.read(list.future);
+      for (var page = 2; page <= pages; page++) {
+        await loadMore();
+      }
+      server.asked.clear();
+    }
+
+    test('brings back every page that was loaded, all at once', () async {
+      await scrollTo(2);
+      final reply = server.hold = Completer();
+      server.offset = 100;
+      container.invalidate(list);
+      final fresh = container.read(list.future);
+      await pumpEventQueue();
+      expect(server.asked, [1, 2], reason: 'page 2 doesn’t wait for page 1');
+
+      reply.complete();
+      await fresh;
+      expect(view().paged.items, [for (var i = 0; i < 20; i++) 100 + i]);
+      expect(view().paged.hasMore, isTrue);
+      expect(view().count, 30);
+      await loadMore();
+      expect(server.asked, [1, 2, 3]);
+    });
+
+    test('of a long list brings back five, and scrolling the rest', () async {
+      server.pages = 8;
+      await scrollTo(7);
+      await reload();
+      expect(server.asked, [1, 2, 3, 4, 5]);
+      expect(view().paged.items, hasLength(50));
+      expect(view().paged.hasMore, isTrue);
+
+      await loadMore();
+      expect(server.asked.last, 6);
+      expect(view().paged.items, [for (var i = 0; i < 60; i++) i]);
+    });
+
+    test('of a list that got shorter ends where that ends', () async {
+      await scrollTo(3);
+      server.pages = 2;
+      await reload();
+      expect(server.asked, [1, 2, 3]);
+      expect(view().paged.items, [for (var i = 0; i < 20; i++) i]);
+      expect(view().paged.hasMore, isFalse);
+      expect(view().count, 20);
+
+      // It has only two pages now, so that is what the next reload asks for.
+      server.asked.clear();
+      await reload();
+      expect(server.asked, [1, 2]);
+    });
+
+    test('of a list with one page left ends there', () async {
+      await scrollTo(3);
+      server.pages = 1;
+      await reload();
+      expect(view().paged.items, [for (var i = 0; i < 10; i++) i]);
+      expect(view().paged.hasMore, isFalse);
+      expect(view().count, 10);
+    });
+
+    test('shows a row that moved to the next page on the way once', () async {
+      await scrollTo(2);
+      // A new row came in between the answers: page 2 starts with 9.
+      server.shifted[2] = -1;
+      await reload();
+      expect(view().paged.items, [for (var i = 0; i < 19; i++) i]);
+    });
+
+    test('that misses a page fails, and keeps the rows', () async {
+      await scrollTo(3);
+      server
+        ..failing.add(2)
+        // The other pages needn't be waited for.
+        ..holds[3] = Completer();
+      container.invalidate(list);
+      await expectLater(container.read(list.future), throwsStateError);
+      expect(container.read(list).hasError, isTrue);
+      expect(view().paged.items, [for (var i = 0; i < 30; i++) i]);
+
+      // The next one asks for all of them again.
+      server
+        ..asked.clear()
+        ..failing.clear()
+        ..holds.clear();
+      await reload();
+      expect(server.asked, [1, 2, 3]);
+      expect(view().paged.items, [for (var i = 0; i < 30; i++) i]);
+    });
+
+    test('overtaken by another doesn’t count', () async {
+      await scrollTo(3);
+      final slow = server.hold = Completer();
+      server.pages = 1;
+      container
+        ..invalidate(list)
+        ..read(list);
+      await pumpEventQueue();
+
+      // The first answers after the second, with a list that was shorter.
+      server
+        ..hold = null
+        ..pages = 4;
+      await reload();
+      slow.complete();
+      await pumpEventQueue();
+      expect(view().paged.items, [for (var i = 0; i < 30; i++) i]);
+      await loadMore();
+      expect(server.asked.last, 4, reason: 'after the three that are shown');
+      expect(view().paged.items, [for (var i = 0; i < 40; i++) i]);
+    });
   });
 
   test('a reload that fails keeps the rows, no longer waiting', () async {

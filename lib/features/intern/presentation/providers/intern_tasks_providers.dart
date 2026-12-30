@@ -21,7 +21,7 @@ class InternTasksController extends _$InternTasksController
     ref
       ..keepRecent()
       ..watch(internTasksRepositoryProvider);
-    return loadFirst();
+    return loadRows();
   }
 
   @override

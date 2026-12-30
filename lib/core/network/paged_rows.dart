@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart' show protected;
 import 'package:mulearn_app/core/network/paged_reload.dart';
 import 'package:mulearn_app/core/network/paging.dart';
@@ -14,18 +16,24 @@ typedef PageOf<T> = ({List<T> items, bool hasNext, int count});
 typedef PagedRows<T> = ({PagedState<T> paged, int count});
 
 /// A list that loads page by page: its `build` watches its repository and
-/// returns [loadFirst], and the end of the list calls [loadMore].
+/// returns [loadRows], and the end of the list calls [loadMore].
 ///
-/// A reload starts at the first page again and drops a page that was still
-/// on its way. A page that fails keeps the rows, with the error in
+/// A reload asks for all the pages that were loaded, so someone who comes
+/// back to a row further down still finds it there. It drops a page that was
+/// still on its way. A next page that fails keeps the rows, with the error in
 /// [PagedState.loadMoreError] for a retry.
 mixin PagedRowsNotifier<T>
     on AnyNotifier<AsyncValue<PagedRows<T>>, PagedRows<T>> {
+  /// How many pages a reload asks for at most; the rest comes as the list is
+  /// scrolled.
+  static const _maxReloaded = 5;
+
+  /// The last page that was loaded.
   int _pageIndex = 1;
   final _inFlight = SingleFlight();
 
-  /// Bumped by every load from page 1, so a page asked for before it can't
-  /// land on the fresh list.
+  /// Bumped by every (re)load, so a page asked for before it can't land on
+  /// the fresh list.
   int _generation = 0;
 
   /// Asks for one page; the first is 1.
@@ -37,16 +45,30 @@ mixin PagedRowsNotifier<T>
   @protected
   Object idOf(T row);
 
+  /// Loads the first page, or again all that were loaded.
   @protected
-  Future<PagedRows<T>> loadFirst() async {
-    _pageIndex = 1;
+  Future<PagedRows<T>> loadRows() async {
     _inFlight.reset();
-    _generation++;
+    final generation = ++_generation;
     stopWaitingForDroppedPage(state, (rows) => state = rows);
-    final page = await fetchPage(1);
+    final pages = await Future.wait([
+      for (var page = 1; page <= min(_pageIndex, _maxReloaded); page++)
+        fetchPage(page),
+    ], eagerError: true);
+    // There can be fewer by now: nothing follows the first without a next.
+    final last = pages.indexWhere((page) => !page.hasNext);
+    final loaded = last < 0 ? pages : pages.sublist(0, last + 1);
+    // Unless another reload counts on it meanwhile.
+    if (generation == _generation) _pageIndex = loaded.length;
     return (
-      paged: PagedState(items: page.items, hasMore: page.hasNext),
-      count: page.count,
+      paged: PagedState(
+        items: loaded.fold(
+          <T>[],
+          (rows, page) => mergeUniqueBy(rows, page.items, idOf),
+        ),
+        hasMore: loaded.last.hasNext,
+      ),
+      count: loaded.last.count,
     );
   }
 
@@ -54,7 +76,7 @@ mixin PagedRowsNotifier<T>
 
   Future<void> _loadNextPage() async {
     final current = state.value;
-    // Not while page 1 (re)loads: the rows held are about to be replaced.
+    // Not while they (re)load: the rows held are about to be replaced.
     if (state.isLoading || current == null || !current.paged.hasMore) {
       return;
     }
