@@ -1,0 +1,143 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/core/network/paged_rows.dart';
+import 'package:mulearn_app/core/network/paging.dart';
+import 'package:mulearn_app/core/widgets/hides_outdated.dart';
+
+/// Answers each load of [_value] in turn; a [Completer] keeps it waiting.
+late List<FutureOr<Object> Function()> _answers;
+final _value = FutureProvider<Object>((ref) async => _answers.removeAt(0)());
+
+class _Page extends ConsumerStatefulWidget {
+  const _Page();
+
+  @override
+  ConsumerState<_Page> createState() => _PageState();
+}
+
+class _PageState extends ConsumerState<_Page> with HidesOutdated<_Page> {
+  void saved() => hideOutdated(ref.read(_value));
+
+  @override
+  Widget build(BuildContext context) => upToDate(ref.watch(_value)).when(
+    skipError: true,
+    skipLoadingOnReload: true,
+    loading: () => const Text('loading'),
+    error: (error, _) => const Text('failed'),
+    data: (value) =>
+        Text(value is PagedRows<String> ? value.paged.items.join() : '$value'),
+  );
+}
+
+void main() {
+  late ProviderContainer container;
+
+  Future<_PageState> pump(WidgetTester tester) async {
+    container = ProviderContainer(retry: (_, _) => null);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: _Page()),
+      ),
+    );
+    await tester.pump();
+    return tester.state(find.byType(_Page));
+  }
+
+  testWidgets('a refresh keeps the value, also when it fails', (tester) async {
+    final next = Completer<Object>();
+    _answers = [() => 'old', () => next.future];
+    await pump(tester);
+    container.invalidate(_value);
+    await tester.pump();
+    expect(find.text('old'), findsOneWidget);
+
+    next.completeError(StateError('down'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('old'), findsOneWidget);
+  });
+
+  testWidgets('after a save the old value gives way to the new one', (
+    tester,
+  ) async {
+    final next = Completer<Object>();
+    _answers = [() => 'old', () => next.future];
+    final page = await pump(tester);
+    container.invalidate(_value);
+    page.saved();
+    await tester.pump();
+    expect(find.text('loading'), findsOneWidget);
+
+    next.complete('new');
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('new'), findsOneWidget);
+  });
+
+  testWidgets('and to the error when the new one can’t be loaded', (
+    tester,
+  ) async {
+    _answers = [
+      () => 'old',
+      () => throw StateError('down'),
+      () => throw StateError('still down'),
+      () => 'new',
+    ];
+    final page = await pump(tester);
+    container.invalidate(_value);
+    page.saved();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('failed'), findsOneWidget);
+
+    // Another try that fails doesn't bring it back either.
+    container.invalidate(_value);
+    await tester.pump();
+    expect(find.text('old'), findsNothing);
+    await tester.pump();
+    expect(find.text('failed'), findsOneWidget);
+
+    container.invalidate(_value);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('new'), findsOneWidget);
+  });
+
+  testWidgets('a value that is new already stays', (tester) async {
+    final later = Completer<Object>();
+    _answers = [() => 'new', () => later.future];
+    final page = await pump(tester);
+    page.saved();
+    // A later refresh of it is a refresh like any other.
+    container.invalidate(_value);
+    await tester.pump();
+    expect(find.text('new'), findsOneWidget);
+    later.complete('newer');
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('newer'), findsOneWidget);
+  });
+
+  testWidgets('a paged list is told by its rows', (tester) async {
+    PagedRows<String> rows(String row) =>
+        (paged: PagedState(items: [row], hasMore: false), count: 1);
+    final next = Completer<Object>();
+    _answers = [() => rows('old'), () => next.future];
+    final page = await pump(tester);
+    expect(find.text('old'), findsOneWidget);
+    container.invalidate(_value);
+    page.saved();
+    await tester.pump();
+    expect(find.text('loading'), findsOneWidget);
+
+    next.complete(rows('new'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('new'), findsOneWidget);
+  });
+}

@@ -67,6 +67,13 @@ String formatDayHeading(DateTime day, DateTime today) =>
       _ => formatDay(day),
     };
 
+/// [formatDayHeading], with the year from half a year away on: "20 Nov
+/// 2025".
+String formatDayNear(DateTime day, DateTime today) =>
+    daysBetween(today, day).abs() > 180
+    ? formatDate(day)
+    : formatDayHeading(day, today);
+
 /// When something happens, as people say it: "Starts in 30 min",
 /// "Live now", "Today · 6:00 PM", "Tomorrow · 6:00 PM", "Fri 20 Nov ·
 /// 6:00 PM", "Ended · Today". All arguments are local.

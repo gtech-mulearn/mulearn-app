@@ -17,8 +17,9 @@ class _Numbers extends AsyncNotifier<PagedRows<int>>
   @override
   Future<PageOf<int>> fetchPage(int pageIndex) => server.page(pageIndex);
 
+  /// 1005 is a newer 5.
   @override
-  Object idOf(int row) => row;
+  Object idOf(int row) => row % 1000;
 }
 
 class _Server {
@@ -179,6 +180,85 @@ void main() {
     expect(server.asked, [1, 1]);
     first.complete();
     await container.read(list.future);
+  });
+
+  group('replacing a row', () {
+    void replace(int row) => container.read(list.notifier).replaceRow(row);
+
+    test('puts it in the place of the one with its id', () async {
+      await container.read(list.future);
+      await loadMore();
+      replace(1005);
+
+      expect(view().paged.items, [
+        for (var i = 0; i < 20; i++)
+          if (i == 5) 1005 else i,
+      ]);
+      expect(view().paged.hasMore, isTrue);
+      expect(view().count, 30);
+      expect(server.asked, [1, 2], reason: 'nothing is loaded again');
+      await loadMore();
+      expect(server.asked, [1, 2, 3], reason: 'the next page is still next');
+    });
+
+    test('changes nothing when the list does not have it', () async {
+      await container.read(list.future);
+      final before = container.read(list);
+      replace(77);
+      expect(container.read(list), same(before));
+    });
+
+    test('changes nothing before the list has loaded', () async {
+      final first = Completer<void>();
+      server = _Server(pages: 3)..hold = first;
+      list = AsyncNotifierProvider(() => _Numbers(server));
+      container.listen(list, (_, _) {});
+      replace(1005);
+      expect(container.read(list).hasValue, isFalse);
+
+      first.complete();
+      await container.read(list.future);
+      expect(view().paged.items, [for (var i = 0; i < 10; i++) i]);
+    });
+
+    test('a list that is loading again goes on doing so', () async {
+      await container.read(list.future);
+      final reload = server.hold = Completer();
+      server.offset = 100;
+      container
+        ..invalidate(list)
+        ..read(list);
+      replace(1005);
+      expect(container.read(list).isLoading, isTrue);
+      expect(view().paged.items, contains(1005));
+      await loadMore();
+      expect(server.asked, [1, 1], reason: 'no next page meanwhile');
+
+      final fresh = container.read(list.future);
+      reload.complete();
+      expect((await fresh).paged.items, [for (var i = 0; i < 10; i++) 100 + i]);
+      expect(container.read(list).isLoading, isFalse);
+      expect(view().paged.items, contains(105));
+    });
+
+    for (final fails in [false, true]) {
+      final how = fails ? 'fails' : 'lands';
+      test('is kept when a next page $how after it', () async {
+        await container.read(list.future);
+        final next = server.hold = Completer();
+        if (fails) server.failing.add(2);
+        final loading = loadMore();
+        await pumpEventQueue();
+        replace(1005);
+        next.complete();
+        await loading;
+
+        expect(view().paged.items.take(6), [0, 1, 2, 3, 4, 1005]);
+        expect(view().paged.items, hasLength(fails ? 10 : 20));
+        expect(view().paged.loadMoreError, fails ? isStateError : isNull);
+        expect(view().paged.isLoadingMore, isFalse);
+      });
+    }
   });
 
   test('a list that closed meanwhile takes nothing in', () async {

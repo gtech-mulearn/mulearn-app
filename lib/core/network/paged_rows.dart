@@ -64,9 +64,11 @@ mixin PagedRowsNotifier<T>
       final page = await fetchPage(next);
       if (!ref.mounted || generation != _generation) return;
       _pageIndex = next;
+      // As they are now: one may have been replaced meanwhile.
+      final rows = state.value ?? current;
       state = AsyncData((
         paged: PagedState(
-          items: mergeUniqueBy(current.paged.items, page.items, idOf),
+          items: mergeUniqueBy(rows.paged.items, page.items, idOf),
           hasMore: page.hasNext,
         ),
         count: page.count,
@@ -74,10 +76,28 @@ mixin PagedRowsNotifier<T>
     } on Object catch (e, st) {
       appLogger.w('Loading the next page failed', error: e, stackTrace: st);
       if (!ref.mounted || generation != _generation) return;
+      final rows = state.value ?? current;
       state = AsyncData((
-        paged: current.paged.copyWith(isLoadingMore: false, loadMoreError: e),
-        count: current.count,
+        paged: rows.paged.copyWith(isLoadingMore: false, loadMoreError: e),
+        count: rows.count,
       ));
     }
+  }
+
+  /// Puts [row] in the place of the one with its id, for a row whose own
+  /// page loaded or changed it since the list did. A list that is loading
+  /// again goes on doing so.
+  void replaceRow(T row) {
+    final current = state.value;
+    final items = current?.paged.items ?? <T>[];
+    final at = items.indexWhere((other) => idOf(other) == idOf(row));
+    if (current == null || at < 0) return;
+    final reloads = state.isLoading;
+    state = AsyncData((
+      paged: current.paged.copyWith(items: [...items]..[at] = row),
+      count: current.count,
+    ));
+    // Keeps the rows it is set over.
+    if (reloads) state = const AsyncLoading();
   }
 }

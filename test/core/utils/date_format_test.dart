@@ -13,6 +13,19 @@ void main() {
     expect(formatDayHeading(DateTime(2026, 11, 20), now), 'Fri 20 Nov');
   });
 
+  test('a day half a year away or more reads with its year', () {
+    String near(int days) =>
+        formatDayNear(DateTime(now.year, now.month, now.day + days), now);
+
+    expect(near(0), 'Today');
+    expect(near(1), 'Tomorrow');
+    expect(near(-1), 'Yesterday');
+    expect(near(60), 'Tue 12 Jan');
+    expect(near(-180), 'Sun 17 May');
+    expect(near(-181), '16 May 2026');
+    expect(near(181), '13 May 2027');
+  });
+
   test('a month reads with its year', () {
     expect(formatMonth(DateTime(2026, 11, 13)), 'November 2026');
     expect(formatMonth(DateTime(2027)), 'January 2027');
