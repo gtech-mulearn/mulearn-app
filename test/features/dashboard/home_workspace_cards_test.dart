@@ -295,6 +295,21 @@ void main() {
       expect(statusCalls(), hasLength(2));
     });
 
+    testWidgets('an unverified Intern gets no door, and Home asks nothing', (
+      tester,
+    ) async {
+      adapter = adapterFor(
+        userInfo: 'serializer/user_info_intern',
+        profile: 'serializer/user_profile_intern',
+        verified: const {'Intern': false},
+      );
+      await pump(tester, const HomeScreen());
+
+      expect(find.text('Intern account pending verification'), findsOneWidget);
+      expect(find.text('Intern workspace'), findsNothing);
+      expect(statusCalls(), isEmpty);
+    });
+
     testWidgets('someone else gets no intern door and Home asks nothing', (
       tester,
     ) async {
@@ -319,6 +334,41 @@ void main() {
       expect(find.text('intern home'), findsOneWidget);
     });
   });
+
+  for (final (userInfo, profile, verified, path) in [
+    ('user_info_mentor', 'user_profile_mentor', 'Mentor', 'mentor/overview/'),
+    (
+      'user_info_enabler',
+      'user_profile_enabler',
+      'Enabler',
+      'campus/home-summary/',
+    ),
+  ]) {
+    testWidgets('pull-to-refresh loads the $verified card’s line again', (
+      tester,
+    ) async {
+      adapter = adapterFor(
+        userInfo: 'dev/$userInfo',
+        profile: 'dev/$profile',
+        verified: {verified: true},
+      );
+      int calls() => adapter.requests
+          .where((r) => r.uri.path == '/api/v1/dashboard/$path')
+          .length;
+      await pump(tester, const HomeScreen());
+      expect(calls(), 1);
+
+      unawaited(
+        tester
+            .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+            .onRefresh(),
+      );
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(calls(), 2);
+    });
+  }
 
   group('admin workspace', () {
     /// The Fellow profile with the Fellow role not verified yet.
