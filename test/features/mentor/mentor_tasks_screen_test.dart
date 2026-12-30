@@ -102,6 +102,13 @@ void main() {
       findsNWidgets(3),
       reason: 'task 4 has no karma yet',
     );
+    expect(
+      tester
+          .widgetList<MuFeedRow>(find.byType(MuFeedRow))
+          .map((row) => row.divider),
+      [true, true, true, false],
+      reason: 'a line between the tasks, none under the last',
+    );
   });
 
   testWidgets('a screen reader hears the status and the karma', (tester) async {
@@ -215,6 +222,32 @@ void main() {
         'approval_status': status,
       });
     }
+  });
+
+  testWidgets('the keyboard’s search key searches at once', (tester) async {
+    await pump(tester);
+    await tester.enterText(find.byType(TextField), 'git');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    // Together shorter than the pause a search otherwise waits for.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(queriesTo(adapter, _tasks).last, containsPair('search', 'git'));
+    await settleMentor(tester);
+  });
+
+  testWidgets('leaving while a search waits for more letters does no harm', (
+    tester,
+  ) async {
+    final router = await pumpMentor(tester, adapter, '/mentor');
+    await tester.tap(find.text('Task requests'));
+    await settleMentor(tester);
+    await tester.enterText(find.byType(TextField), 'git');
+    router.pop();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('another status starts at its first task', (tester) async {
@@ -391,6 +424,18 @@ void main() {
       await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
     }
+
+    testWidgets('and into it again, it is loaded again', (tester) async {
+      adapter.routes['GET $task'] = (_) =>
+          FakeResponse(200, okEnvelope(recorded));
+      await openAndReturn(tester);
+      adapter.routes['GET $task'] = (_) =>
+          FakeResponse(200, okEnvelope({...recorded, 'title': 'Edited'}));
+      await tester.tap(find.text('Task 1'));
+      await settleMentor(tester);
+
+      expect(find.text('Edited'), findsOneWidget);
+    });
 
     testWidgets('that didn’t change, the list stays as it was', (tester) async {
       adapter.routes['GET $task'] = (_) =>
@@ -621,6 +666,10 @@ void main() {
       tester.widget<MuStateDisplay>(find.byType(MuStateDisplay)).variant,
       MuStateVariant.noResults,
     );
+    expect(find.text('No tasks match'), findsOneWidget);
+
+    await tapChip(tester, 'All');
+    await search(tester, 'git');
     expect(find.text('No tasks match'), findsOneWidget);
   });
 }

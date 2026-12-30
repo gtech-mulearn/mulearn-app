@@ -91,15 +91,20 @@ void main() {
   });
 
   test('a task that moved to the next page shows once', () async {
-    adapter.routes['GET $_tasks'] = (_) => FakeResponse(
-      200,
-      pagedEnvelope([task('page 1, task 20'), task('page 2, task 1')]),
-    );
+    adapter.routes['GET $_tasks'] = (_) {
+      final body = pagedEnvelope([
+        task('page 1, task 20'),
+        task('page 2, task 1'),
+      ]);
+      ((body['response'] as Map)['pagination'] as Map)['count'] = 21;
+      return FakeResponse(200, body);
+    };
     await loadMore();
 
     final ids = [for (final task in view().paged.items) task.id];
     expect(ids, hasLength(21));
     expect(ids.last, 'page 2, task 1');
+    expect(view().count, 21, reason: 'as many as there are now');
   });
 
   for (final fails in [false, true]) {

@@ -173,7 +173,7 @@ void main() {
       }
     });
 
-    testWidgets('is sent as filled in, and is on the list after that', (
+    testWidgets('is sent as filled in, and the list is loaded again', (
       tester,
     ) async {
       await pump(tester, '/mentor/tasks');

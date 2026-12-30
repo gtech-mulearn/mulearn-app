@@ -145,6 +145,20 @@ void main() {
       expect(e.statusCode, 400);
     });
 
+    test('a stock sentence names its field there too', () {
+      final e = ApiException.fromEnvelopeBody({
+        'hasError': true,
+        'statusCode': 400,
+        'message': {'general': <String>[]},
+        'response': {
+          'interest_group': ['This field is required.'],
+        },
+      });
+
+      expect(e.message, 'Interest group: This field is required.');
+      expect(e.errorFor('interest_group'), 'This field is required.');
+    });
+
     test('flattens nested response field errors to the leaf field', () {
       final e = ApiException.fromEnvelopeBody({
         'hasError': true,

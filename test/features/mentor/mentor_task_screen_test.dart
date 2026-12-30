@@ -10,6 +10,7 @@ import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_task_form_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_task_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/student_requests_screen.dart';
+import 'package:mulearn_app/features/mentor/presentation/widgets/reviewer_note_card.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fixtures.dart';
@@ -101,12 +102,19 @@ void main() {
       });
     }
 
-    testWidgets('is absent while the task waits', (tester) async {
-      await pumpTask(tester);
+    for (final (why, status, note) in [
+      ('the reviewer wrote none', 'changes_requested', ' '),
+      ('the task waits again', 'pending', 'Add clear steps.'),
+      ('the task is approved', 'approved', 'Add clear steps.'),
+    ]) {
+      testWidgets('is absent when $why', (tester) async {
+        serve({'approval_status': status, 'rejection_reason': note});
+        await pumpTask(tester);
 
-      expect(find.text('What to change'), findsNothing);
-      expect(find.text('Why it was rejected'), findsNothing);
-    });
+        expect(find.text('Task 1'), findsOneWidget);
+        expect(find.byType(ReviewerNoteCard), findsNothing);
+      });
+    }
   });
 
   testWidgets('an approved task that was switched off says learners can’t '
@@ -134,7 +142,12 @@ void main() {
     });
   }
 
-  for (final (status, active) in [('pending', false), ('approved', true)]) {
+  for (final (status, active) in [
+    ('pending', false),
+    ('approved', true),
+    // This app can't tell what is usual for it.
+    ('something_new', true),
+  ]) {
     testWidgets('$status as usual: nothing about being switched on or off', (
       tester,
     ) async {
@@ -143,6 +156,7 @@ void main() {
 
       expect(find.text('Task 1'), findsOneWidget);
       expect(find.textContaining('switched'), findsNothing);
+      expect(find.textContaining('live'), findsNothing);
     });
   }
 
@@ -191,6 +205,8 @@ void main() {
     serve({
       'description': null,
       'karma': null,
+      'ig': null,
+      'type': null,
       'level': null,
       'skills': <Object>[],
       // A monthly limit an Admin can set: the bot reads -23 as 3 a month.
@@ -200,8 +216,9 @@ void main() {
 
     expect(find.text('No description yet.'), findsOneWidget);
     expect(find.textContaining('karma'), findsNothing);
-    expect(fact('Level', 'None'), findsOneWidget);
-    expect(fact('Skills', 'None'), findsOneWidget);
+    for (final label in ['Interest group', 'Type', 'Level', 'Skills']) {
+      expect(fact(label, 'None'), findsOneWidget);
+    }
     expect(find.text('Can be earned'), findsNothing);
   });
 
@@ -225,7 +242,8 @@ void main() {
     expect(fact('Skills', 'Git, Flutter'), findsOneWidget);
   });
 
-  testWidgets('its title is a heading for screen readers', (tester) async {
+  testWidgets('a screen reader hears its title as a heading, and each detail '
+      'with its name', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpTask(tester);
 
@@ -233,12 +251,16 @@ void main() {
       tester.getSemantics(find.text('Task 1')),
       isSemantics(label: 'Task 1', isHeader: true),
     );
+    expect(
+      find.bySemanticsLabel('Interest group\nWeb Development'),
+      findsOneWidget,
+    );
     semantics.dispose();
   });
 
   for (final (count, text) in [
     (1, 'Once per learner'),
-    (3, 'Up to 3 times per learner'),
+    (2, 'Up to 2 times per learner'),
     (-1, 'No limit'),
   ]) {
     testWidgets('usage count $count reads "$text"', (tester) async {

@@ -217,6 +217,36 @@ void main() {
       );
     });
 
+    test('reads blank text as none', () async {
+      final body = loadFixture('serializer/mentor_task_detail');
+      final response = body['response'] as Map<String, dynamic>;
+      adapter.routes['GET $_tasks/task-1/'] = (_) => FakeResponse(200, {
+        ...body,
+        'response': {
+          ...response,
+          for (final field in [
+            'title',
+            'description',
+            'ig',
+            'type',
+            'level',
+            'rejection_reason',
+          ])
+            field: ' ',
+        },
+      });
+
+      final task = await repository.get('task-1');
+      expect(task.title, 'Untitled task');
+      expect([
+        task.description,
+        task.interestGroup,
+        task.type,
+        task.level,
+        task.reviewerNote,
+      ], everyElement(isNull));
+    });
+
     test('that is gone, or not theirs, is "not found"', () async {
       adapter.routes['GET $_tasks/gone/'] = (_) =>
           fixture('mentor_task_missing', 400);
@@ -249,8 +279,8 @@ void main() {
     FakeResponse rows(String key) => FakeResponse(200, {
       ...loadFixture('serializer/mentor_task_types'),
       'response': [
-        {'id': 'b', key: 'beta'},
-        {'id': 'a', key: ' Alpha '},
+        {'id': 'b', key: 'Beta'},
+        {'id': 'a', key: ' alpha '},
         {'id': null, key: 'No id'},
         {'id': 'no-name', key: ' '},
         {'id': 'no-name-2'},
@@ -264,7 +294,7 @@ void main() {
         rows('name');
 
     final choices = await repository.choices();
-    const byName = [(id: 'a', name: 'Alpha'), (id: 'b', name: 'beta')];
+    const byName = [(id: 'a', name: 'alpha'), (id: 'b', name: 'Beta')];
     expect(choices.interestGroups, byName);
     expect(choices.types, byName);
     expect(choices.skills, byName);
