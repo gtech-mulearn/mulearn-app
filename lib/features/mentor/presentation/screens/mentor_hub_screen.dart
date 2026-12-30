@@ -10,6 +10,7 @@ import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
 import 'package:mulearn_app/core/widgets/hub_group.dart';
+import 'package:mulearn_app/core/widgets/hub_title.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_analytics.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_profile_completion.dart';
@@ -35,7 +36,6 @@ class MentorHubScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mu = context.mu;
     final canCreate =
         ref.watch(sessionTargetsProvider).value?.isNotEmpty ?? false;
     final can = MentorAbilities(
@@ -64,13 +64,7 @@ class MentorHubScreen extends ConsumerWidget {
           ),
           padding: muListPadding,
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                'Mentor workspace',
-                style: mu.text.display.copyWith(fontSize: 32),
-              ),
-            ),
+            const HubTitle('Mentor workspace'),
             const ActingAsMenu(),
             const SizedBox(height: MuSpacing.space4),
             Row(
