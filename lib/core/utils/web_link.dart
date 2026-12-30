@@ -11,3 +11,9 @@ Uri? tryParseWebLink(String? text) {
   final uri = Uri.tryParse(link);
   return uri != null && isWebLink(uri) ? uri : null;
 }
+
+/// The address a browser goes to for [text], when all of it is meant to be
+/// one link: a space in it is part of the address. Null when it is no web
+/// link.
+Uri? tryParseWholeWebLink(String? text) =>
+    tryParseWebLink(text?.trim().replaceAll(RegExp(r'\s'), '%20'));

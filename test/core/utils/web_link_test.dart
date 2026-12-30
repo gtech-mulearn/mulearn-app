@@ -30,6 +30,26 @@ void main() {
     }
   });
 
+  test('a whole link is one, also with spaces in it, as in a browser', () {
+    for (final (text, opens) in [
+      (' https://a.org/Final Report v2.pdf ', 'Final%20Report%20v2.pdf'),
+      ('https://a.org/b https://c.org/d', 'b%20https://c.org/d'),
+      ('https://a.org/work.', 'work.'),
+      ('https://a.org/b\nc', 'b%20c'),
+    ]) {
+      expect('${tryParseWholeWebLink(text)}', 'https://a.org/$opens');
+    }
+    for (final other in [
+      null,
+      '',
+      'a.org/b',
+      'see https://a.org',
+      'ftp://a.org',
+    ]) {
+      expect(tryParseWholeWebLink(other), isNull, reason: '$other');
+    }
+  });
+
   test('is read without the spaces around it', () {
     expect(tryParseWebLink(' https://a.org/b '), Uri.parse('https://a.org/b'));
   });
