@@ -14,8 +14,10 @@ import 'package:mulearn_app/features/mentor/domain/entities/mentor_analytics.dar
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_profile_completion.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_scope.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_session.dart';
+import 'package:mulearn_app/features/mentor/domain/mentor_abilities.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/mentor_hub_providers.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/mentor_sessions_controller.dart';
+import 'package:mulearn_app/features/mentor/presentation/providers/mentor_tasks_providers.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/persona_controller.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/acting_as_menu.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/hub_group.dart';
@@ -36,11 +38,16 @@ class MentorHubScreen extends ConsumerWidget {
     final mu = context.mu;
     final canCreate =
         ref.watch(sessionTargetsProvider).value?.isNotEmpty ?? false;
+    final can = MentorAbilities(
+      ref.watch(mentorOverviewProvider).value ?? const [],
+    );
+    final tasks = ref.watch(mentorTaskCountsProvider).value;
     return MuWorkspacePage(
       body: MuRefresh(
         onRefresh: () => Future.wait([
           ref.refresh(mentorNextSessionsProvider.future),
           ref.refresh(mentorRequestCountProvider.future),
+          ref.refresh(mentorTaskCountsProvider.future),
           ref.refresh(mentorProfileCompletionProvider.future),
           ref.refresh(mentorAnalyticsProvider.future),
           ref.refresh(mentorOverviewProvider.future),
@@ -136,9 +143,17 @@ class MentorHubScreen extends ConsumerWidget {
                   title: 'Weekly availability',
                   caption: 'When learners can book you',
                   status: null,
-                  statusLabel: null,
+                  urgent: false,
                   onTap: () => context.push(RoutePaths.mentorAvailability),
                 ),
+              ],
+            ),
+            HubGroup(
+              'Create',
+              rows: [
+                // Also for a mentor who can't propose one now but has some.
+                if (can.canRequestTasks || (tasks?.all ?? 0) > 0)
+                  _tasksRow(context, tasks),
               ],
             ),
             HubGroup(
@@ -150,7 +165,7 @@ class MentorHubScreen extends ConsumerWidget {
                   title: 'Your applications',
                   caption: 'Apply for another tier',
                   status: null,
-                  statusLabel: null,
+                  urgent: false,
                   onTap: () => context.push(RoutePaths.mentorApplications),
                 ),
               ],
@@ -233,23 +248,39 @@ class MentorHubScreen extends ConsumerWidget {
 /// failure; the row still opens the list.
 HubRow _requestsRow(BuildContext context, int? count) {
   final waiting = (count ?? 0) > 0;
-  final status = count == null
-      ? null
-      : waiting
-      ? '$count waiting'
-      : 'None waiting';
   return (
     icon: LucideIcons.inbox,
-    tone: waiting ? MuFeedTone.pending : MuFeedTone.neutral,
+    tone: MuFeedTone.neutral,
     title: 'Session requests',
     caption: count == null ? null : 'Learners asking for time with you',
-    status: status == null
+    status: count == null
         ? null
         : waiting
-        ? MuPill(status, tone: MuPillTone.warning, icon: LucideIcons.bell)
-        : Text(status, style: context.mu.text.caption),
-    statusLabel: status,
+        ? '$count waiting'
+        : 'None waiting',
+    urgent: waiting,
     onTap: () => context.push(RoutePaths.mentorRequests),
+  );
+}
+
+/// The tasks the mentor proposed: how many they have to change, else how
+/// many are in review. [counts] is null while loading or after a failure;
+/// the row still opens the list.
+HubRow _tasksRow(BuildContext context, MentorTaskCounts? counts) {
+  final toChange = counts?.toChange ?? 0;
+  final inReview = counts?.inReview ?? 0;
+  return (
+    icon: LucideIcons.clipboardList,
+    tone: MuFeedTone.event,
+    title: 'Task requests',
+    caption: 'Tasks you propose for learners',
+    status: toChange > 0
+        ? '$toChange to change'
+        : inReview > 0
+        ? '$inReview in review'
+        : null,
+    urgent: toChange > 0,
+    onTap: () => context.push(RoutePaths.mentorTasks),
   );
 }
 

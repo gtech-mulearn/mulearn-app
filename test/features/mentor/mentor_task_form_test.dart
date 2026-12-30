@@ -183,6 +183,31 @@ void main() {
       await endToast(tester);
     });
 
+    testWidgets('is counted on the hub right after it is sent', (tester) async {
+      adapter.routes['GET $_tasks'] = (o) {
+        final waiting = sent('POST', _tasks).length;
+        final status = o.uri.queryParameters['approval_status'];
+        final body = pagedEnvelope(const []);
+        final page = (body['response'] as Map)['pagination'] as Map;
+        page['count'] = status == null || status == 'pending' ? waiting : 0;
+        return FakeResponse(200, body);
+      };
+      final router = await pump(tester, '/mentor');
+      expect(find.text('1 in review'), findsNothing);
+
+      await tester.tap(find.text('Task requests'));
+      await settleMentor(tester);
+      await tapButton(tester, 'New task request');
+      await fillRequired(tester);
+      await tapButton(tester, 'Send for approval');
+      await endToast(tester);
+      router.pop();
+      await settleMentor(tester);
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text('1 in review'), findsOneWidget);
+    });
+
     testWidgets('opened by link, it goes to the list afterwards', (
       tester,
     ) async {

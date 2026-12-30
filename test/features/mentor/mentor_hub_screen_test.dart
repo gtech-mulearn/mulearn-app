@@ -22,6 +22,7 @@ const _base = '/api/v1/dashboard/mentor';
 const _rowPaths = {
   'Session requests': '/mentor/requests',
   'Weekly availability': '/mentor/availability',
+  'Task requests': '/mentor/tasks',
   'Your applications': '/mentor/applications',
 };
 
@@ -32,6 +33,27 @@ void main() {
   late List<Uri> opened;
 
   setUpAll(() => FlavorConfig.initialize(Flavor.dev));
+
+  /// Answers how many tasks the mentor proposed, by status.
+  void serveTasks(Map<String, int> counts) =>
+      adapter.routes['GET $_base/tasks/'] = (o) {
+        final status = o.uri.queryParameters['approval_status'];
+        return FakeResponse(200, {
+          'hasError': false,
+          'statusCode': 200,
+          'message': {'general': <String>[]},
+          'response': {
+            'data': <Object>[],
+            'pagination': {
+              'count': status == null
+                  ? counts.values.fold(0, (a, b) => a + b)
+                  : counts[status] ?? 0,
+              'totalPages': 1,
+              'isNext': false,
+            },
+          },
+        });
+      };
 
   setUp(() {
     opened = [];
@@ -47,6 +69,7 @@ void main() {
       'GET $_base/session/student-requests/': (_) =>
           FakeResponse(200, loadFixture('dev/mentor_student_requests')),
     });
+    serveTasks(const {});
   });
 
   /// How full each scope card's bar is; the first bar is the profile's.
@@ -130,7 +153,7 @@ void main() {
       tester
           .widgetList<MuSectionEyebrow>(find.byType(MuSectionEyebrow))
           .map((e) => e.text),
-      ['Next up', 'Sessions', 'You', 'Your mentoring', 'Your scopes'],
+      ['Next up', 'Sessions', 'Create', 'You', 'Your mentoring', 'Your scopes'],
     );
     expect(
       {
@@ -139,6 +162,7 @@ void main() {
       },
       {
         'Sessions': ['Session requests', 'Weekly availability'],
+        'Create': ['Task requests'],
         'You': ['Your applications'],
       },
     );
@@ -228,6 +252,88 @@ void main() {
       findsOneWidget,
     );
     semantics.dispose();
+  });
+
+  group('the task requests row', () {
+    final row = find.widgetWithText(MuFeedRow, 'Task requests');
+    String? status(WidgetTester tester) =>
+        tester.widget<MuFeedRow>(row).trailingLabel;
+    final pill = find.descendant(of: row, matching: find.byType(MuPill));
+
+    for (final (counts, text, urgent) in [
+      (<String, int>{}, null, false),
+      ({'approved': 4, 'rejected': 1}, null, false),
+      ({'pending': 3, 'approved': 1}, '3 in review', false),
+      // What the mentor has to do goes before what they wait for.
+      ({'pending': 3, 'changes_requested': 1}, '1 to change', true),
+      ({'changes_requested': 2}, '2 to change', true),
+    ]) {
+      testWidgets('with $counts it says ${text ?? 'nothing'}', (tester) async {
+        serveTasks(counts);
+        await pumpHub(tester);
+
+        expect(status(tester), text);
+        expect(pill, urgent ? findsOneWidget : findsNothing);
+      });
+    }
+
+    testWidgets('is there without a number when that fails', (tester) async {
+      adapter.routes['GET $_base/tasks/'] = (_) =>
+          const FakeResponse(500, <String, Object>{});
+      await pumpHub(tester);
+
+      expect(row, findsOneWidget);
+      expect(status(tester), isNull);
+    });
+
+    testWidgets('a mentor without tasks costs one small request', (
+      tester,
+    ) async {
+      await pumpHub(tester);
+
+      expect(
+        [
+          for (final r in adapter.requests)
+            if (r.uri.path == '$_base/tasks/') r.uri.queryParameters,
+        ],
+        [
+          {'pageIndex': '1', 'perPage': '1'},
+        ],
+      );
+    });
+
+    // A Campus or Company Mentor without an interest group can't propose
+    // one, but may have some from before.
+    for (final (what, counts, there) in [
+      ('has none', <String, int>{}, false),
+      ('has one already', {'approved': 1}, true),
+    ]) {
+      testWidgets('for a mentor without an interest group who $what: '
+          '${there ? 'shown' : 'not shown'}', (tester) async {
+        adapter.routes['GET $_base/overview/'] = (_) => FakeResponse(
+          200,
+          loadFixture('serializer/mentor_overview_company'),
+        );
+        serveTasks(counts);
+        await pumpHub(tester);
+
+        expect(row, there ? findsOneWidget : findsNothing);
+        expect(find.text('CREATE'), there ? findsOneWidget : findsNothing);
+      });
+    }
+
+    testWidgets('pulling down counts again', (tester) async {
+      await pumpHub(tester);
+      serveTasks(const {'changes_requested': 1});
+      await tester.fling(
+        find.text('Mentor workspace'),
+        const Offset(0, 1500),
+        1000,
+      );
+      await tester.pumpAndSettle();
+
+      expect(status(tester), '1 to change');
+    });
   });
 
   testWidgets(

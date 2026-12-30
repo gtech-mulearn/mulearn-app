@@ -9,6 +9,7 @@ import 'package:mulearn_app/features/mentor/domain/entities/mentor_task.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_choices.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_draft.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_filter.dart';
+import 'package:mulearn_app/features/mentor/domain/entities/task_request_status.dart';
 import 'package:mulearn_app/features/mentor/domain/repositories/mentor_tasks_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -81,6 +82,24 @@ class MentorTasksController extends _$MentorTasksController {
   }
 }
 
+/// How many tasks the mentor proposed, how many of them the reviewer wants
+/// changed and how many still wait for a review.
+typedef MentorTaskCounts = ({int all, int toChange, int inReview});
+
+/// For the hub. A mentor without tasks costs one request; the backend counts
+/// one status at a time, so the others cost three.
+@Riverpod(retry: noRetry)
+Future<MentorTaskCounts> mentorTaskCounts(Ref ref) async {
+  final tasks = ref.watch(mentorTasksRepositoryProvider);
+  final all = await tasks.count();
+  if (all == 0) return (all: 0, toChange: 0, inReview: 0);
+  final [toChange, inReview] = await Future.wait([
+    tasks.count(TaskRequestStatus.changesRequested),
+    tasks.count(TaskRequestStatus.pending),
+  ]);
+  return (all: all, toChange: toChange, inReview: inReview);
+}
+
 /// One of the mentor's tasks, fresh from the backend.
 @Riverpod(retry: noRetry)
 Future<MentorTask> mentorTask(Ref ref, String id) =>
@@ -94,9 +113,10 @@ Future<MentorTaskChoices> mentorTaskChoices(Ref ref) {
   return ref.watch(mentorTasksRepositoryProvider).choices();
 }
 
-/// Proposing, changing and deleting a task. Each reloads the lists, even if
-/// the screen closed meanwhile (keep-alive), and returns the backend's
-/// message. Errors are thrown to the caller, which shows them.
+/// Proposing, changing and deleting a task. Each reloads the lists and the
+/// hub's counts, even if the screen closed meanwhile (keep-alive), and
+/// returns the backend's message. Errors are thrown to the caller, which
+/// shows them.
 @riverpod
 class MentorTaskActions extends _$MentorTaskActions {
   @override
@@ -136,7 +156,9 @@ class MentorTaskActions extends _$MentorTaskActions {
     try {
       return await call(ref.read(mentorTasksRepositoryProvider));
     } finally {
-      ref.invalidate(mentorTasksControllerProvider);
+      ref
+        ..invalidate(mentorTasksControllerProvider)
+        ..invalidate(mentorTaskCountsProvider);
       link.close();
     }
   }

@@ -112,11 +112,11 @@ class MentorTasksRepositoryImpl implements MentorTasksRepository {
       PageIndexPaging.parse(body['pagination'] as Map<String, dynamic>?);
 
   @override
-  Future<int> count(TaskRequestStatus status) => _guard(
+  Future<int> count([TaskRequestStatus? status]) => _guard(
     () async => _pageInfo(
       await _remote.fetchPage({
         ...PageIndexPaging.query(1, perPage: 1),
-        'approval_status': status.wire,
+        if (status != null) 'approval_status': status.wire,
       }),
     ).count,
   );

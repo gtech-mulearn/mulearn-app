@@ -13,8 +13,8 @@ abstract class MentorTasksRepository {
     required MentorTaskFilter filter,
   });
 
-  /// How many of their tasks have [status].
-  Future<int> count(TaskRequestStatus status);
+  /// How many tasks they proposed, or how many of those have [status].
+  Future<int> count([TaskRequestStatus? status]);
 
   Future<MentorTask> get(String id);
 

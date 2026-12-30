@@ -99,6 +99,53 @@ abstract class _$MentorTasksController extends $AsyncNotifier<MentorTasksView> {
   }
 }
 
+/// For the hub. A mentor without tasks costs one request; the backend counts
+/// one status at a time, so the others cost three.
+
+@ProviderFor(mentorTaskCounts)
+final mentorTaskCountsProvider = MentorTaskCountsProvider._();
+
+/// For the hub. A mentor without tasks costs one request; the backend counts
+/// one status at a time, so the others cost three.
+
+final class MentorTaskCountsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<MentorTaskCounts>,
+          MentorTaskCounts,
+          FutureOr<MentorTaskCounts>
+        >
+    with $FutureModifier<MentorTaskCounts>, $FutureProvider<MentorTaskCounts> {
+  /// For the hub. A mentor without tasks costs one request; the backend counts
+  /// one status at a time, so the others cost three.
+  MentorTaskCountsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: noRetry,
+        name: r'mentorTaskCountsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$mentorTaskCountsHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<MentorTaskCounts> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<MentorTaskCounts> create(Ref ref) {
+    return mentorTaskCounts(ref);
+  }
+}
+
+String _$mentorTaskCountsHash() => r'240eb8eef298e432ce235036143ea8a9a1f0bfb6';
+
 /// One of the mentor's tasks, fresh from the backend.
 
 @ProviderFor(mentorTask)
@@ -231,21 +278,24 @@ final class MentorTaskChoicesProvider
 
 String _$mentorTaskChoicesHash() => r'4ac8f1689387774014de46da0a4de3a69f249a62';
 
-/// Proposing, changing and deleting a task. Each reloads the lists, even if
-/// the screen closed meanwhile (keep-alive), and returns the backend's
-/// message. Errors are thrown to the caller, which shows them.
+/// Proposing, changing and deleting a task. Each reloads the lists and the
+/// hub's counts, even if the screen closed meanwhile (keep-alive), and
+/// returns the backend's message. Errors are thrown to the caller, which
+/// shows them.
 
 @ProviderFor(MentorTaskActions)
 final mentorTaskActionsProvider = MentorTaskActionsProvider._();
 
-/// Proposing, changing and deleting a task. Each reloads the lists, even if
-/// the screen closed meanwhile (keep-alive), and returns the backend's
-/// message. Errors are thrown to the caller, which shows them.
+/// Proposing, changing and deleting a task. Each reloads the lists and the
+/// hub's counts, even if the screen closed meanwhile (keep-alive), and
+/// returns the backend's message. Errors are thrown to the caller, which
+/// shows them.
 final class MentorTaskActionsProvider
     extends $NotifierProvider<MentorTaskActions, void> {
-  /// Proposing, changing and deleting a task. Each reloads the lists, even if
-  /// the screen closed meanwhile (keep-alive), and returns the backend's
-  /// message. Errors are thrown to the caller, which shows them.
+  /// Proposing, changing and deleting a task. Each reloads the lists and the
+  /// hub's counts, even if the screen closed meanwhile (keep-alive), and
+  /// returns the backend's message. Errors are thrown to the caller, which
+  /// shows them.
   MentorTaskActionsProvider._()
     : super(
         from: null,
@@ -273,11 +323,12 @@ final class MentorTaskActionsProvider
   }
 }
 
-String _$mentorTaskActionsHash() => r'66d7c37506b93145512c331a2d56fe35c2ccbf54';
+String _$mentorTaskActionsHash() => r'44e93e88c2905ffb95d2f6dc4ffc1df995b0966d';
 
-/// Proposing, changing and deleting a task. Each reloads the lists, even if
-/// the screen closed meanwhile (keep-alive), and returns the backend's
-/// message. Errors are thrown to the caller, which shows them.
+/// Proposing, changing and deleting a task. Each reloads the lists and the
+/// hub's counts, even if the screen closed meanwhile (keep-alive), and
+/// returns the backend's message. Errors are thrown to the caller, which
+/// shows them.
 
 abstract class _$MentorTaskActions extends $Notifier<void> {
   void build();

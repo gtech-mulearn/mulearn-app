@@ -149,13 +149,17 @@ void main() {
       ]);
     });
 
-    test('a count asks for one row', () async {
+    test('a count asks for one row, of one status or of all', () async {
       expect(await repository.count(TaskRequestStatus.changesRequested), 4);
-      expect(adapter.requests.single.uri.queryParameters, {
-        'pageIndex': '1',
-        'perPage': '1',
-        'approval_status': 'changes_requested',
-      });
+      expect(await repository.count(), 4);
+      expect(adapter.requests.map((r) => r.uri.queryParameters), [
+        {
+          'pageIndex': '1',
+          'perPage': '1',
+          'approval_status': 'changes_requested',
+        },
+        {'pageIndex': '1', 'perPage': '1'},
+      ]);
     });
   });
 
