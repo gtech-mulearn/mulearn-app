@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
@@ -6,6 +5,7 @@ import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_leave.dart';
 import 'package:mulearn_app/features/intern/domain/entities/leave_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/leave_type.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/status_look.dart';
 
 String leaveTypeLabel(LeaveType type) => switch (type) {
   LeaveType.casual => 'Casual',
@@ -37,26 +37,11 @@ String leaveStatusLabel(LeaveStatus status) => switch (status) {
   LeaveStatus.cancelled => 'Cancelled',
 };
 
-/// The icon of a status, and its colour in a row and in a pill. Null is a
-/// status the app doesn't know.
-({IconData icon, MuFeedTone tone, MuPillTone pill}) leaveStatusLook(
-  LeaveStatus? status,
-) => switch (status) {
-  LeaveStatus.pending => (
-    icon: LucideIcons.clock,
-    tone: MuFeedTone.pending,
-    pill: MuPillTone.warning,
-  ),
-  LeaveStatus.approved => (
-    icon: LucideIcons.checkCircle2,
-    tone: MuFeedTone.done,
-    pill: MuPillTone.success,
-  ),
-  LeaveStatus.rejected => (
-    icon: LucideIcons.xCircle,
-    tone: MuFeedTone.problem,
-    pill: MuPillTone.danger,
-  ),
+/// Null is a status the app doesn't know.
+StatusLook leaveStatusLook(LeaveStatus? status) => switch (status) {
+  LeaveStatus.pending => waitingLook,
+  LeaveStatus.approved => approvedLook,
+  LeaveStatus.rejected => refusedLook,
   LeaveStatus.cancelled || null => (
     icon: LucideIcons.ban,
     tone: MuFeedTone.neutral,

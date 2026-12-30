@@ -1,4 +1,3 @@
-import 'package:flutter/widgets.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/utils/calendar_day.dart';
@@ -9,6 +8,7 @@ import 'package:mulearn_app/features/intern/domain/entities/intern_task_state.da
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/task_complexity.dart';
 import 'package:mulearn_app/features/intern/domain/entities/task_rating.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/status_look.dart';
 
 /// Where a task is, in words.
 String taskStateLabel(InternTaskState state) => switch (state) {
@@ -24,11 +24,8 @@ String taskStateLabel(InternTaskState state) => switch (state) {
   InternTaskState.verified => 'Verified',
 };
 
-/// The icon of a task's state, and its colour in a row and in a pill. Null
-/// is a state the app doesn't know.
-({IconData icon, MuFeedTone tone, MuPillTone pill}) taskStateLook(
-  InternTaskState? state,
-) => switch (state) {
+/// Null is a state the app doesn't know.
+StatusLook taskStateLook(InternTaskState? state) => switch (state) {
   InternTaskState.notStarted || null => (
     icon: LucideIcons.circle,
     tone: MuFeedTone.neutral,
@@ -54,21 +51,14 @@ String taskStateLabel(InternTaskState state) => switch (state) {
     tone: MuFeedTone.problem,
     pill: MuPillTone.danger,
   ),
-  InternTaskState.waitingForLead || InternTaskState.waitingForAppraisal => (
-    icon: LucideIcons.clock,
-    tone: MuFeedTone.pending,
-    pill: MuPillTone.warning,
-  ),
+  InternTaskState.waitingForLead ||
+  InternTaskState.waitingForAppraisal => waitingLook,
   InternTaskState.returned => (
     icon: LucideIcons.undo2,
     tone: MuFeedTone.pending,
     pill: MuPillTone.warning,
   ),
-  InternTaskState.appraised || InternTaskState.verified => (
-    icon: LucideIcons.checkCircle2,
-    tone: MuFeedTone.done,
-    pill: MuPillTone.success,
-  ),
+  InternTaskState.appraised || InternTaskState.verified => approvedLook,
 };
 
 /// What happens next with [task], or what it needs. Null when its state says
