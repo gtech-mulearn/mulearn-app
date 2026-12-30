@@ -213,16 +213,56 @@ void main() {
     },
   );
 
+  // The backend refuses a mentor with no scope (HTTP 400, statusCode 403 in
+  // the body) instead of sending an empty list.
   testWidgets('a mentor with no scope is told so', (tester) async {
-    adapter.routes['GET $_base/overview/'] = (_) => const FakeResponse(200, {
-      'hasError': false,
-      'statusCode': 200,
-      'message': {'general': <String>[]},
-      'response': {'scopes': <Object>[]},
-    });
+    adapter.routes['GET $_base/overview/'] = (_) =>
+        FakeResponse(400, loadFixture('serializer/mentor_overview_no_scope'));
     await pumpHub(tester);
 
     await tester.scrollUntilVisible(find.text('No mentoring scope yet'), 300);
     expect(find.text('No mentoring scope yet'), findsOneWidget);
+    expect(find.textContaining('No active mentor scopes'), findsNothing);
+  });
+
+  testWidgets('a refused token is an error, not a missing scope', (
+    tester,
+  ) async {
+    adapter.routes['GET $_base/overview/'] = (_) => const FakeResponse(403, {
+      'hasError': true,
+      'message': {
+        'general': ['Invalid token header'],
+      },
+      'statusCode': 1000,
+    });
+    await pumpHub(tester);
+
+    await tester.scrollUntilVisible(find.text('Invalid token header'), 300);
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('No mentoring scope yet'), findsNothing);
+  });
+
+  testWidgets('a campus scope shows its own learners and circles', (
+    tester,
+  ) async {
+    adapter.routes['GET $_base/overview/'] = (_) =>
+        FakeResponse(200, loadFixture('serializer/mentor_overview_campus_ig'));
+    await pumpHub(tester);
+
+    await tester.scrollUntilVisible(find.text('Campus mentor'), 300);
+    expect(find.text('3 of 5 learners active'), findsOneWidget);
+    expect(find.text('2 circles'), findsWidgets);
+  });
+
+  testWidgets('a company scope shows its learners and no circles', (
+    tester,
+  ) async {
+    adapter.routes['GET $_base/overview/'] = (_) =>
+        FakeResponse(200, loadFixture('serializer/mentor_overview_company'));
+    await pumpHub(tester);
+
+    await tester.scrollUntilVisible(find.text('Company mentor'), 300);
+    expect(find.text('1 of 4 learners active'), findsOneWidget);
+    expect(find.textContaining('circle'), findsNothing);
   });
 }

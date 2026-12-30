@@ -542,7 +542,7 @@ class _ScopeCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${muGrouped(m.activeIgLearners)} of ${muGrouped(m.totalIgLearners)} learners active',
+                  '${muGrouped(m.activeLearners)} of ${muGrouped(m.totalLearners)} learners active',
                   style: mu.text.body,
                 ),
               ),
@@ -550,9 +550,9 @@ class _ScopeCard extends StatelessWidget {
           ),
           const SizedBox(height: MuSpacing.space2),
           MuBar(
-            value: m.totalIgLearners <= 0
+            value: m.totalLearners <= 0
                 ? 0
-                : m.activeIgLearners / m.totalIgLearners,
+                : m.activeLearners / m.totalLearners,
           ),
           const SizedBox(height: MuSpacing.space3),
           Wrap(
@@ -565,12 +565,11 @@ class _ScopeCard extends StatelessWidget {
                     : '${m.upcomingSessions} upcoming sessions',
                 icon: LucideIcons.calendar,
               ),
-              MuPill(
-                m.igLearningCircles == 1
-                    ? '1 circle'
-                    : '${m.igLearningCircles} circles',
-                icon: LucideIcons.users,
-              ),
+              if (m.circles case final circles?)
+                MuPill(
+                  circles == 1 ? '1 circle' : '$circles circles',
+                  icon: LucideIcons.users,
+                ),
             ],
           ),
         ],

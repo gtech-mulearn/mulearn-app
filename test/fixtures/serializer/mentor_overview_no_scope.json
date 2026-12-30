@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/mentor/overview/",
+    "status": 400,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/mentor/mentor_views.py MentorOverviewAPI; dash_mentor_helper.py get_mentor_overview",
+    "note": "Answer of the real view to a real request, on an in-memory database with made-up rows; not written by hand. A Mentor with no approved application: refused, not an empty list."
+  },
+  "body": {
+    "hasError": true,
+    "statusCode": 403,
+    "message": {
+      "general": [
+        "No active mentor scopes found for this user."
+      ]
+    },
+    "response": {}
+  }
+}

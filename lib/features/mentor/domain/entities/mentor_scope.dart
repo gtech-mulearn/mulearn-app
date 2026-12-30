@@ -14,8 +14,10 @@ enum MentorScopeType {
   const MentorScopeType(this.wire);
   final String wire;
 
-  static MentorScopeType fromWire(String? value) =>
-      values.firstWhere((e) => e != unknown && e.wire == value?.toUpperCase(), orElse: () => unknown);
+  static MentorScopeType fromWire(String? value) => values.firstWhere(
+    (e) => e != unknown && e.wire == value?.toUpperCase(),
+    orElse: () => unknown,
+  );
 }
 
 /// One scope from `GET mentor/overview/` with its numbers.
@@ -32,12 +34,14 @@ abstract class MentorScope with _$MentorScope {
 @freezed
 abstract class MentorScopeMetrics with _$MentorScopeMetrics {
   const factory MentorScopeMetrics({
-    @Default(0) int totalIgLearners,
-    @Default(0) int activeIgLearners,
+    @Default(0) int totalLearners,
+    @Default(0) int activeLearners,
     @Default(0) int upcomingSessions,
     @Default(0) int completedSessions,
     @Default(0) int pendingTasks,
-    @Default(0) int igLearningCircles,
+
+    /// Learning circles in the scope; null for a company, which has none.
+    int? circles,
     @Default(0) int openOpportunities,
     @Default(0) int igTasks,
   }) = _MentorScopeMetrics;

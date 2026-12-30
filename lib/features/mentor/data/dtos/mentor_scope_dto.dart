@@ -16,21 +16,29 @@ abstract class MentorScopeDto with _$MentorScopeDto {
 
   const MentorScopeDto._();
 
-  factory MentorScopeDto.fromJson(Map<String, dynamic> json) => _$MentorScopeDtoFromJson(json);
+  factory MentorScopeDto.fromJson(Map<String, dynamic> json) =>
+      _$MentorScopeDtoFromJson(json);
 
   MentorScope toDomain() {
-    int n(String key) => (metrics[key] as num?)?.toInt() ?? 0;
+    int? count(String key) => (metrics[key] as num?)?.toInt();
+    int n(String key) => count(key) ?? 0;
     return MentorScope(
       type: MentorScopeType.fromWire(scopeType),
       id: scopeId,
       name: scopeName,
+      // An interest group, a campus and a company each name their numbers
+      // their own way (`dash_mentor_helper.py`, `_compute_*_metrics`).
       metrics: MentorScopeMetrics(
-        totalIgLearners: n('total_ig_learners'),
-        activeIgLearners: n('active_ig_learners'),
+        totalLearners:
+            count('total_ig_learners') ??
+            count('total_learners') ??
+            n('total_assigned_learners'),
+        activeLearners: count('active_ig_learners') ?? n('active_learners'),
         upcomingSessions: n('upcoming_sessions'),
         completedSessions: n('completed_sessions'),
         pendingTasks: n('pending_tasks'),
-        igLearningCircles: n('ig_learning_circles'),
+        circles:
+            count('ig_learning_circles') ?? count('campus_learning_circles'),
         openOpportunities: n('open_opportunities'),
         igTasks: n('ig_tasks'),
       ),
