@@ -96,6 +96,33 @@ void main() {
     expect(focus.hasPrimaryFocus, isFalse);
   });
 
+  testWidgets('a label is cut only where the screen ends', (tester) async {
+    const label = 'Yesterday, Wednesday 30 December 2026';
+    final chip = MuFilterChip(label: label, selected: true, onTap: () {});
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(360, 640);
+    addTearDown(tester.view.reset);
+
+    // In a form, between the edges.
+    await tester.pumpWidget(_host(MuTheme.light(), Wrap(children: [chip])));
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(MuFilterChip)).width, 360);
+
+    // In a row that scrolls sideways there is room for all of it.
+    await tester.pumpWidget(
+      _host(
+        MuTheme.light(),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(children: [chip]),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(MuFilterChip)).width, greaterThan(360));
+  });
+
   testWidgets('a keyboard reaches a chip, rings it and toggles it', (
     tester,
   ) async {

@@ -78,7 +78,15 @@ class MuFilterChip extends StatelessWidget {
                       Icon(icon, size: MuSizes.iconSm, color: fg),
                       const SizedBox(width: 6),
                     ],
-                    Text(label, style: mu.text.label.copyWith(color: fg)),
+                    // Cut only where it is wider than the screen, in big text.
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: mu.text.label.copyWith(color: fg),
+                      ),
+                    ),
                   ],
                 ),
               ),
