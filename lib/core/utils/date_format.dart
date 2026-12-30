@@ -2,6 +2,8 @@
 /// has no intl dependency; these cover the workspace screens.
 library;
 
+import 'package:mulearn_app/core/utils/calendar_day.dart';
+
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _months = [
   'Jan',
@@ -34,19 +36,31 @@ String formatDayTime(DateTime t) => '${formatDay(t)} · ${formatTime(t)}';
 /// "20 Nov 2025": a date that may be from another year.
 String formatDate(DateTime t) => '${t.day} ${_months[t.month - 1]} ${t.year}';
 
+const _monthNames = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/// "November 2025".
+String formatMonth(DateTime t) => '${_monthNames[t.month - 1]} ${t.year}';
+
 /// "Fri 20 Nov 2025 · 6:00 PM".
 String formatDateTime(DateTime t) =>
     '${formatDay(t)} ${t.year} · ${formatTime(t)}';
 
-int _daysBetween(DateTime from, DateTime to) => DateTime.utc(
-  to.year,
-  to.month,
-  to.day,
-).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
-
 /// "Today", "Tomorrow", "Yesterday", else "Fri 20 Nov" (both local).
 String formatDayHeading(DateTime day, DateTime today) =>
-    switch (_daysBetween(today, day)) {
+    switch (daysBetween(today, day)) {
       0 => 'Today',
       1 => 'Tomorrow',
       -1 => 'Yesterday',
@@ -74,7 +88,7 @@ String formatAgo(DateTime t, DateTime now) {
   final d = now.difference(t);
   if (d.inMinutes < 1) return 'Just now';
   if (d.inMinutes < 60) return '${d.inMinutes} min ago';
-  return switch (_daysBetween(t, now)) {
+  return switch (daysBetween(t, now)) {
     0 => '${d.inHours}h ago',
     1 => 'Yesterday',
     _ => formatDay(t),
@@ -84,6 +98,6 @@ String formatAgo(DateTime t, DateTime now) {
 /// "Fri 20 Nov · 6:00 PM – 7:30 PM"; the end's day is repeated only when it
 /// differs.
 String formatRange(DateTime starts, DateTime ends) =>
-    _daysBetween(starts, ends) == 0
+    daysBetween(starts, ends) == 0
     ? '${formatDayTime(starts)} – ${formatTime(ends)}'
     : '${formatDayTime(starts)} – ${formatDayTime(ends)}';

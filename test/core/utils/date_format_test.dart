@@ -13,6 +13,12 @@ void main() {
     expect(formatDayHeading(DateTime(2026, 11, 20), now), 'Fri 20 Nov');
   });
 
+  test('a month reads with its year', () {
+    expect(formatMonth(DateTime(2026, 11, 13)), 'November 2026');
+    expect(formatMonth(DateTime(2027)), 'January 2027');
+    expect(formatMonth(DateTime(2026, 12, 31)), 'December 2026');
+  });
+
   group('formatWhen', () {
     String when(
       DateTime starts, {
