@@ -177,6 +177,23 @@ void main() {
       expect(find.text('Search results page').hitTestable(), findsOneWidget);
     });
 
+    testWidgets('also when it was loaded before', (tester) async {
+      final adapter = internAdapter();
+      await pump(tester, adapter, size: const Size(360, 700));
+      await tester.enterText(find.byType(TextField), 'page');
+      await settleIntern(tester);
+      await tester.tap(find.text('All'));
+      await settleIntern(tester);
+      await tester.drag(find.text('Storybook setup'), const Offset(0, -400));
+      await settleIntern(tester);
+      expect(find.text('Search results page'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'page');
+      await settleIntern(tester);
+      expect(searches(adapter), [null, 'page'], reason: 'it was kept');
+      expect(find.text('Search results page').hitTestable(), findsOneWidget);
+    });
+
     testWidgets('a pending search doesn’t come after a status', (tester) async {
       final adapter = internAdapter();
       await pump(tester, adapter);

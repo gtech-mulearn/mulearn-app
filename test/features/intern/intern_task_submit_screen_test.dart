@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_task_submit_screen.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fixtures.dart';
@@ -201,6 +202,40 @@ void main() {
     });
   });
 
+  testWidgets('the form stands still while it closes', (tester) async {
+    await open(tester, 'task-checklist');
+    adapter.routes[change('task-checklist')] = (_) {
+      serveInternTask(adapter, 'task-checklist', {
+        'status': 'WAITING_FOR_REVIEW',
+        'output_link': _link,
+      });
+      return saved();
+    };
+    await tester.enterText(field('Link to your work'), _link);
+    await tester.tap(find.widgetWithText(MuButton, 'Submit task'));
+
+    // The task arrives as submitted before the form is out of sight.
+    final form = find.byType(InternTaskSubmitScreen);
+    var frames = 0;
+    for (; form.evaluate().isNotEmpty; frames++) {
+      expect(
+        find.descendant(of: form, matching: find.text('Submit task')),
+        findsWidgets,
+      );
+      expect(
+        find.descendant(of: form, matching: find.text('Edit submission')),
+        findsNothing,
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(frames, greaterThan(3));
+    expect(
+      find.widgetWithText(MuPill, 'Waiting for your Lead'),
+      findsOneWidget,
+    );
+    await letToastLeave(tester);
+  });
+
   group('when it changed since the form opened', () {
     testWidgets('a deadline that passed is explained and asked about', (
       tester,
@@ -359,19 +394,29 @@ void main() {
   group('changing a submission', () {
     testWidgets('sends the link and leaves the status alone', (tester) async {
       await open(tester, 'task-dark');
-      expect(
-        typed(tester, 'Link to your work'),
-        'https://github.com/pixel-pioneers/web/pull/30',
-      );
+      const before = 'https://github.com/pixel-pioneers/web/pull/30';
+      expect(typed(tester, 'Link to your work'), before);
       expect(find.textContaining('until your Lead verifies'), findsOneWidget);
 
-      adapter.routes[change('task-dark')] = (_) => saved();
+      final reload = Completer<void>();
+      adapter.routes[change('task-dark')] = (_) {
+        serveInternTask(adapter, 'task-dark', {'output_link': _link});
+        adapter.holds[detail('task-dark')] = reload.future;
+        return saved();
+      };
       await tester.enterText(field('Link to your work'), _link);
       await send(tester, 'Save changes');
       expect(sent('task-dark'), [
         {'output_link': _link},
       ]);
       expect(find.text('Submission changed.'), findsOneWidget);
+
+      // The task's page never shows the old link again.
+      expect(find.text(before), findsNothing);
+      expect(find.byType(MuDotsLoader), findsOneWidget);
+      reload.complete();
+      await settleIntern(tester);
+      expect(find.text(_link), findsOneWidget);
       await letToastLeave(tester);
     });
 

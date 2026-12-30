@@ -135,6 +135,21 @@ void main() {
       expect(fact('Late', '1 day, nothing taken off'), findsOneWidget);
     });
 
+    testWidgets('no decision about a delay that isn’t one any more', (
+      tester,
+    ) async {
+      // A leave approved later covers the days: the backend counts none.
+      await pump(tester, 'task-otp', changes: {'days_late': 0});
+      expect(find.text('Lead’s decision'), findsNothing);
+      expect(
+        tester
+            .widgetList<MuFact>(find.byType(MuFact))
+            .singleWhere((fact) => fact.label == 'Submitted')
+            .value,
+        isNot(contains('late')),
+      );
+    });
+
     testWidgets('what the Lead wants changed, first', (tester) async {
       await pump(tester, 'task-search');
 
@@ -233,7 +248,8 @@ void main() {
       await tester.pump();
       expect(marked(tester, 'On hold'), isTrue);
       expect(marked(tester, 'In progress'), isFalse);
-      // The other chip and the form wait.
+      // Another tap, the other chip and the form wait.
+      await tester.tap(find.widgetWithText(MuFilterChip, 'On hold'));
       await tester.tap(find.widgetWithText(MuFilterChip, 'In progress'));
       await tester.tap(find.text('Submit task'));
       await settleIntern(tester);
@@ -245,6 +261,15 @@ void main() {
       expect(pill('On hold'), findsOneWidget);
       expect(marked(tester, 'On hold'), isTrue);
       expect(sentTo(adapter, detail('task-checklist')), hasLength(1));
+
+      // And back again; then the form opens.
+      await tester.tap(find.widgetWithText(MuFilterChip, 'In progress'));
+      await settleIntern(tester);
+      expect(adapter.requests.last.data, {'status': 'IN_PROGRESS'});
+      expect(pill('In progress'), findsOneWidget);
+      await tester.tap(find.text('Submit task'));
+      await settleIntern(tester);
+      expect(find.text('Link to your work'), findsOneWidget);
     });
 
     testWidgets('as what it is already does nothing', (tester) async {
