@@ -1,0 +1,396 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/design_system/foundation/mu_day_names.dart';
+
+// Thursday 31 December 2026.
+final _today = DateTime(2026, 12, 31, 9, 30);
+
+MuCalendarDay _plain(DateTime day) =>
+    (mark: MuDayMark.plain, meaning: null, onTap: null);
+
+const _legend = {
+  MuDayMark.done: 'Logged',
+  MuDayMark.open: 'Can be logged',
+  MuDayMark.missed: 'Missed',
+};
+
+Future<void> _pump(
+  WidgetTester tester, {
+  DateTime? month,
+  MuCalendarDay Function(DateTime day) dayOf = _plain,
+  ValueChanged<DateTime>? onMonth,
+  DateTime? first,
+  DateTime? last,
+  Map<MuDayMark, String> legend = const {},
+  MuTheme? theme,
+  double width = 328,
+  double textScale = 1,
+}) => tester.pumpWidget(
+  MaterialApp(
+    theme: ThemeData(extensions: [theme ?? MuTheme.light()]),
+    home: MediaQuery(
+      data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+      child: Scaffold(
+        body: SingleChildScrollView(
+          child: Center(
+            child: SizedBox(
+              width: width,
+              child: MuMonthCalendar(
+                month: month ?? _today,
+                today: _today,
+                dayOf: dayOf,
+                onMonth: onMonth ?? (_) {},
+                first: first,
+                last: last,
+                legend: legend,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
+/// The column (0 is Monday) and the week (0 is the first) [day] is shown in.
+(int, int) _place(WidgetTester tester, int day) {
+  final card = tester.getRect(find.byType(MuSurfaceCard)).deflate(12);
+  final center = tester.getCenter(find.text('$day'));
+  final first = tester.getCenter(find.text('1'));
+  final column = ((center.dx - card.left) / (card.width / 7)).floor();
+  final height = tester.getCenter(find.text('15')).dy;
+  final week = (height - tester.getCenter(find.text('8')).dy).abs();
+  return (column, ((center.dy - first.dy) / week).round());
+}
+
+void main() {
+  group('the grid', () {
+    testWidgets('starts on Monday and ends with the month', (tester) async {
+      await _pump(tester);
+      expect(find.text('December 2026'), findsOneWidget);
+      final letters = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((text) => text.data)
+          .toList();
+      expect(letters.sublist(1, 8), ['M', 'T', 'W', 'T', 'F', 'S', 'S']);
+
+      // The 1st is a Tuesday.
+      expect(_place(tester, 1), (1, 0));
+      expect(_place(tester, 6), (6, 0));
+      expect(_place(tester, 7), (0, 1));
+      expect(_place(tester, 31), (3, 4));
+      expect(find.text('32'), findsNothing);
+      expect(find.text('0'), findsNothing);
+    });
+
+    testWidgets('has as many weeks as the month needs', (tester) async {
+      // Monday the 1st, 28 days: four full weeks.
+      await _pump(tester, month: DateTime(2027, 2, 10));
+      expect(_place(tester, 1), (0, 0));
+      expect(_place(tester, 28), (6, 3));
+      expect(find.text('29'), findsNothing);
+
+      // Sunday the 1st, 30 days: six.
+      await _pump(tester, month: DateTime(2026, 11, 30));
+      expect(_place(tester, 1), (6, 0));
+      expect(_place(tester, 2), (0, 1));
+      expect(_place(tester, 30), (0, 5));
+
+      // A leap day.
+      await _pump(tester, month: DateTime(2028, 2));
+      expect(find.text('29'), findsOneWidget);
+    });
+
+    testWidgets('asks about each day of the month once, by its midnight', (
+      tester,
+    ) async {
+      final asked = <DateTime>[];
+      await _pump(
+        tester,
+        dayOf: (day) {
+          asked.add(day);
+          return _plain(day);
+        },
+      );
+      expect(asked, [
+        for (var day = 1; day <= 31; day++) DateTime(2026, 12, day),
+      ]);
+    });
+  });
+
+  group('a day', () {
+    testWidgets('says its date, that it is today, and what it means', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        dayOf: (day) => (
+          mark: day.day == 28 ? MuDayMark.done : MuDayMark.plain,
+          meaning: switch (day.day) {
+            28 => 'logged, 7 hours',
+            31 => 'can be logged',
+            _ => null,
+          },
+          onTap: day.day == 28 ? () {} : null,
+        ),
+      );
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel('Monday 28 December, logged, 7 hours'),
+        ),
+        isSemantics(isButton: true, hasTapAction: true),
+      );
+      expect(
+        tester.getSemantics(
+          find.bySemanticsLabel('Thursday 31 December, today, can be logged'),
+        ),
+        isSemantics(isButton: false, hasTapAction: false),
+      );
+      expect(find.bySemanticsLabel('Tuesday 1 December'), findsOneWidget);
+      // The letters over the columns would only repeat it.
+      expect(find.bySemanticsLabel('M'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('with something to open opens it, the others do nothing', (
+      tester,
+    ) async {
+      final opened = <int>[];
+      await _pump(
+        tester,
+        dayOf: (day) => (
+          mark: MuDayMark.plain,
+          meaning: null,
+          onTap: day.day == 28 || day.day == 29
+              ? () => opened.add(day.day)
+              : null,
+        ),
+      );
+      await tester.tap(find.text('28'));
+      await tester.tap(find.text('30'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(opened, [28]);
+
+      // By a screen reader's double tap and from a keyboard as well.
+      final handle = tester.ensureSemantics();
+      await tester.pump();
+      tester.semantics.tap(find.semantics.byLabel('Tuesday 29 December'));
+      expect(opened, [28, 29]);
+      handle.dispose();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      expect(opened, [28, 29, 28]);
+    });
+
+    testWidgets('is big enough for a finger on a small phone', (tester) async {
+      await _pump(
+        tester,
+        width: 288,
+        dayOf: (day) => (mark: MuDayMark.done, meaning: null, onTap: () {}),
+      );
+      final size = tester.getSize(
+        find.ancestor(of: find.text('17'), matching: find.byType(Expanded)),
+      );
+      expect(size.height, greaterThanOrEqualTo(48));
+      expect(size.width, greaterThanOrEqualTo(37));
+    });
+
+    for (final (name, theme) in [
+      ('light', MuTheme.light()),
+      ('dark', MuTheme.dark()),
+    ]) {
+      testWidgets('$name: each look has a shape of its own', (tester) async {
+        final c = theme.colors;
+        await _pump(
+          tester,
+          theme: theme,
+          dayOf: (day) => (
+            mark: switch (day.day) {
+              28 => MuDayMark.done,
+              30 => MuDayMark.open,
+              25 => MuDayMark.missed,
+              _ => MuDayMark.plain,
+            },
+            meaning: null,
+            onTap: null,
+          ),
+        );
+        Finder shape(int day) => find
+            .ancestor(of: find.text('$day'), matching: find.byType(CustomPaint))
+            .first;
+        Color? number(int day) =>
+            tester.widget<Text>(find.text('$day')).style!.color;
+
+        expect(
+          shape(28),
+          paints
+            ..rrect(color: c.successTint, style: PaintingStyle.fill)
+            ..rrect(
+              color: c.success,
+              style: PaintingStyle.stroke,
+              strokeWidth: 1,
+            ),
+        );
+        expect(number(28), c.success);
+        expect(
+          shape(30),
+          paints..rrect(
+            color: c.cobalt,
+            style: PaintingStyle.stroke,
+            strokeWidth: 2,
+          ),
+        );
+        expect(number(30), c.cobaltText);
+        // Dashes: many short lines, no whole outline.
+        expect(
+          shape(25),
+          paints
+            ..path(color: c.danger, style: PaintingStyle.stroke)
+            ..path(color: c.danger)
+            ..path(color: c.danger),
+        );
+        expect(shape(25), isNot(paints..rrect()));
+        expect(number(25), c.danger);
+        expect(shape(3), isNot(paints..rrect()));
+        expect(shape(3), isNot(paints..path()));
+        expect(number(3), c.ink2);
+        // Today is told by its colour, weight and dot.
+        expect(number(31), c.ink);
+        expect(
+          tester.widget<Text>(find.text('31')).style!.fontWeight,
+          FontWeight.w700,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(MuMonthCalendar),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is Container &&
+                  w.decoration ==
+                      BoxDecoration(color: c.ink, shape: BoxShape.circle),
+            ),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
+  });
+
+  group('the arrows', () {
+    testWidgets('go to the months around it, over the end of a year', (
+      tester,
+    ) async {
+      final asked = <DateTime>[];
+      await _pump(tester, onMonth: asked.add);
+      await tester.tap(find.byTooltip('Next month'));
+      await tester.tap(find.byTooltip('Previous month'));
+      expect(asked, [DateTime(2027), DateTime(2026, 11)]);
+    });
+
+    testWidgets('stop at the first and the last month', (tester) async {
+      final asked = <DateTime>[];
+      bool enabled(String tooltip) =>
+          tester
+              .widget<MuIconButton>(
+                find.widgetWithIcon(
+                  MuIconButton,
+                  tester
+                      .widget<Icon>(
+                        find.descendant(
+                          of: find.byTooltip(tooltip),
+                          matching: find.byType(Icon),
+                        ),
+                      )
+                      .icon!,
+                ),
+              )
+              .onPressed !=
+          null;
+
+      // Any day of a month stands for it.
+      await _pump(
+        tester,
+        month: DateTime(2026, 12, 31),
+        first: DateTime(2026, 11, 30),
+        last: DateTime(2026, 12),
+        onMonth: asked.add,
+      );
+      expect(enabled('Previous month'), isTrue);
+      expect(enabled('Next month'), isFalse);
+      await tester.tap(find.byTooltip('Next month'), warnIfMissed: false);
+      expect(asked, isEmpty);
+
+      await _pump(
+        tester,
+        month: DateTime(2026, 11),
+        first: DateTime(2026, 11, 30),
+        last: DateTime(2026, 12),
+        onMonth: asked.add,
+      );
+      expect(enabled('Previous month'), isFalse);
+      expect(enabled('Next month'), isTrue);
+    });
+
+    testWidgets('and a screen reader hears which month it is now', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pump(tester);
+      expect(
+        tester.getSemantics(find.text('December 2026')),
+        isSemantics(isHeader: true, isLiveRegion: true),
+      );
+      handle.dispose();
+    });
+  });
+
+  testWidgets('the legend says what the looks mean, in its order', (
+    tester,
+  ) async {
+    await _pump(tester);
+    expect(find.text('Logged'), findsNothing);
+
+    await _pump(tester, legend: _legend);
+    double left(String text) => tester.getTopLeft(find.text(text)).dx;
+    expect(left('Logged'), lessThan(left('Can be logged')));
+    expect(find.text('Missed'), findsOneWidget);
+    final c = MuTheme.light().colors;
+    expect(
+      find
+          .descendant(
+            of: find
+                .ancestor(of: find.text('Logged'), matching: find.byType(Row))
+                .first,
+            matching: find.byType(CustomPaint),
+          )
+          .first,
+      paints..rrect(color: c.successTint),
+    );
+  });
+
+  testWidgets('fits with large text, down to a small phone', (tester) async {
+    for (final width in [288.0, 328.0]) {
+      await _pump(
+        tester,
+        width: width,
+        textScale: 2,
+        legend: _legend,
+        month: DateTime(2026, 11),
+      );
+      expect(tester.takeException(), isNull, reason: '$width');
+      final card = tester.getRect(find.byType(MuSurfaceCard));
+      expect(tester.getRect(find.text('30')).right, lessThan(card.right));
+    }
+  });
+
+  test('a day and a month by name', () {
+    expect(muDayName(DateTime(2026, 12, 31)), 'Thursday 31 December');
+    expect(muDayName(DateTime(2027, 1, 3, 23)), 'Sunday 3 January');
+    expect(muMonthName(DateTime(2026, 2, 28)), 'February 2026');
+  });
+}

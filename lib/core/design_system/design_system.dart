@@ -42,6 +42,7 @@ export 'mulearn/mu_date_strip.dart';
 export 'mulearn/mu_karma_meter.dart';
 export 'mulearn/mu_leaderboard.dart';
 export 'mulearn/mu_level_path.dart';
+export 'mulearn/mu_month_calendar.dart';
 export 'mulearn/mu_voice_bubble.dart';
 export 'navigation/mu_nav_capsule.dart';
 export 'navigation/mu_segmented.dart';
