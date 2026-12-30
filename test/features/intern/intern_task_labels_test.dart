@@ -109,7 +109,7 @@ void main() {
       );
       expect(
         taskNextStep(waiting(1200)),
-        'Your Lead verified it. If the Appraiser agrees, it brings about '
+        'Your Lead verified it. If the Appraiser agrees, you earn about '
         '1,200 karma.',
       );
       for (final karma in [null, 0]) {

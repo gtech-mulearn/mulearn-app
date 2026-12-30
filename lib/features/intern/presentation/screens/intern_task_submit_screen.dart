@@ -87,6 +87,10 @@ class _SubmitFormState extends ConsumerState<_SubmitForm>
   late final _lateReason = TextEditingController(text: _start.lateReason);
   bool _sending = false;
 
+  /// Whether an attempt failed. It can be saved all the same, with only its
+  /// answer lost: then what the form started from isn't what is there.
+  bool _failed = false;
+
   @override
   List<String> get fields => const [
     TaskSubmission.linkField,
@@ -116,7 +120,9 @@ class _SubmitFormState extends ConsumerState<_SubmitForm>
     );
     final problems = submission.problemsFor(task);
     if (problems.isNotEmpty) return showErrors(problems);
-    if (!task.isOpen && submission.trimmed == _start) return _leave();
+    if (!task.isOpen && !_failed && submission.trimmed == _start) {
+      return _leave();
+    }
     setState(() => _sending = true);
     showErrors(const {});
     final controller = ref.read(internTaskControllerProvider(task.id).notifier);
@@ -132,7 +138,7 @@ class _SubmitFormState extends ConsumerState<_SubmitForm>
       context,
       message: task.isOpen
           ? 'Submitted. Your Lead checks it next.'
-          : 'Submission changed.',
+          : 'Changes saved.',
       type: MuToastType.success,
     );
     _leave(saved: true);
@@ -154,6 +160,7 @@ class _SubmitFormState extends ConsumerState<_SubmitForm>
     final before = _task;
     setState(() {
       _sending = false;
+      _failed = true;
       _task = now ?? widget.task;
     });
     if (!before.needsLateReason && _task.needsLateReason) {
@@ -187,8 +194,8 @@ class _SubmitFormState extends ConsumerState<_SubmitForm>
             const SizedBox(height: MuSpacing.space1),
             Text(
               task.isOpen
-                  ? 'Once it’s submitted, only your Lead can send it back to '
-                        'you.'
+                  ? 'Your Lead checks it next. You can change the link until '
+                        'they verify it.'
                   : 'You can change this until your Lead verifies the task.',
               style: mu.text.body.copyWith(color: mu.colors.ink2),
             ),

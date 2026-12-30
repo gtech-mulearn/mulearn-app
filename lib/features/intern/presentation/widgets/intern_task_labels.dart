@@ -84,7 +84,7 @@ String? taskNextStep(InternTask task) => switch (task.state) {
         'they verify it, you can change what you submitted.',
   InternTaskState.waitingForAppraisal => switch (task.pendingKarma) {
     final karma? when karma > 0 =>
-      'Your Lead verified it. If the Appraiser agrees, it brings about '
+      'Your Lead verified it. If the Appraiser agrees, you earn about '
           '${countOf(karma, 'karma', 'karma')}.',
     _ => 'Your Lead verified it. The Appraiser decides its karma next.',
   },

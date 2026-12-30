@@ -13,6 +13,10 @@ const _list = 'GET $internBase/tasks/mine/';
 /// Tall enough for all the recorded tasks.
 const _tall = Size(360, 1800);
 
+/// What the backend answers about the recorded task [id], [changes] applied.
+Map<String, dynamic> _task(String id, Map<String, dynamic> changes) =>
+    internEnvelope(internTaskJson(id, changes));
+
 void main() {
   Future<void> pump(
     WidgetTester tester,
@@ -56,7 +60,8 @@ void main() {
     await pump(tester, internAdapter());
 
     for (final (title, says) in [
-      ('Search results page', 'Sent back by your Lead · Due today'),
+      // Only its first submission had to be in time.
+      ('Search results page', 'Sent back by your Lead'),
       ('Release notes page', 'Overdue · Was due Mon 28 Dec'),
       ('Storybook setup', 'On hold · Due Sun 3 Jan'),
       ('Icon set clean-up', 'Not started · Due Fri 1 Jan'),
@@ -75,6 +80,18 @@ void main() {
     }
     expect(inRow('Login page with OTP', '+108'), findsOneWidget);
     expect(find.textContaining('+0'), findsNothing);
+  });
+
+  testWidgets('what is due goes by India’s day', (tester) async {
+    // Half past midnight there, on the 31st; still the 30th in London.
+    await pumpIntern(
+      tester,
+      internAdapter(),
+      '/intern/tasks',
+      clock: () => DateTime.utc(2026, 12, 30, 19),
+      size: _tall,
+    );
+    expect(inRow('Icon set clean-up', 'Not started · Due tomorrow'), findsOne);
   });
 
   testWidgets('a screen reader hears a row as one', (tester) async {
@@ -101,6 +118,28 @@ void main() {
   });
 
   group('filters', () {
+    testWidgets('are all, and each status, what needs work first', (
+      tester,
+    ) async {
+      await pump(tester, internAdapter());
+      expect(
+        tester
+            .widgetList<MuFilterChip>(
+              find.byType(MuFilterChip, skipOffstage: false),
+            )
+            .map((chip) => chip.label),
+        [
+          'All',
+          'Overdue',
+          'In progress',
+          'Not started',
+          'On hold',
+          'In review',
+          'Completed',
+        ],
+      );
+    });
+
     testWidgets('a status is asked for and shown, without a count', (
       tester,
     ) async {
@@ -126,7 +165,7 @@ void main() {
       expect(selected(tester, 'All'), isFalse);
       expect(find.text('Release notes page'), findsOneWidget);
       expect(find.text('The OVERDUE badge'), findsNothing);
-      expect(find.textContaining('tasks'), findsNothing);
+      expect(find.textContaining(RegExp(r'^\d+ tasks?$')), findsNothing);
 
       await tester.tap(find.text('All'));
       await settleIntern(tester);
@@ -285,27 +324,159 @@ void main() {
     expect(find.text('1 task'), findsOneWidget);
   });
 
+  testWidgets('a refresh that fails says so, and keeps the rows', (
+    tester,
+  ) async {
+    final adapter = internAdapter();
+    await pump(tester, adapter, size: const Size(360, 700));
+    adapter.routes[_list] = (_) => const FakeResponse(-1, null);
+    await pullToRefresh(tester, find.text('13 tasks'));
+
+    expect(find.textContaining('Could not reach the server'), findsOneWidget);
+    await letToastLeave(tester);
+    expect(find.text('13 tasks'), findsOneWidget);
+  });
+
   group('coming back from a task', () {
     Future<void> open(WidgetTester tester, String title) async {
       await tester.tap(find.text(title));
       await settleIntern(tester);
     }
 
+    const verified = {
+      'is_verified': true,
+      'appraisal_status': 'PENDING',
+      'pending_karma': 100,
+    };
+
     testWidgets('its row shows what the page loaded', (tester) async {
       final adapter = internAdapter();
-      serveInternTask(adapter, 'task-dark', {
-        'is_verified': true,
-        'appraisal_status': 'PENDING',
-        'pending_karma': 100,
-      });
+      serveInternTask(adapter, 'task-dark', verified);
       await pump(tester, adapter);
       await open(tester, 'Dark mode audit');
       expect(find.text('Waiting for appraisal'), findsOneWidget);
 
+      adapter.holds[_list] = Completer<void>().future;
       await goBack(tester);
       expect(inRow('Dark mode audit', 'Waiting for appraisal'), findsOneWidget);
       expect(find.text('13 tasks'), findsOneWidget);
-      expect(sentTo(adapter, _list), hasLength(1), reason: 'no reload needed');
+    });
+
+    testWidgets('nothing is loaded again when it is as before', (tester) async {
+      final adapter = internAdapter();
+      serveInternTask(adapter, 'task-dark');
+      await pump(tester, adapter);
+      await open(tester, 'Dark mode audit');
+      await goBack(tester);
+      expect(sentTo(adapter, _list), hasLength(1));
+
+      // But its page always is.
+      await open(tester, 'Dark mode audit');
+      const detail = 'GET $internBase/tasks/task-dark/detail/';
+      expect(sentTo(adapter, detail), hasLength(2));
+    });
+
+    for (final (how, answer) in [
+      ('changed', FakeResponse(200, _task('task-dark', verified))),
+      (
+        'is gone',
+        FakeResponse(400, loadFixture('serializer/intern_task_missing')),
+      ),
+    ]) {
+      testWidgets('one that $how is loaded in every list', (tester) async {
+        final adapter = internAdapter();
+        final all = adapter.routes[_list]!;
+        adapter.routes[_list] = (request) =>
+            request.uri.queryParameters['search'] == 'WAITING_FOR_REVIEW'
+            ? FakeResponse(200, internPageOf([internTaskJson('task-dark')]))
+            : all(request);
+        adapter.routes['GET $internBase/tasks/task-dark/detail/'] = (_) =>
+            answer;
+        await pump(tester, adapter);
+        await tester.ensureVisible(find.text('In review'));
+        await tester.tap(find.text('In review'));
+        await settleIntern(tester);
+        await open(tester, 'Dark mode audit');
+        await goBack(tester);
+        await tester.ensureVisible(find.text('All'));
+        await tester.tap(find.text('All'));
+        await settleIntern(tester);
+
+        expect(searches(adapter), [
+          null,
+          'WAITING_FOR_REVIEW',
+          'WAITING_FOR_REVIEW',
+          null,
+        ]);
+      });
+    }
+
+    testWidgets('a mark loads the filtered list again', (tester) async {
+      final adapter = internAdapter();
+      final all = adapter.routes[_list]!;
+      adapter.routes[_list] = (request) =>
+          request.uri.queryParameters['search'] == 'OVERDUE'
+          ? FakeResponse(200, internPageOf([internTaskJson('task-notes')]))
+          : all(request);
+      serveInternTask(adapter, 'task-notes');
+      adapter.routes['PATCH $internBase/tasks/task-notes/'] = (_) =>
+          FakeResponse(200, loadFixture('serializer/intern_task_saved'));
+      await pump(tester, adapter);
+      await tester.tap(find.text('Overdue'));
+      await settleIntern(tester);
+      await open(tester, 'Release notes page');
+      await tester.tap(find.widgetWithText(MuFilterChip, 'In progress'));
+      await settleIntern(tester);
+      await goBack(tester);
+
+      expect(searches(adapter), [null, 'OVERDUE', 'OVERDUE']);
+    });
+
+    testWidgets('a task on page 2 is still in sight', (tester) async {
+      final adapter = internAdapter();
+      final tasks = [
+        for (var i = 1; i <= 40; i++)
+          internTaskJson('task-checklist', {'id': 't$i', 'title': 'Task $i'}),
+      ];
+      adapter
+        ..routes[_list] = ((request) {
+          final page = int.parse(request.uri.queryParameters['pageIndex']!);
+          return FakeResponse(
+            200,
+            internPageOf(
+              tasks.sublist((page - 1) * 20, page * 20),
+              hasNext: page == 1,
+              count: 40,
+            ),
+          );
+        })
+        ..routes['GET $internBase/tasks/t35/detail/'] = ((_) =>
+            FakeResponse(200, internEnvelope(tasks[34])))
+        ..routes['PATCH $internBase/tasks/t35/'] = (_) {
+          tasks[34] = {...tasks[34], 'status': 'ON_HOLD'};
+          return FakeResponse(200, loadFixture('serializer/intern_task_saved'));
+        };
+      await pump(tester, adapter, size: const Size(360, 700));
+      await tester.scrollUntilVisible(
+        find.text('Task 35'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await settleIntern(tester);
+      await open(tester, 'Task 35');
+      await tester.tap(find.widgetWithText(MuFilterChip, 'On hold'));
+      await settleIntern(tester);
+      await goBack(tester);
+
+      expect(find.text('Task 35').hitTestable(), findsOneWidget);
+      expect(inRow('Task 35', 'On hold · Due Sat 2 Jan'), findsOneWidget);
+      expect(
+        [
+          for (final uri in sentTo(adapter, _list))
+            uri.queryParameters['pageIndex'],
+        ],
+        ['1', '2', '1', '2'],
+      );
     });
 
     testWidgets('a task that is gone has no row', (tester) async {
@@ -328,28 +499,42 @@ void main() {
       const change = 'PATCH $internBase/tasks/task-checklist/';
       const detail = 'GET $internBase/tasks/task-checklist/detail/';
 
-      /// Submits the task and leaves its page, which can't be loaded again.
-      Future<FakeHttpAdapter> submitAndLeave(WidgetTester tester) async {
+      /// Submits the task, whose page can't be loaded again then, or
+      /// [loads] for good.
+      Future<FakeHttpAdapter> submit(
+        WidgetTester tester, {
+        bool loads = false,
+      }) async {
         final adapter = internAdapter();
         serveInternTask(adapter, 'task-checklist');
         await pump(tester, adapter);
         await open(tester, 'Onboarding checklist');
         await tester.tap(find.text('Submit task'));
         await settleIntern(tester);
+        final never = Completer<void>();
         adapter.routes[change] = (_) {
           adapter.routes[detail] = (_) => internRefusal('Down.', status: 500);
+          if (loads) adapter.holds[detail] = never.future;
           return FakeResponse(200, loadFixture('serializer/intern_task_saved'));
         };
         await tester.enterText(find.byType(TextField), 'https://x.in/1');
         await tester.tap(find.widgetWithText(MuButton, 'Submit task'));
         await settleIntern(tester);
         await letToastLeave(tester);
-        expect(find.text('Retry'), findsOneWidget);
+        expect(find.text('Retry'), loads ? findsNothing : findsOneWidget);
         return adapter;
       }
 
+      testWidgets('nothing is said of the old one', (tester) async {
+        final adapter = await submit(tester, loads: true);
+        adapter.holds[_list] = Completer<void>().future;
+        await goBack(tester);
+        expect(find.text('Loading tasks…'), findsOneWidget);
+        expect(find.text('Onboarding checklist'), findsNothing);
+      });
+
       testWidgets('the list loads', (tester) async {
-        final adapter = await submitAndLeave(tester);
+        final adapter = await submit(tester);
         final reply = Completer<void>();
         adapter
           ..routes[_list] = ((_) => FakeResponse(
@@ -374,7 +559,7 @@ void main() {
       });
 
       testWidgets('or says that it can’t', (tester) async {
-        final adapter = await submitAndLeave(tester);
+        final adapter = await submit(tester);
         final works = adapter.routes[_list]!;
         adapter.routes[_list] = (_) => internRefusal('Down.', status: 500);
         await goBack(tester);
@@ -402,6 +587,8 @@ void main() {
       await open(tester, 'Onboarding checklist');
       await tester.tap(find.widgetWithText(MuFilterChip, 'On hold'));
       await tester.pump();
+      // Pulling the page down meanwhile doesn't let go of it.
+      await pullToRefresh(tester, find.text('Onboarding checklist'));
       await goBack(tester);
       expect(sentTo(adapter, _list), hasLength(1));
 
@@ -420,6 +607,24 @@ void main() {
 
       expect(inRow('Dark mode audit', 'Waiting for your Lead'), findsOneWidget);
       expect(sentTo(adapter, _list), hasLength(1));
+    });
+
+    testWidgets('also after a refresh of the list that failed', (tester) async {
+      final adapter = internAdapter();
+      await pump(tester, adapter);
+      adapter
+        ..routes[_list] = ((_) => const FakeResponse(-1, null))
+        ..routes['GET $internBase/tasks/task-dark/detail/'] = (_) =>
+            const FakeResponse(-1, null);
+      await pullToRefresh(tester, find.text('13 tasks'));
+      await letToastLeave(tester);
+      await open(tester, 'Dark mode audit');
+      expect(find.text('Retry'), findsOneWidget);
+      await goBack(tester);
+
+      expect(find.text('13 tasks'), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+      expect(sentTo(adapter, _list), hasLength(2));
     });
   });
 

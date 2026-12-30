@@ -68,6 +68,7 @@ void main() {
         findsOneWidget,
       );
 
+      expect(find.text('Link to your work'), findsOneWidget);
       expect(
         find.text('https://github.com/pixel-pioneers/web/pull/12'),
         findsOneWidget,
@@ -106,14 +107,57 @@ void main() {
       expect(find.byType(MuButton), findsNothing);
     });
 
-    testWidgets('when it was handed in, and how late', (tester) async {
-      await pump(tester, 'task-otp');
-      // The phone's own time zone; the fixture's moment is in UTC.
-      final submitted = tester
-          .widgetList<MuFact>(find.byType(MuFact))
-          .singleWhere((fact) => fact.label == 'Submitted');
-      expect(submitted.value, contains('Dec 2026'));
-      expect(submitted.value, endsWith(', 1 day late'));
+    testWidgets('on which day it was handed in, in India like the deadline', (
+      tester,
+    ) async {
+      // At half past one at night there; in London it is the day before.
+      await pump(
+        tester,
+        'task-otp',
+        changes: {
+          'created_at': '2026-12-01T20:00:00Z',
+          'submitted_at': '2026-12-08T20:00:00Z',
+          'appraisal': {
+            ...internTaskJson('task-otp')['appraisal'] as Map<String, dynamic>,
+            'appraised_at': '2026-12-10T20:00:00Z',
+          },
+        },
+      );
+      expect(fact('Assigned', '2 Dec 2026'), findsOneWidget);
+      expect(fact('Deadline', 'Tue 8 Dec'), findsOneWidget);
+      expect(fact('Submitted', '9 Dec 2026, 1 day late'), findsOneWidget);
+      expect(fact('Appraised', '11 Dec 2026'), findsOneWidget);
+    });
+
+    testWidgets('nothing of late about one that was in time', (tester) async {
+      await pump(tester, 'task-staging');
+      expect(find.text('APPRAISAL'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp('late', caseSensitive: false)),
+        findsNothing,
+      );
+    });
+
+    testWidgets('an old task that has only a link, or only a remark', (
+      tester,
+    ) async {
+      await pump(tester, 'task-survey');
+      expect(find.text('SUBMISSION'), findsOneWidget);
+      expect(
+        find.text('https://github.com/pixel-pioneers/web/pull/3'),
+        findsOneWidget,
+      );
+      expect(find.text('Submitted'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+
+      await pump(
+        tester,
+        'task-survey',
+        changes: {'output_link': null, 'remark': 'Thanks for helping out.'},
+      );
+      expect(find.text('SUBMISSION'), findsOneWidget);
+      expect(find.text('Link to your work'), findsNothing);
+      expect(fact('Lead’s remark', 'Thanks for helping out.'), findsOneWidget);
     });
 
     testWidgets('a delay that was accepted', (tester) async {
@@ -223,17 +267,56 @@ void main() {
     });
   });
 
-  testWidgets('the link to the work opens in the browser', (tester) async {
-    final opened = <Uri>[];
-    final semantics = tester.ensureSemantics();
-    await pump(tester, 'task-otp', opened: opened);
-    await tester.tapOnText(find.textRange.ofSubstring('pull/12'));
-    await tester.pump();
+  group('the link to the work', () {
+    final row = find.ancestor(
+      of: find.text('Link to your work'),
+      matching: find.byType(MuFeedRow),
+    );
 
-    expect(opened, [
-      Uri.parse('https://github.com/pixel-pioneers/web/pull/12'),
-    ]);
-    semantics.dispose();
+    testWidgets('opens in the browser, and is easy to hit', (tester) async {
+      final opened = <Uri>[];
+      await pump(tester, 'task-otp', opened: opened);
+      expect(tester.getSize(row).height, greaterThanOrEqualTo(48));
+      await tester.tap(row);
+      await tester.pump();
+
+      expect(opened, [
+        Uri.parse('https://github.com/pixel-pioneers/web/pull/12'),
+      ]);
+    });
+
+    testWidgets('is shown and opened whole, as the Lead’s browser does it', (
+      tester,
+    ) async {
+      final opened = <Uri>[];
+      for (final (link, opens) in [
+        // Two links in one can be handed in on the web. They lead nowhere.
+        ('https://x.in/a https://y.in/b', 'https://x.in/a%20https://y.in/b'),
+        ('https://x.in/work.', 'https://x.in/work.'),
+      ]) {
+        await pump(
+          tester,
+          'task-dark',
+          changes: {'output_link': link},
+          opened: opened,
+        );
+        expect(find.text(link), findsOneWidget);
+        await tester.tap(row);
+        await tester.pump();
+        expect('${opened.last}', opens);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('that isn’t one is only text', (tester) async {
+      await pump(
+        tester,
+        'task-dark',
+        changes: {'output_link': 'javascript:alert(1)'},
+      );
+      expect(row, findsNothing);
+      expect(fact('Link to your work', 'javascript:alert(1)'), findsOneWidget);
+    });
   });
 
   group('marking it', () {
@@ -327,6 +410,30 @@ void main() {
       expect(pill('On hold'), findsOneWidget);
     });
 
+    testWidgets('a refresh meanwhile waits for it', (tester) async {
+      await pump(tester, 'task-checklist');
+      final reply = Completer<void>();
+      adapter
+        ..routes[change('task-checklist')] = ((_) {
+          serveInternTask(adapter, 'task-checklist', {
+            'status': 'ON_HOLD',
+            'title': 'Onboarding checklist, part 1',
+          });
+          return FakeResponse(200, loadFixture('serializer/intern_task_saved'));
+        })
+        ..holds[change('task-checklist')] = reply.future;
+      await tester.tap(find.widgetWithText(MuFilterChip, 'On hold'));
+      await tester.pump();
+      await pullToRefresh(tester, find.text('Onboarding checklist'));
+      expect(sentTo(adapter, detail('task-checklist')), hasLength(1));
+
+      reply.complete();
+      await settleIntern(tester);
+      expect(sentTo(adapter, detail('task-checklist')), hasLength(2));
+      expect(find.text('Onboarding checklist, part 1'), findsOneWidget);
+      expect(marked(tester, 'On hold'), isTrue);
+    });
+
     testWidgets('the list shows it on the way back', (tester) async {
       adapter.routes[change('task-checklist')] = (_) =>
           FakeResponse(200, loadFixture('serializer/intern_task_saved'));
@@ -342,10 +449,17 @@ void main() {
       await tester.tap(find.widgetWithText(MuFilterChip, 'On hold'));
       await settleIntern(tester);
 
-      // Even if the list can't be loaded again.
-      adapter.routes['GET $internBase/tasks/mine/'] = (_) =>
-          internRefusal('Down.', status: 500);
+      const list = 'GET $internBase/tasks/mine/';
+      final reply = Completer<void>();
+      adapter
+        ..routes[list] = ((_) => internRefusal('Down.', status: 500))
+        ..holds[list] = reply.future;
       await goBack(tester);
+      expect(find.text('On hold · Due Sat 2 Jan'), findsOneWidget);
+
+      // Even if the list can't be loaded again.
+      reply.complete();
+      await settleIntern(tester);
       expect(find.text('On hold · Due Sat 2 Jan'), findsOneWidget);
     });
   });
@@ -375,6 +489,19 @@ void main() {
     ) async {
       answer({'status': 'INACTIVE'});
       await pump(tester, 'task-otp');
+      expect(find.textContaining('isn’t active'), findsNothing);
+    });
+
+    testWidgets('until it is again: a refresh asks for that, too', (
+      tester,
+    ) async {
+      answer({'status': 'INACTIVE'});
+      await pump(tester, 'task-search');
+      expect(find.text('Submit task'), findsNothing);
+
+      answer({'status': 'ACTIVE'});
+      await pullToRefresh(tester, find.text('Search results page'));
+      expect(find.text('Submit task'), findsOneWidget);
       expect(find.textContaining('isn’t active'), findsNothing);
     });
 
@@ -457,6 +584,7 @@ void main() {
       await pullToRefresh(tester, find.text('Dark mode audit'));
       expect(sentTo(adapter, detail('task-dark')), hasLength(2));
       expect(find.text('Dark mode audit'), findsOneWidget);
+      expect(find.text('Down.'), findsOneWidget);
       await letToastLeave(tester);
     });
   });

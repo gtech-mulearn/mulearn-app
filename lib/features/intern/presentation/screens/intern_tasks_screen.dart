@@ -76,6 +76,7 @@ class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
   /// Opens [task]'s page, which loads it fresh. If it changed there or
   /// meanwhile, or is gone, its row says so afterwards.
   Future<void> _open(InternTask task) async {
+    final before = ref.read(internTasksControllerProvider(_filter));
     final page = ref.listenManual(
       internTaskControllerProvider(task.id),
       (_, _) {},
@@ -88,13 +89,19 @@ class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
     final list = ref.read(provider.notifier);
     if (now.isMissing) {
       list.removeRow(task.id);
-      ref.invalidate(provider);
     } else if (now.isLoading || now.hasError) {
       // What it is now isn't known. After a change the list loads again, too:
       // the old rows would show the task as it was before.
-      hideOutdated(provider);
-    } else if (now.value case final newer?) {
+      return hideIfReloaded(provider, since: before);
+    } else if (now.value case final newer? when newer != task) {
       list.replaceRow(newer);
+    } else {
+      return;
+    }
+    // It may belong in other lists than before. After a change they load
+    // again already.
+    if (!ref.read(provider).isLoading) {
+      ref.invalidate(internTasksControllerProvider);
     }
   }
 
@@ -105,8 +112,10 @@ class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
       InternTasksWithStatus(:final status) => status,
       _ => null,
     };
-    Future<void> reload() =>
-        reloadInWorkspace(ref, () => ref.refresh(provider.future));
+    Future<void> reload() => reloadInWorkspace(ref, () {
+      ref.invalidate(internOverviewProvider);
+      return ref.refresh(provider.future);
+    });
     final today = ref.watch(indiaTodayProvider);
     final team = ref.watch(internOverviewProvider).value?.team?.id;
     return MuWorkspacePage(
@@ -123,7 +132,7 @@ class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
             ),
             child: MuSearchField(
               controller: _search,
-              hint: 'Search by title',
+              hint: 'Search tasks',
               onChanged: _debouncer.onChanged,
               onSubmitted: _debouncer.submit,
             ),
@@ -251,8 +260,9 @@ class _TaskRow extends StatelessWidget {
       subject: task.title,
       time: [
         if (state != null) taskStateLabel(state),
-        // Once it was handed in, the deadline no longer matters.
-        if (task.deadline case final deadline? when task.isOpen)
+        // Only the first submission has to be in time.
+        if (task.deadline case final deadline?
+            when task.isOpen && task.submittedAt == null)
           taskDueLabel(deadline, today),
         if (showTeam) ?task.team?.name,
       ].join(' · '),

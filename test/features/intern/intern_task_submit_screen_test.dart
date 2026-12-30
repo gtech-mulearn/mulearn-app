@@ -77,10 +77,7 @@ void main() {
     ) async {
       await open(tester, 'task-checklist');
       expect(find.text('Onboarding checklist'), findsOneWidget);
-      expect(
-        find.textContaining('only your Lead can send it back'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Your Lead checks it next'), findsOneWidget);
       // In time: nothing to explain.
       expect(field('Reason for the delay'), findsNothing);
 
@@ -366,6 +363,30 @@ void main() {
       await letToastLeave(tester);
     });
 
+    testWidgets('a change that may be saved all the same can be undone', (
+      tester,
+    ) async {
+      const before = 'https://github.com/pixel-pioneers/web/pull/30';
+      await open(tester, 'task-dark');
+      adapter.routes[change('task-dark')] = (_) {
+        // It did arrive.
+        serveInternTask(adapter, 'task-dark', {'output_link': _link});
+        return const FakeResponse(-1, null);
+      };
+      await tester.enterText(field('Link to your work'), _link);
+      await send(tester, 'Save changes');
+      await letToastLeave(tester);
+
+      adapter.routes[change('task-dark')] = (_) => saved();
+      await tester.enterText(field('Link to your work'), before);
+      await send(tester, 'Save changes');
+      expect(sent('task-dark'), [
+        {'output_link': _link},
+        {'output_link': before},
+      ]);
+      await letToastLeave(tester);
+    });
+
     testWidgets('a submission whose answer got lost isn’t sent as new', (
       tester,
     ) async {
@@ -409,7 +430,7 @@ void main() {
       expect(sent('task-dark'), [
         {'output_link': _link},
       ]);
-      expect(find.text('Submission changed.'), findsOneWidget);
+      expect(find.text('Changes saved.'), findsOneWidget);
 
       // The task's page never shows the old link again.
       expect(find.text(before), findsNothing);
@@ -418,6 +439,12 @@ void main() {
       await settleIntern(tester);
       expect(find.text(_link), findsOneWidget);
       await letToastLeave(tester);
+    });
+
+    testWidgets('leaves an old remark out: it was seen to', (tester) async {
+      await open(tester, 'task-dark', changes: {'remark': 'Make it darker.'});
+      expect(field('Link to your work'), findsOneWidget);
+      expect(find.text('Your Lead wrote'), findsNothing);
     });
 
     testWidgets('without a change it closes, and nothing is sent', (
@@ -492,17 +519,24 @@ void main() {
     testWidgets('it leads to the task once it is submitted', (tester) async {
       serveInternTask(adapter, 'task-checklist');
       await openLink(tester, 'task-checklist');
+      final reload = Completer<void>();
       adapter.routes[change('task-checklist')] = (_) {
         serveInternTask(adapter, 'task-checklist', {
           'status': 'WAITING_FOR_REVIEW',
           'output_link': _link,
         });
+        adapter.holds[detail('task-checklist')] = reload.future;
         return saved();
       };
       await tester.enterText(field('Link to your work'), _link);
       await send(tester);
 
       expect(field('Link to your work'), findsNothing);
+      // The page doesn't show the old state.
+      expect(find.text('Onboarding checklist'), findsNothing);
+      expect(find.byType(MuDotsLoader), findsOneWidget);
+      reload.complete();
+      await settleIntern(tester);
       expect(
         find.widgetWithText(MuPill, 'Waiting for your Lead'),
         findsOneWidget,

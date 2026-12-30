@@ -7,9 +7,12 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
+import 'package:mulearn_app/core/utils/external_links.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
+import 'package:mulearn_app/core/utils/web_link.dart';
 import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/mu_plain_text.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task.dart';
@@ -38,9 +41,33 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
   /// The status that is being saved. Its chip is selected already.
   InternTaskStatus? _saving;
 
-  Future<void> _mark(InternTask task, InternTaskStatus status) async {
+  /// Completes when that is through, whether it worked or not.
+  Future<void>? _saved;
+
+  @override
+  void initState() {
+    super.initState();
+    // A form that was opened by a link leads here once it has saved.
+    hideIfReloaded(internTaskControllerProvider(widget.id));
+  }
+
+  /// Loads the task again. A status that is being saved goes first: the
+  /// answer could still be without it.
+  Future<void> _reload() async {
+    await _saved;
+    if (!mounted) return;
+    final provider = internTaskControllerProvider(widget.id);
+    ref.invalidate(provider);
+    await ref.read(provider.future);
+  }
+
+  void _mark(InternTask task, InternTaskStatus status) {
     if (_saving != null || task.status == status) return;
     setState(() => _saving = status);
+    _saved = _save(task, status);
+  }
+
+  Future<void> _save(InternTask task, InternTaskStatus status) async {
     try {
       await ref
           .read(internTaskControllerProvider(task.id).notifier)
@@ -75,7 +102,7 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
     return InternItemPage<InternTask>(
       title: 'Task',
       item: watchUpToDate(provider),
-      reload: () => ref.refresh(provider.future),
+      reload: _reload,
       missingTitle: 'Task not found',
       missingText:
           'Your Lead may have deleted it, or given it to someone else.',
@@ -123,7 +150,7 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
                 MuFilterChip(
                   label: taskStatusLabel(status),
                   selected: (_saving ?? task.status) == status,
-                  onTap: () => unawaited(_mark(task, status)),
+                  onTap: () => _mark(task, status),
                 ),
             ],
           ),
@@ -137,7 +164,9 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
           const MuSectionEyebrow('Done looks like'),
           MuPlainText(criteria),
         ],
-        if (task.outputLink != null || task.submittedAt != null) ...[
+        if (task.outputLink != null ||
+            task.submittedAt != null ||
+            (task.remark != null && !task.isOpen)) ...[
           const MuSectionEyebrow('Submission'),
           _Submission(task),
         ],
@@ -196,52 +225,73 @@ class _Heading extends StatelessWidget {
 
 /// The link that was handed in, when, and what came of the reason for a
 /// delay.
-class _Submission extends StatelessWidget {
+class _Submission extends ConsumerWidget {
   const _Submission(this.task);
 
   final InternTask task;
 
   @override
-  Widget build(BuildContext context) {
-    final mu = context.mu;
+  Widget build(BuildContext context, WidgetRef ref) {
     final late = task.daysLate;
-    return MuSurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (task.outputLink case final link?)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: MuSpacing.space2),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Link', style: mu.text.caption),
-                  const SizedBox(height: 2),
-                  MuPlainText(link),
-                ],
+    // As the Lead's browser opens it, so a wrong link is noticed.
+    final work = tryParseWholeWebLink(task.outputLink);
+    final facts = [
+      if (task.outputLink case final link? when work == null)
+        MuFact('Link to your work', link),
+      if (task.submittedAt case final submitted?)
+        MuFact(
+          'Submitted',
+          [
+            // Lateness goes by India's days.
+            formatDate(indiaDay(submitted)),
+            if (late > 0) '${countOf(late, 'day')} late',
+          ].join(', '),
+        ),
+      if (task.lateReason case final reason?)
+        MuFact('Reason for the delay', reason),
+      if (task.lateReasonAccepted case final accepted? when late > 0)
+        MuFact(
+          'Lead’s decision',
+          accepted
+              ? 'Accepted, no karma taken off'
+              : 'Not accepted, karma is reduced',
+        ),
+      if (task.remark case final remark? when !task.isOpen)
+        MuFact('Lead’s remark', remark),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (work != null)
+          MuFeedGroup(
+            children: [
+              MuFeedRow(
+                leading: const MuFeedIcon(
+                  LucideIcons.link,
+                  tone: MuFeedTone.event,
+                ),
+                subject: 'Link to your work',
+                time: task.outputLink,
+                trailing: Icon(
+                  LucideIcons.arrowUpRight,
+                  size: MuSizes.iconSm,
+                  color: context.mu.colors.ink3,
+                ),
+                divider: false,
+                onTap: () => unawaited(ref.read(openExternalProvider)(work)),
               ),
+            ],
+          ),
+        if (work != null && facts.isNotEmpty)
+          const SizedBox(height: MuSpacing.space3),
+        if (facts.isNotEmpty)
+          MuSurfaceCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: facts,
             ),
-          if (task.submittedAt case final submitted?)
-            MuFact(
-              'Submitted',
-              [
-                formatDateTime(submitted.toLocal()),
-                if (late > 0) '${countOf(late, 'day')} late',
-              ].join(', '),
-            ),
-          if (task.lateReason case final reason?)
-            MuFact('Reason for the delay', reason),
-          if (task.lateReasonAccepted case final accepted? when late > 0)
-            MuFact(
-              'Lead’s decision',
-              accepted
-                  ? 'Accepted, no karma taken off'
-                  : 'Not accepted, karma is reduced',
-            ),
-          if (task.remark case final remark? when !task.isOpen)
-            MuFact('Lead’s remark', remark),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
@@ -276,7 +326,7 @@ class _Appraisal extends StatelessWidget {
           if (appraisal.adjustmentReason case final reason?)
             MuFact('Why it was changed', reason),
           if (appraisal.appraisedAt case final at?)
-            MuFact('Appraised', formatDate(at.toLocal())),
+            MuFact('Appraised', formatDate(indiaDay(at))),
         ],
       ),
     );
@@ -302,7 +352,7 @@ class _Details extends StatelessWidget {
         if (task.team case final team?) MuFact('Team', team.name),
         if (task.createdByName case final name?) MuFact('Assigned by', name),
         if (task.createdAt case final created?)
-          MuFact('Assigned', formatDate(created.toLocal())),
+          MuFact('Assigned', formatDate(indiaDay(created))),
       ],
     ),
   );
