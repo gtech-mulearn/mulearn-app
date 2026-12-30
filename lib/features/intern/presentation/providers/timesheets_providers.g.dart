@@ -405,24 +405,15 @@ final class TimesheetEditFormFamily extends $Family
   String toString() => r'timesheetEditFormProvider';
 }
 
-/// Logs and changes timesheets. What shows them loads again afterwards, even
-/// if the screen closed meanwhile (keep-alive), and also after a failure:
-/// the backend can have done it before its answer got lost. Errors are
-/// thrown to the caller, which shows them.
+/// Logs and changes timesheets.
 
 @ProviderFor(TimesheetActions)
 final timesheetActionsProvider = TimesheetActionsProvider._();
 
-/// Logs and changes timesheets. What shows them loads again afterwards, even
-/// if the screen closed meanwhile (keep-alive), and also after a failure:
-/// the backend can have done it before its answer got lost. Errors are
-/// thrown to the caller, which shows them.
+/// Logs and changes timesheets.
 final class TimesheetActionsProvider
     extends $NotifierProvider<TimesheetActions, void> {
-  /// Logs and changes timesheets. What shows them loads again afterwards, even
-  /// if the screen closed meanwhile (keep-alive), and also after a failure:
-  /// the backend can have done it before its answer got lost. Errors are
-  /// thrown to the caller, which shows them.
+  /// Logs and changes timesheets.
   TimesheetActionsProvider._()
     : super(
         from: null,
@@ -450,12 +441,9 @@ final class TimesheetActionsProvider
   }
 }
 
-String _$timesheetActionsHash() => r'd47bdf1639e7e1104fdd607eec0e61aa8539e0f5';
+String _$timesheetActionsHash() => r'ccea0c9b5792994f4a4c6396e2bfa5122aa8fb39';
 
-/// Logs and changes timesheets. What shows them loads again afterwards, even
-/// if the screen closed meanwhile (keep-alive), and also after a failure:
-/// the backend can have done it before its answer got lost. Errors are
-/// thrown to the caller, which shows them.
+/// Logs and changes timesheets.
 
 abstract class _$TimesheetActions extends $Notifier<void> {
   void build();

@@ -242,23 +242,14 @@ final class ApprovedLeaveProvider
 
 String _$approvedLeaveHash() => r'dd83f3dd56d8f535879a5ff03f413f0c87a0ba11';
 
-/// Asks for leave and takes requests back. What shows them loads again
-/// afterwards, even if the screen closed meanwhile (keep-alive), and also
-/// after a failure: the backend can have done it before its answer got lost.
-/// Errors are thrown to the caller, which shows them.
+/// Asks for leave and takes requests back.
 
 @ProviderFor(LeaveActions)
 final leaveActionsProvider = LeaveActionsProvider._();
 
-/// Asks for leave and takes requests back. What shows them loads again
-/// afterwards, even if the screen closed meanwhile (keep-alive), and also
-/// after a failure: the backend can have done it before its answer got lost.
-/// Errors are thrown to the caller, which shows them.
+/// Asks for leave and takes requests back.
 final class LeaveActionsProvider extends $NotifierProvider<LeaveActions, void> {
-  /// Asks for leave and takes requests back. What shows them loads again
-  /// afterwards, even if the screen closed meanwhile (keep-alive), and also
-  /// after a failure: the backend can have done it before its answer got lost.
-  /// Errors are thrown to the caller, which shows them.
+  /// Asks for leave and takes requests back.
   LeaveActionsProvider._()
     : super(
         from: null,
@@ -286,12 +277,9 @@ final class LeaveActionsProvider extends $NotifierProvider<LeaveActions, void> {
   }
 }
 
-String _$leaveActionsHash() => r'256d182834f3f3ef70334db49d864fa1277af1d1';
+String _$leaveActionsHash() => r'10c4ab21a5c7a983c4dcc10d27872bc6cc5ebc2b';
 
-/// Asks for leave and takes requests back. What shows them loads again
-/// afterwards, even if the screen closed meanwhile (keep-alive), and also
-/// after a failure: the backend can have done it before its answer got lost.
-/// Errors are thrown to the caller, which shows them.
+/// Asks for leave and takes requests back.
 
 abstract class _$LeaveActions extends $Notifier<void> {
   void build();

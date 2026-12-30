@@ -10,6 +10,7 @@ import 'package:mulearn_app/features/intern/domain/entities/leave_request.dart';
 import 'package:mulearn_app/features/intern/domain/entities/leave_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/leave_type.dart';
 import 'package:mulearn_app/features/intern/domain/repositories/leave_repository.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/reloading_actions.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'leave_providers.g.dart';
@@ -55,16 +56,14 @@ Future<List<InternLeave>> approvedLeave(Ref ref) {
   return ref.watch(leaveRepositoryProvider).approved();
 }
 
-/// Asks for leave and takes requests back. What shows them loads again
-/// afterwards, even if the screen closed meanwhile (keep-alive), and also
-/// after a failure: the backend can have done it before its answer got lost.
-/// Errors are thrown to the caller, which shows them.
+/// Asks for leave and takes requests back.
 @riverpod
-class LeaveActions extends _$LeaveActions {
+class LeaveActions extends _$LeaveActions with ReloadingActions {
   @override
   void build() {}
 
   /// Loads everything about leave again.
+  @override
   void reload() => ref
     ..invalidate(internLeavesControllerProvider)
     ..invalidate(internLeaveProvider)
@@ -72,7 +71,8 @@ class LeaveActions extends _$LeaveActions {
     ..invalidate(approvedLeaveProvider);
 
   /// Asks for leave.
-  Future<void> request(LeaveRequest request) => _run((leave) async {
+  Future<void> request(LeaveRequest request) => thenReload(() async {
+    final leave = ref.read(leaveRepositoryProvider);
     try {
       await leave.request(request);
     } on ApiException catch (e) {
@@ -98,7 +98,8 @@ class LeaveActions extends _$LeaveActions {
   }
 
   /// Takes a request back.
-  Future<void> cancel(String id) => _run((leave) async {
+  Future<void> cancel(String id) => thenReload(() async {
+    final leave = ref.read(leaveRepositoryProvider);
     try {
       await leave.cancel(id);
     } on ApiException catch (e) {
@@ -109,14 +110,4 @@ class LeaveActions extends _$LeaveActions {
       if (now.status != LeaveStatus.cancelled) rethrow;
     }
   });
-
-  Future<void> _run(Future<void> Function(LeaveRepository leave) call) async {
-    final link = ref.keepAlive();
-    try {
-      await call(ref.read(leaveRepositoryProvider));
-    } finally {
-      if (ref.mounted) reload();
-      link.close();
-    }
-  }
 }

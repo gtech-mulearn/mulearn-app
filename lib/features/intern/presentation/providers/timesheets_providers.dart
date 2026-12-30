@@ -9,10 +9,10 @@ import 'package:mulearn_app/features/intern/domain/entities/timesheet_change.dar
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_days.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_draft.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_prefill.dart';
-import 'package:mulearn_app/features/intern/domain/repositories/timesheets_repository.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_tasks_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/leave_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/reloading_actions.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'timesheets_providers.g.dart';
@@ -83,48 +83,30 @@ Future<TimesheetDays> timesheetLogForm(Ref ref) =>
 Future<InternTimesheet> timesheetEditForm(Ref ref, String id) =>
     ref.watch(internTimesheetProvider(id).future);
 
-/// Logs and changes timesheets. What shows them loads again afterwards, even
-/// if the screen closed meanwhile (keep-alive), and also after a failure:
-/// the backend can have done it before its answer got lost. Errors are
-/// thrown to the caller, which shows them.
+/// Logs and changes timesheets.
 @riverpod
-class TimesheetActions extends _$TimesheetActions {
+class TimesheetActions extends _$TimesheetActions with ReloadingActions {
   @override
   void build() {}
 
   /// Loads the timesheets again, and what else decides which days to log.
+  @override
   void reload() => ref
     ..invalidate(monthTimesheetsProvider)
     ..invalidate(internTimesheetProvider)
     ..invalidate(timesheetPrefillProvider)
     ..invalidate(approvedLeaveProvider);
 
-  Future<void> log(TimesheetDraft draft) => _run(
-    (timesheets) => timesheets.log(draft),
-    // It sets their statuses.
-    changesTasks: draft.tasks.isNotEmpty,
+  Future<void> log(TimesheetDraft draft) => thenReload(
+    () => ref.read(timesheetsRepositoryProvider).log(draft),
+    // It sets the status of its tasks.
+    also: draft.tasks.isEmpty
+        ? null
+        : () => ref
+            ..invalidate(internTasksControllerProvider)
+            ..invalidate(internTaskControllerProvider),
   );
 
   Future<void> edit(String id, TimesheetChange change) =>
-      _run((timesheets) => timesheets.edit(id, change));
-
-  Future<void> _run(
-    Future<void> Function(TimesheetsRepository timesheets) call, {
-    bool changesTasks = false,
-  }) async {
-    final link = ref.keepAlive();
-    try {
-      await call(ref.read(timesheetsRepositoryProvider));
-    } finally {
-      if (ref.mounted) {
-        reload();
-        if (changesTasks) {
-          ref
-            ..invalidate(internTasksControllerProvider)
-            ..invalidate(internTaskControllerProvider);
-        }
-      }
-      link.close();
-    }
-  }
+      thenReload(() => ref.read(timesheetsRepositoryProvider).edit(id, change));
 }
