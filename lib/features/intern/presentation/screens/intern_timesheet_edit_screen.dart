@@ -190,10 +190,7 @@ class _EditFormState extends ConsumerState<_EditForm>
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              '${formatDay(sheet.day)} ${sheet.day.year}',
-              style: mu.text.title3,
-            ),
+            Text(formatFullDay(sheet.day), style: mu.text.title3),
             const SizedBox(height: MuSpacing.space1),
             Text(
               'You can change it until the end of '

@@ -36,6 +36,19 @@ String formatDayTime(DateTime t) => '${formatDay(t)} · ${formatTime(t)}';
 /// "20 Nov 2025": a date that may be from another year.
 String formatDate(DateTime t) => '${t.day} ${_months[t.month - 1]} ${t.year}';
 
+/// "Fri 20 Nov 2025".
+String formatFullDay(DateTime t) => '${formatDay(t)} ${t.year}';
+
+/// The days from [first] to [last], what they share said once: "20 Nov 2025",
+/// "20–22 Nov 2025", "28 Nov – 2 Dec 2025", "28 Dec 2025 – 3 Jan 2026".
+String formatDays(DateTime first, DateTime last) {
+  final end = formatDate(last);
+  if (daysBetween(first, last) == 0) return end;
+  if (first.year != last.year) return '${formatDate(first)} – $end';
+  if (first.month == last.month) return '${first.day}–$end';
+  return '${first.day} ${_months[first.month - 1]} – $end';
+}
+
 const _monthNames = [
   'January',
   'February',
@@ -55,8 +68,7 @@ const _monthNames = [
 String formatMonth(DateTime t) => '${_monthNames[t.month - 1]} ${t.year}';
 
 /// "Fri 20 Nov 2025 · 6:00 PM".
-String formatDateTime(DateTime t) =>
-    '${formatDay(t)} ${t.year} · ${formatTime(t)}';
+String formatDateTime(DateTime t) => '${formatFullDay(t)} · ${formatTime(t)}';
 
 /// "Today", "Tomorrow", "Yesterday", else "Fri 20 Nov" (both local).
 String formatDayHeading(DateTime day, DateTime today) =>

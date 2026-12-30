@@ -76,10 +76,7 @@ class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
       builder: (sheet) => [
         Semantics(
           header: true,
-          child: Text(
-            '${formatDay(sheet.day)} ${sheet.day.year}',
-            style: mu.text.title2,
-          ),
+          child: Text(formatFullDay(sheet.day), style: mu.text.title2),
         ),
         const SizedBox(height: MuSpacing.space1),
         Text(hoursLabel(sheet.hours), style: mu.text.bodyStrong),

@@ -96,5 +96,28 @@ void main() {
       formatDateTime(DateTime(2025, 3, 7, 18, 5)),
       'Fri 7 Mar 2025 · 6:05 PM',
     );
+    expect(formatFullDay(DateTime(2025, 3, 7, 18, 5)), 'Fri 7 Mar 2025');
+  });
+
+  test('a range of days says what they share once', () {
+    String days(DateTime first, DateTime last) => formatDays(first, last);
+    expect(days(DateTime(2026, 12, 21), DateTime(2026, 12, 21)), '21 Dec 2026');
+    expect(
+      days(DateTime(2027, 1, 11), DateTime(2027, 1, 12)),
+      '11–12 Jan 2027',
+    );
+    expect(
+      days(DateTime(2026, 11, 28), DateTime(2026, 12, 2)),
+      '28 Nov – 2 Dec 2026',
+    );
+    expect(
+      days(DateTime(2026, 12, 28), DateTime(2027, 1, 3)),
+      '28 Dec 2026 – 3 Jan 2027',
+    );
+    // The same month of another year is not the same month.
+    expect(
+      days(DateTime(2026, 1, 3), DateTime(2027, 1, 4)),
+      '3 Jan 2026 – 4 Jan 2027',
+    );
   });
 }
