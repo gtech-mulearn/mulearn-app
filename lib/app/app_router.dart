@@ -48,6 +48,7 @@ import 'package:mulearn_app/features/events/presentation/screens/event_detail_sc
 import 'package:mulearn_app/features/events/presentation/screens/events_screen.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/screens/interest_group_detail_screen.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/screens/interest_groups_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/intern_routes.dart';
 import 'package:mulearn_app/features/leaderboard/presentation/screens/leaderboard_screen.dart';
 import 'package:mulearn_app/features/learning_circles/presentation/screens/create_learning_circle_screen.dart';
 import 'package:mulearn_app/features/learning_circles/presentation/screens/create_meeting_screen.dart';
@@ -302,6 +303,7 @@ GoRouter goRouter(Ref ref) {
           builder: (_) => const CampusOverviewScreen(),
         ),
       ),
+      ...internRoutes(),
       // The Admin workspace (docs/admin-workspace.md): its home, then each
       // tool's routes from its own feature.
       ...adminRoutes(),

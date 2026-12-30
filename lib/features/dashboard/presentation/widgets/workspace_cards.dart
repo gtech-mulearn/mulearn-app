@@ -23,10 +23,12 @@ class WorkspaceCards extends ConsumerWidget {
     final campus = access.campus == WorkspaceState.open;
     final zone = access.zonal == WorkspaceState.open;
     final district = access.district == WorkspaceState.open;
+    final intern = access.intern == WorkspaceState.open;
     final admin = access.admin == WorkspaceState.open;
     final cards = [
       if (mentor) const _MentorCard(),
       if (campus) const _CampusCard(),
+      if (intern) const _InternCard(),
       if (admin)
         _AdminCard(approvals: access.adminTools.contains(AdminTool.approvals)),
       if (zone)
@@ -105,6 +107,28 @@ class _MentorCard extends ConsumerWidget {
       title: 'Mentor workspace',
       subtitle: subtitle,
       onTap: () => context.push(RoutePaths.mentor),
+    );
+  }
+}
+
+class _InternCard extends ConsumerWidget {
+  const _InternCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final h = ref.watch(internHeadlineProvider).value;
+    final subtitle = h == null
+        ? 'Tasks, timesheets and leave'
+        : [
+            if (h.team.isNotEmpty) h.team,
+            '${formatCount(h.karma)} karma',
+          ].join(' · ');
+    return MuDoorCard(
+      icon: LucideIcons.briefcase,
+      tone: IgCategory.maker,
+      title: 'Intern workspace',
+      subtitle: subtitle,
+      onTap: () => context.push(RoutePaths.intern),
     );
   }
 }

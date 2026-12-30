@@ -24,6 +24,7 @@ import 'package:mulearn_app/features/dashboard/domain/entities/featured_event.da
 import 'package:mulearn_app/features/dashboard/domain/entities/home_happening.dart';
 import 'package:mulearn_app/features/dashboard/domain/entities/my_progress_summary.dart';
 import 'package:mulearn_app/features/dashboard/presentation/providers/dashboard_controller.dart';
+import 'package:mulearn_app/features/dashboard/presentation/providers/workspace_cards_providers.dart';
 import 'package:mulearn_app/features/dashboard/presentation/widgets/workspace_cards.dart';
 
 /// Home, built from the design system (artifact: Screen patterns → Home).
@@ -38,6 +39,7 @@ class HomeScreen extends ConsumerWidget {
   Future<void> _refreshAll(WidgetRef ref) {
     // Roles and mentor applications too: an approval since launch shows.
     invalidateSessionState(ref.invalidate);
+    invalidateWorkspaceCards(ref.invalidate);
     return Future.wait([
       ref.read(myProgressSummaryControllerProvider.notifier).refresh(),
       ref.read(featuredEventsControllerProvider.notifier).refresh(),

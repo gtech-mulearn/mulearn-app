@@ -175,6 +175,11 @@ abstract final class RoutePaths {
   static String mentorApplyTierPath(String tier) =>
       '/mentor/apply?tier=${Uri.encodeQueryComponent(tier)}';
 
+  // --- Intern workspace (intern) ----------------------------------------
+
+  /// The intern workspace's home.
+  static const String intern = '/intern';
+
   /// Read-only view of another user's profile by muid.
   static const String publicProfile = '/u/:muid';
   static String publicProfilePath(String muid) => '/u/$muid';

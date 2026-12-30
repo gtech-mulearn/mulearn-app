@@ -1,0 +1,15 @@
+import 'package:mulearn_app/core/network/dio_provider.dart';
+import 'package:mulearn_app/features/intern/data/datasources/intern_overview_remote_datasource.dart';
+import 'package:mulearn_app/features/intern/data/repositories/intern_overview_repository_impl.dart';
+import 'package:mulearn_app/features/intern/domain/repositories/intern_overview_repository.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'intern_repositories.g.dart';
+
+// The feature's repositories. Presentation depends on their contracts.
+
+@riverpod
+InternOverviewRepository internOverviewRepository(Ref ref) =>
+    InternOverviewRepositoryImpl(
+      InternOverviewRemoteDataSource(ref.watch(dioProvider)),
+    );

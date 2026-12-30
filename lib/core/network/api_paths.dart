@@ -575,6 +575,22 @@ abstract final class MentorPaths {
   static const String igDropdown = '$_base/tasks/ig-dropdown/';
 }
 
+// --- Intern workspace — `api/dashboard/intern/urls.py` ---
+
+/// Intern endpoints, each `role_required([Intern])`: the role must be held
+/// and verified. One that names an item answers 400, not 404, when it isn't
+/// there or isn't the caller's.
+abstract final class InternPaths {
+  const InternPaths._();
+
+  static const String _base = '/api/v1/dashboard/intern';
+
+  /// `GET` (`InternOverviewStatusAPI`) → `{team: {id, name, code}, status,
+  /// join_date, total_intern_karma, completed_tasks, total_interns}`; 400
+  /// "Not an intern." for someone in no team.
+  static const String status = '$_base/overview/status/';
+}
+
 // --- Campus workspace — `api/dashboard/campus/urls.py` (Plan 4) ---
 
 /// Campus endpoints: `campus_staff_required` (Campus Lead, Lead Enabler,

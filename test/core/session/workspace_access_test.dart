@@ -253,6 +253,60 @@ void main() {
       expect(a.zonal, WorkspaceState.pending);
     });
 
+    test('a verified Intern gets the intern workspace, and nothing else', () {
+      final a = derive(['Student', 'Intern'], verified: {'intern': true});
+      expect(a.intern, WorkspaceState.open);
+      expect([
+        a.mentor,
+        a.campus,
+        a.enablerCampuses,
+        a.admin,
+      ], everyElement(WorkspaceState.hidden));
+    });
+
+    test('an unverified Intern waits', () {
+      expect(derive(['Intern']).intern, WorkspaceState.pending);
+      expect(
+        derive(['Intern'], verified: {'intern': false}).intern,
+        WorkspaceState.pending,
+      );
+    });
+
+    // The backend's intern endpoints ask for the Intern role itself; a Lead
+    // is given both.
+    test('only the Intern role opens the intern workspace', () {
+      expect(
+        derive(
+          ['Student', 'Intern Lead', 'Admins', 'Mentor'],
+          verified: {'student': true, 'intern lead': true, 'admins': true},
+        ).intern,
+        WorkspaceState.hidden,
+      );
+      expect(
+        derive(
+          ['Intern', 'Intern Lead'],
+          verified: {'intern': true, 'intern lead': true},
+        ).intern,
+        WorkspaceState.open,
+      );
+      // Verified, but the role is gone.
+      expect(
+        derive(['Student'], verified: {'intern': true}).intern,
+        WorkspaceState.hidden,
+      );
+    });
+
+    test('an intern who is also a mentor and an enabler: each on its own', () {
+      final a = derive(
+        ['Intern', 'Mentor', 'Enabler'],
+        apps: ['PENDING'],
+        verified: {'intern': true, 'enabler': true},
+      );
+      expect(a.intern, WorkspaceState.open);
+      expect(a.mentor, WorkspaceState.pending);
+      expect(a.campus, WorkspaceState.open);
+    });
+
     test('an unverified Campus Lead gets no approvals', () {
       final a = derive(['Campus Lead'], verified: {'campus lead': false});
       expect(a.campus, WorkspaceState.pending);

@@ -166,6 +166,15 @@ class DashboardRepositoryImpl implements DashboardRepository {
     );
   });
 
+  @override
+  Future<({String team, int karma})> getInternHeadline() => _guard(() async {
+    final body = await _remote.fetchInternStatus();
+    return (
+      team: _str(_map(body['team'])?['name']) ?? '',
+      karma: (body['total_intern_karma'] as num?)?.toInt() ?? 0,
+    );
+  });
+
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
       return await action();

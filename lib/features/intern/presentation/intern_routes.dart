@@ -1,0 +1,22 @@
+import 'package:flutter/widgets.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/core/session/role_titles.dart';
+import 'package:mulearn_app/core/widgets/workspace_gate.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_home_screen.dart';
+
+/// The intern workspace's routes, each behind the verified Intern role.
+/// `app_router.dart` spreads them in.
+List<RouteBase> internRoutes() => [
+  _route(RoutePaths.intern, (_) => const InternHomeScreen()),
+];
+
+GoRoute _route(String path, Widget Function(GoRouterState state) build) =>
+    GoRoute(
+      path: path,
+      builder: (_, state) => WorkspaceGate(
+        select: (access) => access.intern,
+        role: RoleTitles.intern,
+        builder: (_) => build(state),
+      ),
+    );

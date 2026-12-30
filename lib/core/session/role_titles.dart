@@ -14,4 +14,9 @@ abstract final class RoleTitles {
   static const associate = 'Associate';
   static const techTeam = 'Tech Team';
   static const igLead = 'IG Lead';
+
+  /// Everyone in an intern team, its Lead included. Joining a team grants
+  /// it verified; it stays after the internship ends, until a Lead or an
+  /// Admin takes the person out.
+  static const intern = 'Intern';
 }

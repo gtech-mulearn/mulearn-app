@@ -27,6 +27,10 @@ abstract interface class DashboardRepository {
   Future<({String code, String college, String? statLabel, num? statValue})>
   getCampusHeadline();
 
+  /// An intern's team and intern karma, for the Home intern card (the intern
+  /// feature has the full overview). The team is empty when it has no name.
+  Future<({String team, int karma})> getInternHeadline();
+
   /// The learner's week: weekly karma, streak, next circle meeting.
   Future<LearnerSummary> getLearnerSummary();
 

@@ -1,0 +1,147 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mulearn_app/core/config/flavor_config.dart';
+import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
+import 'package:mulearn_app/core/network/dio_provider.dart';
+import 'package:mulearn_app/core/router/material_pages.dart';
+import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
+import 'package:mulearn_app/core/utils/clock.dart';
+import 'package:mulearn_app/core/utils/external_links.dart';
+import 'package:mulearn_app/features/intern/presentation/intern_routes.dart';
+
+import '../../support/fake_http_adapter.dart';
+import '../../support/fake_secure_storage.dart';
+import '../../support/fixtures.dart';
+
+const internBase = '/api/v1/dashboard/intern';
+
+/// 2026-12-30 10:30 in India: when the fixtures were recorded.
+final internTestNow = DateTime.utc(2026, 12, 30, 5);
+
+/// A success envelope around [response].
+Map<String, dynamic> internEnvelope(Object? response, {String message = ''}) =>
+    {
+      'hasError': false,
+      'statusCode': 200,
+      'message': {
+        'general': message.isEmpty ? <String>[] : [message],
+      },
+      'response': response,
+    };
+
+/// What the backend answers when it refuses with a plain message.
+FakeResponse internRefusal(String message, {int status = 400}) =>
+    FakeResponse(status, {
+      'hasError': true,
+      'statusCode': status,
+      'message': {
+        'general': [message],
+      },
+      'response': <String, dynamic>{},
+    });
+
+/// A copy of the fixture [name] whose `response` has [changes] applied.
+Map<String, dynamic> internFixture(
+  String name, [
+  Map<String, dynamic> changes = const {},
+]) {
+  final body = loadFixture('serializer/$name');
+  return {
+    ...body,
+    'response': {...body['response'] as Map<String, dynamic>, ...changes},
+  };
+}
+
+/// A recorded intern's account, and the workspace's reads. [verified] false
+/// is someone whose Intern role nobody has verified.
+FakeHttpAdapter internAdapter({bool verified = true}) => FakeHttpAdapter({
+  'GET /api/v1/dashboard/user/info/': (_) =>
+      FakeResponse(200, loadFixture('serializer/user_info_intern')),
+  'GET /api/v1/dashboard/profile/user-profile/': (_) => FakeResponse(
+    200,
+    withRolesVerified(loadFixture('serializer/user_profile_intern'), {
+      'Intern': verified,
+    }),
+  ),
+  'GET $internBase/overview/status/': (_) =>
+      FakeResponse(200, loadFixture('serializer/intern_status')),
+});
+
+/// Opens the app's own intern routes, gate included, at [location].
+Future<GoRouter> pumpIntern(
+  WidgetTester tester,
+  FakeHttpAdapter adapter,
+  String location, {
+  List<Uri>? opened,
+  DateTime? now,
+  Size size = const Size(360, 1400),
+  double textScale = 1,
+}) async {
+  FlavorConfig.initialize(Flavor.dev);
+  final tokens = TokenStorage(FakeSecureStorage());
+  await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
+  final container = ProviderContainer(
+    retry: (_, __) => null,
+    overrides: [
+      dioProvider.overrideWithValue(fakeDio(adapter)),
+      tokenStorageProvider.overrideWithValue(tokens),
+      clockProvider.overrideWithValue(() => now ?? internTestNow),
+      openExternalProvider.overrideWithValue((uri) async {
+        opened?.add(uri);
+        return true;
+      }),
+    ],
+  );
+  addTearDown(container.dispose);
+  final router = GoRouter(
+    initialLocation: location,
+    routes: withMaterialPages([
+      GoRoute(
+        path: '/home',
+        builder: (_, __) => const Scaffold(body: Text('app home')),
+      ),
+      ...internRoutes(),
+    ]),
+  );
+  addTearDown(router.dispose);
+  tester.view
+    ..devicePixelRatio = 1
+    ..physicalSize = size;
+  addTearDown(tester.view.reset);
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(
+        theme: ThemeData(extensions: [MuTheme.light()]),
+        routerConfig: router,
+      ),
+    ),
+  );
+  await settleIntern(tester);
+  return router;
+}
+
+/// Long enough for replies to land and for a page to slide in or out.
+Future<void> settleIntern(WidgetTester tester) async {
+  for (var i = 0; i < 12; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+/// Pulls the page down as far as a refresh needs, and lets it load.
+Future<void> pullToRefresh(WidgetTester tester, Finder scrollable) async {
+  await tester.fling(scrollable, const Offset(0, 1500), 1000);
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+  await settleIntern(tester);
+}
+
+/// The requests sent to [path] (method and all), in order.
+List<Uri> sentTo(FakeHttpAdapter adapter, String route) => [
+  for (final r in adapter.requests)
+    if ('${r.method} ${r.uri.path}' == route) r.uri,
+];

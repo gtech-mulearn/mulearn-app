@@ -125,6 +125,14 @@ NotificationTarget? _fromType(AppNotification n, Uri base) {
   if (type == 'COMPANY_MENTOR_APPLICATION_SUBMITTED') {
     return web('/dashboard/company/mentors');
   }
+  // An Appraiser changed or returned a task: for the Lead who verified it.
+  // The app has no pages for Leads and Appraisers.
+  if (type == 'INTERN_TASK_ADJUSTED' || type == 'INTERN_TASK_RETURNED') {
+    return web('/dashboard/management/manage-interns/tasks');
+  }
+  if (type == 'INTERN_APPRAISAL_OVERDUE') {
+    return web('/dashboard/management/manage-interns/appraisal');
+  }
 
   switch (n.entityType) {
     case 'learning_circle':

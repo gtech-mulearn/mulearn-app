@@ -167,6 +167,24 @@ void main() {
       }
     });
 
+    test("a Lead's and an Appraiser's notices open their pages on the web", () {
+      for (final (type, page) in [
+        ('INTERN_TASK_ADJUSTED', 'tasks'),
+        ('INTERN_TASK_RETURNED', 'tasks'),
+        ('INTERN_APPRAISAL_OVERDUE', 'appraisal'),
+      ]) {
+        expect(
+          target(n(type: type, entityType: 'intern_task', entityId: 't1')),
+          WebPage(
+            Uri.parse(
+              'https://mulearn-dashboard.vercel.app/dashboard/management/manage-interns/$page',
+            ),
+          ),
+          reason: type,
+        );
+      }
+    });
+
     test(
       'karma notices open Profile; an announced episode opens in Weekly Twitches',
       () {

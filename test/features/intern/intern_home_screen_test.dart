@@ -1,0 +1,172 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../support/fake_http_adapter.dart';
+import '../../support/fixtures.dart';
+import 'intern_test_support.dart';
+
+const _status = 'GET $internBase/overview/status/';
+
+void main() {
+  void answer(FakeHttpAdapter adapter, Map<String, dynamic> changes) =>
+      adapter.routes[_status] = (_) =>
+          FakeResponse(200, internFixture('intern_status', changes));
+
+  testWidgets('shows status, team and totals', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpIntern(tester, internAdapter(), '/intern');
+
+    expect(find.text('Intern workspace'), findsOneWidget);
+    expect(find.text('Active'), findsOneWidget);
+    expect(find.bySemanticsLabel('Status: Active'), findsOneWidget);
+    expect(find.text('Pixel Pioneers'), findsOneWidget);
+    expect(find.text('Intern since November 2026'), findsOneWidget);
+    expect(find.bySemanticsLabel('Intern karma, 168'), findsOneWidget);
+    expect(find.bySemanticsLabel('Tasks completed, 6'), findsOneWidget);
+    expect(find.textContaining('no longer active'), findsNothing);
+    semantics.dispose();
+  });
+
+  for (final (wire, label, meaning) in [
+    ('AT_RISK', 'At risk', 'Your Lead has flagged you as at risk.'),
+    ('ON_LEAVE', 'On leave', 'You’re on approved leave.'),
+    ('INACTIVE', 'Inactive', 'Your internship is no longer active.'),
+  ]) {
+    testWidgets('$wire says what it means', (tester) async {
+      final adapter = internAdapter();
+      answer(adapter, {'status': wire});
+      await pumpIntern(tester, adapter, '/intern');
+
+      expect(find.text(label), findsOneWidget);
+      expect(find.text(meaning), findsOneWidget);
+    });
+  }
+
+  testWidgets('a status the app doesn’t know is left out, not shown raw', (
+    tester,
+  ) async {
+    final adapter = internAdapter();
+    answer(adapter, {'status': 'SABBATICAL', 'join_date': null});
+    await pumpIntern(tester, adapter, '/intern');
+
+    expect(find.text('Pixel Pioneers'), findsOneWidget);
+    expect(find.textContaining('SABBATICAL'), findsNothing);
+    expect(find.textContaining('Intern since'), findsNothing);
+    expect(find.text('168'), findsOneWidget);
+  });
+
+  testWidgets('someone in no team reads what to do about it', (tester) async {
+    final adapter = internAdapter();
+    adapter.routes[_status] = (_) =>
+        FakeResponse(400, loadFixture('serializer/intern_status_no_team'));
+    await pumpIntern(tester, adapter, '/intern');
+
+    expect(find.text('You’re not in an intern team yet'), findsOneWidget);
+    expect(find.textContaining('Ask a Lead or an admin'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+    expect(find.text('INTERN KARMA'), findsNothing);
+    // The rest of the workspace is still there.
+    expect(find.text('Playbook'), findsOneWidget);
+  });
+
+  testWidgets('a failed load says so, and Retry loads again', (tester) async {
+    final adapter = internAdapter();
+    final works = adapter.routes[_status]!;
+    adapter.routes[_status] = (_) => internRefusal('Down.', status: 500);
+    await pumpIntern(tester, adapter, '/intern');
+
+    expect(find.text('Retry'), findsOneWidget);
+    expect(find.text('You’re not in an intern team yet'), findsNothing);
+
+    adapter.routes[_status] = works;
+    await tester.tap(find.text('Retry'));
+    await settleIntern(tester);
+    expect(find.text('168'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+  });
+
+  testWidgets('pull-to-refresh loads it again', (tester) async {
+    final adapter = internAdapter();
+    await pumpIntern(tester, adapter, '/intern');
+    expect(sentTo(adapter, _status), hasLength(1));
+
+    answer(adapter, {'total_intern_karma': 276});
+    await pullToRefresh(tester, find.text('Intern workspace'));
+
+    expect(sentTo(adapter, _status), hasLength(2));
+    expect(find.text('276'), findsOneWidget);
+  });
+
+  testWidgets('the playbook opens in the browser', (tester) async {
+    final opened = <Uri>[];
+    await pumpIntern(tester, internAdapter(), '/intern', opened: opened);
+
+    await tester.tap(find.text('Playbook'));
+    await tester.pump();
+    expect(opened, [Uri.parse('https://mulearn.org/r/internplaybook')]);
+  });
+
+  testWidgets('fits a small phone with twice the text size', (tester) async {
+    final adapter = internAdapter();
+    answer(adapter, {
+      'status': 'AT_RISK',
+      'team': {
+        'id': 't',
+        'name': 'The Very Long Named Team Of Backend Builders And Friends',
+        'code': 'LONG',
+      },
+      'total_intern_karma': 1234567,
+    });
+    await pumpIntern(
+      tester,
+      adapter,
+      '/intern',
+      size: const Size(360, 2400),
+      textScale: 2,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('At risk'), findsOneWidget);
+    expect(find.text('Playbook'), findsOneWidget);
+  });
+
+  group('who gets in', () {
+    Iterable<String> internCalls(FakeHttpAdapter adapter) => adapter.requests
+        .map((r) => r.uri.path)
+        .where((path) => path.startsWith(internBase));
+
+    testWidgets('an unverified Intern waits, and nothing is asked', (
+      tester,
+    ) async {
+      final adapter = internAdapter(verified: false);
+      await pumpIntern(tester, adapter, '/intern');
+
+      expect(find.text('Intern account pending verification'), findsOneWidget);
+      expect(find.text('Playbook'), findsNothing);
+      expect(internCalls(adapter), isEmpty);
+    });
+
+    testWidgets('someone without the role is told so, and nothing is asked', (
+      tester,
+    ) async {
+      final adapter = internAdapter();
+      final info = loadFixture('serializer/user_info_intern');
+      adapter.routes['GET /api/v1/dashboard/user/info/'] = (_) =>
+          FakeResponse(200, {
+            ...info,
+            'response': {
+              ...info['response'] as Map<String, dynamic>,
+              'roles': ['Student', 'Intern Lead', 'Admins'],
+            },
+          });
+      await pumpIntern(tester, adapter, '/intern');
+
+      expect(find.text('Not available'), findsOneWidget);
+      expect(internCalls(adapter), isEmpty);
+
+      await tester.tap(find.text('Back'));
+      await settleIntern(tester);
+      expect(find.text('app home'), findsOneWidget);
+    });
+  });
+}

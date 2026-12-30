@@ -1,0 +1,159 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/utils/count_format.dart';
+import 'package:mulearn_app/core/utils/date_format.dart';
+import 'package:mulearn_app/core/utils/external_links.dart';
+import 'package:mulearn_app/core/widgets/hub_group.dart';
+import 'package:mulearn_app/core/widgets/mu_refresh.dart';
+import 'package:mulearn_app/features/intern/domain/entities/intern_overview.dart';
+import 'package:mulearn_app/features/intern/domain/entities/intern_status.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/intern_status_pill.dart';
+
+/// The program's handbook, the dashboard's link.
+final _playbook = Uri.parse('https://mulearn.org/r/internplaybook');
+
+/// The intern workspace's home: where you stand (status, team, karma), then
+/// the rest of the workspace in groups ([HubGroup]). Loads on open and on
+/// pull-to-refresh.
+class InternHomeScreen extends ConsumerWidget {
+  const InternHomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MuWorkspacePage(
+      body: MuRefresh(
+        onRefresh: () => ref.refresh(internOverviewProvider.future),
+        child: ListView(
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          padding: muListPadding,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                'Intern workspace',
+                style: context.mu.text.display.copyWith(fontSize: 32),
+              ),
+            ),
+            const SizedBox(height: MuSpacing.space3),
+            ref
+                .watch(internOverviewProvider)
+                .when(
+                  skipError: true,
+                  skipLoadingOnReload: true,
+                  loading: () => const SizedBox(
+                    height: 96,
+                    child: Center(child: MuDotsLoader()),
+                  ),
+                  error: (e, _) => MuRetryLine(
+                    ApiException.messageFor(e),
+                    onRetry: () => ref.invalidate(internOverviewProvider),
+                  ),
+                  data: (overview) => overview == null
+                      ? const _NoTeamCard()
+                      : _Standing(overview),
+                ),
+            HubGroup(
+              'Help',
+              rows: [
+                (
+                  icon: LucideIcons.bookOpen,
+                  tone: MuFeedTone.neutral,
+                  title: 'Playbook',
+                  caption: 'Guides and tips, in your browser',
+                  status: null,
+                  urgent: false,
+                  onTap: () => ref.read(openExternalProvider)(_playbook),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The status and team, what an unusual status means, and the totals.
+class _Standing extends StatelessWidget {
+  const _Standing(this.overview);
+
+  final InternOverview overview;
+
+  @override
+  Widget build(BuildContext context) {
+    final mu = context.mu;
+    final status = overview.status;
+    final meaning = switch (status) {
+      InternStatus.atRisk => 'Your Lead has flagged you as at risk.',
+      InternStatus.onLeave => 'You’re on approved leave.',
+      InternStatus.inactive => 'Your internship is no longer active.',
+      InternStatus.active || null => null,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: MuSpacing.space2,
+          runSpacing: MuSpacing.space1,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (status != null) InternStatusPill(status),
+            if (overview.team case final team?)
+              Text(team.name, style: mu.text.bodyStrong),
+          ],
+        ),
+        if (meaning != null) ...[
+          const SizedBox(height: MuSpacing.space2),
+          Text(meaning, style: mu.text.body.copyWith(color: mu.colors.ink2)),
+        ],
+        if (overview.addedOn case final since?) ...[
+          const SizedBox(height: MuSpacing.space1),
+          Text('Intern since ${formatMonth(since)}', style: mu.text.caption),
+        ],
+        const SizedBox(height: MuSpacing.space4),
+        MuStatGrid(
+          tiles: [
+            MuStatTile(
+              label: 'Intern karma',
+              value: formatCount(overview.karma),
+            ),
+            MuStatTile(
+              label: 'Tasks completed',
+              value: formatCount(overview.completedTasks),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// For someone who was given the role without being added to a team.
+class _NoTeamCard extends StatelessWidget {
+  const _NoTeamCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final mu = context.mu;
+    return MuSurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('You’re not in an intern team yet', style: mu.text.title3),
+          const SizedBox(height: MuSpacing.space1),
+          Text(
+            'Ask a Lead or an admin to add you. Your team, tasks and karma '
+            'show up here after that.',
+            style: mu.text.body.copyWith(color: mu.colors.ink2),
+          ),
+        ],
+      ),
+    );
+  }
+}
