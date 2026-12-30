@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/features/mentor/presentation/widgets/hub_group.dart';
+import 'package:mulearn_app/core/widgets/hub_group.dart';
 
-/// A part of the mentor hub: a heading over its rows, or nothing at all.
+/// A part of a workspace's home: a heading over its rows, or nothing at all.
 void main() {
   HubRow row(
     String title, {

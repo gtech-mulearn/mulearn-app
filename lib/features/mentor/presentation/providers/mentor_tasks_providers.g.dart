@@ -51,7 +51,7 @@ final class MentorTasksControllerProvider
 }
 
 String _$mentorTasksControllerHash() =>
-    r'640887d5d41d8151830fbd200da0e89fd724978d';
+    r'a3da64967d81fb7072a4522d2f15639f2d111cf4';
 
 final class MentorTasksControllerFamily extends $Family
     with

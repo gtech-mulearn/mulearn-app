@@ -11,8 +11,8 @@ import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
+import 'package:mulearn_app/core/widgets/hub_group.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_hub_screen.dart';
-import 'package:mulearn_app/features/mentor/presentation/widgets/hub_group.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/no_scope_card.dart';
 
 import '../../support/fake_http_adapter.dart';

@@ -1,0 +1,83 @@
+import 'package:mulearn_app/core/network/paged_reload.dart';
+import 'package:mulearn_app/core/network/paging.dart';
+import 'package:mulearn_app/core/utils/app_logger.dart';
+import 'package:mulearn_app/core/utils/single_flight.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+/// One page of a list, as a repository returns it: its rows, whether more
+/// follow, and how many rows there are in all.
+typedef PageOf<T> = ({List<T> items, bool hasNext, int count});
+
+/// What a paged list shows: the rows loaded so far, and how many there are
+/// in all.
+typedef PagedRows<T> = ({PagedState<T> paged, int count});
+
+/// A list that loads page by page: its `build` returns [loadFirst], and the
+/// end of the list calls [loadMore].
+///
+/// A reload starts at the first page again and drops a page that was still
+/// on its way. A page that fails keeps the rows, with the error in
+/// [PagedState.loadMoreError] for a retry.
+mixin PagedRowsNotifier<T>
+    on AnyNotifier<AsyncValue<PagedRows<T>>, PagedRows<T>> {
+  int _pageIndex = 1;
+  final _inFlight = SingleFlight();
+
+  /// Bumped by every load from page 1, so a page asked for before it can't
+  /// land on the fresh list.
+  int _generation = 0;
+
+  /// Asks for one page; the first is 1.
+  Future<PageOf<T>> fetchPage(int pageIndex);
+
+  /// What tells two rows apart. A row that a new one pushed onto the next
+  /// page is shown once.
+  Object idOf(T row);
+
+  Future<PagedRows<T>> loadFirst() async {
+    _pageIndex = 1;
+    _inFlight.reset();
+    _generation++;
+    stopWaitingForDroppedPage(state, (rows) => state = rows);
+    final page = await fetchPage(1);
+    return (
+      paged: PagedState(items: page.items, hasMore: page.hasNext),
+      count: page.count,
+    );
+  }
+
+  Future<void> loadMore() => _inFlight.run(_loadNextPage);
+
+  Future<void> _loadNextPage() async {
+    final current = state.value;
+    // Not while page 1 (re)loads: the rows held are about to be replaced.
+    if (state.isLoading || current == null || !current.paged.hasMore) {
+      return;
+    }
+    final generation = _generation;
+    state = AsyncData((
+      paged: current.paged.copyWith(isLoadingMore: true, loadMoreError: null),
+      count: current.count,
+    ));
+    final next = _pageIndex + 1;
+    try {
+      final page = await fetchPage(next);
+      if (!ref.mounted || generation != _generation) return;
+      _pageIndex = next;
+      state = AsyncData((
+        paged: PagedState(
+          items: mergeUniqueBy(current.paged.items, page.items, idOf),
+          hasMore: page.hasNext,
+        ),
+        count: page.count,
+      ));
+    } on Object catch (e, st) {
+      appLogger.w('Loading the next page failed', error: e, stackTrace: st);
+      if (!ref.mounted || generation != _generation) return;
+      state = AsyncData((
+        paged: current.paged.copyWith(isLoadingMore: false, loadMoreError: e),
+        count: current.count,
+      ));
+    }
+  }
+}

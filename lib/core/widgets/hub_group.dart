@@ -3,8 +3,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 
 /// One row of a [HubGroup]. `status` is a few words at its end
-/// ("3 waiting"). An `urgent` row stands out: it has something for the
-/// mentor to do.
+/// ("3 waiting"). An `urgent` row stands out: it has something to do.
 typedef HubRow = ({
   IconData icon,
   MuFeedTone tone,
@@ -15,8 +14,8 @@ typedef HubRow = ({
   VoidCallback onTap,
 });
 
-/// A part of the mentor hub: a heading over a card of [rows]. With no rows
-/// it shows nothing, heading included, so a mentor never sees an empty part.
+/// A part of a workspace's home: a heading over a card of [rows]. With no
+/// rows it shows nothing, heading included, so nobody sees an empty part.
 class HubGroup extends StatelessWidget {
   const HubGroup(this.title, {required this.rows, super.key});
 
