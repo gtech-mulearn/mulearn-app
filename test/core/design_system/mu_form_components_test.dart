@@ -247,6 +247,50 @@ void main() {
       expect(form.currentState!.validate(), isFalse);
       await tester.pump();
       expect(find.text('Pick your college to continue.'), findsOneWidget);
+      expect(
+        find.semantics.byLabel(
+          'College, Select, Pick your college to continue.',
+        ),
+        findsOne,
+      );
+    });
+
+    testWidgets('reads its error after what it shows, and is announced when '
+        'one appears', (tester) async {
+      for (final error in [null, '', 'No longer listed.']) {
+        await tester.pumpWidget(
+          _host(
+            Column(
+              children: [
+                MuSelectField(
+                  label: 'College',
+                  options: colleges,
+                  value: 'gec',
+                  onChanged: (_) {},
+                  error: error,
+                ),
+                MuMultiSelectField(
+                  label: 'Colleges',
+                  options: colleges,
+                  selected: colleges.take(2).toList(),
+                  onChanged: (_) {},
+                  error: error,
+                ),
+              ],
+            ),
+          ),
+        );
+        final told = error != null && error.isNotEmpty;
+        for (final field in ['College, GEC Thrissur', 'Colleges, 2 selected']) {
+          expect(
+            find.semantics
+                .byLabel(told ? '$field, $error' : field)
+                .evaluate()
+                .single,
+            isSemantics(isButton: true, isLiveRegion: told, hasTapAction: true),
+          );
+        }
+      }
     });
   });
 

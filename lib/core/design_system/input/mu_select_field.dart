@@ -135,6 +135,7 @@ class MuSelectField extends StatelessWidget {
       builder: (field) {
         final chosen = _labelFor(field.value);
         final canOpen = enabled && !loading;
+        final problem = error ?? field.errorText;
 
         Future<void> open() async {
           FocusManager.instance.primaryFocus?.unfocus();
@@ -156,10 +157,10 @@ class MuSelectField extends StatelessWidget {
           }
         }
 
-        return Semantics(
-          button: true,
-          label: '$label, ${chosen ?? hint}',
-          excludeSemantics: true,
+        return _FieldSemantics(
+          label: label,
+          shown: chosen ?? hint,
+          error: problem,
           onTap: canOpen ? open : null,
           child: _KeyboardFocus(
             onActivate: canOpen ? open : null,
@@ -167,7 +168,7 @@ class MuSelectField extends StatelessWidget {
               label: label,
               focused: focused,
               help: help,
-              error: error ?? field.errorText,
+              error: problem,
               enabled: enabled,
               onTap: canOpen ? open : null,
               trailing: SizedBox.square(
@@ -197,6 +198,38 @@ class MuSelectField extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// A select field to a screen reader: one button that reads its label, what
+/// it shows, then its error. The frame's own error is excluded with the rest,
+/// so the field itself is announced when an error appears.
+class _FieldSemantics extends StatelessWidget {
+  const _FieldSemantics({
+    required this.label,
+    required this.shown,
+    required this.error,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String label;
+  final String shown;
+  final String? error;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final problem = error ?? '';
+    return Semantics(
+      button: true,
+      liveRegion: problem.isNotEmpty,
+      label: [label, shown, if (problem.isNotEmpty) problem].join(', '),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: child,
     );
   }
 }
@@ -508,10 +541,10 @@ class MuMultiSelectField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          button: true,
-          label: '$label, ${selected.length} selected',
-          excludeSemantics: true,
+        _FieldSemantics(
+          label: label,
+          shown: '${selected.length} selected',
+          error: error,
           onTap: canOpen ? open : null,
           child: _KeyboardFocus(
             onActivate: canOpen ? open : null,
