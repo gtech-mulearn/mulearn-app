@@ -9,8 +9,8 @@ import 'package:mulearn_app/core/network/api_exception.dart';
 /// Each field gets `key: fieldKey(name)` and `error: errorOf(name)`, and
 /// calls [clearError] when it changes. The names are the backend's, so its
 /// refusals land under the right field too. The form builds all its fields at
-/// once (a column that scrolls, not a lazy list): one that isn't built can't
-/// be brought into view.
+/// once (a column that scrolls, not a lazy list): an error whose field isn't
+/// on screen is a toast.
 mixin FormErrors<W extends StatefulWidget> on State<W> {
   final _keys = <String, GlobalKey>{};
   Map<String, String> _errors = const {};
@@ -24,12 +24,22 @@ mixin FormErrors<W extends StatefulWidget> on State<W> {
 
   /// Puts [errors] under their fields, instead of those shown so far, and
   /// brings the first into view: the button stays on screen, the field may
-  /// not.
+  /// not. One without a field to stand under is a toast.
   void showErrors(Map<String, String> errors) {
     setState(() => _errors = errors);
-    for (final field in fields) {
-      if (errors.containsKey(field)) return revealField(field);
-    }
+    if (errors.isEmpty) return;
+    // A field can appear together with its error.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final first = fields
+          .where((field) => errors.containsKey(field) && _isShown(field))
+          .firstOrNull;
+      if (first != null) _reveal(first);
+      final homeless = errors.entries
+          .where((entry) => !_isShown(entry.key))
+          .firstOrNull;
+      if (homeless != null) _toast(homeless.value);
+    });
   }
 
   /// A field that changes is no longer wrong in the way it was.
@@ -46,29 +56,21 @@ mixin FormErrors<W extends StatefulWidget> on State<W> {
         for (final MapEntry(:key, value: messages) in error.fieldErrors.entries)
           if (messages.isNotEmpty) key: messages.first,
     };
-    final shown = {
-      for (final field in fields)
-        if (byField[field] case final message?) field: message,
-    };
-    showErrors(shown);
-    if (shown.isNotEmpty && shown.length == byField.length) return;
-    final other = byField.entries
-        .where((entry) => !shown.containsKey(entry.key))
-        .firstOrNull;
-    MuToast.show(
-      context,
-      message: other?.value ?? ApiException.messageFor(error),
-      type: MuToastType.error,
-    );
+    showErrors(byField);
+    final sentence = ApiException.messageFor(error);
+    // Without a sentence of its own it repeats the first of the fields'.
+    if (!byField.values.any(sentence.endsWith)) _toast(sentence);
   }
 
-  /// Scrolls to [field].
-  void revealField(String field) {
-    final target = _keys[field]?.currentContext;
-    if (target == null) return;
+  void _toast(String message) =>
+      MuToast.show(context, message: message, type: MuToastType.error);
+
+  bool _isShown(String field) => _keys[field]?.currentContext != null;
+
+  void _reveal(String field) {
     unawaited(
       Scrollable.ensureVisible(
-        target,
+        _keys[field]!.currentContext!,
         alignment: 0.1,
         duration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero

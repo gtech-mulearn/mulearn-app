@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/widgets/form_errors.dart';
@@ -12,8 +13,16 @@ class _Form extends StatefulWidget {
 }
 
 class _FormState extends State<_Form> with FormErrors<_Form> {
+  /// A field that isn't always there.
+  bool asksWhy = false;
+
   @override
-  List<String> get fields => const ['first', 'last'];
+  List<String> get fields => const ['first', 'last', 'why'];
+
+  void ask(Map<String, String> errors) {
+    setState(() => asksWhy = true);
+    showErrors(errors);
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -33,6 +42,12 @@ class _FormState extends State<_Form> with FormErrors<_Form> {
             error: errorOf('last'),
             onChanged: (_) => clearError('last'),
           ),
+          if (asksWhy)
+            MuTextField(
+              key: fieldKey('why'),
+              label: 'Why',
+              error: errorOf('why'),
+            ),
           const SizedBox(height: 900),
         ],
       ),
@@ -49,6 +64,9 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: _Form()));
     return tester.state(find.byType(_Form));
   }
+
+  /// What only a toast that says something failed has.
+  final errorToast = find.byIcon(LucideIcons.alertTriangle);
 
   /// Long enough for a toast to leave.
   Future<void> letToastLeave(WidgetTester tester) async {
@@ -114,6 +132,7 @@ void main() {
 
     expect(find.text('Bad first.'), findsOneWidget);
     expect(find.text('Also this.'), findsNothing);
+    expect(errorToast, findsNothing);
   });
 
   testWidgets('a refusal about something else is a toast', (tester) async {
@@ -125,6 +144,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
 
     expect(find.text('You are on leave.'), findsOneWidget);
+    expect(errorToast, findsOneWidget);
     expect(find.text('Missing.'), findsNothing);
     await letToastLeave(tester);
   });
@@ -147,6 +167,109 @@ void main() {
 
     expect(find.text('Bad first.'), findsOneWidget);
     expect(find.text('Something else.'), findsOneWidget);
+    await letToastLeave(tester);
+  });
+
+  testWidgets('a sentence besides them is a toast, too', (tester) async {
+    final form = await pump(tester);
+    form.showFailure(
+      const ApiException(
+        message: 'The task changed meanwhile.',
+        fieldErrors: {
+          'first': ['Bad first.'],
+        },
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Bad first.'), findsOneWidget);
+    expect(find.text('The task changed meanwhile.'), findsOneWidget);
+    await letToastLeave(tester);
+  });
+
+  testWidgets('one that names its field isn’t said twice', (tester) async {
+    final form = await pump(tester);
+    form.showFailure(
+      const ApiException(
+        message: 'First: This field is required.',
+        fieldErrors: {
+          'first': ['This field is required.'],
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('This field is required.'), findsOneWidget);
+    expect(errorToast, findsNothing);
+  });
+
+  testWidgets('one about a field that isn’t on screen is a toast', (
+    tester,
+  ) async {
+    final form = await pump(tester);
+    form.showFailure(
+      const ApiException(
+        message: 'Give a reason.',
+        fieldErrors: {
+          'why': ['Give a reason.'],
+        },
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Give a reason.'), findsOneWidget);
+    expect(errorToast, findsOneWidget);
+    await letToastLeave(tester);
+  });
+
+  testWidgets('a field that appears with its error comes into view', (
+    tester,
+  ) async {
+    final form = await pump(tester);
+    form.ask({'why': 'Give a reason.'});
+    await tester.pumpAndSettle();
+
+    expect(find.text('Give a reason.'), findsOneWidget);
+    expect(
+      tester.getRect(find.byKey(form.fieldKey('why'))).top,
+      inInclusiveRange(0, 300),
+    );
+  });
+
+  testWidgets('without motion it is in view at once', (tester) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final form = await pump(tester);
+    form.showErrors({'last': 'Too short.'});
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      tester.getRect(find.byKey(form.fieldKey('last'))).top,
+      inInclusiveRange(0, 300),
+    );
+  });
+
+  testWidgets('a form that closes at once stays quiet', (tester) async {
+    final form = await pump(tester);
+    form.showErrors({'why': 'Give a reason.'});
+    await tester.pumpWidget(const SizedBox());
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a field without a message counts for nothing', (tester) async {
+    final form = await pump(tester);
+    form.showFailure(
+      const ApiException(message: 'Not saved.', fieldErrors: {'first': []}),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(form.errorOf('first'), isNull);
+    expect(find.text('Not saved.'), findsOneWidget);
     await letToastLeave(tester);
   });
 
