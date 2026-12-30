@@ -48,8 +48,11 @@ class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen>
         await context.push<bool>(RoutePaths.mentorTaskEditPath(widget.id)) ??
         false;
     if (!sent || !mounted) return;
-    // It has just begun to load again.
-    setState(() => _outdated = ref.read(provider).value);
+    final now = ref.read(provider);
+    // It has just begun to load again. Only if the form had to wait for a
+    // page on top of it to close can the new task be here already.
+    if (!now.isLoading && !now.hasError) return;
+    setState(() => _outdated = now.value);
   }
 
   Future<void> _delete(MentorTask task) async {

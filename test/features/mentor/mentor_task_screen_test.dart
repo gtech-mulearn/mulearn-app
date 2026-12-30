@@ -58,6 +58,15 @@ void main() {
       .where((r) => r.method == method && r.uri.path == path)
       .length;
 
+  /// Pulls the page down, and checks that it asks for the task.
+  Future<void> pull(WidgetTester tester) async {
+    final asked = sent('GET', _task);
+    await tester.fling(find.text('Task 1'), const Offset(0, 500), 1000);
+    await tester.pump(const Duration(seconds: 1));
+    await settleMentor(tester);
+    expect(sent('GET', _task), asked + 1);
+  }
+
   Finder fact(String label, String value) => find.byWidgetPredicate(
     (widget) =>
         widget is MuFact && widget.label == label && widget.value == value,
@@ -304,18 +313,11 @@ void main() {
   }
 
   group('pull to refresh', () {
-    Future<void> pull(WidgetTester tester) async {
-      await tester.fling(find.text('Task 1'), const Offset(0, 500), 1000);
-      await tester.pump(const Duration(seconds: 1));
-      await settleMentor(tester);
-    }
-
     testWidgets('shows where the review is now', (tester) async {
       await pumpTask(tester);
       serve({'approval_status': 'approved', 'active': true});
       await pull(tester);
 
-      expect(sent('GET', _task), 2);
       expect(find.widgetWithText(MuPill, 'Approved'), findsOneWidget);
     });
 
@@ -324,7 +326,6 @@ void main() {
       adapter.routes['GET $_task'] = (_) => const FakeResponse(-1, null);
       await pull(tester);
 
-      expect(sent('GET', _task), 2);
       expect(find.widgetWithText(MuPill, 'Awaiting approval'), findsOneWidget);
     });
   });
@@ -424,26 +425,54 @@ void main() {
 
       // From here it is a task like any other: a failed refresh keeps it.
       adapter.routes['GET $_task'] = offline;
-      await tester.fling(find.text('Task 1'), const Offset(0, 500), 1000);
-      await tester.pump(const Duration(seconds: 5));
+      await pull(tester);
       expect(waiting, findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('sent again under another page, it is loaded when that one '
-        'closes', (tester) async {
+    /// As [sendAgain], but the answer comes while another page lies on top
+    /// of the form. The task is loaded under it as well.
+    Future<void> sendAgainUnderAnother(
+      WidgetTester tester,
+      void Function() then,
+    ) async {
       final reply = Completer<void>();
       adapter.holds['PUT $_task'] = reply.future;
       final router = await open(tester);
-      await sendAgain(tester, serve);
+      await sendAgain(tester, then);
       unawaited(router.push('/mentor/requests'));
       await settleMentor(tester);
+      final asked = sent('GET', _task);
       reply.complete();
       await tester.pump(const Duration(seconds: 5));
+      expect(sent('GET', _task), asked + 1);
       router.pop();
       await tester.pumpAndSettle();
-
       expect(find.byType(MentorTaskFormScreen), findsNothing);
+    }
+
+    testWidgets('sent again under another page, it shows where it is now', (
+      tester,
+    ) async {
+      await sendAgainUnderAnother(tester, serve);
       expect(waiting, findsOneWidget);
+
+      // This is the new task, so a failed refresh keeps it.
+      adapter.routes['GET $_task'] = offline;
+      await pull(tester);
+      expect(waiting, findsOneWidget);
+    });
+
+    testWidgets('sent again under another page but not loaded, nothing of '
+        'before shows', (tester) async {
+      await sendAgainUnderAnother(
+        tester,
+        () => adapter.routes['GET $_task'] = offline,
+      );
+      for (final old in [note, sentBack, edit]) {
+        expect(old, findsNothing);
+      }
+      expect(find.widgetWithText(MuButton, 'Retry'), findsOneWidget);
     });
 
     testWidgets('sent again but not loaded since, it says so and can be '
