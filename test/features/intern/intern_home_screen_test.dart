@@ -15,6 +15,9 @@ void main() {
       adapter.routes[_status] = (_) =>
           FakeResponse(200, internFixture('intern_status', changes));
 
+  MuPillTone pill(WidgetTester tester) =>
+      tester.widget<MuPill>(find.byType(MuPill)).tone;
+
   testWidgets('shows status, team and totals', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpIntern(tester, internAdapter(), '/intern');
@@ -22,6 +25,7 @@ void main() {
     expect(find.text('Intern workspace'), findsOneWidget);
     expect(find.text('Active'), findsOneWidget);
     expect(find.bySemanticsLabel('Status: Active'), findsOneWidget);
+    expect(pill(tester), MuPillTone.success);
     expect(find.text('Pixel Pioneers'), findsOneWidget);
     expect(find.text('Intern since November 2026'), findsOneWidget);
     expect(find.bySemanticsLabel('Intern karma, 168'), findsOneWidget);
@@ -30,10 +34,20 @@ void main() {
     semantics.dispose();
   });
 
-  for (final (wire, label, meaning) in [
-    ('AT_RISK', 'At risk', 'Your Lead has flagged you as at risk.'),
-    ('ON_LEAVE', 'On leave', 'You’re on approved leave.'),
-    ('INACTIVE', 'Inactive', 'Your internship is no longer active.'),
+  for (final (wire, label, tone, meaning) in [
+    (
+      'AT_RISK',
+      'At risk',
+      MuPillTone.warning,
+      'Your Lead has flagged you as at risk.',
+    ),
+    ('ON_LEAVE', 'On leave', MuPillTone.cobalt, 'You’re on approved leave.'),
+    (
+      'INACTIVE',
+      'Inactive',
+      MuPillTone.neutral,
+      'Your internship is no longer active.',
+    ),
   ]) {
     testWidgets('$wire says what it means', (tester) async {
       final adapter = internAdapter();
@@ -41,6 +55,7 @@ void main() {
       await pumpIntern(tester, adapter, '/intern');
 
       expect(find.text(label), findsOneWidget);
+      expect(pill(tester), tone);
       expect(find.text(meaning), findsOneWidget);
     });
   }
@@ -105,6 +120,32 @@ void main() {
 
     expect(sentTo(adapter, _status), hasLength(2));
     expect(find.text('276'), findsOneWidget);
+  });
+
+  testWidgets('one that fails keeps what is there, and says so', (
+    tester,
+  ) async {
+    final adapter = internAdapter();
+    await pumpIntern(tester, adapter, '/intern');
+    adapter.routes[_status] = (_) => internRefusal('Down.', status: 500);
+    await pullToRefresh(tester, find.text('Intern workspace'));
+
+    expect(find.text('Down.'), findsOneWidget);
+    expect(find.text('Active'), findsOneWidget);
+    expect(find.text('168'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+    // The roles are as they were.
+    expect(sentTo(adapter, 'GET /api/v1/dashboard/user/info/'), hasLength(1));
+    await letToastLeave(tester);
+  });
+
+  testWidgets('someone who has completed nothing yet has zeros', (
+    tester,
+  ) async {
+    final adapter = internAdapter();
+    answer(adapter, {'total_intern_karma': null, 'completed_tasks': null});
+    await pumpIntern(tester, adapter, '/intern');
+    expect(find.text('0'), findsNWidgets(2));
   });
 
   group('the timesheets’ row', () {
@@ -207,6 +248,16 @@ void main() {
   });
 
   group('who gets in', () {
+    /// The backend refuses all of the workspace to someone without the role.
+    void refuse(FakeHttpAdapter adapter) {
+      final refusal = loadFixture('serializer/intern_no_role');
+      adapter.routes.updateAll(
+        (route, reply) => route.contains(internBase)
+            ? (_) => FakeResponse(403, refusal)
+            : reply,
+      );
+    }
+
     Iterable<String> internCalls(FakeHttpAdapter adapter) => adapter.requests
         .map((r) => r.uri.path)
         .where((path) => path.startsWith(internBase));
@@ -244,5 +295,62 @@ void main() {
       await settleIntern(tester);
       expect(find.text('app home'), findsOneWidget);
     });
+
+    /// The role is taken away: every request is refused, and the account no
+    /// longer has it.
+    void takeRole(FakeHttpAdapter adapter) {
+      final info = internFixture('user_info_intern', {
+        'roles': ['Student'],
+      });
+      adapter.routes['GET /api/v1/dashboard/user/info/'] = (_) =>
+          FakeResponse(200, info);
+      refuse(adapter);
+    }
+
+    FakeHttpAdapter withPages() {
+      final adapter = internAdapter();
+      serveInternTask(adapter, 'task-otp');
+      adapter.routes['GET $internBase/timesheets/sheet/'] = (_) =>
+          FakeResponse(200, loadFixture('serializer/intern_timesheet'));
+      return adapter;
+    }
+
+    for (final page in [
+      '/intern',
+      '/intern/tasks',
+      '/intern/tasks/task-otp',
+      '/intern/timesheets',
+      '/intern/timesheets/sheet',
+    ]) {
+      testWidgets('$page closes on a pull when the role is gone', (
+        tester,
+      ) async {
+        final adapter = withPages();
+        await pumpIntern(tester, adapter, page);
+        expect(find.text('Not available'), findsNothing);
+
+        takeRole(adapter);
+        await pullToRefresh(tester, find.byType(RefreshIndicator));
+        expect(find.text('Not available'), findsOneWidget);
+        await letToastLeave(tester);
+      });
+
+      testWidgets('$page closes on a Retry when the role is gone', (
+        tester,
+      ) async {
+        final adapter = withPages();
+        refuse(adapter);
+        await pumpIntern(tester, adapter, page);
+        expect(
+          find.text('You do not have the required role to access this page.'),
+          findsOneWidget,
+        );
+
+        takeRole(adapter);
+        await tester.tap(find.text('Retry'));
+        await settleIntern(tester);
+        expect(find.text('Not available'), findsOneWidget);
+      });
+    }
   });
 }

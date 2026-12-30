@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/missing_item.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/core/session/reload_in_workspace.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/utils/search_debouncer.dart';
@@ -104,6 +105,8 @@ class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
       InternTasksWithStatus(:final status) => status,
       _ => null,
     };
+    Future<void> reload() =>
+        reloadInWorkspace(ref, () => ref.refresh(provider.future));
     final today = ref.watch(indiaTodayProvider);
     final team = ref.watch(internOverviewProvider).value?.team?.id;
     return MuWorkspacePage(
@@ -159,7 +162,7 @@ class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
                   const Center(child: MuDotsLoader(label: 'Loading tasks…')),
               error: (error, _) => ErrorRetryView(
                 error: error,
-                onRetry: () => ref.invalidate(provider),
+                onRetry: () => reload().ignore(),
               ),
               data: (view) {
                 final tasks = view.paged.items;
@@ -174,7 +177,7 @@ class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
                     MuSpacing.space5,
                     MuSpacing.space8,
                   ),
-                  onRefresh: () => ref.refresh(provider.future),
+                  onRefresh: reload,
                   onLoadMore: () => ref.read(provider.notifier).loadMore(),
                   header: [
                     // For a status the backend counts titles with the

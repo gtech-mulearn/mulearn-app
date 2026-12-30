@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/missing_item.dart';
+import 'package:mulearn_app/core/session/reload_in_workspace.dart';
 import 'package:mulearn_app/core/utils/showing_retry.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
@@ -11,12 +14,11 @@ import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 /// The page of one of the intern's records: a loader, what went wrong with a
 /// Retry, "not found" with a way back, or the record, which can be pulled
 /// down to load it again.
-class InternItemPage<T extends Object> extends StatelessWidget {
+class InternItemPage<T extends Object> extends ConsumerWidget {
   const InternItemPage({
     required this.title,
     required this.item,
-    required this.onRetry,
-    required this.onRefresh,
+    required this.reload,
     required this.missingTitle,
     required this.missingText,
     required this.orGoTo,
@@ -28,10 +30,9 @@ class InternItemPage<T extends Object> extends StatelessWidget {
   /// The top bar's title.
   final String title;
   final AsyncValue<T> item;
-  final VoidCallback onRetry;
 
-  /// Await the real refetch here.
-  final Future<void> Function() onRefresh;
+  /// Loads the record again, and waits for it.
+  final Future<void> Function() reload;
 
   /// Shown when the backend has no such record (any more).
   final String missingTitle;
@@ -47,7 +48,7 @@ class InternItemPage<T extends Object> extends StatelessWidget {
   final Widget? Function(T item)? bottom;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     // Also when it goes missing while it is on screen.
     final missing = item.isMissing;
     final shown = missing ? null : item.value;
@@ -73,10 +74,12 @@ class InternItemPage<T extends Object> extends StatelessWidget {
               skipError: true,
               skipLoadingOnReload: true,
               loading: () => const Center(child: MuDotsLoader()),
-              error: (error, _) =>
-                  ErrorRetryView(error: error, onRetry: onRetry),
+              error: (error, _) => ErrorRetryView(
+                error: error,
+                onRetry: () => reloadInWorkspace(ref, reload).ignore(),
+              ),
               data: (item) => MuRefresh(
-                onRefresh: onRefresh,
+                onRefresh: () => reloadInWorkspace(ref, reload),
                 child: ListView(
                   padding: muListPadding,
                   physics: const AlwaysScrollableScrollPhysics(),

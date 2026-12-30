@@ -75,8 +75,7 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
     return InternItemPage<InternTask>(
       title: 'Task',
       item: watchUpToDate(provider),
-      onRetry: () => ref.invalidate(provider),
-      onRefresh: () => ref.refresh(provider.future),
+      reload: () => ref.refresh(provider.future),
       missingTitle: 'Task not found',
       missingText:
           'Your Lead may have deleted it, or given it to someone else.',

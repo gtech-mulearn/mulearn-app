@@ -52,8 +52,7 @@ class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
     return InternItemPage<InternTimesheet>(
       title: 'Timesheet',
       item: watchUpToDate(provider),
-      onRetry: () => ref.invalidate(provider),
-      onRefresh: () => ref.refresh(provider.future),
+      reload: () => ref.refresh(provider.future),
       missingTitle: 'Timesheet not found',
       missingText: 'It may belong to another account.',
       orGoTo: RoutePaths.internTimesheets,

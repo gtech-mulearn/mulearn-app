@@ -7,11 +7,13 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/core/session/reload_in_workspace.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
 import 'package:mulearn_app/core/utils/showing_retry.dart';
 import 'package:mulearn_app/core/widgets/hub_group.dart';
+import 'package:mulearn_app/core/widgets/hub_title.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_overview.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_status.dart';
@@ -28,6 +30,11 @@ final _playbook = Uri.parse('https://mulearn.org/r/internplaybook');
 class InternHomeScreen extends ConsumerWidget {
   const InternHomeScreen({super.key});
 
+  Future<void> _reload(WidgetRef ref) => reloadInWorkspace(ref, () {
+    ref.read(timesheetActionsProvider.notifier).reload();
+    return ref.refresh(internOverviewProvider.future);
+  });
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final days = ref.watch(timesheetDaysProvider).value;
@@ -38,23 +45,14 @@ class InternHomeScreen extends ConsumerWidget {
         days.open.contains(days.today);
     return MuWorkspacePage(
       body: MuRefresh(
-        onRefresh: () {
-          ref.read(timesheetActionsProvider.notifier).reload();
-          return ref.refresh(internOverviewProvider.future);
-        },
+        onRefresh: () => _reload(ref),
         child: ListView(
           physics: const BouncingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics(),
           ),
           padding: muListPadding,
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                'Intern workspace',
-                style: context.mu.text.display.copyWith(fontSize: 32),
-              ),
-            ),
+            const HubTitle('Intern workspace'),
             const SizedBox(height: MuSpacing.space3),
             ref
                 .watch(internOverviewProvider)
@@ -68,7 +66,7 @@ class InternHomeScreen extends ConsumerWidget {
                   ),
                   error: (e, _) => MuRetryLine(
                     ApiException.messageFor(e),
-                    onRetry: () => ref.invalidate(internOverviewProvider),
+                    onRetry: () => _reload(ref).ignore(),
                   ),
                   data: (overview) => overview == null
                       ? const _NoTeamCard()

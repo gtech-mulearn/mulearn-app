@@ -39,8 +39,7 @@ class InternTimesheetEditScreen extends ConsumerWidget {
     return InternItemPage<InternTimesheet>(
       title: 'Edit timesheet',
       item: loaded,
-      onRetry: () => ref.invalidate(provider),
-      onRefresh: () => ref.refresh(provider.future),
+      reload: () => ref.refresh(provider.future),
       missingTitle: 'Timesheet not found',
       missingText: 'It may belong to another account.',
       orGoTo: RoutePaths.internTimesheets,

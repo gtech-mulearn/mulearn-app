@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/intern/overview/status/",
+    "status": 403,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/overview/overview_views.py InternOverviewStatusAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up."
+  },
+  "body": {
+    "hasError": true,
+    "statusCode": 403,
+    "message": {
+      "general": [
+        "You do not have the required role to access this page."
+      ]
+    },
+    "response": {}
+  }
+}

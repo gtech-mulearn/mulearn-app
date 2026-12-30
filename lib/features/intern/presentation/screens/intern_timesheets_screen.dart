@@ -7,6 +7,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/core/session/reload_in_workspace.dart';
 import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
@@ -40,11 +41,15 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
   TimesheetActions get _timesheets =>
       ref.read(timesheetActionsProvider.notifier);
 
-  /// Loads all of the page again.
-  void _reload() {
+  /// Loads all of the page again, which shows [month].
+  Future<void> _reload(DateTime month) => reloadInWorkspace(ref, () {
     _timesheets.reload();
     ref.invalidate(internOverviewProvider);
-  }
+    return Future.wait([
+      ref.read(monthTimesheetsProvider(month).future),
+      ref.read(timesheetDaysProvider.future),
+    ]);
+  });
 
   /// Opens the form for [day], and shows the day that was logged there.
   Future<void> _log(DateTime day) async {
@@ -79,8 +84,7 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
     final mu = context.mu;
     final today = ref.watch(indiaTodayProvider);
     final month = _month ?? firstOfMonth(today);
-    final provider = monthTimesheetsProvider(month);
-    final sheets = watchUpToDate(provider);
+    final sheets = watchUpToDate(monthTimesheetsProvider(month));
     final loadedDays = watchUpToDate(timesheetDaysProvider);
     final days = loadedDays.value;
     final open = days?.open ?? const <DateTime>[];
@@ -95,13 +99,7 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
               onPressed: () => unawaited(_log(open.first)),
             ),
       body: MuRefresh(
-        onRefresh: () {
-          _reload();
-          return Future.wait([
-            ref.read(provider.future),
-            ref.read(timesheetDaysProvider.future),
-          ]);
-        },
+        onRefresh: () => _reload(month),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: muListPadding,
@@ -115,7 +113,7 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
               error: (error, _) => sheets.hasValue
                   ? MuRetryLine(
                       ApiException.messageFor(error),
-                      onRetry: _reload,
+                      onRetry: () => _reload(month).ignore(),
                     )
                   : const SizedBox.shrink(),
               data: (days) => Text(
@@ -144,8 +142,10 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
                 height: 96,
                 child: Center(child: MuDotsLoader()),
               ),
-              error: (error, _) =>
-                  MuRetryLine(ApiException.messageFor(error), onRetry: _reload),
+              error: (error, _) => MuRetryLine(
+                ApiException.messageFor(error),
+                onRetry: () => _reload(month).ignore(),
+              ),
               data: (sheets) => sheets.isEmpty
                   ? MuEmptyLine('Nothing in ${formatMonth(month)}.')
                   : _Month(sheets, onOpen: (sheet) => unawaited(_open(sheet))),
