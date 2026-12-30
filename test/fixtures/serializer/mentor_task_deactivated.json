@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "POST /api/v1/dashboard/mentor/tasks/",
+    "status": 403,
+    "backend_ref": "mulearnbackend@04a2333b utils/permission.py mentor_active_required",
+    "note": "Recorded by running the real view. Production answers the same with HTTP 400."
+  },
+  "body": {
+    "hasError": true,
+    "statusCode": 403,
+    "message": {
+      "general": [
+        "Your mentor account is deactivated. Please contact an administrator."
+      ]
+    },
+    "response": {}
+  }
+}
