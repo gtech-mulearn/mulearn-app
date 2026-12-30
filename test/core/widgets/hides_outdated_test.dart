@@ -31,6 +31,9 @@ class _Page extends ConsumerStatefulWidget {
 class _PageState extends ConsumerState<_Page> with HidesOutdated<_Page> {
   void saved() => hideOutdated(_value);
 
+  void maybeSaved({AsyncValue<Object?>? since}) =>
+      hideIfReloaded(_value, since: since);
+
   @override
   Widget build(BuildContext context) => watchUpToDate(_value).when(
     skipError: true,
@@ -39,6 +42,22 @@ class _PageState extends ConsumerState<_Page> with HidesOutdated<_Page> {
     error: (error, _) => const Text('failed'),
     data: (value) => Text('$value'),
   );
+}
+
+/// A page that opens after something may have changed its value.
+class _Opened extends _Page {
+  const _Opened();
+
+  @override
+  ConsumerState<_Page> createState() => _OpenedState();
+}
+
+class _OpenedState extends _PageState {
+  @override
+  void initState() {
+    super.initState();
+    maybeSaved();
+  }
 }
 
 /// Shows both values, each by itself.
@@ -198,6 +217,132 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('newer'), findsOneWidget);
+  });
+
+  group('when it isn’t known whether something was saved', () {
+    testWidgets('a value that is loaded again is out of date', (tester) async {
+      final next = Completer<Object>();
+      _answers = [() => 'old', () => next.future];
+      final page = await pump(tester);
+      final before = container.read(_value);
+      container.invalidate(_value);
+      page.maybeSaved(since: before);
+      await tester.pump();
+      expect(find.text('loading'), findsOneWidget);
+
+      next.complete('new');
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('new'), findsOneWidget);
+    });
+
+    testWidgets('also when that has failed by now', (tester) async {
+      _answers = [() => 'old', () => throw StateError('down')];
+      final page = await pump(tester);
+      final before = container.read(_value);
+      container.invalidate(_value);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('old'), findsOneWidget);
+
+      page.maybeSaved(since: before);
+      await tester.pump();
+      expect(find.text('failed'), findsOneWidget);
+    });
+
+    testWidgets('and when it had failed before, too', (tester) async {
+      _answers = [
+        () => 'old',
+        () => throw StateError('down'),
+        () => throw StateError('still down'),
+      ];
+      final page = await pump(tester);
+      container.invalidate(_value);
+      await tester.pump();
+      await tester.pump();
+      final before = container.read(_value);
+      expect(before.hasError, isTrue);
+
+      container.invalidate(_value);
+      await tester.pump();
+      await tester.pump();
+      page.maybeSaved(since: before);
+      await tester.pump();
+      expect(find.text('failed'), findsOneWidget);
+    });
+
+    testWidgets('one that wasn’t stays, whatever a refresh before said', (
+      tester,
+    ) async {
+      _answers = [() => 'old', () => throw StateError('down')];
+      final page = await pump(tester);
+      page.maybeSaved(since: container.read(_value));
+      await tester.pump();
+      expect(find.text('old'), findsOneWidget);
+
+      container.invalidate(_value);
+      await tester.pump();
+      await tester.pump();
+      page
+        ..maybeSaved(since: container.read(_value))
+        // Without a "since" it is about what loads now.
+        ..maybeSaved();
+      await tester.pump();
+      expect(find.text('old'), findsOneWidget);
+    });
+
+    /// Opens a page while something else keeps [_value], which is loaded
+    /// again as it opens.
+    Future<void> openReloading(WidgetTester tester) async {
+      container = ProviderContainer(retry: (_, _) => null);
+      addTearDown(container.dispose);
+      Widget show(Widget page) => UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(home: page),
+      );
+      await tester.pumpWidget(show(const SizedBox()));
+      container.listen(_value, (_, _) {}, onError: (_, _) {});
+      await tester.pump();
+      expect(container.read(_value).value, 'old');
+      container.invalidate(_value);
+      await tester.pumpWidget(show(const _Opened()));
+    }
+
+    testWidgets('a page that opens doesn’t show what is loaded again', (
+      tester,
+    ) async {
+      final next = Completer<Object>();
+      _answers = [() => 'old', () => next.future];
+      await openReloading(tester);
+      expect(find.text('loading'), findsOneWidget);
+
+      next.complete('new');
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('new'), findsOneWidget);
+    });
+
+    testWidgets('and says when that failed', (tester) async {
+      _answers = [
+        () => 'old',
+        () => throw StateError('down'),
+        () => 'new',
+        () => throw StateError('down again'),
+      ];
+      await openReloading(tester);
+      await tester.pump();
+      expect(find.text('failed'), findsOneWidget);
+
+      container.invalidate(_value);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('new'), findsOneWidget);
+      // From here on a refresh is like any other.
+      container.invalidate(_value);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('new'), findsOneWidget);
+    });
   });
 
   testWidgets('a retry after a failed first load shows that it loads', (

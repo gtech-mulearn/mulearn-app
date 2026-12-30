@@ -28,6 +28,21 @@ mixin HidesOutdated<W extends ConsumerStatefulWidget> on ConsumerState<W> {
     });
   }
 
+  /// [hideOutdated] for a page that can't know whether something was changed:
+  /// only if [provider] is being loaded again, or that failed [since] it was
+  /// read. An error from before then is a refresh that failed. That says
+  /// nothing about a change, so its value stays.
+  void hideIfReloaded(
+    ProviderListenable<AsyncValue<Object?>> provider, {
+    AsyncValue<Object?>? since,
+  }) {
+    final now = ref.read(provider);
+    if (now.isLoading ||
+        (since != null && !identical(now.error, since.error))) {
+      hideOutdated(provider);
+    }
+  }
+
   /// Watches [provider], without a value that is out of date. A Retry shows
   /// that it loads ([ShowingRetry]).
   AsyncValue<T> watchUpToDate<T>(ProviderListenable<AsyncValue<T>> provider) {
