@@ -139,15 +139,18 @@ class MuSelectField extends StatelessWidget {
 
         Future<void> open() async {
           FocusManager.instance.primaryFocus?.unfocus();
-          final picked = await showMuSheet<MuOption>(
+          final picked = await _keepField(
             context,
-            builder: (_) => _SelectSheet(
-              title: label,
-              options: options,
-              selected: field.value,
-              allowOther: allowOther,
-              otherLabel: otherLabel,
-              search: search,
+            showMuSheet<MuOption>(
+              context,
+              builder: (_) => _SelectSheet(
+                title: label,
+                options: options,
+                selected: field.value,
+                allowOther: allowOther,
+                otherLabel: otherLabel,
+                search: search,
+              ),
             ),
           );
           if (picked == null || !context.mounted) return;
@@ -199,6 +202,19 @@ class MuSelectField extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+/// Waits for the [sheet] opened by the field at [context], which is kept
+/// until then. A lazy list drops what scrolls out of view, the keyboard can
+/// push the field that far, and what is picked would have nowhere to go.
+Future<T?> _keepField<T>(BuildContext context, Future<T?> sheet) async {
+  final handle = KeepAliveHandle();
+  KeepAliveNotification(handle).dispatch(context);
+  try {
+    return await sheet;
+  } finally {
+    handle.dispose();
   }
 }
 
@@ -522,15 +538,18 @@ class MuMultiSelectField extends StatelessWidget {
 
     Future<void> open() async {
       FocusManager.instance.primaryFocus?.unfocus();
-      final result = await showMuSheet<List<MuOption>>(
+      final result = await _keepField(
         context,
-        builder: (_) => _MultiSelectSheet(
-          title: label,
-          options: options,
-          initialSelected: selected,
-          searchHint: searchHint ?? 'Search ${label.toLowerCase()}',
-          search: search,
-          searchPaged: searchPaged,
+        showMuSheet<List<MuOption>>(
+          context,
+          builder: (_) => _MultiSelectSheet(
+            title: label,
+            options: options,
+            initialSelected: selected,
+            searchHint: searchHint ?? 'Search ${label.toLowerCase()}',
+            search: search,
+            searchPaged: searchPaged,
+          ),
         ),
       );
       if (result != null && context.mounted) onChanged(result);

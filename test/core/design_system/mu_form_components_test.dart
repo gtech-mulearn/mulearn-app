@@ -366,6 +366,65 @@ void main() {
         expect(reported, isEmpty, reason: label);
       }
     });
+
+    // The keyboard of the sheet's search can push the field that far away.
+    testWidgets('in a lazy list, a pick counts though the field scrolled away '
+        'behind its sheet', (tester) async {
+      final reported = <Object?>[];
+      for (final (label, done, field, pick) in [
+        (
+          'College, Select',
+          null,
+          MuSelectField(
+            label: 'College',
+            options: colleges,
+            onChanged: reported.add,
+          ),
+          'gec',
+        ),
+        (
+          'Colleges, 0 selected',
+          'Done (1 selected)',
+          MuMultiSelectField(
+            label: 'Colleges',
+            options: colleges,
+            selected: const [],
+            onChanged: reported.addAll,
+          ),
+          const MuOption('gec', 'GEC Thrissur'),
+        ),
+      ]) {
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey(label),
+            home: Scaffold(
+              body: ListView(
+                controller: scroll,
+                children: [field, const SizedBox(height: 5000)],
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.bySemanticsLabel(label));
+        await tester.pumpAndSettle();
+        scroll.jumpTo(3000);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('GEC Thrissur'));
+        await tester.pump();
+        if (done != null) await tester.tap(find.text(done));
+        await tester.pumpAndSettle();
+
+        expect(reported, [pick], reason: label);
+        expect(
+          find.byWidget(field, skipOffstage: false),
+          findsNothing,
+          reason: '$label: kept only while its sheet is open',
+        );
+        reported.clear();
+      }
+    });
   });
 
   testWidgets('MuOtpField completes on the last digit and takes a paste', (
