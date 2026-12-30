@@ -11,6 +11,16 @@ void main() {
     expect(formatCount(-4120), '-4,120');
   });
 
+  test('formatDecimal shows no decimals it doesn’t need', () {
+    expect(formatDecimal(8), '8');
+    expect(formatDecimal(7.5), '7.5');
+    expect(formatDecimal(5.25), '5.25');
+    expect(formatDecimal(10), '10');
+    expect(formatDecimal(0), '0');
+    // What adding up hours leaves behind.
+    expect(formatDecimal(0.1 + 0.2), '0.3');
+  });
+
   test('countOf picks the singular only for 1', () {
     expect(countOf(1, 'phone'), '1 phone');
     expect(countOf(0, 'phone'), '0 phones');

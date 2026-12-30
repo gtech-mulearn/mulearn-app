@@ -11,6 +11,12 @@ import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 late List<FutureOr<Object?> Function()> _answers;
 final _value = FutureProvider<Object?>((ref) async => _answers.removeAt(0)());
 
+/// Another value of the same page.
+late List<FutureOr<Object?> Function()> _otherAnswers;
+final _other = FutureProvider<Object?>(
+  (ref) async => _otherAnswers.removeAt(0)(),
+);
+
 class _Page extends ConsumerStatefulWidget {
   const _Page();
 
@@ -29,6 +35,36 @@ class _PageState extends ConsumerState<_Page> with HidesOutdated<_Page> {
     error: (error, _) => const Text('failed'),
     data: (value) =>
         Text(value is PagedRows<String> ? value.paged.items.join() : '$value'),
+  );
+}
+
+/// Shows both values, each by itself.
+class _TwoValues extends ConsumerStatefulWidget {
+  const _TwoValues();
+
+  @override
+  ConsumerState<_TwoValues> createState() => _TwoValuesState();
+}
+
+class _TwoValuesState extends ConsumerState<_TwoValues>
+    with HidesOutdated<_TwoValues> {
+  void saved() {
+    hideOutdated(ref.read(_value));
+    hideOutdated(ref.read(_other));
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      for (final (name, provider) in [('one', _value), ('two', _other)])
+        upToDate(ref.watch(provider)).when(
+          skipError: true,
+          skipLoadingOnReload: true,
+          loading: () => Text('$name is loading'),
+          error: (error, _) => Text('$name failed'),
+          data: (value) => Text('$name is $value'),
+        ),
+    ],
   );
 }
 
@@ -177,6 +213,44 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('here'), findsOneWidget);
+  });
+
+  testWidgets('several values of a page each wait for their own', (
+    tester,
+  ) async {
+    final (nextOne, nextTwo) = (Completer<Object>(), Completer<Object>());
+    _answers = [() => 'old', () => nextOne.future];
+    _otherAnswers = [() => 'old too', () => nextTwo.future];
+    container = ProviderContainer(retry: (_, _) => null);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: _TwoValues()),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('one is old'), findsOneWidget);
+    expect(find.text('two is old too'), findsOneWidget);
+
+    container
+      ..invalidate(_value)
+      ..invalidate(_other);
+    tester.state<_TwoValuesState>(find.byType(_TwoValues)).saved();
+    await tester.pump();
+    expect(find.text('one is loading'), findsOneWidget);
+    expect(find.text('two is loading'), findsOneWidget);
+
+    nextTwo.complete('new');
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('one is loading'), findsOneWidget);
+    expect(find.text('two is new'), findsOneWidget);
+
+    nextOne.complete('new');
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('one is new'), findsOneWidget);
   });
 
   testWidgets('a paged list is told by its rows', (tester) async {
