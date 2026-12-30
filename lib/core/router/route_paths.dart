@@ -156,8 +156,11 @@ abstract final class RoutePaths {
 
   /// The tasks a mentor proposed.
   static const String mentorTasks = '/mentor/tasks';
+  static const String mentorTaskNew = '/mentor/tasks/new';
   static const String mentorTask = '/mentor/tasks/:id';
+  static const String mentorTaskEdit = '/mentor/tasks/:id/edit';
   static String mentorTaskPath(String id) => '/mentor/tasks/$id';
+  static String mentorTaskEditPath(String id) => '/mentor/tasks/$id/edit';
 
   /// A mentor's applications, and the form (open to anyone with the Mentor
   /// role, approved or not: it's how they get approved).

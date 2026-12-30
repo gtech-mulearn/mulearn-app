@@ -62,6 +62,7 @@ import 'package:mulearn_app/features/mentor/presentation/screens/mentor_applicat
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_hub_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_session_detail_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_sessions_screen.dart';
+import 'package:mulearn_app/features/mentor/presentation/screens/mentor_task_form_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_task_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_tasks_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/session_form_screen.dart';
@@ -461,12 +462,30 @@ GoRouter goRouter(Ref ref) {
           builder: (_) => const MentorTasksScreen(),
         ),
       ),
+      // Before mentorTask, whose id would match "new".
+      GoRoute(
+        path: RoutePaths.mentorTaskNew,
+        builder: (_, _) => WorkspaceGate(
+          select: (a) => a.mentor,
+          role: 'Mentor',
+          builder: (_) => const MentorTaskFormScreen(),
+        ),
+      ),
       GoRoute(
         path: RoutePaths.mentorTask,
         builder: (_, state) => WorkspaceGate(
           select: (a) => a.mentor,
           role: 'Mentor',
           builder: (_) => MentorTaskScreen(id: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.mentorTaskEdit,
+        builder: (_, state) => WorkspaceGate(
+          select: (a) => a.mentor,
+          role: 'Mentor',
+          builder: (_) =>
+              MentorTaskFormScreen(taskId: state.pathParameters['id']),
         ),
       ),
       // No WorkspaceGate: applying is how a mentor gets the workspace.

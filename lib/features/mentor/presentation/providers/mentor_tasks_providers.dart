@@ -6,7 +6,10 @@ import 'package:mulearn_app/core/utils/recent_results.dart';
 import 'package:mulearn_app/core/utils/single_flight.dart';
 import 'package:mulearn_app/features/mentor/data/mentor_tasks_repository_provider.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task.dart';
+import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_choices.dart';
+import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_draft.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_filter.dart';
+import 'package:mulearn_app/features/mentor/domain/repositories/mentor_tasks_repository.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'mentor_tasks_providers.g.dart';
@@ -83,23 +86,55 @@ class MentorTasksController extends _$MentorTasksController {
 Future<MentorTask> mentorTask(Ref ref, String id) =>
     ref.watch(mentorTasksRepositoryProvider).get(id);
 
-/// Deletes a task and reloads the lists, even if the screen closed
-/// meanwhile (keep-alive). Errors are thrown to the caller, which shows
-/// them.
+/// What a task's group, type, level and skills are picked from. Kept for a
+/// little while, so opening the form again doesn't fetch them each time.
+@Riverpod(retry: noRetry)
+Future<MentorTaskChoices> mentorTaskChoices(Ref ref) {
+  ref.keepRecent();
+  return ref.watch(mentorTasksRepositoryProvider).choices();
+}
+
+/// Proposing, changing and deleting a task. Each reloads the lists, even if
+/// the screen closed meanwhile (keep-alive), and returns the backend's
+/// message. Errors are thrown to the caller, which shows them.
 @riverpod
 class MentorTaskActions extends _$MentorTaskActions {
   @override
   void build() {}
 
-  /// Returns the backend's message.
-  Future<String> delete(String id) async {
-    final link = ref.keepAlive();
+  Future<String> propose(MentorTaskDraft draft) =>
+      _run((tasks) => tasks.propose(draft));
+
+  /// Sends what differs from [before], the task as the form opened.
+  Future<String> update(
+    String id,
+    MentorTaskDraft draft, {
+    required MentorTaskDraft before,
+  }) => _run((tasks) async {
     try {
-      return await ref.read(mentorTasksRepositoryProvider).delete(id);
+      return await tasks.update(id, draft, before: before);
+    } finally {
+      // After a refusal too: the task may be gone.
+      ref.invalidate(mentorTaskProvider(id));
+    }
+  });
+
+  Future<String> delete(String id) => _run((tasks) async {
+    try {
+      return await tasks.delete(id);
     } on Object {
       // Usually an Admin decided on it meanwhile: show where it is now.
       ref.invalidate(mentorTaskProvider(id));
       rethrow;
+    }
+  });
+
+  Future<String> _run(
+    Future<String> Function(MentorTasksRepository tasks) call,
+  ) async {
+    final link = ref.keepAlive();
+    try {
+      return await call(ref.read(mentorTasksRepositoryProvider));
     } finally {
       ref.invalidate(mentorTasksControllerProvider);
       link.close();

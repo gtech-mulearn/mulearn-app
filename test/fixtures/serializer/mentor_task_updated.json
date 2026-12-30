@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "PUT /api/v1/dashboard/mentor/tasks/<id>/",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/mentor/task_views.py MentorTaskDetailAPI",
+    "note": "Recorded by running the real view: every edit answers this, an empty one too."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": [
+        "Task updated and re-submitted for approval."
+      ]
+    },
+    "response": {}
+  }
+}

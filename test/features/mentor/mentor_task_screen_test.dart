@@ -161,6 +161,37 @@ void main() {
     expect(find.text('Task 1'), findsOneWidget);
   });
 
+  group('edit', () {
+    for (final (status, small, big) in [
+      ('pending', true, false),
+      ('changes_requested', false, true),
+      ('rejected', false, true),
+      // Any edit would take an approved task offline.
+      ('approved', false, false),
+      ('something_new', false, false),
+    ]) {
+      final where = small
+          ? 'is a small button on top'
+          : big
+          ? 'is the main button'
+          : 'is not offered';
+      testWidgets('$where for $status', (tester) async {
+        serve({'approval_status': status});
+        await pump(tester, at: '/mentor/tasks/task-1');
+
+        expect(find.text('Task 1'), findsOneWidget);
+        expect(
+          find.byTooltip('Edit task'),
+          small ? findsOneWidget : findsNothing,
+        );
+        expect(
+          find.widgetWithText(MuButton, 'Edit and send again'),
+          big ? findsOneWidget : findsNothing,
+        );
+      });
+    }
+  });
+
   group('delete', () {
     Future<void> confirmDelete(WidgetTester tester) async {
       await tester.tap(find.byTooltip('Delete task'));

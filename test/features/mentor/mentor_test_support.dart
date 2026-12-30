@@ -12,6 +12,7 @@ import 'package:mulearn_app/features/mentor/presentation/screens/availability_sc
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_hub_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_session_detail_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_sessions_screen.dart';
+import 'package:mulearn_app/features/mentor/presentation/screens/mentor_task_form_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_task_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_tasks_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/session_form_screen.dart';
@@ -79,6 +80,8 @@ Future<GoRouter> pumpMentor(
     GoRoute(path: '/mentor/requests', builder: (_, __) => const StudentRequestsScreen()),
     GoRoute(path: '/mentor/availability', builder: (_, __) => const AvailabilityScreen()),
     GoRoute(path: '/mentor/tasks', builder: (_, __) => const MentorTasksScreen()),
+    GoRoute(path: '/mentor/tasks/new', builder: (_, __) => const MentorTaskFormScreen()),
+    GoRoute(path: '/mentor/tasks/:id/edit', builder: (_, s) => MentorTaskFormScreen(taskId: s.pathParameters['id'])),
     GoRoute(path: '/mentor/tasks/:id', builder: (_, s) => MentorTaskScreen(id: s.pathParameters['id']!)),
     GoRoute(path: '/mentor/sessions/:id/edit', builder: (_, s) => SessionFormScreen(sessionId: s.pathParameters['id'])),
     GoRoute(path: '/mentor/sessions/:id', builder: (_, s) => MentorSessionDetailScreen(sessionId: s.pathParameters['id']!)),

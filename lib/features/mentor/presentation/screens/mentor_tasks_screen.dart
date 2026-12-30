@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
@@ -46,6 +47,12 @@ class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen> {
     final provider = mentorTasksControllerProvider(_filter);
     return MuWorkspacePage(
       title: 'Task requests',
+      bottom: MuButton(
+        label: 'New task request',
+        icon: LucideIcons.plus,
+        block: true,
+        onPressed: () => unawaited(context.push(RoutePaths.mentorTaskNew)),
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -17,10 +17,12 @@ import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/task_request_status.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/mentor_tasks_providers.dart';
+import 'package:mulearn_app/features/mentor/presentation/widgets/reviewer_note_card.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/task_request_labels.dart';
 
 /// One task a mentor proposed: where its review is, what the reviewer said,
-/// and its details. While it waits for approval it can be deleted.
+/// and its details. It can be edited until it is approved, and deleted while
+/// it waits.
 class MentorTaskScreen extends ConsumerStatefulWidget {
   const MentorTaskScreen({required this.id, super.key});
 
@@ -73,13 +75,38 @@ class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen> {
       _ => false,
     };
     final task = gone ? null : loaded.value;
+    final canEdit = task != null && task.status.canEdit;
+    // A task that was sent back is the mentor's move: its edit button says
+    // so. While it waits, editing and deleting are small actions on top.
+    final canDelete = task != null && task.status.canDelete;
+    void edit() =>
+        unawaited(context.push(RoutePaths.mentorTaskEditPath(widget.id)));
     return MuWorkspacePage(
       title: 'Task request',
-      action: task != null && task.status.canDelete
-          ? MuIconButton(
-              icon: LucideIcons.trash2,
-              tooltip: 'Delete task',
-              onPressed: _deleting ? null : () => unawaited(_delete(task)),
+      action: canDelete
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                MuIconButton(
+                  icon: LucideIcons.pencil,
+                  tooltip: 'Edit task',
+                  onPressed: _deleting ? null : edit,
+                ),
+                const SizedBox(width: MuSpacing.space2),
+                MuIconButton(
+                  icon: LucideIcons.trash2,
+                  tooltip: 'Delete task',
+                  onPressed: _deleting ? null : () => unawaited(_delete(task)),
+                ),
+              ],
+            )
+          : null,
+      bottom: canEdit && !canDelete
+          ? MuButton(
+              label: 'Edit and send again',
+              icon: LucideIcons.pencil,
+              block: true,
+              onPressed: edit,
             )
           : null,
       body: gone
@@ -113,13 +140,6 @@ class _TaskDetails extends StatelessWidget {
   const _TaskDetails({required this.task});
 
   final MentorTask task;
-
-  /// What the reviewer's note is about; null when it asks for nothing.
-  String? get _noteHeading => switch (task.status) {
-    TaskRequestStatus.changesRequested => 'What to change',
-    TaskRequestStatus.rejected => 'Why it was rejected',
-    _ => null,
-  };
 
   /// How often one learner can earn the task. The bot reads -1 as no limit;
   /// other values below 1 mean something only an Admin sets, so they are
@@ -164,28 +184,9 @@ class _TaskDetails extends StatelessWidget {
             style: mu.text.body.copyWith(color: mu.colors.ink2),
           ),
         ],
-        if ((_noteHeading, task.reviewerNote) case (
-          final heading?,
-          final note?,
-        )) ...[
+        if (ReviewerNoteCard.headingFor(task) != null) ...[
           const SizedBox(height: MuSpacing.space4),
-          MuSurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(heading, style: mu.text.label),
-                const SizedBox(height: 2),
-                Text(note, style: mu.text.body),
-                if (task.reviewedAt case final reviewed?) ...[
-                  const SizedBox(height: MuSpacing.space2),
-                  Text(
-                    'Reviewed ${formatDate(reviewed.toLocal())}',
-                    style: mu.text.caption,
-                  ),
-                ],
-              ],
-            ),
-          ),
+          ReviewerNoteCard(task: task),
         ],
         const MuSectionEyebrow('Description'),
         if (task.description case final description?)

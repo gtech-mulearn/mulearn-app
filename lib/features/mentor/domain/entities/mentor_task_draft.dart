@@ -97,8 +97,8 @@ abstract class MentorTaskDraft with _$MentorTaskDraft {
   /// `PUT mentor/tasks/<id>/`: only what differs from [before], the task as
   /// the form opened. Sending more does harm: the backend refuses an
   /// unchanged group the mentor has left, and `skill_ids: []` deletes the
-  /// skills. Don't send an empty one either: every PUT puts the task back in
-  /// review.
+  /// skills. An empty one does something too: every PUT puts the task back
+  /// in review.
   Map<String, Object?> toUpdateJson(MentorTaskDraft before) {
     final was = before._fields();
     return {

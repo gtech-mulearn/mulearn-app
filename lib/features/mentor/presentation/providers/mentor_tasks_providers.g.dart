@@ -182,21 +182,70 @@ final class MentorTaskFamily extends $Family
   String toString() => r'mentorTaskProvider';
 }
 
-/// Deletes a task and reloads the lists, even if the screen closed
-/// meanwhile (keep-alive). Errors are thrown to the caller, which shows
-/// them.
+/// What a task's group, type, level and skills are picked from. Kept for a
+/// little while, so opening the form again doesn't fetch them each time.
+
+@ProviderFor(mentorTaskChoices)
+final mentorTaskChoicesProvider = MentorTaskChoicesProvider._();
+
+/// What a task's group, type, level and skills are picked from. Kept for a
+/// little while, so opening the form again doesn't fetch them each time.
+
+final class MentorTaskChoicesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<MentorTaskChoices>,
+          MentorTaskChoices,
+          FutureOr<MentorTaskChoices>
+        >
+    with
+        $FutureModifier<MentorTaskChoices>,
+        $FutureProvider<MentorTaskChoices> {
+  /// What a task's group, type, level and skills are picked from. Kept for a
+  /// little while, so opening the form again doesn't fetch them each time.
+  MentorTaskChoicesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: noRetry,
+        name: r'mentorTaskChoicesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$mentorTaskChoicesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<MentorTaskChoices> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<MentorTaskChoices> create(Ref ref) {
+    return mentorTaskChoices(ref);
+  }
+}
+
+String _$mentorTaskChoicesHash() => r'4ac8f1689387774014de46da0a4de3a69f249a62';
+
+/// Proposing, changing and deleting a task. Each reloads the lists, even if
+/// the screen closed meanwhile (keep-alive), and returns the backend's
+/// message. Errors are thrown to the caller, which shows them.
 
 @ProviderFor(MentorTaskActions)
 final mentorTaskActionsProvider = MentorTaskActionsProvider._();
 
-/// Deletes a task and reloads the lists, even if the screen closed
-/// meanwhile (keep-alive). Errors are thrown to the caller, which shows
-/// them.
+/// Proposing, changing and deleting a task. Each reloads the lists, even if
+/// the screen closed meanwhile (keep-alive), and returns the backend's
+/// message. Errors are thrown to the caller, which shows them.
 final class MentorTaskActionsProvider
     extends $NotifierProvider<MentorTaskActions, void> {
-  /// Deletes a task and reloads the lists, even if the screen closed
-  /// meanwhile (keep-alive). Errors are thrown to the caller, which shows
-  /// them.
+  /// Proposing, changing and deleting a task. Each reloads the lists, even if
+  /// the screen closed meanwhile (keep-alive), and returns the backend's
+  /// message. Errors are thrown to the caller, which shows them.
   MentorTaskActionsProvider._()
     : super(
         from: null,
@@ -224,11 +273,11 @@ final class MentorTaskActionsProvider
   }
 }
 
-String _$mentorTaskActionsHash() => r'6f873c4479896058b241a00a68e1d37ae8741f93';
+String _$mentorTaskActionsHash() => r'66d7c37506b93145512c331a2d56fe35c2ccbf54';
 
-/// Deletes a task and reloads the lists, even if the screen closed
-/// meanwhile (keep-alive). Errors are thrown to the caller, which shows
-/// them.
+/// Proposing, changing and deleting a task. Each reloads the lists, even if
+/// the screen closed meanwhile (keep-alive), and returns the backend's
+/// message. Errors are thrown to the caller, which shows them.
 
 abstract class _$MentorTaskActions extends $Notifier<void> {
   void build();
