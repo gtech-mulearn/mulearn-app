@@ -122,6 +122,12 @@ class MentorTaskActions extends _$MentorTaskActions {
   @override
   void build() {}
 
+  /// Loads the lists and the hub's counts again: what they show of a task is
+  /// out of date.
+  void reloadLists() => ref
+    ..invalidate(mentorTasksControllerProvider)
+    ..invalidate(mentorTaskCountsProvider);
+
   Future<String> propose(MentorTaskDraft draft) =>
       _run((tasks) => tasks.propose(draft));
 
@@ -156,9 +162,7 @@ class MentorTaskActions extends _$MentorTaskActions {
     try {
       return await call(ref.read(mentorTasksRepositoryProvider));
     } finally {
-      ref
-        ..invalidate(mentorTasksControllerProvider)
-        ..invalidate(mentorTaskCountsProvider);
+      reloadLists();
       link.close();
     }
   }

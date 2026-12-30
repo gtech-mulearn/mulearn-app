@@ -17,6 +17,14 @@ abstract class MentorTask with _$MentorTask {
     String? description,
     int? karma,
 
+    /// Added to [karma] for work posted on Discord before [bonusUntil].
+    int? bonusKarma,
+    DateTime? bonusUntil,
+
+    /// The appraiser decides how much karma the work gets; [karma] and the
+    /// bonus don't count.
+    @Default(false) bool variableKarma,
+
     /// How many times one learner can earn it. The Discord bot reads -1 as
     /// no limit.
     @Default(1) int usageCount,
@@ -30,9 +38,21 @@ abstract class MentorTask with _$MentorTask {
     DateTime? createdAt,
     DateTime? reviewedAt,
 
-    /// Learners can do it. An approved task can be switched off later.
+    /// Learners can earn it. Staff can switch an approved task off, and one
+    /// that isn't approved on.
     @Default(false) bool active,
   }) = _MentorTask;
+
+  const MentorTask._();
+
+  /// Approved, but learners can't earn it now.
+  bool get isSwitchedOff => status == TaskRequestStatus.approved && !active;
+
+  /// Learners can earn it, though it isn't approved.
+  bool get isSwitchedOn =>
+      active &&
+      status != TaskRequestStatus.approved &&
+      status != TaskRequestStatus.unknown;
 }
 
 /// One page of the mentor's tasks, with the total the backend reports.

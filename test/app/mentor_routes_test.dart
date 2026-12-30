@@ -94,8 +94,15 @@ void main() {
     testWidgets('$path opens for a mentor and stays closed to others', (
       tester,
     ) async {
-      await open(tester, path, WorkspaceState.open);
+      final asked = await open(tester, path, WorkspaceState.open);
       expect(find.byType(screen), findsOneWidget);
+      // About one session or task: the one in the path.
+      if (RegExp('/([st]-1)').firstMatch(path) case final id?) {
+        expect(
+          asked.requests.map((r) => r.uri.path),
+          contains(endsWith('/${id[1]}/')),
+        );
+      }
 
       for (final (state, instead) in [
         (WorkspaceState.pending, find.byType(RolePendingBanner)),

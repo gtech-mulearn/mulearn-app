@@ -190,6 +190,30 @@ void main() {
 
       final task = await repository.get('task-1');
       expect((task.karma, task.usageCount), (250, 3));
+      expect(
+        (task.bonusKarma, task.bonusUntil, task.variableKarma),
+        (null, null, false),
+      );
+    });
+
+    test('reads a bonus with its end, and variable karma', () async {
+      final body = loadFixture('serializer/mentor_task_detail');
+      final response = body['response'] as Map<String, dynamic>;
+      adapter.routes['GET $_tasks/task-1/'] = (_) => FakeResponse(200, {
+        ...body,
+        'response': {
+          ...response,
+          'bonus_karma': 50,
+          'bonus_time': '2026-12-31T18:30:00Z',
+          'variable_karma': true,
+        },
+      });
+
+      final task = await repository.get('task-1');
+      expect(
+        (task.bonusKarma, task.bonusUntil, task.variableKarma),
+        (50, DateTime.utc(2026, 12, 31, 18, 30), true),
+      );
     });
 
     test('that is gone, or not theirs, is "not found"', () async {

@@ -13,14 +13,12 @@ String taskRequestStatusLabel(TaskRequestStatus status) => switch (status) {
   TaskRequestStatus.unknown => '',
 };
 
-/// Approved, then switched off: learners can't earn it.
-bool _switchedOff(MentorTask task) =>
-    task.status == TaskRequestStatus.approved && !task.active;
-
-/// [task]'s status in words.
+/// [task]'s status in words. It adds whether learners can earn the task when
+/// the status suggests otherwise.
 String taskRequestLabel(MentorTask task) {
   final status = taskRequestStatusLabel(task.status);
-  return _switchedOff(task) ? '$status, inactive' : status;
+  if (task.isSwitchedOff) return '$status, inactive';
+  return task.isSwitchedOn ? '$status, live' : status;
 }
 
 /// The icon of [task]'s status, and its colour in a row and in a pill.
@@ -42,7 +40,7 @@ String taskRequestLabel(MentorTask task) {
     tone: MuFeedTone.problem,
     pill: MuPillTone.danger,
   ),
-  TaskRequestStatus.approved when !_switchedOff(task) => (
+  TaskRequestStatus.approved when !task.isSwitchedOff => (
     icon: LucideIcons.check,
     tone: MuFeedTone.done,
     pill: MuPillTone.success,

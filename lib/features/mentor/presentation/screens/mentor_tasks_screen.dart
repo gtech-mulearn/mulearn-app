@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/search_debouncer.dart';
@@ -39,6 +40,24 @@ class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen> {
     _debouncer.dispose();
     _search.dispose();
     super.dispose();
+  }
+
+  /// Opens [task]'s page, which loads it fresh. If it changed or is gone
+  /// meanwhile, the row is out of date. Only then: a reload starts at the
+  /// first page again.
+  Future<void> _open(MentorTask task) async {
+    final page = ref.listenManual(mentorTaskProvider(task.id), (_, _) {});
+    await context.push(RoutePaths.mentorTaskPath(task.id));
+    final now = page.read();
+    page.close();
+    if (!mounted) return;
+    final gone = switch (now.error) {
+      ApiException(kind: ApiErrorKind.notFound) => true,
+      _ => false,
+    };
+    if (gone || (now.value ?? task) != task) {
+      ref.read(mentorTaskActionsProvider.notifier).reloadLists();
+    }
   }
 
   @override
@@ -154,6 +173,7 @@ class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen> {
                     itemBuilder: (context, task, i) => _TaskRow(
                       task: task,
                       divider: i < view.paged.items.length - 1,
+                      onTap: () => unawaited(_open(task)),
                     ),
                   ),
                 ),
@@ -165,10 +185,15 @@ class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen> {
 }
 
 class _TaskRow extends StatelessWidget {
-  const _TaskRow({required this.task, required this.divider});
+  const _TaskRow({
+    required this.task,
+    required this.divider,
+    required this.onTap,
+  });
 
   final MentorTask task;
   final bool divider;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -185,7 +210,7 @@ class _TaskRow extends StatelessWidget {
       trailing: karma == null ? null : MuFeedAmount('+${formatCount(karma)}'),
       trailingLabel: karma == null ? null : countOf(karma, 'karma', 'karma'),
       divider: divider,
-      onTap: () => unawaited(context.push(RoutePaths.mentorTaskPath(task.id))),
+      onTap: onTap,
     );
   }
 }

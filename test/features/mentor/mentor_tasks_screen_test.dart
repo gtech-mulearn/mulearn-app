@@ -182,6 +182,67 @@ void main() {
     }
   });
 
+  group('back from a task', () {
+    const task = '${_tasks}task-1/';
+    final recorded =
+        loadFixtureResponse('serializer/mentor_task_detail')!
+            as Map<String, dynamic>;
+
+    Future<void> openAndReturn(WidgetTester tester) async {
+      await pump(tester);
+      await tester.tap(find.text('Task 1'));
+      await settleMentor(tester);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('that didn’t change, the list stays as it was', (tester) async {
+      adapter.routes['GET $task'] = (_) =>
+          FakeResponse(200, okEnvelope(recorded));
+      await openAndReturn(tester);
+
+      expect(find.text('Task 1'), findsOneWidget);
+      expect(queriesTo(adapter, _tasks), hasLength(1));
+    });
+
+    testWidgets('that could not load, the list stays as it was', (
+      tester,
+    ) async {
+      adapter.routes['GET $task'] = (_) => const FakeResponse(-1, null);
+      await openAndReturn(tester);
+
+      expect(find.text('Task 1'), findsOneWidget);
+      expect(queriesTo(adapter, _tasks), hasLength(1));
+    });
+
+    testWidgets('that was approved meanwhile, the list says so too', (
+      tester,
+    ) async {
+      final approved = {'approval_status': 'approved', 'active': true};
+      adapter.routes['GET $task'] = (_) {
+        adapter.routes['GET $_tasks'] = (_) =>
+            FakeResponse(200, pagedEnvelope([row(approved)]));
+        return FakeResponse(200, okEnvelope({...recorded, ...approved}));
+      };
+      await openAndReturn(tester);
+
+      expect(queriesTo(adapter, _tasks), hasLength(2));
+      expect(find.text('Approved · #task-1 · Web Development'), findsOneWidget);
+    });
+
+    testWidgets('that is gone, it is off the list too', (tester) async {
+      adapter.routes['GET $task'] = (_) {
+        adapter.routes['GET $_tasks'] = (_) =>
+            FakeResponse(200, pagedEnvelope(const []));
+        return FakeResponse(400, loadFixture('serializer/mentor_task_missing'));
+      };
+      await openAndReturn(tester);
+
+      expect(queriesTo(adapter, _tasks), hasLength(2));
+      expect(find.text('Task 1'), findsNothing);
+    });
+  });
+
   testWidgets('scrolling to the end adds the next page', (tester) async {
     adapter.routes['GET $_tasks'] = (o) {
       final first = o.uri.queryParameters['pageIndex'] == '1';

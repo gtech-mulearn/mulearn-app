@@ -144,7 +144,7 @@ final class MentorTaskCountsProvider
   }
 }
 
-String _$mentorTaskCountsHash() => r'240eb8eef298e432ce235036143ea8a9a1f0bfb6';
+String _$mentorTaskCountsHash() => r'badc56f833be5b0fe9feb98df83f1541f9e6d34b';
 
 /// One of the mentor's tasks, fresh from the backend.
 
@@ -323,7 +323,7 @@ final class MentorTaskActionsProvider
   }
 }
 
-String _$mentorTaskActionsHash() => r'44e93e88c2905ffb95d2f6dc4ffc1df995b0966d';
+String _$mentorTaskActionsHash() => r'9c4282245288b26ba4e01e6a2296519f45393171';
 
 /// Proposing, changing and deleting a task. Each reloads the lists and the
 /// hub's counts, even if the screen closed meanwhile (keep-alive), and

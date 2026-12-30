@@ -15,7 +15,6 @@ import 'package:mulearn_app/core/widgets/mu_markdown.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task.dart';
-import 'package:mulearn_app/features/mentor/domain/entities/task_request_status.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/mentor_tasks_providers.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/reviewer_note_card.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/task_request_labels.dart';
@@ -53,7 +52,7 @@ class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen> {
           .delete(task.id);
       if (!mounted) return;
       MuToast.show(context, message: message, type: MuToastType.success);
-      context.canPop() ? context.pop() : context.go(RoutePaths.mentorTasks);
+      _leave();
     } on Object catch (e) {
       if (!mounted) return;
       setState(() => _deleting = false);
@@ -64,6 +63,10 @@ class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen> {
       );
     }
   }
+
+  /// Back, or to the list when the task was opened by a link.
+  void _leave() =>
+      context.canPop() ? context.pop() : context.go(RoutePaths.mentorTasks);
 
   @override
   Widget build(BuildContext context) {
@@ -110,12 +113,17 @@ class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen> {
             )
           : null,
       body: gone
-          ? const SingleChildScrollView(
+          ? SingleChildScrollView(
               padding: muListPadding,
               child: MuStateDisplay(
                 variant: MuStateVariant.notFound,
                 title: 'Task not found',
                 description: 'It may have been deleted.',
+                action: MuButton(
+                  label: 'Go back',
+                  variant: MuButtonVariant.ghost,
+                  onPressed: _leave,
+                ),
               ),
             )
           : loaded.when(
@@ -152,6 +160,25 @@ class _TaskDetails extends StatelessWidget {
     _ => null,
   };
 
+  /// What the bot adds, and until when. It adds nothing without an end, or
+  /// when the appraiser decides the karma.
+  String? get _bonus {
+    final (karma, until) = (task.bonusKarma ?? 0, task.bonusUntil);
+    if (karma <= 0 || until == null || task.variableKarma) return null;
+    return '+${formatCount(karma)} until ${formatDateTime(until.toLocal())}';
+  }
+
+  /// Whether learners can earn it, when its status suggests otherwise.
+  String? get _availability {
+    if (task.isSwitchedOff) {
+      return 'It was switched off after it was approved. Learners can’t earn '
+          'it now.';
+    }
+    return task.isSwitchedOn
+        ? 'It was switched on without an approval. Learners can earn it now.'
+        : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final mu = context.mu;
@@ -174,13 +201,13 @@ class _TaskDetails extends StatelessWidget {
               MuPill(status, tone: look.pill, icon: look.icon),
             if (karma != null)
               MuPill(countOf(karma, 'karma', 'karma'), tone: MuPillTone.volt),
+            if (task.variableKarma) const MuPill('Variable karma'),
           ],
         ),
-        if (task.status == TaskRequestStatus.approved && !task.active) ...[
+        if (_availability case final availability?) ...[
           const SizedBox(height: MuSpacing.space3),
           Text(
-            'It was switched off after it was approved. Learners can’t earn '
-            'it now.',
+            availability,
             style: mu.text.body.copyWith(color: mu.colors.ink2),
           ),
         ],
@@ -210,6 +237,7 @@ class _TaskDetails extends StatelessWidget {
                     ? 'None'
                     : task.skills.map((skill) => skill.name).join(', '),
               ),
+              if (_bonus case final bonus?) MuFact('Bonus karma', bonus),
               if (_usage case final usage?) MuFact('Can be earned', usage),
               if (task.createdAt case final created?)
                 MuFact('Proposed', formatDate(created.toLocal())),

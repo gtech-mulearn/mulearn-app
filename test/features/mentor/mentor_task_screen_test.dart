@@ -1,6 +1,10 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 
 import '../../support/fake_http_adapter.dart';
@@ -33,6 +37,10 @@ void main() {
 
   Future<GoRouter> pump(WidgetTester tester, {String at = '/mentor/tasks'}) =>
       pumpMentor(tester, adapter, at);
+
+  /// Straight to the task, as from a link: no list behind it.
+  Future<GoRouter> pumpTask(WidgetTester tester) =>
+      pump(tester, at: '/mentor/tasks/task-1');
 
   Future<void> open(WidgetTester tester) async {
     await pump(tester);
@@ -77,7 +85,7 @@ void main() {
           'rejection_reason': 'Add clear steps.',
           'reviewed_at': '2026-12-06T09:30:00Z',
         });
-        await pump(tester, at: '/mentor/tasks/task-1');
+        await pumpTask(tester);
 
         expect(find.text(heading), findsOneWidget);
         expect(find.text('Reviewed 6 Dec 2026'), findsOneWidget);
@@ -89,7 +97,7 @@ void main() {
     }
 
     testWidgets('is absent while the task waits', (tester) async {
-      await pump(tester, at: '/mentor/tasks/task-1');
+      await pumpTask(tester);
 
       expect(find.text('What to change'), findsNothing);
       expect(find.text('Why it was rejected'), findsNothing);
@@ -99,10 +107,77 @@ void main() {
   testWidgets('an approved task that was switched off says learners can’t '
       'earn it', (tester) async {
     serve({'approval_status': 'approved', 'active': false});
-    await pump(tester, at: '/mentor/tasks/task-1');
+    await pumpTask(tester);
 
     expect(find.widgetWithText(MuPill, 'Approved, inactive'), findsOneWidget);
     expect(find.textContaining('Learners can’t earn it'), findsOneWidget);
+  });
+
+  for (final (status, label) in [
+    ('pending', 'Awaiting approval, live'),
+    ('changes_requested', 'Changes requested, live'),
+    ('rejected', 'Rejected, live'),
+  ]) {
+    testWidgets('$status but switched on: says learners can earn it', (
+      tester,
+    ) async {
+      serve({'approval_status': status, 'active': true});
+      await pumpTask(tester);
+
+      expect(find.widgetWithText(MuPill, label), findsOneWidget);
+      expect(find.textContaining('Learners can earn it now'), findsOneWidget);
+    });
+  }
+
+  for (final (status, active) in [('pending', false), ('approved', true)]) {
+    testWidgets('$status as usual: nothing about being switched on or off', (
+      tester,
+    ) async {
+      serve({'approval_status': status, 'active': active});
+      await pumpTask(tester);
+
+      expect(find.text('Task 1'), findsOneWidget);
+      expect(find.textContaining('switched'), findsNothing);
+    });
+  }
+
+  group('karma', () {
+    const until = '2026-12-31T06:30:00Z';
+    final ends = formatDateTime(DateTime.parse(until).toLocal());
+
+    testWidgets('a bonus shows with its end', (tester) async {
+      serve({'bonus_karma': 1500, 'bonus_time': until});
+      await pumpTask(tester);
+
+      expect(fact('Bonus karma', '+1,500 until $ends'), findsOneWidget);
+      expect(find.text('Variable karma'), findsNothing);
+    });
+
+    // The bot adds none of these.
+    for (final (why, changes) in [
+      ('without an end', {'bonus_karma': 50, 'bonus_time': null}),
+      ('of 0', {'bonus_karma': 0, 'bonus_time': until}),
+      (
+        'on variable karma',
+        {'bonus_karma': 50, 'bonus_time': until, 'variable_karma': true},
+      ),
+    ]) {
+      testWidgets('a bonus $why is left out', (tester) async {
+        serve(changes);
+        await pumpTask(tester);
+
+        expect(find.text('Task 1'), findsOneWidget);
+        expect(find.text('Bonus karma'), findsNothing);
+      });
+    }
+
+    testWidgets('that the appraiser decides is marked', (tester) async {
+      serve({'variable_karma': true});
+      await pumpTask(tester);
+
+      expect(find.widgetWithText(MuPill, 'Variable karma'), findsOneWidget);
+      expect(find.widgetWithText(MuPill, '10 karma'), findsOneWidget);
+    });
   });
 
   testWidgets('what the backend left out is not shown as a blank', (
@@ -116,13 +191,44 @@ void main() {
       // A monthly limit an Admin can set: the bot reads -23 as 3 a month.
       'usage_count': -23,
     });
-    await pump(tester, at: '/mentor/tasks/task-1');
+    await pumpTask(tester);
 
     expect(find.text('No description yet.'), findsOneWidget);
     expect(find.textContaining('karma'), findsNothing);
     expect(fact('Level', 'None'), findsOneWidget);
     expect(fact('Skills', 'None'), findsOneWidget);
     expect(find.text('Can be earned'), findsNothing);
+  });
+
+  testWidgets('a usage count of 0 is left out', (tester) async {
+    serve({'usage_count': 0});
+    await pumpTask(tester);
+
+    expect(find.text('Task 1'), findsOneWidget);
+    expect(find.text('Can be earned'), findsNothing);
+  });
+
+  testWidgets('names every skill', (tester) async {
+    serve({
+      'skills': [
+        {'id': 'skill-git', 'name': 'Git', 'code': 'GIT'},
+        {'id': 'skill-flutter', 'name': 'Flutter', 'code': 'FLUTTER'},
+      ],
+    });
+    await pumpTask(tester);
+
+    expect(fact('Skills', 'Git, Flutter'), findsOneWidget);
+  });
+
+  testWidgets('its title is a heading for screen readers', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpTask(tester);
+
+    expect(
+      tester.getSemantics(find.text('Task 1')),
+      isSemantics(label: 'Task 1', isHeader: true),
+    );
+    semantics.dispose();
   });
 
   for (final (count, text) in [
@@ -132,7 +238,7 @@ void main() {
   ]) {
     testWidgets('usage count $count reads "$text"', (tester) async {
       serve({'usage_count': count});
-      await pump(tester, at: '/mentor/tasks/task-1');
+      await pumpTask(tester);
 
       expect(fact('Can be earned', text), findsOneWidget);
     });
@@ -141,7 +247,7 @@ void main() {
   testWidgets('a task that is gone says so', (tester) async {
     adapter.routes['GET $_task'] = (_) =>
         FakeResponse(400, loadFixture('serializer/mentor_task_missing'));
-    await pump(tester, at: '/mentor/tasks/task-1');
+    await pumpTask(tester);
 
     expect(
       tester.widget<MuStateDisplay>(find.byType(MuStateDisplay)).variant,
@@ -150,9 +256,50 @@ void main() {
     expect(find.text('Task not found'), findsOneWidget);
   });
 
+  for (final byLink in [false, true]) {
+    testWidgets('a task that is gone leads to the list, '
+        '${byLink ? 'opened by link' : 'opened from it'}', (tester) async {
+      adapter.routes['GET $_task'] = (_) =>
+          FakeResponse(400, loadFixture('serializer/mentor_task_missing'));
+      byLink ? await pumpTask(tester) : await open(tester);
+      await tester.tap(find.widgetWithText(MuButton, 'Go back'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Task not found'), findsNothing);
+      expect(find.text('Task requests'), findsOneWidget);
+      expect(find.text('Task 2'), findsOneWidget);
+    });
+  }
+
+  group('pull to refresh', () {
+    Future<void> pull(WidgetTester tester) async {
+      await tester.fling(find.text('Task 1'), const Offset(0, 500), 1000);
+      await tester.pump(const Duration(seconds: 1));
+      await settleMentor(tester);
+    }
+
+    testWidgets('shows where the review is now', (tester) async {
+      await pumpTask(tester);
+      serve({'approval_status': 'approved', 'active': true});
+      await pull(tester);
+
+      expect(sent('GET', _task), 2);
+      expect(find.widgetWithText(MuPill, 'Approved'), findsOneWidget);
+    });
+
+    testWidgets('that fails keeps the task on screen', (tester) async {
+      await pumpTask(tester);
+      adapter.routes['GET $_task'] = (_) => const FakeResponse(-1, null);
+      await pull(tester);
+
+      expect(sent('GET', _task), 2);
+      expect(find.widgetWithText(MuPill, 'Awaiting approval'), findsOneWidget);
+    });
+  });
+
   testWidgets('a failed load offers a retry', (tester) async {
     adapter.routes['GET $_task'] = (_) => const FakeResponse(-1, null);
-    await pump(tester, at: '/mentor/tasks/task-1');
+    await pumpTask(tester);
 
     serve();
     await tester.tap(find.widgetWithText(MuButton, 'Retry'));
@@ -177,7 +324,7 @@ void main() {
           : 'is not offered';
       testWidgets('$where for $status', (tester) async {
         serve({'approval_status': status});
-        await pump(tester, at: '/mentor/tasks/task-1');
+        await pumpTask(tester);
 
         expect(find.text('Task 1'), findsOneWidget);
         expect(
@@ -206,6 +353,12 @@ void main() {
       await settleMentor(tester);
 
       expect(
+        tester
+            .widget<MuButton>(find.widgetWithText(MuButton, 'Delete'))
+            .variant,
+        MuButtonVariant.danger,
+      );
+      expect(
         find.text(
           '“Task 1” is removed for good. You may not be able to use its '
           'hashtag again.',
@@ -233,6 +386,11 @@ void main() {
       expect(sent('DELETE', _task), 1);
       expect(find.text('Task deleted successfully.'), findsOneWidget);
       expect(find.text('Task requests'), findsOneWidget);
+      expect(
+        find.byTooltip('Back'),
+        findsNothing,
+        reason: 'the same list, not a second one on top',
+      );
       expect(sent('GET', _tasks), listed + 1);
       expect(find.text('Task 1'), findsNothing);
       expect(
@@ -249,10 +407,53 @@ void main() {
         200,
         okEnvelope(<String, dynamic>{}, message: 'Task deleted successfully.'),
       );
-      await pump(tester, at: '/mentor/tasks/task-1');
+      await pumpTask(tester);
       await confirmDelete(tester);
 
       expect(find.text('Task requests'), findsOneWidget);
+    });
+
+    testWidgets('can’t be started twice, and can be tried again when it '
+        'failed', (tester) async {
+      final reply = Completer<void>();
+      adapter.holds['DELETE $_task'] = reply.future;
+      adapter.routes['DELETE $_task'] = (_) => const FakeResponse(-1, null);
+      VoidCallback? action(String tooltip) => tester
+          .widget<MuIconButton>(
+            find.byWidgetPredicate(
+              (w) => w is MuIconButton && w.tooltip == tooltip,
+            ),
+          )
+          .onPressed;
+      await pumpTask(tester);
+      await confirmDelete(tester);
+
+      expect(sent('DELETE', _task), 1);
+      expect(action('Delete task'), isNull);
+      expect(action('Edit task'), isNull);
+
+      reply.complete();
+      await settleMentor(tester);
+      expect(find.textContaining('Could not reach the server'), findsOneWidget);
+      expect(action('Delete task'), isNotNull);
+      expect(action('Edit task'), isNotNull);
+    });
+
+    testWidgets('that fails after the mentor left does no harm', (
+      tester,
+    ) async {
+      final reply = Completer<void>();
+      adapter.holds['DELETE $_task'] = reply.future;
+      adapter.routes['DELETE $_task'] = (_) => const FakeResponse(-1, null);
+      await open(tester);
+      await confirmDelete(tester);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      reply.complete();
+      await settleMentor(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Task 1'), findsOneWidget);
     });
 
     testWidgets('refused because an Admin decided meanwhile: says why and '
@@ -288,7 +489,7 @@ void main() {
     for (final status in ['changes_requested', 'rejected', 'approved']) {
       testWidgets('is not offered for $status', (tester) async {
         serve({'approval_status': status, 'active': status == 'approved'});
-        await pump(tester, at: '/mentor/tasks/task-1');
+        await pumpTask(tester);
 
         expect(find.text('Task 1'), findsOneWidget);
         expect(find.byTooltip('Delete task'), findsNothing);

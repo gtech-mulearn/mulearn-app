@@ -626,5 +626,44 @@ void main() {
         await endToast(tester);
       });
     }
+
+    testWidgets('waits again on the list too, loaded once more', (
+      tester,
+    ) async {
+      final task =
+          loadFixtureResponse('serializer/mentor_task_detail')!
+              as Map<String, dynamic>;
+      var status = 'changes_requested';
+      adapter.routes.addAll({
+        'GET $_tasks': (_) => FakeResponse(
+          200,
+          pagedEnvelope([
+            {...task, 'approval_status': status},
+          ]),
+        ),
+        'GET $_task': (_) =>
+            FakeResponse(200, okEnvelope({...task, 'approval_status': status})),
+        'PUT $_task': (_) {
+          status = 'pending';
+          return recorded(200, 'mentor_task_updated');
+        },
+      });
+      await pump(tester, '/mentor/tasks');
+      await tester.tap(find.text('Task 1'));
+      await settleMentor(tester);
+      await tapButton(tester, 'Edit and send again');
+      await tapButton(tester, 'Send again');
+      // The toast covers Back until it is gone.
+      await endToast(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Awaiting approval · #task-1 · Web Development'),
+        findsOneWidget,
+      );
+      expect(sent('GET', _tasks), hasLength(2));
+    });
   });
 }
