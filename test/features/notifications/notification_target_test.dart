@@ -150,18 +150,21 @@ void main() {
       );
     });
 
-    test("an intern's monthly review notices open the dashboard's form", () {
+    test("an intern's monthly review notices open their reviews", () {
       for (final type in [
         'INTERN_MONTHLY_REVIEW_OPEN',
         'INTERN_MONTHLY_REVIEW_LAST_DAY',
       ]) {
         expect(
-          target(n(type: type, entityType: 'intern_monthly_review')),
-          WebPage(
-            Uri.parse(
-              'https://mulearn-dashboard.vercel.app/dashboard/intern/monthly-review',
+          target(
+            // The month, not a review: there may be none yet.
+            n(
+              type: type,
+              entityType: 'intern_monthly_review',
+              entityId: '2026-12',
             ),
           ),
+          const AppRoute('/intern/monthly-review'),
           reason: type,
         );
       }

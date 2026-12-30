@@ -164,9 +164,9 @@ NotificationTarget? _fromType(AppNotification n, Uri base) {
     case 'intern_karma_activity_log':
       return web('/dashboard/intern');
     // The month-end review window opening, and its last day (backend
-    // 13cd238e): the dashboard's form for it.
+    // 13cd238e): the list, which offers the form while it can be sent.
     case 'intern_monthly_review':
-      return web('/dashboard/intern/monthly-review');
+      return const AppRoute(RoutePaths.internReviews);
     case 'media_content':
       final show = _twitchShows[type];
       if (show == null) return const AppRoute(RoutePaths.weeklyTwitches);
