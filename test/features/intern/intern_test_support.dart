@@ -111,13 +111,14 @@ FakeHttpAdapter internAdapter({bool verified = true}) => FakeHttpAdapter({
       FakeResponse(200, loadFixture('serializer/intern_tasks')),
 });
 
-/// Opens the app's own intern routes, gate included, at [location].
+/// Opens the app's own intern routes, gate included, at [location]. [clock]
+/// is for a test in which time passes, or that plays at another time.
 Future<GoRouter> pumpIntern(
   WidgetTester tester,
   FakeHttpAdapter adapter,
   String location, {
   List<Uri>? opened,
-  DateTime? now,
+  DateTime Function()? clock,
   Size size = const Size(360, 1400),
   double textScale = 1,
 }) async {
@@ -129,7 +130,7 @@ Future<GoRouter> pumpIntern(
     overrides: [
       dioProvider.overrideWithValue(fakeDio(adapter)),
       tokenStorageProvider.overrideWithValue(tokens),
-      clockProvider.overrideWithValue(() => now ?? internTestNow),
+      clockProvider.overrideWithValue(clock ?? () => internTestNow),
       openExternalProvider.overrideWithValue((uri) async {
         opened?.add(uri);
         return true;
@@ -174,15 +175,30 @@ Future<void> settleIntern(WidgetTester tester) async {
   }
 }
 
-/// Long enough for a toast to leave; it covers the top bar.
+/// Long enough for a toast to leave, animation and all; it covers the top
+/// bar.
 Future<void> letToastLeave(WidgetTester tester) async {
-  await tester.pump(const Duration(seconds: 7));
-  await settleIntern(tester);
+  for (var i = 0; i < 9; i++) {
+    await tester.pump(const Duration(seconds: 1));
+  }
 }
 
 /// Goes back like the phone's own back button or gesture.
 Future<void> goBack(WidgetTester tester) async {
   await tester.binding.handlePopRoute();
+  await settleIntern(tester);
+}
+
+/// Leaves the app and comes back to it.
+Future<void> leaveAndComeBack(WidgetTester tester) async {
+  [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ].forEach(tester.binding.handleAppLifecycleStateChanged);
   await settleIntern(tester);
 }
 

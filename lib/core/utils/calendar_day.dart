@@ -18,6 +18,9 @@ DateTime indiaDay(DateTime instant) {
 DateTime addDays(DateTime day, int days) =>
     DateTime(day.year, day.month, day.day + days);
 
+/// The 1st of the month [day] is in.
+DateTime firstOfMonth(DateTime day) => DateTime(day.year, day.month);
+
 /// How many days [to] is after [from]; negative when it is before.
 int daysBetween(DateTime from, DateTime to) => DateTime.utc(
   to.year,

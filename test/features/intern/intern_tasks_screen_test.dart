@@ -423,6 +423,24 @@ void main() {
     });
   });
 
+  testWidgets('coming back on another day, what is due says so', (
+    tester,
+  ) async {
+    var now = internTestNow;
+    await pumpIntern(
+      tester,
+      internAdapter(),
+      '/intern/tasks',
+      clock: () => now,
+      size: _tall,
+    );
+    expect(inRow('Icon set clean-up', 'Not started · Due Fri 1 Jan'), findsOne);
+
+    now = now.add(const Duration(days: 1));
+    await leaveAndComeBack(tester);
+    expect(inRow('Icon set clean-up', 'Not started · Due tomorrow'), findsOne);
+  });
+
   testWidgets('fits a small phone with twice the text size', (tester) async {
     await pump(
       tester,

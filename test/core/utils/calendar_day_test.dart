@@ -33,6 +33,11 @@ void main() {
     expect(addDays(DateTime(2026, 12, 31, 14, 30), 1), DateTime(2027));
   });
 
+  test('the first of a day’s month', () {
+    expect(firstOfMonth(DateTime(2026, 12, 31, 14)), DateTime(2026, 12));
+    expect(firstOfMonth(DateTime(2027)), DateTime(2027));
+  });
+
   // Only a phone in such a zone can get these wrong: run with
   // TZ=America/New_York or TZ=Europe/London.
   test('days count across a night the clocks change', () {

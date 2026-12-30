@@ -6,9 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/missing_item.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
-import 'package:mulearn_app/core/utils/calendar_day.dart';
-import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
+import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/utils/search_debouncer.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/hides_outdated.dart';
@@ -105,7 +104,7 @@ class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
       InternTasksWithStatus(:final status) => status,
       _ => null,
     };
-    final today = indiaDay(ref.watch(clockProvider)());
+    final today = ref.watch(indiaTodayProvider);
     final team = ref.watch(internOverviewProvider).value?.team?.id;
     return MuWorkspacePage(
       title: 'Tasks',

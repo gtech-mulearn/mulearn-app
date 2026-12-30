@@ -7,10 +7,9 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
-import 'package:mulearn_app/core/utils/calendar_day.dart';
-import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
+import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/mu_plain_text.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task.dart';
@@ -148,7 +147,7 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
           _Appraisal(appraisal),
         ],
         const MuSectionEyebrow('Details'),
-        _Details(task, today: indiaDay(ref.watch(clockProvider)())),
+        _Details(task, today: ref.watch(indiaTodayProvider)),
       ],
     );
   }
