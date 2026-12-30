@@ -14,6 +14,7 @@ const _legend = {
   MuDayMark.done: 'Logged',
   MuDayMark.open: 'Can be logged',
   MuDayMark.missed: 'Missed',
+  MuDayMark.off: 'On leave',
 };
 
 Future<void> _pump(
@@ -235,6 +236,7 @@ void main() {
               28 => MuDayMark.done,
               30 => MuDayMark.open,
               25 => MuDayMark.missed,
+              24 => MuDayMark.off,
               _ => MuDayMark.plain,
             },
             meaning: null,
@@ -250,7 +252,9 @@ void main() {
         for (final day in [25, 28, 30, 31]) {
           expect(look(day).fontWeight, FontWeight.w700, reason: '$day');
         }
-        expect(look(3).fontWeight, FontWeight.w400);
+        for (final day in [3, 24]) {
+          expect(look(day).fontWeight, FontWeight.w400, reason: '$day');
+        }
 
         expect(
           shape(28),
@@ -284,7 +288,12 @@ void main() {
         expect(number(25), c.danger);
         expect(shape(3), isNot(paints..rrect()));
         expect(shape(3), isNot(paints..path()));
+        expect(shape(3), isNot(paints..line()));
         expect(number(3), c.ink2);
+        // A line under the number, which stays as it is.
+        expect(shape(24), paints..line(color: c.ink3, strokeWidth: 2));
+        expect(shape(24), isNot(paints..rrect()));
+        expect(number(24), c.ink2);
         // Today is told by its colour, weight and dot.
         expect(number(31), c.ink);
         expect(
@@ -405,17 +414,27 @@ void main() {
     expect(left('Logged'), lessThan(left('Can be logged')));
     expect(find.text('Missed'), findsOneWidget);
     final c = MuTheme.light().colors;
-    expect(
-      find
-          .descendant(
-            of: find
-                .ancestor(of: find.text('Logged'), matching: find.byType(Row))
-                .first,
-            matching: find.byType(CustomPaint),
-          )
-          .first,
-      paints..rrect(color: c.successTint),
+    Finder shape(String text) => find
+        .descendant(
+          of: find
+              .ancestor(of: find.text(text), matching: find.byType(Row))
+              .first,
+          matching: find.byType(CustomPaint),
+        )
+        .first;
+    expect(shape('Logged'), paints..rrect(color: c.successTint));
+    expect(shape('On leave'), paints..line(color: c.ink3));
+  });
+
+  testWidgets('today can be a day off, too', (tester) async {
+    final c = MuTheme.light().colors;
+    await _pump(
+      tester,
+      dayOf: (day) => (mark: MuDayMark.off, meaning: null, onTap: null),
     );
+    final style = tester.widget<Text>(find.text('31')).style!;
+    expect(style.color, c.ink);
+    expect(style.fontWeight, FontWeight.w700);
   });
 
   testWidgets('fits with large text, down to a small phone', (tester) async {

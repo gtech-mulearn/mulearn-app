@@ -22,6 +22,9 @@ enum MuDayMark {
 
   /// Was to be done, and wasn't: a dashed red outline.
   missed,
+
+  /// Nothing is to be done, because it is a day off: a grey line under it.
+  off,
 }
 
 /// One day of a [MuMonthCalendar]: its look, what a screen reader says after
@@ -188,7 +191,11 @@ class _Day extends StatelessWidget {
       MuDayMark.done => c.success,
       MuDayMark.open => c.cobaltText,
       MuDayMark.missed => c.danger,
-      MuDayMark.plain => isToday ? c.ink : c.ink2,
+      MuDayMark.off || MuDayMark.plain => isToday ? c.ink : c.ink2,
+    };
+    final stands = switch (mark) {
+      MuDayMark.done || MuDayMark.open || MuDayMark.missed => true,
+      MuDayMark.off || MuDayMark.plain => isToday,
     };
     final cell = Padding(
       // Belongs to the day, so a finger can land between two.
@@ -206,9 +213,7 @@ class _Day extends StatelessWidget {
                 style: mu.text.body.copyWith(
                   height: 1.2,
                   color: color,
-                  fontWeight: isToday || mark != MuDayMark.plain
-                      ? FontWeight.w700
-                      : FontWeight.w400,
+                  fontWeight: stands ? FontWeight.w700 : FontWeight.w400,
                 ),
               ),
               if (isToday)
@@ -266,16 +271,15 @@ class _DayShape extends StatelessWidget {
     final c = context.mu.colors;
     return CustomPaint(
       painter: _ShapePainter(
-        fill: mark == MuDayMark.done ? c.successTint : null,
+        mark: mark,
+        fill: c.successTint,
         line: switch (mark) {
           // Its fill is too light to tell from the card by itself.
           MuDayMark.done => c.success,
           MuDayMark.open => c.cobalt,
           MuDayMark.missed => c.danger,
-          MuDayMark.plain => null,
+          MuDayMark.off || MuDayMark.plain => c.ink3,
         },
-        dashed: mark == MuDayMark.missed,
-        width: mark == MuDayMark.open ? 2 : 1,
         radius: radius,
       ),
       child: size == null ? child : SizedBox.square(dimension: size),
@@ -285,17 +289,15 @@ class _DayShape extends StatelessWidget {
 
 class _ShapePainter extends CustomPainter {
   const _ShapePainter({
+    required this.mark,
     required this.fill,
     required this.line,
-    required this.dashed,
-    required this.width,
     required this.radius,
   });
 
-  final Color? fill;
-  final Color? line;
-  final bool dashed;
-  final double width;
+  final MuDayMark mark;
+  final Color fill;
+  final Color line;
   final double radius;
 
   static const _dash = 3.0;
@@ -306,30 +308,41 @@ class _ShapePainter extends CustomPainter {
       Offset.zero & size,
       Radius.circular(radius),
     );
-    if (fill case final fill?) {
-      canvas.drawRRect(shape, Paint()..color = fill);
-    }
-    final line = this.line;
-    if (line == null) return;
-    final pen = Paint()
+    Paint pen(double width) => Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = width
       ..color = line;
     // Inside the day, so two next to each other don't touch.
-    final edge = shape.deflate(width / 2);
-    if (!dashed) return canvas.drawRRect(edge, pen);
-    for (final part in (Path()..addRRect(edge)).computeMetrics()) {
-      for (var at = 0.0; at < part.length; at += 2 * _dash) {
-        canvas.drawPath(part.extractPath(at, at + _dash), pen);
-      }
+    RRect edge(double width) => shape.deflate(width / 2);
+    switch (mark) {
+      case MuDayMark.plain:
+        break;
+      case MuDayMark.done:
+        canvas
+          ..drawRRect(shape, Paint()..color = fill)
+          ..drawRRect(edge(1), pen(1));
+      case MuDayMark.open:
+        canvas.drawRRect(edge(2), pen(2));
+      case MuDayMark.missed:
+        for (final part in (Path()..addRRect(edge(1))).computeMetrics()) {
+          for (var at = 0.0; at < part.length; at += 2 * _dash) {
+            canvas.drawPath(part.extractPath(at, at + _dash), pen(1));
+          }
+        }
+      case MuDayMark.off:
+        final y = size.height - 4;
+        canvas.drawLine(
+          Offset(size.width * 0.2, y),
+          Offset(size.width * 0.8, y),
+          pen(2)..strokeCap = StrokeCap.round,
+        );
     }
   }
 
   @override
   bool shouldRepaint(_ShapePainter old) =>
+      old.mark != mark ||
       old.fill != fill ||
       old.line != line ||
-      old.dashed != dashed ||
-      old.width != width ||
       old.radius != radius;
 }
