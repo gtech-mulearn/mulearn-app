@@ -1259,6 +1259,78 @@ void main() {
       });
     }
 
+    testWidgets('an answer to an edit whose reply got lost is shown, not '
+        'replaced by the same edit', (tester) async {
+      await openEdit(tester);
+      await type(tester, 'Title', 'Task one');
+      failPut(
+        () =>
+            adapter.routes['GET $_task'] = (_) => const FakeResponse(-1, null),
+      );
+      await tapButton(tester, 'Save changes');
+      await endFailure(tester);
+      adapter.requests.clear();
+
+      // It had arrived, and a reviewer has looked at it since.
+      serve({
+        'title': 'Task one',
+        'approval_status': 'changes_requested',
+        'rejection_reason': 'Add steps.',
+      });
+      acceptPut();
+      await tapButton(tester, 'Save changes');
+      expect(sent('PUT', _task), isEmpty);
+      expect(find.text('Add steps.'), findsOneWidget);
+      await endFailure(tester);
+    });
+
+    testWidgets('what a refused save told of isn’t replaced by what was '
+        'loaded before it', (tester) async {
+      final router = await openEdit(tester);
+      await type(tester, 'Title', 'My title');
+      serve({'title': 'Their title', 'karma': 70});
+      unawaited(router.push('/mentor/tasks/task-1'));
+      await settleMentor(tester);
+      await tester.fling(
+        find.byType(ListView).last,
+        const Offset(0, 400),
+        1000,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await settleMentor(tester);
+      await pressBack(tester);
+      expect(typed(tester, 'Karma'), '70');
+
+      // It changed once more. The save finds out, but the task can't be
+      // loaded again after it.
+      var asked = 0;
+      adapter.routes['GET $_task'] = (_) => asked++ == 0
+          ? taskWith({'title': 'Their new title', 'karma': 80})
+          : const FakeResponse(-1, null);
+      await tapButton(tester, 'Save changes');
+      expect(asked, 2);
+      expect(typed(tester, 'Karma'), '80');
+      await endFailure(tester);
+      expect(typed(tester, 'Karma'), '80');
+    });
+
+    testWidgets(
+      'on a small phone the field that says so is brought into view',
+      (tester) async {
+        await openEdit(tester);
+        tester.view.physicalSize = const Size(1080, 1920);
+        await type(tester, 'Title', 'My title');
+        await tester.ensureVisible(field('Usage count'));
+        await tester.pump();
+        expect(field('Title').hitTestable(), findsNothing);
+
+        serve({'title': 'Their title'});
+        await tapButton(tester, 'Save changes');
+        expect(overtaken.hitTestable(), findsOneWidget);
+        await endFailure(tester);
+      },
+    );
+
     testWidgets('moved to a group the mentor isn’t in: that group is never '
         'sent, its made-up id would be refused', (tester) async {
       await openEdit(tester);
