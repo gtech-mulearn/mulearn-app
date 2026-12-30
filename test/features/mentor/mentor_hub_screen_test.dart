@@ -9,6 +9,7 @@ import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_hub_screen.dart';
+import 'package:mulearn_app/features/mentor/presentation/widgets/hub_group.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/no_scope_card.dart';
 
 import '../../support/fake_http_adapter.dart';
@@ -16,6 +17,13 @@ import '../../support/fake_secure_storage.dart';
 import '../../support/fixtures.dart';
 
 const _base = '/api/v1/dashboard/mentor';
+
+/// The page each of the hub's rows opens.
+const _rowPaths = {
+  'Session requests': '/mentor/requests',
+  'Weekly availability': '/mentor/availability',
+  'Your applications': '/mentor/applications',
+};
 
 /// Plan 4, Task 2 (M1): the mentor hub, laid out like audit 06 "M1 Mentor
 /// home": next sessions, requests, profile completion, totals, scopes.
@@ -69,6 +77,8 @@ void main() {
       initialLocation: '/mentor',
       routes: [
         GoRoute(path: '/mentor', builder: (_, __) => const MentorHubScreen()),
+        for (final path in _rowPaths.values)
+          GoRoute(path: path, builder: (_, __) => Text('page $path')),
       ],
     );
     addTearDown(router.dispose);
@@ -122,6 +132,77 @@ void main() {
           .map((e) => e.text),
       ['Next up', 'Sessions', 'You', 'Your mentoring', 'Your scopes'],
     );
+    expect(
+      {
+        for (final g in tester.widgetList<HubGroup>(find.byType(HubGroup)))
+          g.title: [for (final row in g.rows) row.title],
+      },
+      {
+        'Sessions': ['Session requests', 'Weekly availability'],
+        'You': ['Your applications'],
+      },
+    );
+  });
+
+  for (final MapEntry(key: row, value: path) in _rowPaths.entries) {
+    testWidgets('"$row" opens its page', (tester) async {
+      await pumpHub(tester);
+
+      await tester.tap(find.text(row));
+      await tester.pumpAndSettle();
+      expect(find.text('page $path'), findsOneWidget);
+    });
+  }
+
+  group('the session requests row', () {
+    MuFeedRow row(WidgetTester tester) => tester.widget<MuFeedRow>(
+      find.widgetWithText(MuFeedRow, 'Session requests'),
+    );
+    MuFeedTone tone(WidgetTester tester) =>
+        (row(tester).leading as MuFeedIcon).tone;
+    final pill = find.descendant(
+      of: find.widgetWithText(MuFeedRow, 'Session requests'),
+      matching: find.byType(MuPill),
+    );
+    FakeResponse waiting(int count) => FakeResponse(200, {
+      ...loadFixture('dev/mentor_student_requests'),
+      'response': {
+        'data': <Object>[],
+        'pagination': {'count': count, 'totalPages': 1, 'isNext': false},
+      },
+    });
+
+    // "None waiting" would be a guess: the mentor may have some.
+    testWidgets('says nothing about a count that failed', (tester) async {
+      adapter.routes['GET $_base/session/student-requests/'] = (_) =>
+          const FakeResponse(500, <String, Object>{});
+      await pumpHub(tester);
+
+      expect(row(tester).time, isNull);
+      expect(row(tester).trailingLabel, isNull);
+      expect(find.text('None waiting'), findsNothing);
+      expect(tone(tester), MuFeedTone.neutral);
+    });
+
+    testWidgets('is quiet when none wait', (tester) async {
+      adapter.routes['GET $_base/session/student-requests/'] = (_) =>
+          waiting(0);
+      await pumpHub(tester);
+
+      expect(row(tester).trailingLabel, 'None waiting');
+      expect(tone(tester), MuFeedTone.neutral);
+      expect(pill, findsNothing);
+    });
+
+    testWidgets('stands out when some wait', (tester) async {
+      adapter.routes['GET $_base/session/student-requests/'] = (_) =>
+          waiting(1);
+      await pumpHub(tester);
+
+      expect(row(tester).trailingLabel, '1 waiting');
+      expect(tone(tester), MuFeedTone.pending);
+      expect(tester.widget<MuPill>(pill).tone, MuPillTone.warning);
+    });
   });
 
   testWidgets('how many requests wait is on the row, for screen readers too', (
