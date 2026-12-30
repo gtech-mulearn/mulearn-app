@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/network/missing_item.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/reload_in_workspace.dart';
 import 'package:mulearn_app/core/utils/calendar_day.dart';
@@ -41,6 +42,15 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
   TimesheetActions get _timesheets =>
       ref.read(timesheetActionsProvider.notifier);
 
+  @override
+  void initState() {
+    super.initState();
+    // A form that was opened by a link leads here once it has saved.
+    final month = firstOfMonth(ref.read(indiaTodayProvider));
+    hideIfReloaded(monthTimesheetsProvider(month));
+    hideIfReloaded(timesheetDaysProvider);
+  }
+
   /// Loads all of the page again, which shows [month].
   Future<void> _reload(DateTime month) => reloadInWorkspace(ref, () {
     _timesheets.reload();
@@ -68,13 +78,21 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
   /// Opens [sheet]'s page, which loads it fresh. When it says something else
   /// afterwards, the month loads again, too.
   Future<void> _open(InternTimesheet sheet) async {
+    final month = monthTimesheetsProvider(firstOfMonth(sheet.day));
+    final before = ref.read(month);
     final page = ref.listenManual(internTimesheetProvider(sheet.id), (_, _) {});
     await context.push<void>(RoutePaths.internTimesheetPath(sheet.id));
     if (!mounted) return;
     final now = page.read();
     page.close();
-    if (!now.isLoading && !now.hasError && now.value == sheet) return;
-    final month = monthTimesheetsProvider(firstOfMonth(sheet.day));
+    if (!now.isMissing) {
+      // What it says now isn't known. After a change the month loads again,
+      // too.
+      if (now.isLoading || now.hasError) {
+        return hideIfReloaded(month, since: before);
+      }
+      if (now.value == sheet) return;
+    }
     if (!ref.read(month).isLoading) ref.invalidate(month);
     hideOutdated(month);
   }

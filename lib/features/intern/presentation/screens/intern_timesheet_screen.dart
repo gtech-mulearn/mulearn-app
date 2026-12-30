@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/widgets/hides_outdated.dart';
@@ -32,6 +33,13 @@ class InternTimesheetScreen extends ConsumerStatefulWidget {
 
 class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
     with HidesOutdated<InternTimesheetScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // A form that was opened by a link leads here once it has saved.
+    hideIfReloaded(internTimesheetProvider(widget.id));
+  }
+
   Future<void> _edit() async {
     final provider = internTimesheetProvider(widget.id);
     // It may have changed since this page was loaded.
@@ -118,7 +126,7 @@ class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
     if (sheet.team case final team?)
       MuFact(sheet.isCurrentTeam ? 'Team' : 'Previous team', team.name),
     if (sheet.createdAt case final created?)
-      MuFact('Logged', formatDateTime(created.toLocal())),
+      MuFact('Logged', formatDate(indiaDay(created))),
     if (sheet.editReason case final reason?)
       MuFact('Why it was changed', reason),
   ];

@@ -85,6 +85,9 @@ class _EditFormState extends ConsumerState<_EditForm>
   /// The fields as the form opened: only what differs from them is sent.
   late final TimesheetText _start = TimesheetText.of(widget.sheet);
   final _reason = TextEditingController();
+
+  /// What attempts that failed have sent; see [TimesheetChange.sentBefore].
+  var _sentBefore = const <String>{};
   bool _sending = false;
 
   @override
@@ -115,6 +118,7 @@ class _EditFormState extends ConsumerState<_EditForm>
       from: _start,
       to: typed,
       reason: _reason.text,
+      sentBefore: _sentBefore,
     );
     if (change.fields.isEmpty) {
       if (change.reason.trim().isEmpty) return _leave();
@@ -153,17 +157,16 @@ class _EditFormState extends ConsumerState<_EditForm>
       }
     }
     if (!mounted) return;
-    setState(() => _sending = false);
+    setState(() {
+      _sending = false;
+      _sentBefore = change.fields;
+    });
     showFailure(error);
   }
 
   void _done() {
     if (!mounted) return;
-    MuToast.show(
-      context,
-      message: 'Timesheet changed.',
-      type: MuToastType.success,
-    );
+    MuToast.show(context, message: 'Changes saved.', type: MuToastType.success);
     _leave(saved: true);
   }
 

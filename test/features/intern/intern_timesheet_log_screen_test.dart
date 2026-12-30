@@ -343,9 +343,19 @@ void main() {
     testWidgets('from a link leads to the month', (tester) async {
       await pump(tester);
       await fillIn(tester);
+      final reload = Completer<void>();
+      adapter.holds['GET $internBase/timesheets/'] = reload.future;
       await save(tester);
       expect(field('Hours worked'), findsNothing);
       expect(find.text('December 2026'), findsOneWidget);
+      // Without the day that was logged it isn't up to date.
+      expect(find.text('3 days, 20.25 hours'), findsNothing);
+      expect(find.text('You can log today.'), findsNothing);
+      expect(find.byType(MuDotsLoader), findsOneWidget);
+
+      reload.complete();
+      await settleIntern(tester);
+      expect(find.text('3 days, 20.25 hours'), findsOneWidget);
       await letToastLeave(tester);
     });
 

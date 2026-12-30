@@ -14,6 +14,11 @@ abstract class TimesheetChange with _$TimesheetChange {
 
     /// Why it was changed; the Lead sees it.
     required String reason,
+
+    /// The fields that attempts before this one sent. They failed, but can
+    /// be saved all the same, with only the answer lost. So these are sent
+    /// again, also when they say what they did at first.
+    @Default(<String>{}) Set<String> sentBefore,
   }) = _TimesheetChange;
 
   const TimesheetChange._();
@@ -24,8 +29,8 @@ abstract class TimesheetChange with _$TimesheetChange {
   /// The backend's name of the field, which [problems] uses.
   static const reasonField = 'edit_reason';
 
-  /// The fields that differ.
-  Set<String> get fields => to.changedFrom(from);
+  /// The fields to send.
+  Set<String> get fields => {...to.changedFrom(from), ...sentBefore};
 
   /// What is wrong, by field. The backend checks the same.
   Map<String, String> get problems => {

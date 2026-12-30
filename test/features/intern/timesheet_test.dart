@@ -53,6 +53,14 @@ void main() {
         {'description', 'end_of_day_note'},
       );
 
+      // What may be saved already is sent, whatever it says.
+      final sentBefore = change(from).copyWith(sentBefore: {'hours'});
+      expect(sentBefore.fields, {'hours'});
+      expect(sentBefore.copyWith(to: from.copyWith(blockers: '')).fields, {
+        'hours',
+        'blockers',
+      });
+
       expect(change(from).problems, isEmpty);
       expect(change(from, reason: ' ').problems, {
         'edit_reason': 'Say why you’re changing it.',

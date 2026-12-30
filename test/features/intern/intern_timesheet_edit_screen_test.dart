@@ -112,7 +112,7 @@ void main() {
       expect(sent(), [
         {'hours': 6.5, 'edit_reason': 'Counted lunch'},
       ]);
-      expect(find.text('Timesheet changed.'), findsOneWidget);
+      expect(find.text('Changes saved.'), findsOneWidget);
       expect(find.text('Edit timesheet'), findsNothing);
       await letToastLeave(tester);
     });
@@ -163,7 +163,7 @@ void main() {
       expect(find.text('Edit timesheet'), findsNothing);
       // The page below is as it was.
       expect(find.text('7 hours'), findsOneWidget);
-      expect(find.text('Timesheet changed.'), findsNothing);
+      expect(find.text('Changes saved.'), findsNothing);
     });
 
     testWidgets('a reason alone isn’t sent, and that is said', (tester) async {
@@ -249,11 +249,36 @@ void main() {
         loadFixture('serializer/intern_timesheet_edit_no_change'),
       );
       await save(tester);
-      expect(find.text('Timesheet changed.'), findsOneWidget);
+      expect(find.text('Changes saved.'), findsOneWidget);
       expect(find.text('Edit timesheet'), findsNothing);
       expect(find.text('6 hours'), findsOneWidget);
       await letToastLeave(tester);
     });
+  });
+
+  testWidgets('a change that may be saved all the same can be undone', (
+    tester,
+  ) async {
+    await open(tester);
+    await type(tester, {
+      'Hours worked': '6',
+      'Why you’re changing it': 'Counted lunch',
+    });
+    final works = adapter.routes[_change]!;
+    // It arrived, but the answer didn't.
+    adapter.routes[_change] = (_) => const FakeResponse(-1, null);
+    await save(tester);
+    await letToastLeave(tester);
+
+    adapter.routes[_change] = works;
+    await type(tester, {'Hours worked': '7'});
+    await save(tester);
+    expect(sent(), [
+      {'hours': 6.0, 'edit_reason': 'Counted lunch'},
+      {'hours': 7.0, 'edit_reason': 'Counted lunch'},
+    ]);
+    expect(find.text('Changes saved.'), findsOneWidget);
+    await letToastLeave(tester);
   });
 
   testWidgets('what was changed elsewhere meanwhile stays', (tester) async {
@@ -331,8 +356,10 @@ void main() {
     tester,
   ) async {
     await pumpIntern(tester, adapter, '$_page/edit');
+    final reload = Completer<void>();
     adapter.routes[_change] = (_) {
       answer({'hours': '6.00'});
+      adapter.holds[_sheet] = reload.future;
       return FakeResponse(
         200,
         loadFixture('serializer/intern_timesheet_edited'),
@@ -344,6 +371,12 @@ void main() {
     });
     await save(tester);
     expect(find.text('Edit timesheet'), findsNothing);
+    // The page doesn't show the old state.
+    expect(find.text('7 hours'), findsNothing);
+    expect(find.byType(MuDotsLoader), findsOneWidget);
+
+    reload.complete();
+    await settleIntern(tester);
     expect(find.text('6 hours'), findsOneWidget);
     await letToastLeave(tester);
   });
