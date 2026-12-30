@@ -36,6 +36,22 @@ class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen>
     with ClosesWhenDone<MentorTaskScreen> {
   bool _deleting = false;
 
+  /// The task as it was before it was sent again. It is not shown any more,
+  /// not even while the task loads again or when that fails.
+  MentorTask? _outdated;
+
+  Future<void> _edit() async {
+    final provider = mentorTaskProvider(widget.id);
+    // It may have been reviewed since this page was loaded.
+    ref.invalidate(provider);
+    final sent =
+        await context.push<bool>(RoutePaths.mentorTaskEditPath(widget.id)) ??
+        false;
+    if (!sent || !mounted) return;
+    // It has just begun to load again.
+    setState(() => _outdated = ref.read(provider).value);
+  }
+
   Future<void> _delete(MentorTask task) async {
     final sure = await showMuConfirm(
       context,
@@ -54,7 +70,7 @@ class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen>
           .delete(task.id);
       if (!mounted) return;
       MuToast.show(context, message: message, type: MuToastType.success);
-      _leave();
+      _leave(deleted: true);
     } on Object catch (e) {
       if (!mounted) return;
       setState(() => _deleting = false);
@@ -66,12 +82,18 @@ class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen>
     }
   }
 
-  void _leave() => closePage(orGoTo: RoutePaths.mentorTasks);
+  /// The list this was opened from is told whether the task was [deleted].
+  void _leave({bool deleted = false}) =>
+      closePage(orGoTo: RoutePaths.mentorTasks, result: deleted);
 
   @override
   Widget build(BuildContext context) {
     final provider = mentorTaskProvider(widget.id);
-    final loaded = ref.watch(provider);
+    final latest = ref.watch(provider);
+    // Without what came before: the outdated task, or the error on a retry.
+    final loaded = identical(latest.value, _outdated)
+        ? latest.unwrapPrevious()
+        : latest;
     // Also when it goes missing under a task that is already on screen.
     final gone = switch (loaded.error) {
       ApiException(kind: ApiErrorKind.notFound) => true,
@@ -82,12 +104,6 @@ class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen>
     // A task that was sent back is the mentor's move: its edit button says
     // so. While it waits, editing and deleting are small actions on top.
     final canDelete = task != null && task.status.canDelete;
-    void edit() {
-      // It may have been reviewed since this page was loaded.
-      ref.invalidate(provider);
-      unawaited(context.push(RoutePaths.mentorTaskEditPath(widget.id)));
-    }
-
     return MuWorkspacePage(
       title: 'Task request',
       action: canDelete
@@ -97,7 +113,7 @@ class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen>
                 MuIconButton(
                   icon: LucideIcons.pencil,
                   tooltip: 'Edit task',
-                  onPressed: _deleting ? null : edit,
+                  onPressed: _deleting ? null : () => unawaited(_edit()),
                 ),
                 const SizedBox(width: MuSpacing.space2),
                 MuIconButton(
@@ -113,7 +129,7 @@ class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen>
               label: 'Edit and send again',
               icon: LucideIcons.pencil,
               block: true,
-              onPressed: edit,
+              onPressed: () => unawaited(_edit()),
             )
           : null,
       body: gone

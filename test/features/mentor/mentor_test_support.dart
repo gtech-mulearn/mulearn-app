@@ -53,6 +53,16 @@ FakeHttpAdapter mentorAdapter() => FakeHttpAdapter({
       'GET $mentorBase/persona/status/': (_) => FakeResponse(200, loadFixture('dev/mentor_persona_status')),
     });
 
+/// What a task's type, level and skills are picked from.
+void serveTaskChoices(FakeHttpAdapter adapter) => adapter.routes.addAll({
+      for (final (path, fixture) in [
+        ('task/task-types', 'types'),
+        ('task/level', 'levels'),
+        ('skill/dropdown', 'skills'),
+      ])
+        'GET /api/v1/dashboard/$path/': (_) => FakeResponse(200, loadFixture('serializer/mentor_task_$fixture')),
+    });
+
 /// Pumps the mentor routes at [location] and returns the router.
 Future<GoRouter> pumpMentor(
   WidgetTester tester,

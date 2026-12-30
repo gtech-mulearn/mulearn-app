@@ -287,11 +287,13 @@ HubRow _tasksRow(
         : 'Tasks you propose for learners',
     status: toChange > 0 ? '$toChange to change' : null,
     urgent: toChange > 0,
-    onTap: () {
+    onTap: () async {
       // The list is kept for a while after it was open, so these counts may
       // be newer.
       ref.invalidate(mentorTasksControllerProvider);
-      context.push(RoutePaths.mentorTasks);
+      await context.push(RoutePaths.mentorTasks);
+      // Now it is the other way round.
+      if (context.mounted) ref.invalidate(mentorTaskCountsProvider);
     },
   );
 }

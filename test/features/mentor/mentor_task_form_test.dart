@@ -40,13 +40,8 @@ void main() {
       'GET $_tasks': (_) => recorded(200, 'mentor_tasks'),
       'POST $_tasks': (_) => recorded(200, 'mentor_task_created'),
       'PUT $_task': (_) => recorded(200, 'mentor_task_updated'),
-      'GET /api/v1/dashboard/task/task-types/': (_) =>
-          recorded(200, 'mentor_task_types'),
-      'GET /api/v1/dashboard/task/level/': (_) =>
-          recorded(200, 'mentor_task_levels'),
-      'GET /api/v1/dashboard/skill/dropdown/': (_) =>
-          recorded(200, 'mentor_task_skills'),
     });
+    serveTaskChoices(adapter);
     serve();
   });
 

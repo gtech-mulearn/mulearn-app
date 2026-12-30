@@ -29,6 +29,22 @@ void main() {
     return {...(page['data'] as List).last as Map<String, dynamic>, ...changes};
   }
 
+  /// Answers from [stored] like the backend: by status and search.
+  void serveStored(List<Map<String, dynamic>> stored) =>
+      adapter.routes['GET $_tasks'] = (o) {
+        final asked = o.uri.queryParameters;
+        final (status, search) = (asked['approval_status'], asked['search']);
+        return FakeResponse(
+          200,
+          pagedEnvelope([
+            for (final task in stored)
+              if ((status == null || task['approval_status'] == status) &&
+                  '${task['title']}'.contains(search ?? ''))
+                task,
+          ]),
+        );
+      };
+
   Future<void> pump(WidgetTester tester) =>
       pumpMentor(tester, adapter, '/mentor/tasks');
 
@@ -39,6 +55,27 @@ void main() {
     await tester.pump();
     await tester.tap(chip);
     await settleMentor(tester);
+  }
+
+  Future<void> search(WidgetTester tester, String text) async {
+    await tester.enterText(find.byType(TextField), text);
+    await tester.pump(const Duration(seconds: 1));
+    await settleMentor(tester);
+  }
+
+  bool selected(WidgetTester tester, String chip) => tester
+      .widget<MuFilterChip>(
+        find.widgetWithText(MuFilterChip, chip, skipOffstage: false),
+      )
+      .selected;
+
+  Future<void> scrollDown(WidgetTester tester) async {
+    await tester.fling(
+      find.byType(MuFeedRow).at(3),
+      const Offset(0, -900),
+      3000,
+    );
+    await tester.pumpAndSettle();
   }
 
   testWidgets('shows every task with its status, hashtag, group and karma', (
@@ -163,23 +200,182 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    for (final (search, chip, status) in [
+    for (final (text, chip, status) in [
       ('git', 'Rejected', 'rejected'),
       ('docker', 'Approved', 'approved'),
     ]) {
-      await tester.enterText(find.byType(TextField), search);
-      await tester.pump(const Duration(seconds: 1));
-      await settleMentor(tester);
+      await search(tester, text);
       await tapChip(tester, chip);
 
       expect(queriesTo(adapter, _tasks).last, {
         'pageIndex': '1',
         'perPage': '20',
         'sortBy': '-created_at',
-        'search': search,
+        'search': text,
         'approval_status': status,
       });
     }
+  });
+
+  testWidgets('another status starts at its first task', (tester) async {
+    serveStored([
+      for (final status in ['rejected', 'approved'])
+        for (var i = 1; i <= 40; i++)
+          row({
+            'id': '$status-$i',
+            'title': '$status no. $i',
+            'approval_status': status,
+          }),
+    ]);
+    await pump(tester);
+    await tapChip(tester, 'Rejected');
+    await tapChip(tester, 'Approved');
+    await scrollDown(tester);
+    expect(find.text('approved no. 1'), findsNothing);
+    await tapChip(tester, 'Rejected');
+
+    expect(find.text('rejected no. 1').hitTestable(), findsOneWidget);
+  });
+
+  group('a task just proposed', () {
+    late List<Map<String, dynamic>> stored;
+
+    setUp(() {
+      stored = [
+        for (var i = 1; i <= 40; i++)
+          row({
+            'id': 't-$i',
+            'title': 'Old no. $i',
+            'approval_status': i.isOdd ? 'rejected' : 'pending',
+          }),
+      ];
+      serveStored(stored);
+      serveTaskChoices(adapter);
+      adapter.routes['POST $_tasks'] = (o) {
+        final title = (o.data as Map)['title'];
+        stored.insert(0, row({'id': 'new', 'title': title}));
+        return FakeResponse(200, loadFixture('serializer/mentor_task_created'));
+      };
+    });
+
+    Future<void> openForm(WidgetTester tester) async {
+      await tester.tap(find.widgetWithText(MuButton, 'New task request'));
+      await settleMentor(tester);
+    }
+
+    Future<void> propose(WidgetTester tester) async {
+      await openForm(tester);
+      for (final (label, text) in [
+        ('Title', 'Brand new'),
+        ('Hashtag', '#brand-new'),
+      ]) {
+        await tester.enterText(find.widgetWithText(MuTextField, label), text);
+      }
+      await tester.tap(find.widgetWithText(MuSelectField, 'Type'));
+      await settleMentor(tester);
+      await tester.tap(find.text('Project').last);
+      await settleMentor(tester);
+      await tester.tap(find.widgetWithText(MuButton, 'Send for approval'));
+      await settleMentor(tester);
+      // Its message has gone by then.
+      await tester.pump(const Duration(seconds: 5));
+    }
+
+    final proposed = find.text('Brand new').hitTestable();
+
+    testWidgets('shows although the list was narrowed down', (tester) async {
+      await pump(tester);
+      await tapChip(tester, 'Rejected');
+      await search(tester, 'no. 3');
+      final asked = queriesTo(adapter, _tasks).length;
+      await propose(tester);
+
+      expect(proposed, findsOneWidget);
+      expect(selected(tester, 'All'), isTrue);
+      expect(find.text('no. 3'), findsNothing, reason: 'the search is empty');
+      expect(find.text('41 tasks'), findsOneWidget);
+      expect(
+        queriesTo(adapter, _tasks).skip(asked).where((q) => q.length == 3),
+        hasLength(1),
+        reason: 'the whole list is loaded once',
+      );
+
+      // The same search works again.
+      await search(tester, 'no. 3');
+      expect(proposed, findsNothing);
+      expect(find.text('Old no. 3'), findsOneWidget);
+    });
+
+    testWidgets('shows where tasks await approval, if that was open', (
+      tester,
+    ) async {
+      await pump(tester);
+      await tapChip(tester, 'Awaiting approval');
+      await propose(tester);
+
+      expect(proposed, findsOneWidget);
+      expect(selected(tester, 'Awaiting approval'), isTrue);
+    });
+
+    testWidgets('shows although the list was scrolled down', (tester) async {
+      await pump(tester);
+      await scrollDown(tester);
+      expect(find.text('Old no. 1'), findsNothing);
+      final reply = Completer<void>();
+      adapter.holds['GET $_tasks'] = reply.future;
+      await propose(tester);
+      expect(
+        find.text('Old no. 1').hitTestable(),
+        findsOneWidget,
+        reason: 'the others stay while it loads',
+      );
+
+      reply.complete();
+      await settleMentor(tester);
+      expect(proposed, findsOneWidget);
+    });
+
+    testWidgets('is the first one ever: shows too', (tester) async {
+      stored.clear();
+      await pump(tester);
+      expect(find.text('No task requests yet'), findsOneWidget);
+      await propose(tester);
+
+      expect(proposed, findsOneWidget);
+      expect(find.text('1 task'), findsOneWidget);
+    });
+
+    testWidgets('that the list can’t load: it says so rather than leave it '
+        'out', (tester) async {
+      await pump(tester);
+      final served = adapter.routes['GET $_tasks']!;
+      final created = adapter.routes['POST $_tasks']!;
+      adapter.routes['POST $_tasks'] = (o) {
+        adapter.routes['GET $_tasks'] = (_) => const FakeResponse(-1, null);
+        return created(o);
+      };
+      await propose(tester);
+      expect(find.text('Old no. 1'), findsNothing);
+
+      adapter.routes['GET $_tasks'] = served;
+      await tester.tap(find.widgetWithText(MuButton, 'Retry'));
+      await settleMentor(tester);
+      expect(proposed, findsOneWidget);
+    });
+
+    testWidgets('but not sent: the list stays as it was', (tester) async {
+      await pump(tester);
+      await tapChip(tester, 'Rejected');
+      await search(tester, 'no. 3');
+      final asked = queriesTo(adapter, _tasks).length;
+      await openForm(tester);
+      await tester.tap(find.byTooltip('Back'));
+      await settleMentor(tester);
+
+      expect(find.text('no. 3'), findsOneWidget);
+      expect(selected(tester, 'Rejected'), isTrue);
+      expect(queriesTo(adapter, _tasks), hasLength(asked));
+    });
   });
 
   group('back from a task', () {
@@ -230,52 +426,91 @@ void main() {
       expect(find.text('Approved · #task-1 · Web Development'), findsOneWidget);
     });
 
+    // Also when the list can't load again right then.
+    FakeResponse offline(_) => const FakeResponse(-1, null);
+
     testWidgets('that is gone, it is off the list too', (tester) async {
       adapter.routes['GET $task'] = (_) {
-        adapter.routes['GET $_tasks'] = (_) =>
-            FakeResponse(200, pagedEnvelope(const []));
+        adapter.routes['GET $_tasks'] = offline;
         return FakeResponse(400, loadFixture('serializer/mentor_task_missing'));
       };
       await openAndReturn(tester);
 
       expect(queriesTo(adapter, _tasks), hasLength(2));
       expect(find.text('Task 1'), findsNothing);
+      expect(find.text('Task 2'), findsOneWidget);
+      expect(find.text('3 tasks'), findsOneWidget);
     });
+
+    for (final only in [false, true]) {
+      testWidgets('that was deleted there, it is off the list too'
+          '${only ? ', which is empty then' : ''}', (tester) async {
+        if (only) serveStored([row()]);
+        adapter.routes['GET $task'] = (_) =>
+            FakeResponse(200, okEnvelope(recorded));
+        adapter.routes['DELETE $task'] = (_) {
+          adapter.routes['GET $_tasks'] = offline;
+          return FakeResponse(200, okEnvelope(<String, dynamic>{}));
+        };
+        await pump(tester);
+        await tester.tap(find.text('Task 1'));
+        await settleMentor(tester);
+        await tester.tap(find.byTooltip('Delete task'));
+        await settleMentor(tester);
+        await tester.tap(find.widgetWithText(MuButton, 'Delete'));
+        await settleMentor(tester);
+
+        expect(find.text('Task 1'), findsNothing);
+        expect(find.text('3 tasks'), only ? findsNothing : findsOneWidget);
+        expect(find.text('0 tasks'), findsNothing);
+        expect(
+          find.text('No task requests yet'),
+          only ? findsOneWidget : findsNothing,
+        );
+        expect(queriesTo(adapter, _tasks), hasLength(2));
+        await tester.pump(const Duration(seconds: 5));
+      });
+    }
   });
 
-  // The list is kept for two minutes after it was open.
-  testWidgets('opened from the hub, it is as new as the hub’s number', (
-    tester,
-  ) async {
-    var status = 'pending';
-    adapter.routes['GET $_tasks'] = (o) {
-      final asked = o.uri.queryParameters['approval_status'];
-      return FakeResponse(
-        200,
-        pagedEnvelope([
-          if (asked == null || asked == status)
-            row({'approval_status': status}),
-        ]),
-      );
-    };
+  // The list is kept for two minutes after it was open, and the hub stays
+  // open under it.
+  testWidgets('the list and the hub’s number are never older than each '
+      'other', (tester) async {
+    void review(String status) => serveStored([
+      row({'approval_status': status}),
+    ]);
+    review('pending');
     final router = await pumpMentor(tester, adapter, '/mentor');
+    expect(find.text('1 awaiting approval'), findsOneWidget);
+
+    // Reviewed while the hub was open: the list says so, and then the hub.
+    review('changes_requested');
     await tester.tap(find.text('Task requests'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Awaiting approval ·'), findsOneWidget);
+    expect(find.textContaining('Changes requested ·'), findsOneWidget);
+    final asked = queriesTo(adapter, _tasks).length;
     router.pop();
     await tester.pumpAndSettle();
+    expect(find.text('1 to change'), findsOneWidget);
+    expect(
+      queriesTo(adapter, _tasks),
+      hasLength(asked + 3),
+      reason: 'each of its three numbers once',
+    );
 
-    status = 'changes_requested';
+    // Reviewed again: the hub says so, and then the list.
+    review('rejected');
     await tester.fling(
       find.text('Mentor workspace'),
       const Offset(0, 1500),
       1000,
     );
     await tester.pumpAndSettle();
-    expect(find.text('1 to change'), findsOneWidget);
+    expect(find.text('1 to change'), findsNothing);
     await tester.tap(find.text('Task requests'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Changes requested ·'), findsOneWidget);
+    expect(find.textContaining('Rejected ·'), findsOneWidget);
   });
 
   testWidgets('scrolling to the end adds the next page', (tester) async {
@@ -313,9 +548,14 @@ void main() {
 
     adapter.routes['GET $_tasks'] = (_) =>
         FakeResponse(200, loadFixture('serializer/mentor_tasks'));
+    final reply = Completer<void>();
+    adapter.holds['GET $_tasks'] = reply.future;
     await tester.tap(find.widgetWithText(MuButton, 'Retry'));
     await settleMentor(tester);
+    expect(find.byType(MuDotsLoader), findsOneWidget, reason: 'it is trying');
 
+    reply.complete();
+    await settleMentor(tester);
     expect(find.text('Task 1'), findsOneWidget);
   });
 

@@ -284,7 +284,7 @@ class _TaskFormState extends ConsumerState<_TaskForm>
             );
       if (!mounted) return;
       MuToast.show(context, message: message, type: MuToastType.success);
-      _leave();
+      _leave(sent: true);
     } on Object catch (e) {
       if (!mounted) return;
       setState(() => _sending = false);
@@ -305,11 +305,13 @@ class _TaskFormState extends ConsumerState<_TaskForm>
     }
   }
 
-  void _leave() => closePage(
+  /// Whoever opened the form is told whether something was [sent].
+  void _leave({bool sent = false}) => closePage(
     orGoTo: switch (_task) {
       null => RoutePaths.mentorTasks,
       final task => RoutePaths.mentorTaskPath(task.id),
     },
+    result: sent,
   );
 
   /// Puts [errors] under their fields and brings the first into view: the

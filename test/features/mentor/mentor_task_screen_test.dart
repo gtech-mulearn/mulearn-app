@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
+import 'package:mulearn_app/features/mentor/presentation/screens/mentor_task_form_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_task_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/student_requests_screen.dart';
 
@@ -42,12 +44,13 @@ void main() {
       pumpMentor(tester, adapter, '/mentor/tasks/task-1');
 
   /// As a mentor gets there: from the hub to the list, then the task.
-  Future<void> open(WidgetTester tester) async {
+  Future<GoRouter> open(WidgetTester tester) async {
     final router = await pumpMentor(tester, adapter, '/mentor');
     unawaited(router.push('/mentor/tasks'));
     await settleMentor(tester);
     await tester.tap(find.text('Task 1'));
     await settleMentor(tester);
+    return router;
   }
 
   int sent(String method, String path) => adapter.requests
@@ -309,9 +312,14 @@ void main() {
     await pumpTask(tester);
 
     serve();
+    final reply = Completer<void>();
+    adapter.holds['GET $_task'] = reply.future;
     await tester.tap(find.widgetWithText(MuButton, 'Retry'));
     await settleMentor(tester);
+    expect(find.byType(MuDotsLoader), findsOneWidget, reason: 'it is trying');
 
+    reply.complete();
+    await settleMentor(tester);
     expect(find.text('Task 1'), findsOneWidget);
   });
 
@@ -344,6 +352,108 @@ void main() {
         );
       });
     }
+  });
+
+  group('back from the form', () {
+    final note = find.text('Add clear steps.');
+    final sentBack = find.widgetWithText(MuPill, 'Changes requested');
+    final waiting = find.widgetWithText(MuPill, 'Awaiting approval');
+    final edit = find.widgetWithText(MuButton, 'Edit and send again');
+    FakeResponse offline(_) => const FakeResponse(-1, null);
+
+    setUp(() {
+      serveTaskChoices(adapter);
+      serve({
+        'approval_status': 'changes_requested',
+        'rejection_reason': 'Add clear steps.',
+      });
+    });
+
+    /// Sends the task again as it is. [then] is what the backend does from
+    /// the moment it has it.
+    Future<void> sendAgain(WidgetTester tester, void Function() then) async {
+      adapter.routes['PUT $_task'] = (_) {
+        then();
+        return FakeResponse(200, loadFixture('serializer/mentor_task_updated'));
+      };
+      await tester.tap(edit);
+      await settleMentor(tester);
+      await tester.tap(find.widgetWithText(MuButton, 'Send again'));
+      await settleMentor(tester);
+    }
+
+    testWidgets('sent again, nothing of before shows, and then where it is '
+        'now', (tester) async {
+      final reply = Completer<void>();
+      await open(tester);
+      await sendAgain(tester, () {
+        serve();
+        adapter.holds['GET $_task'] = reply.future;
+      });
+      for (final old in [note, sentBack, edit]) {
+        expect(old, findsNothing);
+      }
+      expect(find.byType(MuDotsLoader), findsOneWidget);
+
+      reply.complete();
+      await settleMentor(tester);
+      expect(waiting, findsOneWidget);
+      expect(note, findsNothing);
+
+      // From here it is a task like any other: a failed refresh keeps it.
+      adapter.routes['GET $_task'] = offline;
+      await tester.fling(find.text('Task 1'), const Offset(0, 500), 1000);
+      await tester.pump(const Duration(seconds: 5));
+      expect(waiting, findsOneWidget);
+    });
+
+    testWidgets('sent again under another page, it is loaded when that one '
+        'closes', (tester) async {
+      final reply = Completer<void>();
+      adapter.holds['PUT $_task'] = reply.future;
+      final router = await open(tester);
+      await sendAgain(tester, serve);
+      unawaited(router.push('/mentor/requests'));
+      await settleMentor(tester);
+      reply.complete();
+      await tester.pump(const Duration(seconds: 5));
+      router.pop();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MentorTaskFormScreen), findsNothing);
+      expect(waiting, findsOneWidget);
+    });
+
+    testWidgets('sent again but not loaded since, it says so and can be '
+        'loaded again', (tester) async {
+      await open(tester);
+      await sendAgain(tester, () => adapter.routes['GET $_task'] = offline);
+      for (final old in [note, sentBack, edit]) {
+        expect(old, findsNothing);
+      }
+
+      serve();
+      await tester.tap(find.widgetWithText(MuButton, 'Retry'));
+      await settleMentor(tester);
+      expect(waiting, findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('left without sending, the task is still there', (
+      tester,
+    ) async {
+      await open(tester);
+      adapter.routes['GET $_task'] = offline;
+      await tester.tap(edit);
+      await settleMentor(tester);
+      expect(find.byType(MentorTaskFormScreen), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await settleMentor(tester);
+
+      for (final shown in [note, sentBack, edit]) {
+        expect(shown, findsOneWidget);
+      }
+    });
   });
 
   group('delete', () {

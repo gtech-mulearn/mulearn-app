@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/search_debouncer.dart';
@@ -35,6 +36,17 @@ class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen> {
   });
   MentorTaskFilter _filter = const MentorTaskFilter();
 
+  /// How many tasks were proposed from here. After each, the list starts at
+  /// the top again.
+  int _proposed = 0;
+
+  /// The rows without the task that was just proposed. If the list can't be
+  /// loaded again, the page says so instead of showing these.
+  PagedState<MentorTask>? _outdated;
+
+  /// Tasks that no longer exist. The list may not know yet.
+  final _gone = <String>{};
+
   @override
   void dispose() {
     _debouncer.dispose();
@@ -42,20 +54,41 @@ class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen> {
     super.dispose();
   }
 
+  /// Opens the form for a new task. Once it is sent, the list shows it: the
+  /// newest of the tasks that await approval.
+  Future<void> _propose() async {
+    final sent = await context.push<bool>(RoutePaths.mentorTaskNew) ?? false;
+    if (!sent || !mounted) return;
+    _search.clear();
+    _debouncer.reset();
+    const waiting = TaskRequestStatus.pending;
+    final filter = MentorTaskFilter(
+      status: _filter.status == waiting ? waiting : null,
+    );
+    setState(() {
+      _filter = filter;
+      _proposed++;
+      // It has just begun to load again.
+      _outdated = ref.read(mentorTasksControllerProvider(filter)).value?.paged;
+    });
+  }
+
   /// Opens [task]'s page, which loads it fresh. If it changed or is gone
   /// meanwhile, the row is out of date. Only then: a reload starts at the
   /// first page again.
   Future<void> _open(MentorTask task) async {
     final page = ref.listenManual(mentorTaskProvider(task.id), (_, _) {});
-    await context.push(RoutePaths.mentorTaskPath(task.id));
+    final deleted =
+        await context.push<bool>(RoutePaths.mentorTaskPath(task.id)) ?? false;
     final now = page.read();
     page.close();
     if (!mounted) return;
-    final gone = switch (now.error) {
+    final missing = switch (now.error) {
       ApiException(kind: ApiErrorKind.notFound) => true,
       _ => false,
     };
-    if (gone || (now.value ?? task) != task) {
+    if (deleted || missing) setState(() => _gone.add(task.id));
+    if (missing || (now.value ?? task) != task) {
       ref.read(mentorTaskActionsProvider.notifier).reloadLists();
     }
   }
@@ -64,13 +97,18 @@ class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen> {
   Widget build(BuildContext context) {
     final mu = context.mu;
     final provider = mentorTasksControllerProvider(_filter);
+    final latest = ref.watch(provider);
+    // Without what came before: the outdated rows, or the error on a retry.
+    final loaded = latest.hasError && identical(latest.value?.paged, _outdated)
+        ? latest.unwrapPrevious()
+        : latest;
     return MuWorkspacePage(
       title: 'Task requests',
       bottom: MuButton(
         label: 'New task request',
         icon: LucideIcons.plus,
         block: true,
-        onPressed: () => unawaited(context.push(RoutePaths.mentorTaskNew)),
+        onPressed: () => unawaited(_propose()),
       ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -121,62 +159,71 @@ class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen> {
             ),
           ),
           Expanded(
-            child: ref
-                .watch(provider)
-                .when(
-                  skipError: true,
-                  skipLoadingOnReload: true,
-                  loading: () => const Center(
-                    child: MuDotsLoader(label: 'Loading tasks…'),
+            child: loaded.when(
+              skipError: true,
+              skipLoadingOnReload: true,
+              loading: () =>
+                  const Center(child: MuDotsLoader(label: 'Loading tasks…')),
+              error: (error, _) => ErrorRetryView(
+                error: error,
+                onRetry: () => ref.invalidate(provider),
+              ),
+              data: (view) {
+                final all = view.paged.items;
+                final tasks = [
+                  for (final task in all)
+                    if (!_gone.contains(task.id)) task,
+                ];
+                return MuPagedListView<MentorTask>(
+                  // Another list starts at its top.
+                  key: ValueKey((_filter, _proposed)),
+                  state: view.paged.copyWith(items: tasks),
+                  grouped: true,
+                  padding: const EdgeInsets.fromLTRB(
+                    MuSpacing.space5,
+                    0,
+                    MuSpacing.space5,
+                    MuSpacing.space8,
                   ),
-                  error: (error, _) => ErrorRetryView(
-                    error: error,
-                    onRetry: () => ref.invalidate(provider),
-                  ),
-                  data: (view) => MuPagedListView<MentorTask>(
-                    state: view.paged,
-                    grouped: true,
-                    padding: const EdgeInsets.fromLTRB(
-                      MuSpacing.space5,
-                      0,
-                      MuSpacing.space5,
-                      MuSpacing.space8,
-                    ),
-                    onRefresh: () => ref.refresh(provider.future),
-                    onLoadMore: () => ref.read(provider.notifier).loadMore(),
-                    header: [
-                      if (view.paged.items.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: MuSpacing.space2),
-                          child: Text(
-                            countOf(view.count, 'task'),
-                            style: mu.text.caption,
+                  onRefresh: () => ref.refresh(provider.future),
+                  onLoadMore: () => ref.read(provider.notifier).loadMore(),
+                  header: [
+                    if (tasks.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: MuSpacing.space2),
+                        child: Text(
+                          countOf(
+                            view.count - (all.length - tasks.length),
+                            'task',
                           ),
+                          style: mu.text.caption,
                         ),
-                    ],
-                    empty: _filter.isEmpty
-                        ? const MuStateDisplay(
-                            variant: MuStateVariant.noTasks,
-                            size: MuStateSize.sm,
-                            title: 'No task requests yet',
-                            description:
-                                'Tasks you propose for your interest groups '
-                                'show up here. An admin approves each one '
-                                'before learners see it.',
-                          )
-                        : const MuStateDisplay(
-                            variant: MuStateVariant.noResults,
-                            size: MuStateSize.sm,
-                            title: 'No tasks match',
-                            description: 'Try another search or filter.',
-                          ),
-                    itemBuilder: (context, task, i) => _TaskRow(
-                      task: task,
-                      divider: i < view.paged.items.length - 1,
-                      onTap: () => unawaited(_open(task)),
-                    ),
+                      ),
+                  ],
+                  empty: _filter.isEmpty
+                      ? const MuStateDisplay(
+                          variant: MuStateVariant.noTasks,
+                          size: MuStateSize.sm,
+                          title: 'No task requests yet',
+                          description:
+                              'Tasks you propose for your interest groups '
+                              'show up here. An admin approves each one '
+                              'before learners see it.',
+                        )
+                      : const MuStateDisplay(
+                          variant: MuStateVariant.noResults,
+                          size: MuStateSize.sm,
+                          title: 'No tasks match',
+                          description: 'Try another search or filter.',
+                        ),
+                  itemBuilder: (context, task, i) => _TaskRow(
+                    task: task,
+                    divider: i < tasks.length - 1,
+                    onTap: () => unawaited(_open(task)),
                   ),
-                ),
+                );
+              },
+            ),
           ),
         ],
       ),
