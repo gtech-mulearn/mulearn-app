@@ -153,9 +153,9 @@ class _TaskDetails extends StatelessWidget {
 
   final MentorTask task;
 
-  /// How often one learner can earn the task. The bot reads -1 as no limit;
-  /// other values below 1 mean something only an Admin sets, so they are
-  /// left out.
+  /// How often one learner can earn the task. The bot reads -1 as no limit.
+  /// A mentor can't set another value below 1 here or on the dashboard, so
+  /// those are left out.
   String? get _usage => switch (task.usageCount) {
     1 => 'Once per learner',
     -1 => 'No limit',

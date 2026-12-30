@@ -3,7 +3,8 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 
 /// Shown when `mentor/overview/` lists nothing for a mentor: they are linked
 /// to no interest group, campus or company. A platform-wide mentor starts
-/// out like this.
+/// out like this. So does an IG Mentor whose groups an Admin changed under
+/// Manage users; they are still approved, so they can't apply again.
 class NoScopeCard extends StatelessWidget {
   const NoScopeCard({super.key});
 
@@ -15,13 +16,13 @@ class NoScopeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'No interest group, campus or company yet',
+            'You’re not linked to an interest group, campus or company',
             style: mu.text.title3,
           ),
           const SizedBox(height: MuSpacing.space1),
           Text(
-            'You can create sessions once you’re linked to one. Apply under '
-            'Your applications, or ask an admin.',
+            'You need one to create sessions here. Ask an admin to link you, '
+            'or apply under Your applications if you haven’t yet.',
             style: mu.text.body.copyWith(color: mu.colors.ink2),
           ),
         ],

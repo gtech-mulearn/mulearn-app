@@ -5,8 +5,8 @@ import 'package:mulearn_app/features/mentor/domain/entities/task_request_status.
 part 'mentor_task.freezed.dart';
 
 /// A task the mentor proposed. The backend lists all of theirs together, also
-/// the ones they proposed as an IG Lead or for a company; a company's has no
-/// group. It gives the group, type and level by name only.
+/// the ones they proposed as an IG Lead or for a company; a company's may
+/// have no group. It gives the group, type and level by name only.
 @freezed
 abstract class MentorTask with _$MentorTask {
   const factory MentorTask({

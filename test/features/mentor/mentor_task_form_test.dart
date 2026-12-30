@@ -424,13 +424,13 @@ void main() {
       await openNew(tester);
 
       expect(
-        find.text('You don’t mentor an interest group yet'),
+        find.text('You’re not linked to an interest group'),
         findsOneWidget,
       );
       expect(
         find.text(
-          'Every task belongs to an interest group you mentor. Apply for '
-          'one, or ask an admin to link you to it.',
+          'Every task belongs to an interest group you mentor. Ask an admin '
+          'to link you to one, or apply if you haven’t yet.',
         ),
         findsOneWidget,
       );
@@ -440,7 +440,7 @@ void main() {
       adapter.routes['GET $_groups'] = (_) =>
           FakeResponse(200, loadFixture('dev/mentor_ig_dropdown'));
       await tester.fling(
-        find.text('You don’t mentor an interest group yet'),
+        find.text('You’re not linked to an interest group'),
         const Offset(0, 400),
         1000,
       );
@@ -769,6 +769,38 @@ void main() {
       ]);
       await endToast(tester);
     });
+
+    // The backend drops such a skill, without a word, from a changed list.
+    for (final (skills, says) in [
+      (['Flutter'], null),
+      (
+        ['Flutter', 'Flash'],
+        'Flash is no longer offered. Changing the skills removes it.',
+      ),
+      (
+        ['Flash', 'Silverlight'],
+        'Flash, Silverlight are no longer offered. Changing the skills '
+            'removes them.',
+      ),
+    ]) {
+      testWidgets('with the skills $skills it says ${says ?? 'nothing'}', (
+        tester,
+      ) async {
+        serve({
+          'skills': [
+            for (final name in skills)
+              {'id': 'skill-${name.toLowerCase()}', 'name': name, 'code': name},
+          ],
+        });
+        await openEdit(tester);
+
+        final note = find.textContaining('no longer offered');
+        expect(
+          [for (final text in tester.widgetList<Text>(note)) text.data],
+          [?says],
+        );
+      });
+    }
 
     testWidgets('a mentor without any group can still change their task', (
       tester,

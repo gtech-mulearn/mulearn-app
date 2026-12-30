@@ -557,11 +557,9 @@ class _ScopeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final mu = context.mu;
     final m = scope.metrics;
-    // A company's number counts everyone linked to it, its owner and mentors
-    // included.
-    final who = scope.type == MentorScopeType.companyMentor
-        ? 'people'
-        : 'learners';
+    // A campus and a company count everyone linked to them, with their leads
+    // and mentors.
+    final who = scope.type == MentorScopeType.igMentor ? 'learners' : 'people';
     return MuSurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -34,12 +34,15 @@ abstract class MentorTaskChoices with _$MentorTaskChoices {
     interestGroups: _with(interestGroups, task.interestGroup),
     types: _with(types, task.type),
     levels: _with(levels, task.level),
-    skills: [
-      ...skills,
-      for (final skill in task.skills)
-        if (!skills.any((s) => s.id == skill.id)) skill,
-    ],
+    skills: [...skills, ...goneSkills(task)],
   );
+
+  /// [task]'s skills that are no longer offered. They stay on it as long as
+  /// an edit leaves the skills alone.
+  List<MentorChoice> goneSkills(MentorTask task) => [
+    for (final skill in task.skills)
+      if (!skills.any((s) => s.id == skill.id)) skill,
+  ];
 
   static List<MentorChoice> _with(List<MentorChoice> choices, String? name) =>
       name == null || idOf(choices, name) != null

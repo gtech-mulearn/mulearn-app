@@ -317,6 +317,8 @@ void main() {
       expect(all.types.map((c) => c.name), ['Course', 'Project']);
       expect(all.levels.map((c) => c.name), ['lvl2']);
       expect(all.skills.map((c) => c.name), ['Flutter']);
+      expect(gone.goneSkills(task), task.skills);
+      expect(choices.goneSkills(task), isEmpty);
       // The form can show each as picked…
       expect(start.interestGroupId, all.interestGroups.first.id);
       expect(start.typeId, all.types.first.id);

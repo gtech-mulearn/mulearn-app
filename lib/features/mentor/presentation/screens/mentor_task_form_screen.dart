@@ -113,10 +113,10 @@ class _NoInterestGroup extends ConsumerWidget {
       padding: muListPadding,
       child: MuStateDisplay(
         variant: MuStateVariant.noResults,
-        title: 'You don’t mentor an interest group yet',
+        title: 'You’re not linked to an interest group',
         description:
-            'Every task belongs to an interest group you mentor. Apply for '
-            'one, or ask an admin to link you to it.',
+            'Every task belongs to an interest group you mentor. Ask an admin '
+            'to link you to one, or apply if you haven’t yet.',
         action: MuButton(
           label: 'Your applications',
           onPressed: () =>
@@ -172,6 +172,25 @@ class _TaskFormState extends ConsumerState<_TaskForm>
     null => widget.choices,
     final task => widget.choices.including(task),
   };
+
+  /// The backend drops a skill that is no longer offered from a changed
+  /// list, without a word.
+  String? get _skillsHelp {
+    final gone = switch (widget.editing) {
+      null => const <String>[],
+      final task => [
+        for (final skill in widget.choices.goneSkills(task)) skill.name,
+      ],
+    };
+    return switch (gone) {
+      [] => null,
+      [final name] =>
+        '$name is no longer offered. Changing the skills removes it.',
+      _ =>
+        '${gone.join(', ')} are no longer offered. Changing the skills '
+            'removes them.',
+    };
+  }
 
   /// The reviewer sent the task back: saving it asks for another review.
   bool get _sendsAgain => switch (widget.editing?.status) {
@@ -413,6 +432,7 @@ class _TaskFormState extends ConsumerState<_TaskForm>
         label: 'Skills (optional)',
         hint: 'Pick skills',
         searchHint: 'Search skills',
+        help: _skillsHelp,
         options: [
           for (final skill in choices.skills) MuOption(skill.id, skill.name),
         ],

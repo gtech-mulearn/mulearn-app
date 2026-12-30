@@ -533,8 +533,8 @@ void main() {
     await tester.scrollUntilVisible(find.byType(NoScopeCard), 300);
     expect(
       find.text(
-        'You can create sessions once you’re linked to one. Apply under '
-        'Your applications, or ask an admin.',
+        'You need one to create sessions here. Ask an admin to link you, '
+        'or apply under Your applications if you haven’t yet.',
       ),
       findsOneWidget,
     );
@@ -569,7 +569,8 @@ void main() {
     });
   }
 
-  testWidgets('a campus scope shows its own learners and circles', (
+  // The backend counts everyone linked to the campus, its lead included.
+  testWidgets('a campus scope shows its own people and circles', (
     tester,
   ) async {
     adapter.routes['GET $_base/overview/'] = (_) =>
@@ -577,7 +578,7 @@ void main() {
     await pumpHub(tester);
 
     await tester.scrollUntilVisible(find.text('Campus mentor'), 300);
-    expect(find.text('3 of 5 learners active'), findsOneWidget);
+    expect(find.text('3 of 5 people active'), findsOneWidget);
     expect(activeShares(tester), [3 / 5, 0]);
     // The campus and the interest group have two each.
     expect(find.text('2 circles'), findsNWidgets(2));
