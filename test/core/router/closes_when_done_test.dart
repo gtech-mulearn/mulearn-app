@@ -33,10 +33,10 @@ void main() {
     return router;
   }
 
-  /// The form's work is done.
-  void finish(WidgetTester tester) => tester
+  /// The form's work is done, with [result] for whoever opened it.
+  void finish(WidgetTester tester, [Object? result]) => tester
       .state<_FormState>(find.byType(_Form, skipOffstage: false))
-      .closePage(orGoTo: '/list');
+      .closePage(orGoTo: '/list', result: result);
 
   final form = find.byType(_Form, skipOffstage: false);
 
@@ -71,6 +71,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(router.state.uri.path, to);
       expect(form, findsNothing);
+    });
+  }
+
+  for (final waits in [false, true]) {
+    testWidgets('hands its result to the page it was opened from'
+        '${waits ? ', also when it had to wait' : ''}', (tester) async {
+      final router = await pump(tester, '/hub');
+      Object? result;
+      unawaited(router.push('/form').then((value) => result = value));
+      await tester.pumpAndSettle();
+      if (waits) {
+        unawaited(router.push('/other'));
+        await tester.pumpAndSettle();
+      }
+      finish(tester, 'saved');
+      await tester.pumpAndSettle();
+      if (waits) router.pop();
+      await tester.pumpAndSettle();
+
+      expect(router.state.uri.path, '/hub');
+      expect(result, 'saved');
     });
   }
 
