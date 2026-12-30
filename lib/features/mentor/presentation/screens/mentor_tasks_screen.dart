@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/search_debouncer.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
@@ -13,7 +17,8 @@ import 'package:mulearn_app/features/mentor/presentation/providers/mentor_tasks_
 import 'package:mulearn_app/features/mentor/presentation/widgets/task_request_labels.dart';
 
 /// The tasks a mentor proposed for their interest groups, newest first: a
-/// search, a chip per status, and where each task's review is.
+/// search, a chip per status, and where each task's review is. A row opens
+/// the task.
 class MentorTasksScreen extends ConsumerStatefulWidget {
   const MentorTasksScreen({super.key});
 
@@ -173,6 +178,7 @@ class _TaskRow extends StatelessWidget {
       trailing: karma == null ? null : MuFeedAmount('+${formatCount(karma)}'),
       trailingLabel: karma == null ? null : countOf(karma, 'karma', 'karma'),
       divider: divider,
+      onTap: () => unawaited(context.push(RoutePaths.mentorTaskPath(task.id))),
     );
   }
 }

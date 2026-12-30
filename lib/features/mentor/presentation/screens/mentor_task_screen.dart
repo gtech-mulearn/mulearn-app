@@ -1,0 +1,221 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/core/utils/count_format.dart';
+import 'package:mulearn_app/core/utils/date_format.dart';
+import 'package:mulearn_app/core/utils/level_label.dart';
+import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/core/widgets/mu_markdown.dart';
+import 'package:mulearn_app/core/widgets/mu_refresh.dart';
+import 'package:mulearn_app/core/widgets/mu_state_display.dart';
+import 'package:mulearn_app/features/mentor/domain/entities/mentor_task.dart';
+import 'package:mulearn_app/features/mentor/domain/entities/task_request_status.dart';
+import 'package:mulearn_app/features/mentor/presentation/providers/mentor_tasks_providers.dart';
+import 'package:mulearn_app/features/mentor/presentation/widgets/task_request_labels.dart';
+
+/// One task a mentor proposed: where its review is, what the reviewer said,
+/// and its details. While it waits for approval it can be deleted.
+class MentorTaskScreen extends ConsumerStatefulWidget {
+  const MentorTaskScreen({required this.id, super.key});
+
+  final String id;
+
+  @override
+  ConsumerState<MentorTaskScreen> createState() => _MentorTaskScreenState();
+}
+
+class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen> {
+  bool _deleting = false;
+
+  Future<void> _delete(MentorTask task) async {
+    final sure = await showMuConfirm(
+      context,
+      title: 'Delete this task?',
+      body:
+          '“${task.title}” is removed for good. You may not be able to use '
+          'its hashtag again.',
+      confirmLabel: 'Delete',
+      destructive: true,
+    );
+    if (!sure || !mounted) return;
+    setState(() => _deleting = true);
+    try {
+      final message = await ref
+          .read(mentorTaskActionsProvider.notifier)
+          .delete(task.id);
+      if (!mounted) return;
+      MuToast.show(context, message: message, type: MuToastType.success);
+      context.canPop() ? context.pop() : context.go(RoutePaths.mentorTasks);
+    } on Object catch (e) {
+      if (!mounted) return;
+      setState(() => _deleting = false);
+      MuToast.show(
+        context,
+        message: ApiException.messageFor(e),
+        type: MuToastType.error,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = mentorTaskProvider(widget.id);
+    final loaded = ref.watch(provider);
+    // Also when it goes missing under a task that is already on screen.
+    final gone = switch (loaded.error) {
+      ApiException(kind: ApiErrorKind.notFound) => true,
+      _ => false,
+    };
+    final task = gone ? null : loaded.value;
+    return MuWorkspacePage(
+      title: 'Task request',
+      action: task != null && task.status.canDelete
+          ? MuIconButton(
+              icon: LucideIcons.trash2,
+              tooltip: 'Delete task',
+              onPressed: _deleting ? null : () => unawaited(_delete(task)),
+            )
+          : null,
+      body: gone
+          ? const SingleChildScrollView(
+              padding: muListPadding,
+              child: MuStateDisplay(
+                variant: MuStateVariant.notFound,
+                title: 'Task not found',
+                description: 'It may have been deleted.',
+              ),
+            )
+          : loaded.when(
+              skipError: true,
+              skipLoadingOnReload: true,
+              loading: () =>
+                  const Center(child: MuDotsLoader(label: 'Loading the task…')),
+              error: (error, _) => ErrorRetryView(
+                error: error,
+                onRetry: () => ref.invalidate(provider),
+              ),
+              data: (task) => MuRefresh(
+                onRefresh: () => ref.refresh(provider.future),
+                child: _TaskDetails(task: task),
+              ),
+            ),
+    );
+  }
+}
+
+class _TaskDetails extends StatelessWidget {
+  const _TaskDetails({required this.task});
+
+  final MentorTask task;
+
+  /// What the reviewer's note is about; null when it asks for nothing.
+  String? get _noteHeading => switch (task.status) {
+    TaskRequestStatus.changesRequested => 'What to change',
+    TaskRequestStatus.rejected => 'Why it was rejected',
+    _ => null,
+  };
+
+  /// How often one learner can earn the task. The bot reads -1 as no limit;
+  /// other values below 1 mean something only an Admin sets, so they are
+  /// left out.
+  String? get _usage => switch (task.usageCount) {
+    1 => 'Once per learner',
+    -1 => 'No limit',
+    final count when count > 1 =>
+      'Up to ${formatCount(count)} times per learner',
+    _ => null,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final mu = context.mu;
+    final status = taskRequestLabel(task);
+    final look = taskRequestLook(task);
+    final karma = task.karma;
+    return ListView(
+      padding: muListPadding,
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        Text(task.hashtag, style: mu.text.code.copyWith(color: mu.colors.ink2)),
+        const SizedBox(height: MuSpacing.space1),
+        Semantics(header: true, child: Text(task.title, style: mu.text.title2)),
+        const SizedBox(height: MuSpacing.space3),
+        Wrap(
+          spacing: MuSpacing.space2,
+          runSpacing: MuSpacing.space2,
+          children: [
+            if (status.isNotEmpty)
+              MuPill(status, tone: look.pill, icon: look.icon),
+            if (karma != null)
+              MuPill(countOf(karma, 'karma', 'karma'), tone: MuPillTone.volt),
+          ],
+        ),
+        if (task.status == TaskRequestStatus.approved && !task.active) ...[
+          const SizedBox(height: MuSpacing.space3),
+          Text(
+            'It was switched off after it was approved. Learners can’t earn '
+            'it now.',
+            style: mu.text.body.copyWith(color: mu.colors.ink2),
+          ),
+        ],
+        if ((_noteHeading, task.reviewerNote) case (
+          final heading?,
+          final note?,
+        )) ...[
+          const SizedBox(height: MuSpacing.space4),
+          MuSurfaceCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(heading, style: mu.text.label),
+                const SizedBox(height: 2),
+                Text(note, style: mu.text.body),
+                if (task.reviewedAt case final reviewed?) ...[
+                  const SizedBox(height: MuSpacing.space2),
+                  Text(
+                    'Reviewed ${formatDate(reviewed.toLocal())}',
+                    style: mu.text.caption,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+        const MuSectionEyebrow('Description'),
+        if (task.description case final description?)
+          MuMarkdown(description)
+        else
+          const MuEmptyLine('No description yet.'),
+        const MuSectionEyebrow('Details'),
+        MuSurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MuFact('Interest group', task.interestGroup ?? 'None'),
+              MuFact('Type', task.type ?? 'None'),
+              MuFact(
+                'Level',
+                task.level == null ? 'None' : levelLabel(task.level),
+              ),
+              MuFact(
+                'Skills',
+                task.skills.isEmpty
+                    ? 'None'
+                    : task.skills.map((skill) => skill.name).join(', '),
+              ),
+              if (_usage case final usage?) MuFact('Can be earned', usage),
+              if (task.createdAt case final created?)
+                MuFact('Proposed', formatDate(created.toLocal())),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

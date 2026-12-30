@@ -13,7 +13,7 @@ String taskRequestStatusLabel(TaskRequestStatus status) => switch (status) {
   TaskRequestStatus.unknown => '',
 };
 
-/// Approved, then switched off by an Admin: learners don't see it.
+/// Approved, then switched off: learners can't earn it.
 bool _switchedOff(MentorTask task) =>
     task.status == TaskRequestStatus.approved && !task.active;
 

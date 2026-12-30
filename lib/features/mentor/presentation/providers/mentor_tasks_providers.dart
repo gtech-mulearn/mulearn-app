@@ -77,3 +77,32 @@ class MentorTasksController extends _$MentorTasksController {
     }
   }
 }
+
+/// One of the mentor's tasks, fresh from the backend.
+@Riverpod(retry: noRetry)
+Future<MentorTask> mentorTask(Ref ref, String id) =>
+    ref.watch(mentorTasksRepositoryProvider).get(id);
+
+/// Deletes a task and reloads the lists, even if the screen closed
+/// meanwhile (keep-alive). Errors are thrown to the caller, which shows
+/// them.
+@riverpod
+class MentorTaskActions extends _$MentorTaskActions {
+  @override
+  void build() {}
+
+  /// Returns the backend's message.
+  Future<String> delete(String id) async {
+    final link = ref.keepAlive();
+    try {
+      return await ref.read(mentorTasksRepositoryProvider).delete(id);
+    } on Object {
+      // Usually an Admin decided on it meanwhile: show where it is now.
+      ref.invalidate(mentorTaskProvider(id));
+      rethrow;
+    } finally {
+      ref.invalidate(mentorTasksControllerProvider);
+      link.close();
+    }
+  }
+}

@@ -98,3 +98,152 @@ abstract class _$MentorTasksController extends $AsyncNotifier<MentorTasksView> {
     return element.handleCreate(ref, () => build(_$args));
   }
 }
+
+/// One of the mentor's tasks, fresh from the backend.
+
+@ProviderFor(mentorTask)
+final mentorTaskProvider = MentorTaskFamily._();
+
+/// One of the mentor's tasks, fresh from the backend.
+
+final class MentorTaskProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<MentorTask>,
+          MentorTask,
+          FutureOr<MentorTask>
+        >
+    with $FutureModifier<MentorTask>, $FutureProvider<MentorTask> {
+  /// One of the mentor's tasks, fresh from the backend.
+  MentorTaskProvider._({
+    required MentorTaskFamily super.from,
+    required String super.argument,
+  }) : super(
+         retry: noRetry,
+         name: r'mentorTaskProvider',
+         isAutoDispose: true,
+         dependencies: null,
+         $allTransitiveDependencies: null,
+       );
+
+  @override
+  String debugGetCreateSourceHash() => _$mentorTaskHash();
+
+  @override
+  String toString() {
+    return r'mentorTaskProvider'
+        ''
+        '($argument)';
+  }
+
+  @$internal
+  @override
+  $FutureProviderElement<MentorTask> $createElement($ProviderPointer pointer) =>
+      $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<MentorTask> create(Ref ref) {
+    final argument = this.argument as String;
+    return mentorTask(ref, argument);
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is MentorTaskProvider && other.argument == argument;
+  }
+
+  @override
+  int get hashCode {
+    return argument.hashCode;
+  }
+}
+
+String _$mentorTaskHash() => r'2cb8b5dea494b9c6978c98a3c8011fd8e99b993d';
+
+/// One of the mentor's tasks, fresh from the backend.
+
+final class MentorTaskFamily extends $Family
+    with $FunctionalFamilyOverride<FutureOr<MentorTask>, String> {
+  MentorTaskFamily._()
+    : super(
+        retry: noRetry,
+        name: r'mentorTaskProvider',
+        dependencies: null,
+        $allTransitiveDependencies: null,
+        isAutoDispose: true,
+      );
+
+  /// One of the mentor's tasks, fresh from the backend.
+
+  MentorTaskProvider call(String id) =>
+      MentorTaskProvider._(argument: id, from: this);
+
+  @override
+  String toString() => r'mentorTaskProvider';
+}
+
+/// Deletes a task and reloads the lists, even if the screen closed
+/// meanwhile (keep-alive). Errors are thrown to the caller, which shows
+/// them.
+
+@ProviderFor(MentorTaskActions)
+final mentorTaskActionsProvider = MentorTaskActionsProvider._();
+
+/// Deletes a task and reloads the lists, even if the screen closed
+/// meanwhile (keep-alive). Errors are thrown to the caller, which shows
+/// them.
+final class MentorTaskActionsProvider
+    extends $NotifierProvider<MentorTaskActions, void> {
+  /// Deletes a task and reloads the lists, even if the screen closed
+  /// meanwhile (keep-alive). Errors are thrown to the caller, which shows
+  /// them.
+  MentorTaskActionsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'mentorTaskActionsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$mentorTaskActionsHash();
+
+  @$internal
+  @override
+  MentorTaskActions create() => MentorTaskActions();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void>(value),
+    );
+  }
+}
+
+String _$mentorTaskActionsHash() => r'6f873c4479896058b241a00a68e1d37ae8741f93';
+
+/// Deletes a task and reloads the lists, even if the screen closed
+/// meanwhile (keep-alive). Errors are thrown to the caller, which shows
+/// them.
+
+abstract class _$MentorTaskActions extends $Notifier<void> {
+  void build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<void, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<void, void>,
+              void,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
