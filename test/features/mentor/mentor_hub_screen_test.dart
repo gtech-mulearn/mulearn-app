@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/config/flavor_config.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
@@ -78,7 +81,7 @@ void main() {
       bar.value,
   ];
 
-  Future<void> pumpHub(WidgetTester tester, {DateTime? now}) async {
+  Future<GoRouter> pumpHub(WidgetTester tester, {DateTime? now}) async {
     final tokens = TokenStorage(FakeSecureStorage());
     await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
     final container = ProviderContainer(
@@ -117,6 +120,16 @@ void main() {
     for (var i = 0; i < 8; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
+    return router;
+  }
+
+  Future<void> pullDown(WidgetTester tester) async {
+    await tester.fling(
+      find.text('Mentor workspace'),
+      const Offset(0, 1500),
+      1000,
+    );
+    await tester.pumpAndSettle();
   }
 
   testWidgets(
@@ -255,36 +268,72 @@ void main() {
   });
 
   group('the task requests row', () {
+    const about = 'Tasks you propose for learners';
     final row = find.widgetWithText(MuFeedRow, 'Task requests');
+    String? caption(WidgetTester tester) => tester.widget<MuFeedRow>(row).time;
     String? status(WidgetTester tester) =>
         tester.widget<MuFeedRow>(row).trailingLabel;
     final pill = find.descendant(of: row, matching: find.byType(MuPill));
+    FakeResponse failed(_) => const FakeResponse(500, <String, Object>{});
 
-    for (final (counts, text, urgent) in [
-      (<String, int>{}, null, false),
-      ({'approved': 4, 'rejected': 1}, null, false),
-      ({'pending': 3, 'approved': 1}, '3 in review', false),
+    for (final (counts, below, beside) in [
+      (<String, int>{}, about, null),
+      ({'approved': 4, 'rejected': 1}, about, null),
+      ({'pending': 3, 'approved': 1}, '3 awaiting approval', null),
       // What the mentor has to do goes before what they wait for.
-      ({'pending': 3, 'changes_requested': 1}, '1 to change', true),
-      ({'changes_requested': 2}, '2 to change', true),
+      ({'pending': 3, 'changes_requested': 1}, about, '1 to change'),
+      ({'changes_requested': 2}, about, '2 to change'),
     ]) {
-      testWidgets('with $counts it says ${text ?? 'nothing'}', (tester) async {
+      testWidgets('with $counts it says ${beside ?? below}', (tester) async {
         serveTasks(counts);
         await pumpHub(tester);
 
-        expect(status(tester), text);
-        expect(pill, urgent ? findsOneWidget : findsNothing);
+        expect(caption(tester), below);
+        expect(status(tester), beside);
+        expect(pill, beside == null ? findsNothing : findsOneWidget);
+        final icon = tester.widget<MuFeedRow>(row).leading as MuFeedIcon;
+        expect(icon.icon, LucideIcons.clipboardList);
+        expect(
+          icon.tone,
+          beside == null ? MuFeedTone.event : MuFeedTone.pending,
+        );
       });
     }
 
-    testWidgets('is there without a number when that fails', (tester) async {
-      adapter.routes['GET $_base/tasks/'] = (_) =>
-          const FakeResponse(500, <String, Object>{});
-      await pumpHub(tester);
+    // Any of the three counts can fail. A mentor who has something to change
+    // must not read that all is on its way.
+    for (final failing in [null, 'changes_requested', 'pending']) {
+      testWidgets('is there without a number when '
+          '${failing ?? 'counting all'} fails', (tester) async {
+        serveTasks(const {'pending': 3, 'changes_requested': 1});
+        final counted = adapter.routes['GET $_base/tasks/']!;
+        adapter.routes['GET $_base/tasks/'] = (o) =>
+            o.uri.queryParameters['approval_status'] == failing
+            ? failed(o)
+            : counted(o);
+        await pumpHub(tester);
 
-      expect(row, findsOneWidget);
-      expect(status(tester), isNull);
-    });
+        expect(caption(tester), about);
+        expect(status(tester), isNull);
+      });
+    }
+
+    for (final (failing, counts, beside) in [
+      ('tasks', {'changes_requested': 1}, '1 to change'),
+      ('overview', <String, int>{}, null),
+    ]) {
+      testWidgets('stays as it was when loading $failing again fails', (
+        tester,
+      ) async {
+        serveTasks(counts);
+        await pumpHub(tester);
+        adapter.routes['GET $_base/$failing/'] = failed;
+        await pullDown(tester);
+
+        expect(row, findsOneWidget);
+        expect(status(tester), beside);
+      });
+    }
 
     testWidgets('a mentor without tasks costs one small request', (
       tester,
@@ -307,6 +356,7 @@ void main() {
     for (final (what, counts, there) in [
       ('has none', <String, int>{}, false),
       ('has one already', {'approved': 1}, true),
+      ('may have one, as counting failed', null, true),
     ]) {
       testWidgets('for a mentor without an interest group who $what: '
           '${there ? 'shown' : 'not shown'}', (tester) async {
@@ -314,7 +364,11 @@ void main() {
           200,
           loadFixture('serializer/mentor_overview_company'),
         );
-        serveTasks(counts);
+        if (counts == null) {
+          adapter.routes['GET $_base/tasks/'] = failed;
+        } else {
+          serveTasks(counts);
+        }
         await pumpHub(tester);
 
         expect(row, there ? findsOneWidget : findsNothing);
@@ -322,14 +376,36 @@ void main() {
       });
     }
 
+    testWidgets('never flashes up for a mentor who turns out to have none', (
+      tester,
+    ) async {
+      adapter.routes['GET $_base/overview/'] = (_) =>
+          FakeResponse(200, loadFixture('serializer/mentor_overview_company'));
+      final counted = Completer<void>();
+      adapter.holds['GET $_base/tasks/'] = counted.future;
+      await pumpHub(tester);
+
+      expect(find.text('YOUR SCOPES'), findsOneWidget);
+      expect(row, findsNothing);
+      counted.complete();
+      await tester.pumpAndSettle();
+      expect(row, findsNothing);
+    });
+
     testWidgets('pulling down counts again', (tester) async {
       await pumpHub(tester);
       serveTasks(const {'changes_requested': 1});
-      await tester.fling(
-        find.text('Mentor workspace'),
-        const Offset(0, 1500),
-        1000,
-      );
+      await pullDown(tester);
+
+      expect(status(tester), '1 to change');
+    });
+
+    testWidgets('opening the hub again counts again', (tester) async {
+      final router = await pumpHub(tester);
+      router.go('/mentor/availability');
+      await tester.pumpAndSettle();
+      serveTasks(const {'changes_requested': 1});
+      router.go('/mentor');
       await tester.pumpAndSettle();
 
       expect(status(tester), '1 to change');

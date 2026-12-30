@@ -84,8 +84,8 @@ class MentorTasksController extends _$MentorTasksController {
 }
 
 /// How many tasks the mentor proposed, how many of them the reviewer wants
-/// changed and how many still wait for a review.
-typedef MentorTaskCounts = ({int all, int toChange, int inReview});
+/// changed and how many await approval.
+typedef MentorTaskCounts = ({int all, int toChange, int pending});
 
 /// For the hub. A mentor without tasks costs one request; the backend counts
 /// one status at a time, so the others cost three.
@@ -93,12 +93,12 @@ typedef MentorTaskCounts = ({int all, int toChange, int inReview});
 Future<MentorTaskCounts> mentorTaskCounts(Ref ref) async {
   final tasks = ref.watch(mentorTasksRepositoryProvider);
   final all = await tasks.count();
-  if (all == 0) return (all: 0, toChange: 0, inReview: 0);
-  final [toChange, inReview] = await Future.wait([
+  if (all == 0) return (all: 0, toChange: 0, pending: 0);
+  final [toChange, pending] = await Future.wait([
     tasks.count(TaskRequestStatus.changesRequested),
     tasks.count(TaskRequestStatus.pending),
   ]);
-  return (all: all, toChange: toChange, inReview: inReview);
+  return (all: all, toChange: toChange, pending: pending);
 }
 
 /// One of the mentor's tasks, fresh from the backend.

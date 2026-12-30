@@ -243,6 +243,41 @@ void main() {
     });
   });
 
+  // The list is kept for two minutes after it was open.
+  testWidgets('opened from the hub, it is as new as the hub’s number', (
+    tester,
+  ) async {
+    var status = 'pending';
+    adapter.routes['GET $_tasks'] = (o) {
+      final asked = o.uri.queryParameters['approval_status'];
+      return FakeResponse(
+        200,
+        pagedEnvelope([
+          if (asked == null || asked == status)
+            row({'approval_status': status}),
+        ]),
+      );
+    };
+    final router = await pumpMentor(tester, adapter, '/mentor');
+    await tester.tap(find.text('Task requests'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Awaiting approval ·'), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+
+    status = 'changes_requested';
+    await tester.fling(
+      find.text('Mentor workspace'),
+      const Offset(0, 1500),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 to change'), findsOneWidget);
+    await tester.tap(find.text('Task requests'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Changes requested ·'), findsOneWidget);
+  });
+
   testWidgets('scrolling to the end adds the next page', (tester) async {
     adapter.routes['GET $_tasks'] = (o) {
       final first = o.uri.queryParameters['pageIndex'] == '1';

@@ -2,9 +2,10 @@ import 'package:mulearn_app/features/mentor/domain/entities/mentor_scope.dart';
 
 /// What a mentor can do, from the scopes `mentor/overview/` lists: one per
 /// active interest-group link and one per approved campus or company
-/// application. It decides which rows the hub shows. The backend checks
-/// every request again, for events and sessions against scope grants, so in
-/// rare cases it refuses what a row offers.
+/// application. The hub offers its rows by it, and keeps the tasks row for a
+/// mentor who already has some. The backend checks every request again, for
+/// events and sessions against scope grants, so in rare cases it refuses what
+/// a row offers.
 class MentorAbilities {
   /// The abilities of a mentor holding [scopes].
   const MentorAbilities(this.scopes);

@@ -144,7 +144,7 @@ final class MentorTaskCountsProvider
   }
 }
 
-String _$mentorTaskCountsHash() => r'badc56f833be5b0fe9feb98df83f1541f9e6d34b';
+String _$mentorTaskCountsHash() => r'32d13207522922245053888fa9541e9e6a1e3a72';
 
 /// One of the mentor's tasks, fresh from the backend.
 

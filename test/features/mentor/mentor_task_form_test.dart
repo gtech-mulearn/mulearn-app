@@ -235,7 +235,7 @@ void main() {
         return FakeResponse(200, body);
       };
       final router = await pump(tester, '/mentor');
-      expect(find.text('1 in review'), findsNothing);
+      expect(find.text('1 awaiting approval'), findsNothing);
 
       await tester.tap(find.text('Task requests'));
       await settleMentor(tester);
@@ -247,7 +247,7 @@ void main() {
       await settleMentor(tester);
       await tester.pump(const Duration(seconds: 1));
 
-      expect(find.text('1 in review'), findsOneWidget);
+      expect(find.text('1 awaiting approval'), findsOneWidget);
     });
 
     testWidgets('opened by link, it goes to the list afterwards', (

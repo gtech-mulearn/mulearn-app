@@ -23,12 +23,20 @@ class HubGroup extends StatelessWidget {
   final String title;
   final List<HubRow> rows;
 
+  /// The narrowest screen, in dp at normal text size, with room for a status
+  /// beside the title. On a narrower one, or with larger text, the title
+  /// would break inside a word.
+  static const _besideFrom = 330;
+
   @override
   Widget build(BuildContext context) {
     if (rows.isEmpty) return const SizedBox.shrink();
-    // Large text leaves a status no room beside the title, so it joins the
-    // line below. The icon's colour still marks an urgent row.
-    final beside = MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+    // Without room beside the title, a status joins the line below. The
+    // icon's colour still marks an urgent row.
+    final beside =
+        MediaQuery.sizeOf(context).width /
+            MediaQuery.textScalerOf(context).scale(1) >=
+        _besideFrom;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

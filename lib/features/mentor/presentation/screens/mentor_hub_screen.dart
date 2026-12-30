@@ -41,7 +41,12 @@ class MentorHubScreen extends ConsumerWidget {
     final can = MentorAbilities(
       ref.watch(mentorOverviewProvider).value ?? const [],
     );
-    final tasks = ref.watch(mentorTaskCountsProvider).value;
+    final tasks = ref.watch(mentorTaskCountsProvider);
+    final hasTasks = switch (tasks.value) {
+      final counts? => counts.all > 0,
+      // The count failed. The list tells, and has its own retry.
+      null => tasks.hasError,
+    };
     return MuWorkspacePage(
       body: MuRefresh(
         onRefresh: () => Future.wait([
@@ -152,8 +157,8 @@ class MentorHubScreen extends ConsumerWidget {
               'Create',
               rows: [
                 // Also for a mentor who can't propose one now but has some.
-                if (can.canRequestTasks || (tasks?.all ?? 0) > 0)
-                  _tasksRow(context, tasks),
+                if (can.canRequestTasks || hasTasks)
+                  _tasksRow(context, ref, tasks.value),
               ],
             ),
             HubGroup(
@@ -264,23 +269,30 @@ HubRow _requestsRow(BuildContext context, int? count) {
 }
 
 /// The tasks the mentor proposed: how many they have to change, else how
-/// many are in review. [counts] is null while loading or after a failure;
+/// many await approval. [counts] is null while loading or after a failure;
 /// the row still opens the list.
-HubRow _tasksRow(BuildContext context, MentorTaskCounts? counts) {
+HubRow _tasksRow(
+  BuildContext context,
+  WidgetRef ref,
+  MentorTaskCounts? counts,
+) {
   final toChange = counts?.toChange ?? 0;
-  final inReview = counts?.inReview ?? 0;
+  final pending = counts?.pending ?? 0;
   return (
     icon: LucideIcons.clipboardList,
     tone: MuFeedTone.event,
     title: 'Task requests',
-    caption: 'Tasks you propose for learners',
-    status: toChange > 0
-        ? '$toChange to change'
-        : inReview > 0
-        ? '$inReview in review'
-        : null,
+    caption: toChange == 0 && pending > 0
+        ? '$pending awaiting approval'
+        : 'Tasks you propose for learners',
+    status: toChange > 0 ? '$toChange to change' : null,
     urgent: toChange > 0,
-    onTap: () => context.push(RoutePaths.mentorTasks),
+    onTap: () {
+      // The list is kept for a while after it was open, so these counts may
+      // be newer.
+      ref.invalidate(mentorTasksControllerProvider);
+      context.push(RoutePaths.mentorTasks);
+    },
   );
 }
 

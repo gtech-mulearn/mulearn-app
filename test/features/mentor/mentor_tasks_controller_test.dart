@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_filter.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/mentor_tasks_providers.dart';
@@ -136,6 +137,29 @@ void main() {
       expect(view().paged.items, hasLength(40));
     });
   }
+
+  // Often it was refused because a reviewer decided meanwhile.
+  test('a refused change loads the list and the hub’s counts again', () async {
+    adapter.routes['DELETE ${_tasks}task-1/'] = (_) =>
+        FakeResponse(400, loadFixture('serializer/mentor_task_missing'));
+    container.listen(mentorTaskCountsProvider, (_, __) {});
+    await container.read(mentorTaskCountsProvider.future);
+    adapter.requests.clear();
+
+    await expectLater(
+      container.read(mentorTaskActionsProvider.notifier).delete('task-1'),
+      throwsA(isA<ApiException>()),
+    );
+    await container.read(list.future);
+    await container.read(mentorTaskCountsProvider.future);
+    expect(
+      [
+        for (final r in adapter.requests.skip(1))
+          r.uri.queryParameters['perPage'],
+      ]..sort(),
+      ['1', '1', '1', '20'],
+    );
+  });
 
   test('a failed reload keeps the tasks, and paging goes on', () async {
     final late = hold();
