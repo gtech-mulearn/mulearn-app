@@ -306,8 +306,8 @@ $MentorScopeMetricsCopyWith<$Res> get metrics {
 /// @nodoc
 mixin _$MentorScopeMetrics {
 
- int get totalLearners; int get activeLearners; int get upcomingSessions; int get completedSessions; int get pendingTasks;/// Learning circles in the scope; null for a company, which has none.
- int? get circles; int get openOpportunities; int get igTasks;
+ int get totalLearners; int get activeLearners; int get upcomingSessions;/// Learning circles in the scope; null for a company, which has none.
+ int? get circles;
 /// Create a copy of MentorScopeMetrics
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -319,20 +319,20 @@ $MentorScopeMetricsCopyWith<MentorScopeMetrics> get copyWith => _$MentorScopeMet
 @override
 bool operator ==(Object other) {
   final _this = this as MentorScopeMetrics;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MentorScopeMetrics&&(identical(other.totalLearners, _this.totalLearners) || other.totalLearners == _this.totalLearners)&&(identical(other.activeLearners, _this.activeLearners) || other.activeLearners == _this.activeLearners)&&(identical(other.upcomingSessions, _this.upcomingSessions) || other.upcomingSessions == _this.upcomingSessions)&&(identical(other.completedSessions, _this.completedSessions) || other.completedSessions == _this.completedSessions)&&(identical(other.pendingTasks, _this.pendingTasks) || other.pendingTasks == _this.pendingTasks)&&(identical(other.circles, _this.circles) || other.circles == _this.circles)&&(identical(other.openOpportunities, _this.openOpportunities) || other.openOpportunities == _this.openOpportunities)&&(identical(other.igTasks, _this.igTasks) || other.igTasks == _this.igTasks));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MentorScopeMetrics&&(identical(other.totalLearners, _this.totalLearners) || other.totalLearners == _this.totalLearners)&&(identical(other.activeLearners, _this.activeLearners) || other.activeLearners == _this.activeLearners)&&(identical(other.upcomingSessions, _this.upcomingSessions) || other.upcomingSessions == _this.upcomingSessions)&&(identical(other.circles, _this.circles) || other.circles == _this.circles));
 }
 
 
 @override
 int get hashCode {
   final _this = this as MentorScopeMetrics;
-  return Object.hash(runtimeType,_this.totalLearners,_this.activeLearners,_this.upcomingSessions,_this.completedSessions,_this.pendingTasks,_this.circles,_this.openOpportunities,_this.igTasks);
+  return Object.hash(runtimeType,_this.totalLearners,_this.activeLearners,_this.upcomingSessions,_this.circles);
 }
 
 @override
 String toString() {
   final _this = this as MentorScopeMetrics;
-  return 'MentorScopeMetrics(totalLearners: ${_this.totalLearners}, activeLearners: ${_this.activeLearners}, upcomingSessions: ${_this.upcomingSessions}, completedSessions: ${_this.completedSessions}, pendingTasks: ${_this.pendingTasks}, circles: ${_this.circles}, openOpportunities: ${_this.openOpportunities}, igTasks: ${_this.igTasks})';
+  return 'MentorScopeMetrics(totalLearners: ${_this.totalLearners}, activeLearners: ${_this.activeLearners}, upcomingSessions: ${_this.upcomingSessions}, circles: ${_this.circles})';
 }
 
 
@@ -343,7 +343,7 @@ abstract mixin class $MentorScopeMetricsCopyWith<$Res>  {
   factory $MentorScopeMetricsCopyWith(MentorScopeMetrics value, $Res Function(MentorScopeMetrics) _then) = _$MentorScopeMetricsCopyWithImpl;
 @useResult
 $Res call({
- int totalLearners, int activeLearners, int upcomingSessions, int completedSessions, int pendingTasks, int? circles, int openOpportunities, int igTasks
+ int totalLearners, int activeLearners, int upcomingSessions, int? circles
 });
 
 
@@ -360,17 +360,13 @@ class _$MentorScopeMetricsCopyWithImpl<$Res>
 
 /// Create a copy of MentorScopeMetrics
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? totalLearners = null,Object? activeLearners = null,Object? upcomingSessions = null,Object? completedSessions = null,Object? pendingTasks = null,Object? circles = freezed,Object? openOpportunities = null,Object? igTasks = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? totalLearners = null,Object? activeLearners = null,Object? upcomingSessions = null,Object? circles = freezed,}) {
   return _then(MentorScopeMetrics(
 totalLearners: null == totalLearners ? _self.totalLearners : totalLearners // ignore: cast_nullable_to_non_nullable
 as int,activeLearners: null == activeLearners ? _self.activeLearners : activeLearners // ignore: cast_nullable_to_non_nullable
 as int,upcomingSessions: null == upcomingSessions ? _self.upcomingSessions : upcomingSessions // ignore: cast_nullable_to_non_nullable
-as int,completedSessions: null == completedSessions ? _self.completedSessions : completedSessions // ignore: cast_nullable_to_non_nullable
-as int,pendingTasks: null == pendingTasks ? _self.pendingTasks : pendingTasks // ignore: cast_nullable_to_non_nullable
 as int,circles: freezed == circles ? _self.circles : circles // ignore: cast_nullable_to_non_nullable
-as int?,openOpportunities: null == openOpportunities ? _self.openOpportunities : openOpportunities // ignore: cast_nullable_to_non_nullable
-as int,igTasks: null == igTasks ? _self.igTasks : igTasks // ignore: cast_nullable_to_non_nullable
-as int,
+as int?,
   ));
 }
 
@@ -455,10 +451,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int totalLearners,  int activeLearners,  int upcomingSessions,  int completedSessions,  int pendingTasks,  int? circles,  int openOpportunities,  int igTasks)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int totalLearners,  int activeLearners,  int upcomingSessions,  int? circles)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MentorScopeMetrics() when $default != null:
-return $default(_that.totalLearners,_that.activeLearners,_that.upcomingSessions,_that.completedSessions,_that.pendingTasks,_that.circles,_that.openOpportunities,_that.igTasks);case _:
+return $default(_that.totalLearners,_that.activeLearners,_that.upcomingSessions,_that.circles);case _:
   return orElse();
 
 }
@@ -476,10 +472,10 @@ return $default(_that.totalLearners,_that.activeLearners,_that.upcomingSessions,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int totalLearners,  int activeLearners,  int upcomingSessions,  int completedSessions,  int pendingTasks,  int? circles,  int openOpportunities,  int igTasks)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int totalLearners,  int activeLearners,  int upcomingSessions,  int? circles)  $default,) {final _that = this;
 switch (_that) {
 case _MentorScopeMetrics():
-return $default(_that.totalLearners,_that.activeLearners,_that.upcomingSessions,_that.completedSessions,_that.pendingTasks,_that.circles,_that.openOpportunities,_that.igTasks);case _:
+return $default(_that.totalLearners,_that.activeLearners,_that.upcomingSessions,_that.circles);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -496,10 +492,10 @@ return $default(_that.totalLearners,_that.activeLearners,_that.upcomingSessions,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int totalLearners,  int activeLearners,  int upcomingSessions,  int completedSessions,  int pendingTasks,  int? circles,  int openOpportunities,  int igTasks)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int totalLearners,  int activeLearners,  int upcomingSessions,  int? circles)?  $default,) {final _that = this;
 switch (_that) {
 case _MentorScopeMetrics() when $default != null:
-return $default(_that.totalLearners,_that.activeLearners,_that.upcomingSessions,_that.completedSessions,_that.pendingTasks,_that.circles,_that.openOpportunities,_that.igTasks);case _:
+return $default(_that.totalLearners,_that.activeLearners,_that.upcomingSessions,_that.circles);case _:
   return null;
 
 }
@@ -511,18 +507,14 @@ return $default(_that.totalLearners,_that.activeLearners,_that.upcomingSessions,
 
 
 class _MentorScopeMetrics implements MentorScopeMetrics {
-  const _MentorScopeMetrics({this.totalLearners = 0, this.activeLearners = 0, this.upcomingSessions = 0, this.completedSessions = 0, this.pendingTasks = 0, this.circles, this.openOpportunities = 0, this.igTasks = 0});
+  const _MentorScopeMetrics({this.totalLearners = 0, this.activeLearners = 0, this.upcomingSessions = 0, this.circles});
   
 
 @override@JsonKey() final  int totalLearners;
 @override@JsonKey() final  int activeLearners;
 @override@JsonKey() final  int upcomingSessions;
-@override@JsonKey() final  int completedSessions;
-@override@JsonKey() final  int pendingTasks;
 /// Learning circles in the scope; null for a company, which has none.
 @override final  int? circles;
-@override@JsonKey() final  int openOpportunities;
-@override@JsonKey() final  int igTasks;
 
 /// Create a copy of MentorScopeMetrics
 /// with the given fields replaced by the non-null parameter values.
@@ -534,18 +526,18 @@ _$MentorScopeMetricsCopyWith<_MentorScopeMetrics> get copyWith => __$MentorScope
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MentorScopeMetrics&&(identical(other.totalLearners, totalLearners) || other.totalLearners == totalLearners)&&(identical(other.activeLearners, activeLearners) || other.activeLearners == activeLearners)&&(identical(other.upcomingSessions, upcomingSessions) || other.upcomingSessions == upcomingSessions)&&(identical(other.completedSessions, completedSessions) || other.completedSessions == completedSessions)&&(identical(other.pendingTasks, pendingTasks) || other.pendingTasks == pendingTasks)&&(identical(other.circles, circles) || other.circles == circles)&&(identical(other.openOpportunities, openOpportunities) || other.openOpportunities == openOpportunities)&&(identical(other.igTasks, igTasks) || other.igTasks == igTasks));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _MentorScopeMetrics&&(identical(other.totalLearners, totalLearners) || other.totalLearners == totalLearners)&&(identical(other.activeLearners, activeLearners) || other.activeLearners == activeLearners)&&(identical(other.upcomingSessions, upcomingSessions) || other.upcomingSessions == upcomingSessions)&&(identical(other.circles, circles) || other.circles == circles));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,totalLearners,activeLearners,upcomingSessions,completedSessions,pendingTasks,circles,openOpportunities,igTasks);
+    return Object.hash(runtimeType,totalLearners,activeLearners,upcomingSessions,circles);
 }
 
 @override
 String toString() {
-    return 'MentorScopeMetrics(totalLearners: $totalLearners, activeLearners: $activeLearners, upcomingSessions: $upcomingSessions, completedSessions: $completedSessions, pendingTasks: $pendingTasks, circles: $circles, openOpportunities: $openOpportunities, igTasks: $igTasks)';
+    return 'MentorScopeMetrics(totalLearners: $totalLearners, activeLearners: $activeLearners, upcomingSessions: $upcomingSessions, circles: $circles)';
 }
 
 
@@ -556,7 +548,7 @@ abstract mixin class _$MentorScopeMetricsCopyWith<$Res> implements $MentorScopeM
   factory _$MentorScopeMetricsCopyWith(_MentorScopeMetrics value, $Res Function(_MentorScopeMetrics) _then) = __$MentorScopeMetricsCopyWithImpl;
 @override @useResult
 $Res call({
- int totalLearners, int activeLearners, int upcomingSessions, int completedSessions, int pendingTasks, int? circles, int openOpportunities, int igTasks
+ int totalLearners, int activeLearners, int upcomingSessions, int? circles
 });
 
 
@@ -573,17 +565,13 @@ class __$MentorScopeMetricsCopyWithImpl<$Res>
 
 /// Create a copy of MentorScopeMetrics
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? totalLearners = null,Object? activeLearners = null,Object? upcomingSessions = null,Object? completedSessions = null,Object? pendingTasks = null,Object? circles = freezed,Object? openOpportunities = null,Object? igTasks = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? totalLearners = null,Object? activeLearners = null,Object? upcomingSessions = null,Object? circles = freezed,}) {
   return _then(_MentorScopeMetrics(
 totalLearners: null == totalLearners ? _self.totalLearners : totalLearners // ignore: cast_nullable_to_non_nullable
 as int,activeLearners: null == activeLearners ? _self.activeLearners : activeLearners // ignore: cast_nullable_to_non_nullable
 as int,upcomingSessions: null == upcomingSessions ? _self.upcomingSessions : upcomingSessions // ignore: cast_nullable_to_non_nullable
-as int,completedSessions: null == completedSessions ? _self.completedSessions : completedSessions // ignore: cast_nullable_to_non_nullable
-as int,pendingTasks: null == pendingTasks ? _self.pendingTasks : pendingTasks // ignore: cast_nullable_to_non_nullable
 as int,circles: freezed == circles ? _self.circles : circles // ignore: cast_nullable_to_non_nullable
-as int?,openOpportunities: null == openOpportunities ? _self.openOpportunities : openOpportunities // ignore: cast_nullable_to_non_nullable
-as int,igTasks: null == igTasks ? _self.igTasks : igTasks // ignore: cast_nullable_to_non_nullable
-as int,
+as int?,
   ));
 }
 

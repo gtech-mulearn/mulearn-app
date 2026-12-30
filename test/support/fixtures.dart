@@ -6,8 +6,9 @@ import 'dart:io';
 ///
 /// Fixtures under `dev/` were recorded from https://dev.mulearn.org by
 /// `tool/record_fixtures.dart` (personal data scrubbed). Fixtures under
-/// `serializer/` were built by hand from the backend serializer code, for
-/// endpoints that have no data on dev yet; each names its source in `_meta`.
+/// `serializer/` come from the backend's code, for endpoints that have no
+/// data on dev yet: written by hand from a serializer, or what the real view
+/// answered on an in-memory database. Each names its source in `_meta`.
 Map<String, dynamic> loadFixture(String name) {
   final file = File('test/fixtures/$name.json');
   if (!file.existsSync()) {

@@ -9,6 +9,7 @@ import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_hub_screen.dart';
+import 'package:mulearn_app/features/mentor/presentation/widgets/no_scope_card.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fake_secure_storage.dart';
@@ -39,6 +40,12 @@ void main() {
           FakeResponse(200, loadFixture('dev/mentor_student_requests')),
     });
   });
+
+  /// How full each scope card's bar is; the first bar is the profile's.
+  List<double> activeShares(WidgetTester tester) => [
+    for (final bar in tester.widgetList<MuBar>(find.byType(MuBar)).skip(1))
+      bar.value,
+  ];
 
   Future<void> pumpHub(WidgetTester tester, {DateTime? now}) async {
     final tokens = TokenStorage(FakeSecureStorage());
@@ -260,27 +267,44 @@ void main() {
         FakeResponse(400, loadFixture('serializer/mentor_overview_no_scope'));
     await pumpHub(tester);
 
-    await tester.scrollUntilVisible(find.text('No mentoring scope yet'), 300);
-    expect(find.text('No mentoring scope yet'), findsOneWidget);
+    await tester.scrollUntilVisible(find.byType(NoScopeCard), 300);
+    expect(
+      find.text(
+        'You can create sessions once you’re linked to one. Apply under '
+        'Your applications, or ask an admin.',
+      ),
+      findsOneWidget,
+    );
     expect(find.textContaining('No active mentor scopes'), findsNothing);
+    expect(
+      tester
+          .widget<MuButton>(find.widgetWithText(MuButton, 'New session'))
+          .onPressed,
+      isNull,
+    );
   });
 
-  testWidgets('a refused token is an error, not a missing scope', (
-    tester,
-  ) async {
-    adapter.routes['GET $_base/overview/'] = (_) => const FakeResponse(403, {
-      'hasError': true,
-      'message': {
-        'general': ['Invalid token header'],
-      },
-      'statusCode': 1000,
+  // Only HTTP 400 with 403 in the body means "no scope".
+  for (final (what, http, code) in [
+    ('a refused token', 403, 1000),
+    ('a role or deactivated-account refusal', 403, 403),
+    ('any other refused request', 400, 400),
+  ]) {
+    testWidgets('$what is an error, not a missing scope', (tester) async {
+      adapter.routes['GET $_base/overview/'] = (_) => FakeResponse(http, {
+        'hasError': true,
+        'message': {
+          'general': ['The reason'],
+        },
+        'statusCode': code,
+      });
+      await pumpHub(tester);
+
+      await tester.scrollUntilVisible(find.text('The reason'), 300);
+      expect(find.text('Retry'), findsOneWidget);
+      expect(find.byType(NoScopeCard), findsNothing);
     });
-    await pumpHub(tester);
-
-    await tester.scrollUntilVisible(find.text('Invalid token header'), 300);
-    expect(find.text('Retry'), findsOneWidget);
-    expect(find.text('No mentoring scope yet'), findsNothing);
-  });
+  }
 
   testWidgets('a campus scope shows its own learners and circles', (
     tester,
@@ -291,10 +315,28 @@ void main() {
 
     await tester.scrollUntilVisible(find.text('Campus mentor'), 300);
     expect(find.text('3 of 5 learners active'), findsOneWidget);
-    expect(find.text('2 circles'), findsWidgets);
+    expect(activeShares(tester), [3 / 5, 0]);
+    // The campus and the interest group have two each.
+    expect(find.text('2 circles'), findsNWidgets(2));
   });
 
-  testWidgets('a company scope shows its learners and no circles', (
+  testWidgets('one of each is written in the singular', (tester) async {
+    final body = loadFixture('serializer/mentor_overview_campus_ig');
+    final scopes = (body['response'] as Map)['scopes'] as List;
+    ((scopes.last as Map)['metrics'] as Map<String, dynamic>).addAll({
+      'ig_learning_circles': 1,
+      'upcoming_sessions': 1,
+    });
+    adapter.routes['GET $_base/overview/'] = (_) => FakeResponse(200, body);
+    await pumpHub(tester);
+
+    await tester.scrollUntilVisible(find.text('IG mentor'), 300);
+    expect(find.text('1 circle'), findsOneWidget);
+    expect(find.text('1 upcoming session'), findsOneWidget);
+  });
+
+  // The backend counts everyone linked to the company, its owner included.
+  testWidgets('a company scope shows its people and no circles', (
     tester,
   ) async {
     adapter.routes['GET $_base/overview/'] = (_) =>
@@ -302,7 +344,8 @@ void main() {
     await pumpHub(tester);
 
     await tester.scrollUntilVisible(find.text('Company mentor'), 300);
-    expect(find.text('1 of 4 learners active'), findsOneWidget);
+    expect(find.text('1 of 4 people active'), findsOneWidget);
+    expect(activeShares(tester), [1 / 4]);
     expect(find.textContaining('circle'), findsNothing);
   });
 }

@@ -35,12 +35,8 @@ abstract class MentorScopeDto with _$MentorScopeDto {
             n('total_assigned_learners'),
         activeLearners: count('active_ig_learners') ?? n('active_learners'),
         upcomingSessions: n('upcoming_sessions'),
-        completedSessions: n('completed_sessions'),
-        pendingTasks: n('pending_tasks'),
         circles:
             count('ig_learning_circles') ?? count('campus_learning_circles'),
-        openOpportunities: n('open_opportunities'),
-        igTasks: n('ig_tasks'),
       ),
     );
   }

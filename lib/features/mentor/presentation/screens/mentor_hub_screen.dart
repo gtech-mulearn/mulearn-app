@@ -20,6 +20,7 @@ import 'package:mulearn_app/features/mentor/presentation/providers/persona_contr
 import 'package:mulearn_app/features/mentor/presentation/widgets/acting_as_menu.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/hub_group.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/meeting_actions.dart';
+import 'package:mulearn_app/features/mentor/presentation/widgets/no_scope_card.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/session_labels.dart';
 
 /// The mentor workspace's home (M1): who you act as, New session, the next
@@ -198,7 +199,7 @@ class MentorHubScreen extends ConsumerWidget {
                     () => ref.invalidate(mentorOverviewProvider),
                   ),
                   data: (scopes) {
-                    if (scopes.isEmpty) return const _NoScope();
+                    if (scopes.isEmpty) return const NoScopeCard();
                     // The scope you act in comes first.
                     final active = ref.watch(personaControllerProvider).value;
                     final activeId = active != null && active.isMentor
@@ -501,8 +502,8 @@ class _Totals extends StatelessWidget {
   }
 }
 
-/// A scope you mentor: its name and type, how many of its learners are
-/// active (a bar), its upcoming sessions and circles.
+/// A scope you mentor: its name and type, how many of its people are active
+/// (a bar), its upcoming sessions and, except for a company, its circles.
 class _ScopeCard extends StatelessWidget {
   const _ScopeCard({required this.scope, this.active = false});
 
@@ -513,6 +514,11 @@ class _ScopeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final mu = context.mu;
     final m = scope.metrics;
+    // A company's number counts everyone linked to it, its owner and mentors
+    // included.
+    final who = scope.type == MentorScopeType.companyMentor
+        ? 'people'
+        : 'learners';
     return MuSurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -534,7 +540,7 @@ class _ScopeCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${muGrouped(m.activeLearners)} of ${muGrouped(m.totalLearners)} learners active',
+                  '${muGrouped(m.activeLearners)} of ${muGrouped(m.totalLearners)} $who active',
                   style: mu.text.body,
                 ),
               ),
@@ -563,29 +569,6 @@ class _ScopeCard extends StatelessWidget {
                   icon: LucideIcons.users,
                 ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NoScope extends StatelessWidget {
-  const _NoScope();
-
-  @override
-  Widget build(BuildContext context) {
-    final mu = context.mu;
-    return MuSurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('No mentoring scope yet', style: mu.text.title3),
-          const SizedBox(height: MuSpacing.space1),
-          Text(
-            'An admin assigns the interest group, campus or company you mentor. '
-            'You can create sessions once you have one.',
-            style: mu.text.body.copyWith(color: mu.colors.ink2),
           ),
         ],
       ),

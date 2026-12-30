@@ -2,8 +2,9 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'mentor_scope.freezed.dart';
 
-/// What a mentor is granted to mentor (`MentorScopeGrant.ScopeType`,
-/// `db/user.py:194`); [global] is the plain `MENTOR` scope.
+/// What a mentor is granted to mentor (the backend's
+/// `MentorScopeGrant.ScopeType`); [global] is the platform-wide `MENTOR`
+/// scope, which `mentor/overview/` leaves out.
 enum MentorScopeType {
   igMentor('IG_MENTOR'),
   campusMentor('CAMPUS_MENTOR'),
@@ -37,12 +38,8 @@ abstract class MentorScopeMetrics with _$MentorScopeMetrics {
     @Default(0) int totalLearners,
     @Default(0) int activeLearners,
     @Default(0) int upcomingSessions,
-    @Default(0) int completedSessions,
-    @Default(0) int pendingTasks,
 
     /// Learning circles in the scope; null for a company, which has none.
     int? circles,
-    @Default(0) int openOpportunities,
-    @Default(0) int igTasks,
   }) = _MentorScopeMetrics;
 }
