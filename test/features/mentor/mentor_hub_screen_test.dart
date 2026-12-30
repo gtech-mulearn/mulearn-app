@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/config/flavor_config.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
@@ -64,7 +65,8 @@ void main() {
       ],
     );
     addTearDown(router.dispose);
-    tester.view.physicalSize = const Size(1080, 4000);
+    // Tall enough for the whole hub: a list builds only what is near the view.
+    tester.view.physicalSize = const Size(1080, 5400);
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -101,6 +103,44 @@ void main() {
       expect(find.text('3 circles'), findsOneWidget);
     },
   );
+
+  testWidgets('rows are grouped by what they are for, with no empty group', (
+    tester,
+  ) async {
+    await pumpHub(tester);
+
+    expect(
+      tester
+          .widgetList<MuSectionEyebrow>(find.byType(MuSectionEyebrow))
+          .map((e) => e.text),
+      ['Next up', 'Sessions', 'You', 'Your mentoring', 'Your scopes'],
+    );
+  });
+
+  testWidgets('how many requests wait is on the row, for screen readers too', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final body = loadFixture('dev/mentor_student_requests');
+    adapter.routes['GET $_base/session/student-requests/'] = (_) =>
+        FakeResponse(200, {
+          ...body,
+          'response': {
+            'data': <Object>[],
+            'pagination': {'count': 3, 'totalPages': 3, 'isNext': true},
+          },
+        });
+    await pumpHub(tester);
+
+    expect(find.text('3 waiting'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        'Session requests, Learners asking for time with you, 3 waiting',
+      ),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
 
   testWidgets(
     'the next sessions are read latest first, so stale ones never crowd them out',

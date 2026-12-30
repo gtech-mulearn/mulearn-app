@@ -18,14 +18,15 @@ import 'package:mulearn_app/features/mentor/presentation/providers/mentor_hub_pr
 import 'package:mulearn_app/features/mentor/presentation/providers/mentor_sessions_controller.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/persona_controller.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/acting_as_menu.dart';
+import 'package:mulearn_app/features/mentor/presentation/widgets/hub_group.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/meeting_actions.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/session_labels.dart';
 
 /// The mentor workspace's home (M1): who you act as, New session, the next
-/// session as a night slab with Join when it's time, requests and
-/// availability, the profile's completeness as a bar, your totals as tiles
-/// and each scope with how many of its learners are active. Loads on open
-/// and on pull-to-refresh.
+/// session as a night slab with Join when it's time, the rest of the
+/// workspace in groups ([HubGroup]), the profile's completeness as a bar,
+/// your totals as tiles and each scope with how many of its learners are
+/// active. Loads on open and on pull-to-refresh.
 class MentorHubScreen extends ConsumerWidget {
   const MentorHubScreen({super.key});
 
@@ -121,36 +122,39 @@ class MentorHubScreen extends ConsumerWidget {
                           ],
                         ),
                 ),
-            const SizedBox(height: MuSpacing.space4),
-            MuFeedGroup(
-              children: [
-                _RequestsRow(
-                  count: ref.watch(mentorRequestCountProvider).value,
+            HubGroup(
+              'Sessions',
+              rows: [
+                _requestsRow(
+                  context,
+                  ref.watch(mentorRequestCountProvider).value,
                 ),
-                MuFeedRow(
-                  leading: const MuFeedIcon(
-                    LucideIcons.clock,
-                    tone: MuFeedTone.event,
-                  ),
-                  subject: 'Weekly availability',
-                  time: 'When learners can book you',
-                  trailing: const _Chevron(),
+                (
+                  icon: LucideIcons.clock,
+                  tone: MuFeedTone.event,
+                  title: 'Weekly availability',
+                  caption: 'When learners can book you',
+                  status: null,
+                  statusLabel: null,
                   onTap: () => context.push(RoutePaths.mentorAvailability),
                 ),
-                MuFeedRow(
-                  leading: const MuFeedIcon(
-                    LucideIcons.fileCheck,
-                    tone: MuFeedTone.event,
-                  ),
-                  subject: 'Your applications',
-                  time: 'Apply for another tier',
-                  trailing: const _Chevron(),
-                  divider: false,
+              ],
+            ),
+            HubGroup(
+              'You',
+              rows: [
+                (
+                  icon: LucideIcons.fileCheck,
+                  tone: MuFeedTone.event,
+                  title: 'Your applications',
+                  caption: 'Apply for another tier',
+                  status: null,
+                  statusLabel: null,
                   onTap: () => context.push(RoutePaths.mentorApplications),
                 ),
               ],
             ),
-            const SizedBox(height: MuSpacing.space4),
+            const SizedBox(height: MuSpacing.space3),
             ref
                 .watch(mentorProfileCompletionProvider)
                 .when(
@@ -222,6 +226,30 @@ class MentorHubScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Learners' session requests. [count] is null while loading or after a
+/// failure; the row still opens the list.
+HubRow _requestsRow(BuildContext context, int? count) {
+  final waiting = (count ?? 0) > 0;
+  final status = count == null
+      ? null
+      : waiting
+      ? '$count waiting'
+      : 'None waiting';
+  return (
+    icon: LucideIcons.inbox,
+    tone: waiting ? MuFeedTone.pending : MuFeedTone.neutral,
+    title: 'Session requests',
+    caption: count == null ? null : 'Learners asking for time with you',
+    status: status == null
+        ? null
+        : waiting
+        ? MuPill(status, tone: MuPillTone.warning, icon: LucideIcons.bell)
+        : Text(status, style: context.mu.text.caption),
+    statusLabel: status,
+    onTap: () => context.push(RoutePaths.mentorRequests),
+  );
 }
 
 class _Chevron extends StatelessWidget {
@@ -365,42 +393,6 @@ class _SessionRow extends ConsumerWidget {
       trailing: const _Chevron(),
       divider: !last,
       onTap: () => context.push(RoutePaths.mentorSessionDetailPath(session.id)),
-    );
-  }
-}
-
-class _RequestsRow extends StatelessWidget {
-  const _RequestsRow({required this.count});
-
-  /// Null while loading or after a failure.
-  final int? count;
-
-  @override
-  Widget build(BuildContext context) {
-    final waiting = (count ?? 0) > 0;
-    return MuFeedRow(
-      leading: MuFeedIcon(
-        LucideIcons.inbox,
-        tone: waiting ? MuFeedTone.pending : MuFeedTone.neutral,
-      ),
-      subject: 'Session requests',
-      time: count == null ? null : 'Learners asking for time with you',
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (count != null && waiting)
-            MuPill(
-              '$count waiting',
-              tone: MuPillTone.warning,
-              icon: LucideIcons.bell,
-            )
-          else if (count != null)
-            Text('None waiting', style: context.mu.text.caption),
-          const SizedBox(width: MuSpacing.space1),
-          const _Chevron(),
-        ],
-      ),
-      onTap: () => context.push(RoutePaths.mentorRequests),
     );
   }
 }
