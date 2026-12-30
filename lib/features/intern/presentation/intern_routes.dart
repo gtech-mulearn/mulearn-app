@@ -8,6 +8,9 @@ import 'package:mulearn_app/features/intern/presentation/screens/intern_home_scr
 import 'package:mulearn_app/features/intern/presentation/screens/intern_leave_request_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_leave_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_leaves_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_review_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_review_write_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_reviews_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_task_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_task_submit_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_tasks_screen.dart';
@@ -51,6 +54,13 @@ List<RouteBase> internRoutes() => [
   _route(
     RoutePaths.internLeave,
     (state) => InternLeaveScreen(id: state.pathParameters['id']!),
+  ),
+  _route(RoutePaths.internReviews, (_) => const InternReviewsScreen()),
+  // And here.
+  _route(RoutePaths.internReviewWrite, (_) => const InternReviewWriteScreen()),
+  _route(
+    RoutePaths.internReview,
+    (state) => InternReviewScreen(id: state.pathParameters['id']!),
   ),
 ];
 

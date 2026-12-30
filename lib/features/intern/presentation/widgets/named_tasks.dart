@@ -9,12 +9,20 @@ import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.d
 import 'package:mulearn_app/features/intern/domain/entities/named_task.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_task_labels.dart';
 
-/// The tasks a timesheet names, each as far as it was then. A row opens the
-/// task as it is now.
+/// The tasks that a timesheet or a monthly review names, each as far as it
+/// was then. A row opens the task as it is now.
 class NamedTasks extends StatelessWidget {
-  const NamedTasks(this.tasks, {super.key});
+  const NamedTasks(this.tasks, {this.onBack, super.key});
 
   final List<NamedTask> tasks;
+
+  /// Called after coming back from a task: it can be further by then.
+  final VoidCallback? onBack;
+
+  Future<void> _open(BuildContext context, NamedTask task) async {
+    await context.push<void>(RoutePaths.internTaskPath(task.id));
+    onBack?.call();
+  }
 
   @override
   Widget build(BuildContext context) => MuFeedGroup(
@@ -32,8 +40,7 @@ class NamedTasks extends StatelessWidget {
           body: task.remark,
           time: task.status == null ? null : taskStatusLabel(task.status!),
           divider: i < tasks.length - 1,
-          onTap: () =>
-              unawaited(context.push(RoutePaths.internTaskPath(task.id))),
+          onTap: () => unawaited(_open(context, task)),
         ),
     ],
   );

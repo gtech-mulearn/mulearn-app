@@ -194,3 +194,50 @@ final class LeaveRepositoryProvider
 }
 
 String _$leaveRepositoryHash() => r'192935836726fc01f45152b7a7ee84ce0b6aa042';
+
+@ProviderFor(reviewsRepository)
+final reviewsRepositoryProvider = ReviewsRepositoryProvider._();
+
+final class ReviewsRepositoryProvider
+    extends
+        $FunctionalProvider<
+          ReviewsRepository,
+          ReviewsRepository,
+          ReviewsRepository
+        >
+    with $Provider<ReviewsRepository> {
+  ReviewsRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'reviewsRepositoryProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$reviewsRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<ReviewsRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  ReviewsRepository create(Ref ref) {
+    return reviewsRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(ReviewsRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<ReviewsRepository>(value),
+    );
+  }
+}
+
+String _$reviewsRepositoryHash() => r'd194864cf86168c70206b6ed94f49dd0195be958';

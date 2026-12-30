@@ -1,0 +1,66 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/intern/monthly-reviews/review-nov/",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/monthly_review/monthly_review_views.py InternMonthlyReviewAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "id": "review-nov",
+      "year": 2026,
+      "month": 11,
+      "period_start": "2026-11-01",
+      "period_end": "2026-11-30",
+      "team": {
+        "id": "team-pix",
+        "name": "Pixel Pioneers",
+        "code": "PIX",
+        "is_active": true
+      },
+      "tasks_completed": [
+        {
+          "task_id": "task-staging",
+          "title": "Set up the staging server",
+          "category": "Infrastructure",
+          "complexity": "LOW",
+          "deadline": "2026-11-06",
+          "final_status": "COMPLETED",
+          "output_link": "https://github.com/pixel-pioneers/web/pull/1",
+          "team": {
+            "id": "team-be",
+            "name": "Backend Builders",
+            "code": "BE",
+            "is_active": true
+          }
+        }
+      ],
+      "monthly_review": "Learnings: How a deploy goes from a pull request to the server.\n\nChallenges Faced: Reading other people’s shell scripts.\n\nNext Month Plan: Ship the login page.",
+      "task_remarks": {
+        "rating": 4,
+        "learnings": "How a deploy goes from a pull request to the server.",
+        "challenges_faced": "Reading other people’s shell scripts.",
+        "next_month_plan": "Ship the login page."
+      },
+      "blockers": "Server access took a week.",
+      "leave_days": 0,
+      "suggestions": "Pair new interns with someone for the first week.",
+      "status": "APPROVED",
+      "review_note": "Good first month.",
+      "reviewed_by": {
+        "id": "meera",
+        "full_name": "Meera Nair",
+        "muid": "meera@mulearn"
+      },
+      "reviewed_at": "2027-01-07T03:38:20Z",
+      "created_at": "2026-11-30T03:30:20Z",
+      "updated_at": "2026-12-01T06:30:20Z"
+    }
+  }
+}

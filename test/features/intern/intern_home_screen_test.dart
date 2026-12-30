@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/widgets/hub_group.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/intern_status_pill.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fixtures.dart';
@@ -15,8 +17,15 @@ void main() {
       adapter.routes[_status] = (_) =>
           FakeResponse(200, internFixture('intern_status', changes));
 
-  MuPillTone pill(WidgetTester tester) =>
-      tester.widget<MuPill>(find.byType(MuPill)).tone;
+  /// The look of the intern's status.
+  MuPillTone pill(WidgetTester tester) => tester
+      .widget<MuPill>(
+        find.descendant(
+          of: find.byType(InternStatusPill),
+          matching: find.byType(MuPill),
+        ),
+      )
+      .tone;
 
   testWidgets('shows status, team and totals', (tester) async {
     final semantics = tester.ensureSemantics();
@@ -214,6 +223,94 @@ void main() {
     });
   });
 
+  group('the monthly review’s row', () {
+    const month = 'GET $internBase/monthly-reviews/prefill/';
+
+    /// What the row says is due, in the look of what needs doing.
+    MuPill? due(WidgetTester tester) => tester
+        .widgetList<MuPill>(
+          find.descendant(
+            of: find.byType(HubGroup),
+            matching: find.byType(MuPill),
+          ),
+        )
+        .singleOrNull;
+
+    void answerMonth(FakeHttpAdapter adapter, String name) =>
+        adapter.routes[month] = (_) =>
+            FakeResponse(200, loadFixture('serializer/$name'));
+
+    testWidgets('says until when it can be sent, and leads there', (
+      tester,
+    ) async {
+      await pumpIntern(tester, internAdapter(), '/intern');
+      expect(find.text('Monthly review'), findsOneWidget);
+      expect(due(tester)?.label, 'Due Sat 2 Jan');
+
+      await tester.tap(find.text('Look back at your month'));
+      await settleIntern(tester);
+      expect(find.text('YOUR REVIEWS'), findsOneWidget);
+    });
+
+    testWidgets('says so more clearly on the last day in India', (
+      tester,
+    ) async {
+      await pumpIntern(
+        tester,
+        internAdapter(),
+        '/intern',
+        // Half past midnight there, on the 2nd; still the 1st in London.
+        clock: () => DateTime.utc(2027, 1, 1, 19),
+      );
+      expect(due(tester)?.label, 'Due today');
+    });
+
+    testWidgets('says when the Lead wants another one', (tester) async {
+      final adapter = internAdapter();
+      answerMonth(adapter, 'intern_review_month_rejected');
+      await pumpIntern(tester, adapter, '/intern');
+      expect(due(tester)?.label, 'Send again');
+    });
+
+    for (final (state, fixture) in [
+      ('it waits for the Lead', 'intern_review_month_pending'),
+      ('the month isn’t over', 'intern_review_month_closed'),
+    ]) {
+      testWidgets('says nothing while $state', (tester) async {
+        final adapter = internAdapter();
+        answerMonth(adapter, fixture);
+        await pumpIntern(tester, adapter, '/intern');
+        expect(find.text('Monthly review'), findsOneWidget);
+        expect(due(tester), isNull);
+      });
+    }
+
+    testWidgets('says nothing after the internship', (tester) async {
+      final adapter = internAdapter();
+      answer(adapter, {'status': 'INACTIVE'});
+      await pumpIntern(tester, adapter, '/intern');
+      expect(find.text('Monthly review'), findsOneWidget);
+      expect(due(tester), isNull);
+    });
+
+    testWidgets('is there without it when that isn’t known', (tester) async {
+      final adapter = internAdapter();
+      adapter.routes[month] = (_) => internRefusal('Down.', status: 500);
+      await pumpIntern(tester, adapter, '/intern');
+      expect(find.text('Monthly review'), findsOneWidget);
+      expect(due(tester), isNull);
+      expect(find.text('Retry'), findsNothing);
+    });
+
+    testWidgets('follows once it was sent elsewhere', (tester) async {
+      final adapter = internAdapter();
+      await pumpIntern(tester, adapter, '/intern');
+      answerMonth(adapter, 'intern_review_month_pending');
+      await pullToRefresh(tester, find.text('Intern workspace'));
+      expect(due(tester), isNull);
+    });
+  });
+
   testWidgets('the playbook opens in the browser', (tester) async {
     final opened = <Uri>[];
     await pumpIntern(tester, internAdapter(), '/intern', opened: opened);
@@ -311,8 +408,11 @@ void main() {
       final adapter = internAdapter();
       serveInternTask(adapter, 'task-otp');
       serveInternLeave(adapter, 'leave-trip');
-      adapter.routes['GET $internBase/timesheets/sheet/'] = (_) =>
-          FakeResponse(200, loadFixture('serializer/intern_timesheet'));
+      adapter
+        ..routes['GET $internBase/timesheets/sheet/'] = ((_) =>
+            FakeResponse(200, loadFixture('serializer/intern_timesheet')))
+        ..routes['GET $internBase/monthly-reviews/review-nov/'] = (_) =>
+            FakeResponse(200, loadFixture('serializer/intern_review'));
       return adapter;
     }
 
@@ -324,6 +424,8 @@ void main() {
       '/intern/timesheets/sheet',
       '/intern/leave',
       '/intern/leave/leave-trip',
+      '/intern/monthly-review',
+      '/intern/monthly-review/review-nov',
     ]) {
       testWidgets('$page closes on a pull when the role is gone', (
         tester,

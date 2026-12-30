@@ -1,0 +1,90 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/intern/monthly-reviews/prefill/",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/monthly_review/monthly_review_views.py InternMonthlyReviewPrefillAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "window_open": false,
+      "year": 2027,
+      "month": 1,
+      "month_name": "January",
+      "period_start": "2027-01-01",
+      "period_end": "2027-01-31",
+      "opens_on": "2027-01-30",
+      "closes_on": "2027-02-02",
+      "existing_review": null,
+      "leave_days": 0,
+      "tasks": [
+        {
+          "task_id": "task-icons",
+          "title": "Icon set clean-up",
+          "category": "Design",
+          "complexity": "LOW",
+          "deadline": "2027-01-01",
+          "status": "NOT_STARTED",
+          "output_link": null,
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX",
+            "is_active": true
+          }
+        },
+        {
+          "task_id": "task-checklist",
+          "title": "Onboarding checklist",
+          "category": "Development",
+          "complexity": "HIGH",
+          "deadline": "2027-01-02",
+          "status": "IN_PROGRESS",
+          "output_link": null,
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX",
+            "is_active": true
+          }
+        },
+        {
+          "task_id": "task-storybook",
+          "title": "Storybook setup",
+          "category": "Development",
+          "complexity": "MEDIUM",
+          "deadline": "2027-01-03",
+          "status": "ON_HOLD",
+          "output_link": null,
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX",
+            "is_active": true
+          }
+        },
+        {
+          "task_id": "task-runbook",
+          "title": "Write the API runbook",
+          "category": "Documentation",
+          "complexity": "MEDIUM",
+          "deadline": "2027-01-15",
+          "status": "IN_PROGRESS",
+          "output_link": null,
+          "team": {
+            "id": "team-be",
+            "name": "Backend Builders",
+            "code": "BE",
+            "is_active": true
+          }
+        }
+      ]
+    }
+  }
+}

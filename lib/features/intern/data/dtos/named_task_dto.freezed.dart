@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$NamedTaskDto {
 
-@JsonKey(fromJson: textOrNull) String? get taskId;@JsonKey(fromJson: textOrNull) String? get title;@JsonKey(fromJson: textOrNull) String? get status;@JsonKey(fromJson: textOrNull) String? get remark;
+@JsonKey(fromJson: textOrNull) String? get taskId;@JsonKey(fromJson: textOrNull) String? get title;@JsonKey(fromJson: textOrNull) String? get status;@JsonKey(fromJson: textOrNull) String? get finalStatus;@JsonKey(fromJson: textOrNull) String? get remark;
 /// Create a copy of NamedTaskDto
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $NamedTaskDtoCopyWith<NamedTaskDto> get copyWith => _$NamedTaskDtoCopyWithImpl<N
 @override
 bool operator ==(Object other) {
   final _this = this as NamedTaskDto;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is NamedTaskDto&&(identical(other.taskId, _this.taskId) || other.taskId == _this.taskId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.remark, _this.remark) || other.remark == _this.remark));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NamedTaskDto&&(identical(other.taskId, _this.taskId) || other.taskId == _this.taskId)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.finalStatus, _this.finalStatus) || other.finalStatus == _this.finalStatus)&&(identical(other.remark, _this.remark) || other.remark == _this.remark));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as NamedTaskDto;
-  return Object.hash(runtimeType,_this.taskId,_this.title,_this.status,_this.remark);
+  return Object.hash(runtimeType,_this.taskId,_this.title,_this.status,_this.finalStatus,_this.remark);
 }
 
 @override
 String toString() {
   final _this = this as NamedTaskDto;
-  return 'NamedTaskDto(taskId: ${_this.taskId}, title: ${_this.title}, status: ${_this.status}, remark: ${_this.remark})';
+  return 'NamedTaskDto(taskId: ${_this.taskId}, title: ${_this.title}, status: ${_this.status}, finalStatus: ${_this.finalStatus}, remark: ${_this.remark})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $NamedTaskDtoCopyWith<$Res>  {
   factory $NamedTaskDtoCopyWith(NamedTaskDto value, $Res Function(NamedTaskDto) _then) = _$NamedTaskDtoCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(fromJson: textOrNull) String? taskId,@JsonKey(fromJson: textOrNull) String? title,@JsonKey(fromJson: textOrNull) String? status,@JsonKey(fromJson: textOrNull) String? remark
+@JsonKey(fromJson: textOrNull) String? taskId,@JsonKey(fromJson: textOrNull) String? title,@JsonKey(fromJson: textOrNull) String? status,@JsonKey(fromJson: textOrNull) String? finalStatus,@JsonKey(fromJson: textOrNull) String? remark
 });
 
 
@@ -71,11 +71,12 @@ class _$NamedTaskDtoCopyWithImpl<$Res>
 
 /// Create a copy of NamedTaskDto
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? taskId = freezed,Object? title = freezed,Object? status = freezed,Object? remark = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? taskId = freezed,Object? title = freezed,Object? status = freezed,Object? finalStatus = freezed,Object? remark = freezed,}) {
   return _then(NamedTaskDto(
 taskId: freezed == taskId ? _self.taskId : taskId // ignore: cast_nullable_to_non_nullable
 as String?,title: freezed == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String?,status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String?,finalStatus: freezed == finalStatus ? _self.finalStatus : finalStatus // ignore: cast_nullable_to_non_nullable
 as String?,remark: freezed == remark ? _self.remark : remark // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
@@ -162,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: textOrNull)  String? taskId, @JsonKey(fromJson: textOrNull)  String? title, @JsonKey(fromJson: textOrNull)  String? status, @JsonKey(fromJson: textOrNull)  String? remark)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: textOrNull)  String? taskId, @JsonKey(fromJson: textOrNull)  String? title, @JsonKey(fromJson: textOrNull)  String? status, @JsonKey(fromJson: textOrNull)  String? finalStatus, @JsonKey(fromJson: textOrNull)  String? remark)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _NamedTaskDto() when $default != null:
-return $default(_that.taskId,_that.title,_that.status,_that.remark);case _:
+return $default(_that.taskId,_that.title,_that.status,_that.finalStatus,_that.remark);case _:
   return orElse();
 
 }
@@ -183,10 +184,10 @@ return $default(_that.taskId,_that.title,_that.status,_that.remark);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: textOrNull)  String? taskId, @JsonKey(fromJson: textOrNull)  String? title, @JsonKey(fromJson: textOrNull)  String? status, @JsonKey(fromJson: textOrNull)  String? remark)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: textOrNull)  String? taskId, @JsonKey(fromJson: textOrNull)  String? title, @JsonKey(fromJson: textOrNull)  String? status, @JsonKey(fromJson: textOrNull)  String? finalStatus, @JsonKey(fromJson: textOrNull)  String? remark)  $default,) {final _that = this;
 switch (_that) {
 case _NamedTaskDto():
-return $default(_that.taskId,_that.title,_that.status,_that.remark);case _:
+return $default(_that.taskId,_that.title,_that.status,_that.finalStatus,_that.remark);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +204,10 @@ return $default(_that.taskId,_that.title,_that.status,_that.remark);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: textOrNull)  String? taskId, @JsonKey(fromJson: textOrNull)  String? title, @JsonKey(fromJson: textOrNull)  String? status, @JsonKey(fromJson: textOrNull)  String? remark)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: textOrNull)  String? taskId, @JsonKey(fromJson: textOrNull)  String? title, @JsonKey(fromJson: textOrNull)  String? status, @JsonKey(fromJson: textOrNull)  String? finalStatus, @JsonKey(fromJson: textOrNull)  String? remark)?  $default,) {final _that = this;
 switch (_that) {
 case _NamedTaskDto() when $default != null:
-return $default(_that.taskId,_that.title,_that.status,_that.remark);case _:
+return $default(_that.taskId,_that.title,_that.status,_that.finalStatus,_that.remark);case _:
   return null;
 
 }
@@ -218,12 +219,13 @@ return $default(_that.taskId,_that.title,_that.status,_that.remark);case _:
 @JsonSerializable()
 
 class _NamedTaskDto extends NamedTaskDto {
-  const _NamedTaskDto({@JsonKey(fromJson: textOrNull) this.taskId, @JsonKey(fromJson: textOrNull) this.title, @JsonKey(fromJson: textOrNull) this.status, @JsonKey(fromJson: textOrNull) this.remark}): super._();
+  const _NamedTaskDto({@JsonKey(fromJson: textOrNull) this.taskId, @JsonKey(fromJson: textOrNull) this.title, @JsonKey(fromJson: textOrNull) this.status, @JsonKey(fromJson: textOrNull) this.finalStatus, @JsonKey(fromJson: textOrNull) this.remark}): super._();
   factory _NamedTaskDto.fromJson(Map<String, dynamic> json) => _$NamedTaskDtoFromJson(json);
 
 @override@JsonKey(fromJson: textOrNull) final  String? taskId;
 @override@JsonKey(fromJson: textOrNull) final  String? title;
 @override@JsonKey(fromJson: textOrNull) final  String? status;
+@override@JsonKey(fromJson: textOrNull) final  String? finalStatus;
 @override@JsonKey(fromJson: textOrNull) final  String? remark;
 
 /// Create a copy of NamedTaskDto
@@ -239,18 +241,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NamedTaskDto&&(identical(other.taskId, taskId) || other.taskId == taskId)&&(identical(other.title, title) || other.title == title)&&(identical(other.status, status) || other.status == status)&&(identical(other.remark, remark) || other.remark == remark));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NamedTaskDto&&(identical(other.taskId, taskId) || other.taskId == taskId)&&(identical(other.title, title) || other.title == title)&&(identical(other.status, status) || other.status == status)&&(identical(other.finalStatus, finalStatus) || other.finalStatus == finalStatus)&&(identical(other.remark, remark) || other.remark == remark));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,taskId,title,status,remark);
+    return Object.hash(runtimeType,taskId,title,status,finalStatus,remark);
 }
 
 @override
 String toString() {
-    return 'NamedTaskDto(taskId: $taskId, title: $title, status: $status, remark: $remark)';
+    return 'NamedTaskDto(taskId: $taskId, title: $title, status: $status, finalStatus: $finalStatus, remark: $remark)';
 }
 
 
@@ -261,7 +263,7 @@ abstract mixin class _$NamedTaskDtoCopyWith<$Res> implements $NamedTaskDtoCopyWi
   factory _$NamedTaskDtoCopyWith(_NamedTaskDto value, $Res Function(_NamedTaskDto) _then) = __$NamedTaskDtoCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(fromJson: textOrNull) String? taskId,@JsonKey(fromJson: textOrNull) String? title,@JsonKey(fromJson: textOrNull) String? status,@JsonKey(fromJson: textOrNull) String? remark
+@JsonKey(fromJson: textOrNull) String? taskId,@JsonKey(fromJson: textOrNull) String? title,@JsonKey(fromJson: textOrNull) String? status,@JsonKey(fromJson: textOrNull) String? finalStatus,@JsonKey(fromJson: textOrNull) String? remark
 });
 
 
@@ -278,11 +280,12 @@ class __$NamedTaskDtoCopyWithImpl<$Res>
 
 /// Create a copy of NamedTaskDto
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? taskId = freezed,Object? title = freezed,Object? status = freezed,Object? remark = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? taskId = freezed,Object? title = freezed,Object? status = freezed,Object? finalStatus = freezed,Object? remark = freezed,}) {
   return _then(_NamedTaskDto(
 taskId: freezed == taskId ? _self.taskId : taskId // ignore: cast_nullable_to_non_nullable
 as String?,title: freezed == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
 as String?,status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String?,finalStatus: freezed == finalStatus ? _self.finalStatus : finalStatus // ignore: cast_nullable_to_non_nullable
 as String?,remark: freezed == remark ? _self.remark : remark // ignore: cast_nullable_to_non_nullable
 as String?,
   ));

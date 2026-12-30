@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/intern/monthly-reviews/nope/",
+    "status": 400,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/monthly_review/monthly_review_views.py InternMonthlyReviewAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up."
+  },
+  "body": {
+    "hasError": true,
+    "statusCode": 400,
+    "message": {
+      "general": [
+        "Monthly review not found."
+      ]
+    },
+    "response": {}
+  }
+}

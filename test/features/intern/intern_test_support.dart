@@ -132,6 +132,17 @@ void serveInternLeave(
     adapter.routes['GET $internBase/leave/$id/'] = (_) =>
         FakeResponse(200, internEnvelope(internLeaveJson(id, changes)));
 
+/// A recorded monthly review as the backend sends it, in a list or by itself,
+/// with [changes] applied: `intern_review` is November's, approved,
+/// `intern_review_pending` December's.
+Map<String, dynamic> internReviewJson(
+  String fixture, [
+  Map<String, dynamic> changes = const {},
+]) => {
+  ...loadFixtureResponse('serializer/$fixture')! as Map<String, dynamic>,
+  ...changes,
+};
+
 /// The row with [id] of the recorded list [fixture].
 Map<String, dynamic> _row(String fixture, String id) {
   final list =
@@ -162,6 +173,10 @@ FakeHttpAdapter internAdapter({bool verified = true}) => FakeHttpAdapter({
   'GET $internBase/leave/': internLeavesOf,
   'GET $internBase/leave/balance/': (_) =>
       FakeResponse(200, loadFixture('serializer/intern_leave_balance')),
+  'GET $internBase/monthly-reviews/': (_) =>
+      FakeResponse(200, loadFixture('serializer/intern_reviews')),
+  'GET $internBase/monthly-reviews/prefill/': (_) =>
+      FakeResponse(200, loadFixture('serializer/intern_review_month')),
 });
 
 /// Opens the app's own intern routes, gate included, at [location]. [clock]

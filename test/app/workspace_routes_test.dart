@@ -13,6 +13,9 @@ import 'package:mulearn_app/features/intern/presentation/screens/intern_home_scr
 import 'package:mulearn_app/features/intern/presentation/screens/intern_leave_request_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_leave_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_leaves_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_review_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_review_write_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_reviews_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_task_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_task_submit_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_tasks_screen.dart';
@@ -61,6 +64,9 @@ const _screens = {
     '/intern/leave': InternLeavesScreen,
     '/intern/leave/new': InternLeaveRequestScreen,
     '/intern/leave/l-1': InternLeaveScreen,
+    '/intern/monthly-review': InternReviewsScreen,
+    '/intern/monthly-review/write': InternReviewWriteScreen,
+    '/intern/monthly-review/r-1': InternReviewScreen,
   },
 };
 
@@ -133,7 +139,7 @@ void main() {
         );
         expect(find.byType(screen), findsOneWidget);
         // About one item: the one in the path.
-        if (RegExp('/([lst]-1)').firstMatch(path) case final id?) {
+        if (RegExp('/([lrst]-1)').firstMatch(path) case final id?) {
           expect(
             asked.requests.map((r) => r.uri.path),
             contains(contains('/${id[1]}/')),

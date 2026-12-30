@@ -3,8 +3,8 @@ import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.d
 
 part 'named_task.freezed.dart';
 
-/// A task as a timesheet names it: how far it was that day, and what the
-/// intern wrote about it.
+/// A task as a timesheet or a monthly review names it: how far it was then,
+/// and in a timesheet also what the intern wrote about it.
 @freezed
 abstract class NamedTask with _$NamedTask {
   const factory NamedTask({

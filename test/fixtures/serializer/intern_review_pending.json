@@ -1,0 +1,152 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/intern/monthly-reviews/review-dec/",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/monthly_review/monthly_review_views.py InternMonthlyReviewAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "id": "review-dec",
+      "year": 2026,
+      "month": 12,
+      "period_start": "2026-12-01",
+      "period_end": "2026-12-31",
+      "team": {
+        "id": "team-pix",
+        "name": "Pixel Pioneers",
+        "code": "PIX",
+        "is_active": true
+      },
+      "tasks_completed": [
+        {
+          "task_id": "task-otp",
+          "title": "Login page with OTP",
+          "category": "Development",
+          "complexity": "HIGH",
+          "deadline": "2026-12-08",
+          "final_status": "COMPLETED",
+          "output_link": "https://github.com/pixel-pioneers/web/pull/12",
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX",
+            "is_active": true
+          }
+        },
+        {
+          "task_id": "task-card",
+          "title": "Profile card component",
+          "category": "Design",
+          "complexity": "MEDIUM",
+          "deadline": "2026-12-18",
+          "final_status": "COMPLETED",
+          "output_link": "https://github.com/pixel-pioneers/web/pull/18",
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX",
+            "is_active": true
+          }
+        },
+        {
+          "task_id": "task-empty",
+          "title": "Empty states for every list",
+          "category": "Development",
+          "complexity": "LOW",
+          "deadline": "2026-12-22",
+          "final_status": "COMPLETED",
+          "output_link": "https://github.com/pixel-pioneers/web/pull/21",
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX",
+            "is_active": true
+          }
+        },
+        {
+          "task_id": "task-notes",
+          "title": "Release notes page",
+          "category": "Content",
+          "complexity": "LOW",
+          "deadline": "2026-12-28",
+          "final_status": "COMPLETED",
+          "output_link": "https://github.com/pixel-pioneers/web/pull/43",
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX",
+            "is_active": true
+          }
+        },
+        {
+          "task_id": "task-search",
+          "title": "Search results page",
+          "category": "Development",
+          "complexity": "CRITICAL",
+          "deadline": "2026-12-30",
+          "final_status": "WAITING_FOR_REVIEW",
+          "output_link": "https://github.com/pixel-pioneers/web/pull/44",
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX",
+            "is_active": true
+          }
+        },
+        {
+          "task_id": "task-dark",
+          "title": "Dark mode audit",
+          "category": "Design",
+          "complexity": "MEDIUM",
+          "deadline": "2026-12-31",
+          "final_status": "WAITING_FOR_REVIEW",
+          "output_link": "https://github.com/pixel-pioneers/web/pull/30",
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX",
+            "is_active": true
+          }
+        },
+        {
+          "task_id": "task-footer",
+          "title": "Fix the footer links",
+          "category": "Development",
+          "complexity": "LOW",
+          "deadline": "2026-12-31",
+          "final_status": "COMPLETED",
+          "output_link": "https://github.com/pixel-pioneers/web/pull/31",
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX",
+            "is_active": true
+          }
+        }
+      ],
+      "monthly_review": "Learnings: Testing on small screens.\n\nNext Month Plan: Ship the checklist.",
+      "task_remarks": {
+        "rating": 5,
+        "learnings": "Testing on small screens.",
+        "challenges_faced": null,
+        "next_month_plan": "Ship the checklist."
+      },
+      "blockers": null,
+      "leave_days": 2,
+      "suggestions": null,
+      "status": "PENDING",
+      "review_note": null,
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "created_at": "2026-12-30T05:15:40Z",
+      "updated_at": "2026-12-30T05:15:40Z"
+    }
+  }
+}

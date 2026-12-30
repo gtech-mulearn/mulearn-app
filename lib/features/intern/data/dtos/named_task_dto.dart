@@ -6,14 +6,16 @@ import 'package:mulearn_app/features/intern/domain/entities/named_task.dart';
 part 'named_task_dto.freezed.dart';
 part 'named_task_dto.g.dart';
 
-/// A task inside a timesheet: `{task_id, title, status, remark}`, as they
-/// were that day.
+/// A task that something names: `{task_id, title, status, remark}` inside a
+/// timesheet, `{task_id, title, final_status, …}` inside a monthly review, and
+/// `{task_id, title, status, …}` in what a new review starts from.
 @freezed
 abstract class NamedTaskDto with _$NamedTaskDto {
   const factory NamedTaskDto({
     @JsonKey(fromJson: textOrNull) String? taskId,
     @JsonKey(fromJson: textOrNull) String? title,
     @JsonKey(fromJson: textOrNull) String? status,
+    @JsonKey(fromJson: textOrNull) String? finalStatus,
     @JsonKey(fromJson: textOrNull) String? remark,
   }) = _NamedTaskDto;
 
@@ -25,7 +27,7 @@ abstract class NamedTaskDto with _$NamedTaskDto {
   NamedTask toDomain() => NamedTask(
     id: taskId ?? '',
     title: title ?? 'Untitled task',
-    status: InternTaskStatus.fromWire(status),
+    status: InternTaskStatus.fromWire(status ?? finalStatus),
     remark: remark,
   );
 }

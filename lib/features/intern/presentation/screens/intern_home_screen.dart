@@ -11,6 +11,7 @@ import 'package:mulearn_app/core/session/reload_in_workspace.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
+import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/utils/showing_retry.dart';
 import 'package:mulearn_app/core/widgets/hub_group.dart';
 import 'package:mulearn_app/core/widgets/hub_title.dart';
@@ -18,8 +19,10 @@ import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_overview.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_status.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_status_pill.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/review_labels.dart';
 
 /// The program's handbook, the dashboard's link.
 final _playbook = Uri.parse('https://mulearn.org/r/internplaybook');
@@ -32,6 +35,7 @@ class InternHomeScreen extends ConsumerWidget {
 
   Future<void> _reload(WidgetRef ref) => reloadInWorkspace(ref, () {
     ref.read(timesheetActionsProvider.notifier).reload();
+    ref.read(reviewActionsProvider.notifier).reload();
     return ref.refresh(internOverviewProvider.future);
   });
 
@@ -43,6 +47,13 @@ class InternHomeScreen extends ConsumerWidget {
         days != null &&
         days.today.weekday <= DateTime.friday &&
         days.open.contains(days.today);
+    final reviewDue = switch (ref.watch(reviewMonthProvider).value) {
+      final month? when ref.watch(internCanWorkProvider) => reviewDueLabel(
+        month,
+        ref.watch(indiaTodayProvider),
+      ),
+      _ => null,
+    };
     return MuWorkspacePage(
       body: MuRefresh(
         onRefresh: () => _reload(ref),
@@ -93,6 +104,17 @@ class InternHomeScreen extends ConsumerWidget {
                   status: null,
                   urgent: false,
                   onTap: () => unawaited(context.push(RoutePaths.internTasks)),
+                ),
+                (
+                  icon: LucideIcons.lineChart,
+                  tone: MuFeedTone.event,
+                  title: 'Monthly review',
+                  caption: 'Look back at your month',
+                  status: reviewDue,
+                  // There are only a few days for it.
+                  urgent: reviewDue != null,
+                  onTap: () =>
+                      unawaited(context.push(RoutePaths.internReviews)),
                 ),
                 (
                   icon: LucideIcons.calendarOff,

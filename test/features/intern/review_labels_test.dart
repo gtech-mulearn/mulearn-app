@@ -1,0 +1,153 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/features/intern/domain/entities/month_rating.dart';
+import 'package:mulearn_app/features/intern/domain/entities/named_task.dart';
+import 'package:mulearn_app/features/intern/domain/entities/review_month.dart';
+import 'package:mulearn_app/features/intern/domain/entities/review_status.dart';
+import 'package:mulearn_app/features/intern/domain/entities/review_text.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/review_labels.dart';
+
+/// How monthly reviews are put into words.
+void main() {
+  /// December 2026, whose review can be sent from 30 December to 2 January.
+  final open = ReviewMonth(
+    month: DateTime(2026, 12),
+    opensOn: DateTime(2026, 12, 30),
+    closesOn: DateTime(2027, 1, 2),
+    isOpen: true,
+  );
+
+  ReviewMonth sent(ReviewStatus? status, {bool isOpen = true}) =>
+      open.copyWith(isOpen: isOpen, reviewId: 'r', status: status);
+
+  test('no two ratings, texts or statuses read the same', () {
+    for (final labels in [
+      MonthRating.values.map(monthRatingLabel),
+      [
+        for (final field in [
+          ReviewText.learningsField,
+          ReviewText.challengesField,
+          ReviewText.nextMonthPlanField,
+          ReviewText.ownWordsField,
+          ReviewText.blockersField,
+          ReviewText.suggestionsField,
+        ])
+          reviewTextLabel(field, DateTime(2026, 12)),
+      ],
+      ReviewStatus.values.map(reviewStatusLabel),
+      [null, ...ReviewStatus.values].map(reviewMovedOnLabel),
+    ]) {
+      expect(labels.toSet(), hasLength(labels.length));
+      expect(labels.where((label) => label.trim().isEmpty), isEmpty);
+    }
+  });
+
+  test('a plan is for the month after, by its name', () {
+    String plan(int year, int month) =>
+        reviewTextLabel(ReviewText.nextMonthPlanField, DateTime(year, month));
+    expect(plan(2026, 11), 'Your plan for December 2026');
+    expect(plan(2026, 12), 'Your plan for January 2027');
+  });
+
+  test('each status has its own look, and only a refusal is a problem', () {
+    final statuses = [null, ...ReviewStatus.values];
+    expect({
+      for (final status in statuses) reviewStatusLook(status).icon,
+    }, hasLength(statuses.length));
+    for (final status in statuses) {
+      final look = reviewStatusLook(status);
+      final refused = status == ReviewStatus.rejected;
+      expect(look.tone == MuFeedTone.problem, refused, reason: '$status');
+      expect(look.pill == MuPillTone.danger, refused, reason: '$status');
+    }
+  });
+
+  group('what there is to do about a month', () {
+    String? note(ReviewMonth month, {bool canWork = true}) =>
+        reviewMonthNote(month, canWork: canWork);
+
+    test('nothing was sent for', () {
+      expect(
+        note(open),
+        'Look back at your month. You can send your review until the end of '
+        'Sat 2 Jan.',
+      );
+      expect(
+        note(open.copyWith(isOpen: false)),
+        'You can send this review from Wed 30 Dec to Sat 2 Jan.',
+      );
+      for (final month in [open, open.copyWith(isOpen: false)]) {
+        expect(
+          note(month, canWork: false),
+          'You can’t send a review while your internship isn’t active.',
+        );
+      }
+    });
+
+    test('whose review waits', () {
+      expect(
+        note(sent(ReviewStatus.pending)),
+        'Your Lead decides on it. Until then you can change it, up to the end '
+        'of Sat 2 Jan.',
+      );
+      const tooLate = 'Your Lead decides on it. It can’t be changed any more.';
+      expect(note(sent(ReviewStatus.pending, isOpen: false)), tooLate);
+      expect(note(sent(ReviewStatus.pending), canWork: false), tooLate);
+    });
+
+    test('whose review was sent back', () {
+      expect(
+        note(sent(ReviewStatus.rejected)),
+        'Change what your Lead asks for, then send it again. You have until '
+        'the end of Sat 2 Jan.',
+      );
+      const tooLate = 'It can’t be sent again any more.';
+      expect(note(sent(ReviewStatus.rejected, isOpen: false)), tooLate);
+      expect(note(sent(ReviewStatus.rejected), canWork: false), tooLate);
+    });
+
+    test('that is done, or is in a state the app doesn’t know', () {
+      expect(note(sent(ReviewStatus.approved)), isNull);
+      expect(note(sent(null)), isNull);
+    });
+  });
+
+  test('that it is over names the month', () {
+    expect(
+      reviewOverLabel(DateTime(2026, 12)),
+      'It’s too late now to send your review for December 2026.',
+    );
+  });
+
+  test('what the backend adds to a review', () {
+    const tasks = [NamedTask(id: 't', title: 'Icons')];
+    expect(reviewExtrasLabel(open), 'No tasks were due that month.');
+    expect(
+      reviewExtrasLabel(open.copyWith(tasks: tasks)),
+      'The ones you completed or submitted are added to your review.',
+    );
+    expect(
+      reviewExtrasLabel(open.copyWith(leaveDays: 1)),
+      'No tasks were due that month. Your Lead also sees your leave that '
+      'month: 1 day.',
+    );
+    expect(
+      reviewExtrasLabel(open.copyWith(tasks: tasks, leaveDays: 2)),
+      'The ones you completed or submitted are added to your review. Your '
+      'Lead also sees your leave that month: 2 days.',
+    );
+  });
+
+  test('the home says when there is something to do', () {
+    String? due(ReviewMonth month) =>
+        reviewDueLabel(month, DateTime(2026, 12, 30));
+    expect(due(open), 'Due Sat 2 Jan');
+    expect(reviewDueLabel(open, open.closesOn), 'Due today');
+    expect(due(sent(ReviewStatus.rejected)), 'Send again');
+    expect(due(open.copyWith(isOpen: false)), isNull);
+    for (final status in [ReviewStatus.pending, ReviewStatus.approved, null]) {
+      expect(due(sent(status)), isNull, reason: '$status');
+    }
+    expect(due(sent(ReviewStatus.rejected, isOpen: false)), isNull);
+  });
+}

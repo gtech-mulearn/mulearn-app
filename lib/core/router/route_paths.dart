@@ -211,6 +211,13 @@ abstract final class RoutePaths {
   static String internLeavePath(String id) =>
       '$internLeaves/${Uri.encodeComponent(id)}';
 
+  /// The monthly reviews, the form that sends or changes one, and one review.
+  static const String internReviews = '/intern/monthly-review';
+  static const String internReviewWrite = '/intern/monthly-review/write';
+  static const String internReview = '/intern/monthly-review/:id';
+  static String internReviewPath(String id) =>
+      '$internReviews/${Uri.encodeComponent(id)}';
+
   /// Read-only view of another user's profile by muid.
   static const String publicProfile = '/u/:muid';
   static String publicProfilePath(String muid) => '/u/$muid';

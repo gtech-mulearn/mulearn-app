@@ -637,6 +637,24 @@ abstract final class InternPaths {
   /// `GET` (`InternLeaveBalanceAPI`) → `{SICK: {used}, CASUAL: {used},
   /// EMERGENCY: {used}}`: the days approved so far.
   static const String leaveBalance = '${leave}balance/';
+
+  /// `GET ?pageIndex&perPage` (`InternMonthlyReviewAPI`) → `{data,
+  /// pagination}`: the caller's reviews, the latest month first.
+  /// `POST {rating?, learnings?, challenges_faced?, next_month_plan?,
+  /// monthly_review?, blockers?, suggestions?}` sends the review of the month
+  /// that is open, or replaces a rejected one; 409 when there is another.
+  static const String reviews = '$_base/monthly-reviews/';
+
+  /// `GET` one of the caller's reviews; 400 when there is none. `PATCH` with
+  /// the fields of the `POST` changes it while it is pending and its month is
+  /// open.
+  static String review(String id) => '$reviews${Uri.encodeComponent(id)}/';
+
+  /// `GET` (`InternMonthlyReviewPrefillAPI`) → `{year, month, opens_on,
+  /// closes_on, window_open, existing_review: {id, status, review_note}?,
+  /// leave_days, tasks}`: the month that is open for review, or else the next
+  /// one.
+  static const String reviewPrefill = '${reviews}prefill/';
 }
 
 // --- Campus workspace — `api/dashboard/campus/urls.py` (Plan 4) ---

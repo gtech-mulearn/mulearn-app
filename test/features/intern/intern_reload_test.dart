@@ -5,6 +5,7 @@ import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/leave_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
 
 import '../../support/fake_http_adapter.dart';
@@ -81,5 +82,15 @@ void main() {
       leaveDaysApprovedProvider,
       approvedLeaveProvider,
     ], () => container.read(leaveActionsProvider.notifier).reload());
+  });
+
+  test('monthly reviews', () async {
+    adapter.routes['GET $internBase/monthly-reviews/review-nov/'] = (_) =>
+        FakeResponse(200, loadFixture('serializer/intern_review'));
+    await check([
+      internReviewsControllerProvider,
+      internReviewProvider('review-nov'),
+      reviewMonthProvider,
+    ], () => container.read(reviewActionsProvider.notifier).reload());
   });
 }
