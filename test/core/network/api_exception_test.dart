@@ -227,12 +227,46 @@ void main() {
         loadFixture('serializer/event_create_invalid'),
       );
 
-      expect(e.message, 'This field may not be blank.');
+      expect(e.message, 'Title: This field may not be blank.');
       expect(e.errorFor('title'), 'This field may not be blank.');
       expect(e.errorFor('start_datetime'), 'This field is required.');
       expect(e.errorFor('end_datetime'), 'This field is required.');
       expect(e.statusCode, 400);
       expect(e.kind, ApiErrorKind.validation);
+    });
+
+    // "This field" says nothing in a toast, away from the field.
+    test('a stock sentence names its field, a written one stands alone', () {
+      final stock = parse({
+        'general': [
+          {
+            'redirect_url': [
+              'Ensure this field has no more than 255 characters.',
+            ],
+          },
+        ],
+      });
+      final written = parse({
+        'hashtag': ['A task with this hashtag already exists.'],
+      });
+
+      expect(
+        stock.message,
+        'Redirect url: Ensure this field has no more than 255 characters.',
+      );
+      expect(
+        stock.errorFor('redirect_url'),
+        'Ensure this field has no more than 255 characters.',
+      );
+      expect(written.message, 'A task with this hashtag already exists.');
+    });
+
+    test('two sentences are both shown', () {
+      final e = parse({
+        'general': ['Could not save the event.', 'Try again later.'],
+      });
+
+      expect(e.message, 'Could not save the event.\nTry again later.');
     });
 
     test('a sentence beside the object stays the message', () {
@@ -283,6 +317,20 @@ void main() {
       expect(e.fieldErrors, {
         'muid': ['Unknown muID.', 'Suspended.'],
       });
+    });
+
+    test('rows beside a sentence under one field are still read', () {
+      final e = parse({
+        'general': <String>[],
+        'rules': [
+          'Two rules are wrong.',
+          {
+            'rule_value': ['Pick an active skill.'],
+          },
+        ],
+      });
+
+      expect(e.errorFor('rule_value'), 'Pick an active skill.');
     });
 
     test('rows under a field are read the same way', () {

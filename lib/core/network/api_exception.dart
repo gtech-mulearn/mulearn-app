@@ -139,7 +139,7 @@ class ApiException implements Exception {
       }
       if (fieldErrors.isNotEmpty) {
         return ApiException(
-          message: fieldErrors.values.first.firstOrNull ?? 'Validation failed.',
+          message: _firstFieldMessage(fieldErrors),
           statusCode: status,
           fieldErrors: fieldErrors,
         );
@@ -161,8 +161,7 @@ class ApiException implements Exception {
       );
       if (responseErrors.isNotEmpty) {
         return ApiException(
-          message:
-              responseErrors.values.first.firstOrNull ?? 'Validation failed.',
+          message: _firstFieldMessage(responseErrors),
           statusCode: status,
           fieldErrors: responseErrors,
         );
@@ -173,7 +172,7 @@ class ApiException implements Exception {
     final fieldErrors = _parseFieldErrors(data);
     if (fieldErrors.isNotEmpty) {
       return ApiException(
-        message: fieldErrors.values.first.firstOrNull ?? 'Validation failed.',
+        message: _firstFieldMessage(fieldErrors),
         statusCode: status,
         fieldErrors: fieldErrors,
       );
@@ -260,6 +259,18 @@ class ApiException implements Exception {
       }
     }
     return result;
+  }
+
+  /// The first of [errors] as a message of its own. Django's stock sentences
+  /// say "this field", so those get the field's name in front.
+  static String _firstFieldMessage(Map<String, List<String>> errors) {
+    final MapEntry(key: field, value: messages) = errors.entries.first;
+    final message = messages.firstOrNull ?? 'Validation failed.';
+    if (field.isEmpty || !message.toLowerCase().contains('this field')) {
+      return message;
+    }
+    final name = field.replaceAll('_', ' ');
+    return '${name[0].toUpperCase()}${name.substring(1)}: $message';
   }
 
   /// Adds [more] to [errors], keeping both when a field is in each.
