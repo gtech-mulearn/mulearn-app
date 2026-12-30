@@ -96,6 +96,13 @@ void main() {
     expect(find.widgetWithText(MuFact, 'Logged'), findsOneWidget);
   });
 
+  testWidgets('the day it was logged is India’s', (tester) async {
+    // Past midnight there, but not yet in London or New York.
+    answer({'created_at': '2026-12-28T20:00:00Z'});
+    await pump(tester);
+    expect(fact('Logged', '29 Dec 2026'), findsOneWidget);
+  });
+
   testWidgets('leaves out what it doesn’t have', (tester) async {
     answer({
       'task': null,

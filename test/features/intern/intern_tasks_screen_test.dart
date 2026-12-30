@@ -322,6 +322,8 @@ void main() {
 
     expect(sentTo(adapter, _list), hasLength(2));
     expect(find.text('1 task'), findsOneWidget);
+    // It says which team they are in.
+    expect(sentTo(adapter, 'GET $internBase/overview/status/'), hasLength(2));
   });
 
   testWidgets('a refresh that fails says so, and keeps the rows', (
