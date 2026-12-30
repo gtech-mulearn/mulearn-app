@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/features/intern/domain/entities/intern_leave.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
+import 'package:mulearn_app/features/intern/domain/entities/leave_status.dart';
+import 'package:mulearn_app/features/intern/domain/entities/leave_type.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_change.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_day_state.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_days.dart';
@@ -80,12 +83,28 @@ void main() {
     TimesheetDays days({
       Set<DateTime> logged = const {},
       TimesheetPrefill? prefill = const TimesheetPrefill(),
+      List<InternLeave>? leave = const [],
       DateTime? addedOn,
     }) => TimesheetDays(
       today: today,
       logged: logged,
       prefill: prefill,
+      leave: leave,
       addedOn: addedOn,
+    );
+
+    /// Leave in December, from the [first] to the [last].
+    InternLeave leave(
+      int first,
+      int last, {
+      LeaveType? type = LeaveType.casual,
+      LeaveStatus status = LeaveStatus.approved,
+    }) => InternLeave(
+      id: 'l$first',
+      firstDay: DateTime(2026, 12, first),
+      lastDay: DateTime(2026, 12, last),
+      type: type,
+      status: status,
     );
 
     test('today and yesterday can be logged, each once', () {
@@ -110,6 +129,18 @@ void main() {
         ).open,
         isEmpty,
       );
+    });
+
+    test('no day of approved leave', () {
+      expect(days(leave: [leave(29, 29)]).open, [today]);
+      expect(days(leave: [leave(30, 31)]).open, [yesterday]);
+      expect(days(leave: [leave(21, 21), leave(29, 31)]).open, isEmpty);
+      // Not known, or not approved.
+      expect(days(leave: null).open, [today, yesterday]);
+      expect(days(leave: [leave(29, 31, status: LeaveStatus.pending)]).open, [
+        today,
+        yesterday,
+      ]);
     });
 
     test('the last day of an internship, on the day after it', () {
@@ -146,6 +177,42 @@ void main() {
       expect(state(31), TimesheetDayState.none);
     });
 
+    test('leave is leave: a weekend, a day to come and a long one', () {
+      final all = days(
+        addedOn: DateTime(2026, 12, 17),
+        leave: [leave(24, 27), leave(29, 31), leave(14, 15)],
+      );
+      TimesheetDayState state(int day, {bool isLogged = false}) =>
+          all.stateOf(DateTime(2026, 12, day), isLogged: isLogged);
+
+      for (final day in [24, 25, 26, 27, 29, 30, 31, 14, 15]) {
+        expect(state(day), TimesheetDayState.onLeave, reason: '$day');
+      }
+      expect(state(23), TimesheetDayState.missed);
+      expect(state(28), TimesheetDayState.missed);
+      // Whoever worked on such a day can have logged it.
+      expect(state(24, isLogged: true), TimesheetDayState.logged);
+      expect(all.leaveOn(DateTime(2026, 12, 25))?.id, 'l24');
+      expect(all.leaveOn(DateTime(2026, 12, 28)), isNull);
+    });
+
+    test('a day is still expected on leave that isn’t given, or isn’t any', () {
+      for (final other in [
+        leave(28, 28, status: LeaveStatus.pending),
+        leave(28, 28, status: LeaveStatus.rejected),
+        leave(28, 28, status: LeaveStatus.cancelled),
+        // A type there no longer is, like working from home.
+        leave(28, 28, type: null),
+      ]) {
+        final all = days(addedOn: DateTime(2026, 12, 17), leave: [other]);
+        expect(
+          all.stateOf(DateTime(2026, 12, 28), isLogged: false),
+          TimesheetDayState.missed,
+          reason: '$other',
+        );
+      }
+    });
+
     test('a weekend can be logged like any day', () {
       final sunday = TimesheetDays(
         today: DateTime(2026, 12, 27),
@@ -170,6 +237,8 @@ void main() {
         state(days(addedOn: added, prefill: null)),
         TimesheetDayState.missed,
       );
+      // It can have been leave.
+      expect(state(days(addedOn: added, leave: null)), TimesheetDayState.none);
       // Not an active intern.
       const refused = TimesheetPrefill(refusal: 'No.');
       expect(

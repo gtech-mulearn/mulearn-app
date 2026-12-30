@@ -138,10 +138,12 @@ class _LogFormState extends ConsumerState<_LogForm>
     if (!_sending) _take(widget.days);
   }
 
-  /// Goes on with [days]. The tasks stay when they couldn't be loaded again:
-  /// some may be ticked.
-  void _take(TimesheetDays days) =>
-      _days = days.copyWith(prefill: days.prefill ?? _days.prefill);
+  /// Goes on with [days]. What couldn't be loaded again stays as it was: some
+  /// of the tasks may be ticked.
+  void _take(TimesheetDays days) => _days = days.copyWith(
+    prefill: days.prefill ?? _days.prefill,
+    leave: days.leave ?? _days.leave,
+  );
 
   Future<void> _send() async {
     // Two taps can land before the button is switched off.

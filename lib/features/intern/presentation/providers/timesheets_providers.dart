@@ -12,6 +12,7 @@ import 'package:mulearn_app/features/intern/domain/entities/timesheet_prefill.da
 import 'package:mulearn_app/features/intern/domain/repositories/timesheets_repository.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_tasks_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/leave_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'timesheets_providers.g.dart';
@@ -38,8 +39,8 @@ Future<TimesheetPrefill> timesheetPrefill(Ref ref) {
   return ref.watch(timesheetsRepositoryProvider).prefill();
 }
 
-/// Which days are logged and which still can be. Fails only when it isn't
-/// known what is logged: without the rest, the backend decides.
+/// Which days are logged, which still can be, and which are leave. Fails only
+/// when it isn't known what is logged: without the rest, the backend decides.
 @Riverpod(retry: noRetry)
 Future<TimesheetDays> timesheetDays(Ref ref) async {
   final today = ref.watch(indiaTodayProvider);
@@ -49,6 +50,7 @@ Future<TimesheetDays> timesheetDays(Ref ref) async {
       ref.watch(monthTimesheetsProvider(month).future),
   ];
   final prefill = _orNull(ref.watch(timesheetPrefillProvider.future));
+  final leave = _orNull(ref.watch(approvedLeaveProvider.future));
   final overview = _orNull<InternOverview?>(
     ref.watch(internOverviewProvider.future),
   );
@@ -60,6 +62,7 @@ Future<TimesheetDays> timesheetDays(Ref ref) async {
     today: today,
     logged: logged,
     prefill: await prefill,
+    leave: await leave,
     addedOn: (await overview)?.addedOn,
   );
 }
@@ -89,11 +92,12 @@ class TimesheetActions extends _$TimesheetActions {
   @override
   void build() {}
 
-  /// Loads the timesheets, and what can be logged, again.
+  /// Loads the timesheets again, and what else decides which days to log.
   void reload() => ref
     ..invalidate(monthTimesheetsProvider)
     ..invalidate(internTimesheetProvider)
-    ..invalidate(timesheetPrefillProvider);
+    ..invalidate(timesheetPrefillProvider)
+    ..invalidate(approvedLeaveProvider);
 
   Future<void> log(TimesheetDraft draft) => _run(
     (timesheets) => timesheets.log(draft),

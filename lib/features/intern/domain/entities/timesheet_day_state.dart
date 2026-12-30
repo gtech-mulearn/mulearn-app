@@ -5,6 +5,9 @@ enum TimesheetDayState {
   /// Not logged, and still can be.
   open,
 
+  /// Not logged, and needn't be: the intern is on approved leave.
+  onLeave,
+
   /// A working day that wasn't logged in time.
   missed,
 

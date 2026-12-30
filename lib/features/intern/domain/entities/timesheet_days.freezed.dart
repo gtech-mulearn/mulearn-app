@@ -20,7 +20,8 @@ mixin _$TimesheetDays {
 /// yesterday.
  Set<DateTime> get logged;/// Null while it isn't known: then the backend decides what can be
 /// logged.
- TimesheetPrefill? get prefill;/// The day the intern was added to their first team; null when it isn't
+ TimesheetPrefill? get prefill;/// The intern's approved leave; null while it isn't known.
+ List<InternLeave>? get leave;/// The day the intern was added to their first team; null when it isn't
 /// known.
  DateTime? get addedOn;
 /// Create a copy of TimesheetDays
@@ -34,20 +35,20 @@ $TimesheetDaysCopyWith<TimesheetDays> get copyWith => _$TimesheetDaysCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as TimesheetDays;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimesheetDays&&(identical(other.today, _this.today) || other.today == _this.today)&&const DeepCollectionEquality().equals(other.logged, _this.logged)&&(identical(other.prefill, _this.prefill) || other.prefill == _this.prefill)&&(identical(other.addedOn, _this.addedOn) || other.addedOn == _this.addedOn));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimesheetDays&&(identical(other.today, _this.today) || other.today == _this.today)&&const DeepCollectionEquality().equals(other.logged, _this.logged)&&(identical(other.prefill, _this.prefill) || other.prefill == _this.prefill)&&const DeepCollectionEquality().equals(other.leave, _this.leave)&&(identical(other.addedOn, _this.addedOn) || other.addedOn == _this.addedOn));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TimesheetDays;
-  return Object.hash(runtimeType,_this.today,const DeepCollectionEquality().hash(_this.logged),_this.prefill,_this.addedOn);
+  return Object.hash(runtimeType,_this.today,const DeepCollectionEquality().hash(_this.logged),_this.prefill,const DeepCollectionEquality().hash(_this.leave),_this.addedOn);
 }
 
 @override
 String toString() {
   final _this = this as TimesheetDays;
-  return 'TimesheetDays(today: ${_this.today}, logged: ${_this.logged}, prefill: ${_this.prefill}, addedOn: ${_this.addedOn})';
+  return 'TimesheetDays(today: ${_this.today}, logged: ${_this.logged}, prefill: ${_this.prefill}, leave: ${_this.leave}, addedOn: ${_this.addedOn})';
 }
 
 
@@ -58,7 +59,7 @@ abstract mixin class $TimesheetDaysCopyWith<$Res>  {
   factory $TimesheetDaysCopyWith(TimesheetDays value, $Res Function(TimesheetDays) _then) = _$TimesheetDaysCopyWithImpl;
 @useResult
 $Res call({
- DateTime today, Set<DateTime> logged, TimesheetPrefill? prefill, DateTime? addedOn
+ DateTime today, Set<DateTime> logged, TimesheetPrefill? prefill, List<InternLeave>? leave, DateTime? addedOn
 });
 
 
@@ -75,12 +76,13 @@ class _$TimesheetDaysCopyWithImpl<$Res>
 
 /// Create a copy of TimesheetDays
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? today = null,Object? logged = null,Object? prefill = freezed,Object? addedOn = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? today = null,Object? logged = null,Object? prefill = freezed,Object? leave = freezed,Object? addedOn = freezed,}) {
   return _then(TimesheetDays(
 today: null == today ? _self.today : today // ignore: cast_nullable_to_non_nullable
 as DateTime,logged: null == logged ? _self.logged : logged // ignore: cast_nullable_to_non_nullable
 as Set<DateTime>,prefill: freezed == prefill ? _self.prefill : prefill // ignore: cast_nullable_to_non_nullable
-as TimesheetPrefill?,addedOn: freezed == addedOn ? _self.addedOn : addedOn // ignore: cast_nullable_to_non_nullable
+as TimesheetPrefill?,leave: freezed == leave ? _self.leave : leave // ignore: cast_nullable_to_non_nullable
+as List<InternLeave>?,addedOn: freezed == addedOn ? _self.addedOn : addedOn // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }
@@ -178,10 +180,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime today,  Set<DateTime> logged,  TimesheetPrefill? prefill,  DateTime? addedOn)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime today,  Set<DateTime> logged,  TimesheetPrefill? prefill,  List<InternLeave>? leave,  DateTime? addedOn)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TimesheetDays() when $default != null:
-return $default(_that.today,_that.logged,_that.prefill,_that.addedOn);case _:
+return $default(_that.today,_that.logged,_that.prefill,_that.leave,_that.addedOn);case _:
   return orElse();
 
 }
@@ -199,10 +201,10 @@ return $default(_that.today,_that.logged,_that.prefill,_that.addedOn);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime today,  Set<DateTime> logged,  TimesheetPrefill? prefill,  DateTime? addedOn)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime today,  Set<DateTime> logged,  TimesheetPrefill? prefill,  List<InternLeave>? leave,  DateTime? addedOn)  $default,) {final _that = this;
 switch (_that) {
 case _TimesheetDays():
-return $default(_that.today,_that.logged,_that.prefill,_that.addedOn);case _:
+return $default(_that.today,_that.logged,_that.prefill,_that.leave,_that.addedOn);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -219,10 +221,10 @@ return $default(_that.today,_that.logged,_that.prefill,_that.addedOn);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime today,  Set<DateTime> logged,  TimesheetPrefill? prefill,  DateTime? addedOn)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime today,  Set<DateTime> logged,  TimesheetPrefill? prefill,  List<InternLeave>? leave,  DateTime? addedOn)?  $default,) {final _that = this;
 switch (_that) {
 case _TimesheetDays() when $default != null:
-return $default(_that.today,_that.logged,_that.prefill,_that.addedOn);case _:
+return $default(_that.today,_that.logged,_that.prefill,_that.leave,_that.addedOn);case _:
   return null;
 
 }
@@ -234,7 +236,7 @@ return $default(_that.today,_that.logged,_that.prefill,_that.addedOn);case _:
 
 
 class _TimesheetDays extends TimesheetDays {
-  const _TimesheetDays({required this.today, required  Set<DateTime> logged, this.prefill, this.addedOn}): _logged = logged,super._();
+  const _TimesheetDays({required this.today, required  Set<DateTime> logged, this.prefill,  List<InternLeave>? leave, this.addedOn}): _logged = logged,_leave = leave,super._();
   
 
 /// The day it is in India.
@@ -253,6 +255,17 @@ class _TimesheetDays extends TimesheetDays {
 /// Null while it isn't known: then the backend decides what can be
 /// logged.
 @override final  TimesheetPrefill? prefill;
+/// The intern's approved leave; null while it isn't known.
+ final  List<InternLeave>? _leave;
+/// The intern's approved leave; null while it isn't known.
+@override List<InternLeave>? get leave {
+  final value = _leave;
+  if (value == null) return null;
+  if (_leave is EqualUnmodifiableListView) return _leave;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(value);
+}
+
 /// The day the intern was added to their first team; null when it isn't
 /// known.
 @override final  DateTime? addedOn;
@@ -267,18 +280,18 @@ _$TimesheetDaysCopyWith<_TimesheetDays> get copyWith => __$TimesheetDaysCopyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TimesheetDays&&(identical(other.today, today) || other.today == today)&&const DeepCollectionEquality().equals(other.logged, _logged)&&(identical(other.prefill, prefill) || other.prefill == prefill)&&(identical(other.addedOn, addedOn) || other.addedOn == addedOn));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TimesheetDays&&(identical(other.today, today) || other.today == today)&&const DeepCollectionEquality().equals(other.logged, _logged)&&(identical(other.prefill, prefill) || other.prefill == prefill)&&const DeepCollectionEquality().equals(other.leave, _leave)&&(identical(other.addedOn, addedOn) || other.addedOn == addedOn));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,today,const DeepCollectionEquality().hash(_logged),prefill,addedOn);
+    return Object.hash(runtimeType,today,const DeepCollectionEquality().hash(_logged),prefill,const DeepCollectionEquality().hash(_leave),addedOn);
 }
 
 @override
 String toString() {
-    return 'TimesheetDays(today: $today, logged: $logged, prefill: $prefill, addedOn: $addedOn)';
+    return 'TimesheetDays(today: $today, logged: $logged, prefill: $prefill, leave: $leave, addedOn: $addedOn)';
 }
 
 
@@ -289,7 +302,7 @@ abstract mixin class _$TimesheetDaysCopyWith<$Res> implements $TimesheetDaysCopy
   factory _$TimesheetDaysCopyWith(_TimesheetDays value, $Res Function(_TimesheetDays) _then) = __$TimesheetDaysCopyWithImpl;
 @override @useResult
 $Res call({
- DateTime today, Set<DateTime> logged, TimesheetPrefill? prefill, DateTime? addedOn
+ DateTime today, Set<DateTime> logged, TimesheetPrefill? prefill, List<InternLeave>? leave, DateTime? addedOn
 });
 
 
@@ -306,12 +319,13 @@ class __$TimesheetDaysCopyWithImpl<$Res>
 
 /// Create a copy of TimesheetDays
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? today = null,Object? logged = null,Object? prefill = freezed,Object? addedOn = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? today = null,Object? logged = null,Object? prefill = freezed,Object? leave = freezed,Object? addedOn = freezed,}) {
   return _then(_TimesheetDays(
 today: null == today ? _self.today : today // ignore: cast_nullable_to_non_nullable
 as DateTime,logged: null == logged ? _self._logged : logged // ignore: cast_nullable_to_non_nullable
 as Set<DateTime>,prefill: freezed == prefill ? _self.prefill : prefill // ignore: cast_nullable_to_non_nullable
-as TimesheetPrefill?,addedOn: freezed == addedOn ? _self.addedOn : addedOn // ignore: cast_nullable_to_non_nullable
+as TimesheetPrefill?,leave: freezed == leave ? _self._leave : leave // ignore: cast_nullable_to_non_nullable
+as List<InternLeave>?,addedOn: freezed == addedOn ? _self.addedOn : addedOn // ignore: cast_nullable_to_non_nullable
 as DateTime?,
   ));
 }

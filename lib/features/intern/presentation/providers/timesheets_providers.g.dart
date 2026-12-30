@@ -222,14 +222,14 @@ final class TimesheetPrefillProvider
 
 String _$timesheetPrefillHash() => r'80818872e1cffda4f1a962ac48457a5d2d8fc235';
 
-/// Which days are logged and which still can be. Fails only when it isn't
-/// known what is logged: without the rest, the backend decides.
+/// Which days are logged, which still can be, and which are leave. Fails only
+/// when it isn't known what is logged: without the rest, the backend decides.
 
 @ProviderFor(timesheetDays)
 final timesheetDaysProvider = TimesheetDaysProvider._();
 
-/// Which days are logged and which still can be. Fails only when it isn't
-/// known what is logged: without the rest, the backend decides.
+/// Which days are logged, which still can be, and which are leave. Fails only
+/// when it isn't known what is logged: without the rest, the backend decides.
 
 final class TimesheetDaysProvider
     extends
@@ -239,8 +239,8 @@ final class TimesheetDaysProvider
           FutureOr<TimesheetDays>
         >
     with $FutureModifier<TimesheetDays>, $FutureProvider<TimesheetDays> {
-  /// Which days are logged and which still can be. Fails only when it isn't
-  /// known what is logged: without the rest, the backend decides.
+  /// Which days are logged, which still can be, and which are leave. Fails only
+  /// when it isn't known what is logged: without the rest, the backend decides.
   TimesheetDaysProvider._()
     : super(
         from: null,
@@ -267,7 +267,7 @@ final class TimesheetDaysProvider
   }
 }
 
-String _$timesheetDaysHash() => r'0e92c5f412c97700f9d963d589c0be75afbb15ea';
+String _$timesheetDaysHash() => r'c02988143e7213b269828c926f94fb8302e4c2fd';
 
 /// The days for the form that logs one: as they are now, not as the page
 /// below last saw them.
@@ -450,7 +450,7 @@ final class TimesheetActionsProvider
   }
 }
 
-String _$timesheetActionsHash() => r'942560351ddc82285f6daf120c0f0087c37514d9';
+String _$timesheetActionsHash() => r'd47bdf1639e7e1104fdd607eec0e61aa8539e0f5';
 
 /// Logs and changes timesheets. What shows them loads again afterwards, even
 /// if the screen closed meanwhile (keep-alive), and also after a failure:

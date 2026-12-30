@@ -159,6 +159,34 @@ void main() {
       await letToastLeave(tester);
     });
 
+    testWidgets('isn’t one of leave, also once that can’t be loaded again', (
+      tester,
+    ) async {
+      const leave = 'GET $internBase/leave/';
+      adapter.routes[leave] = (_) => FakeResponse(
+        200,
+        internPageOf([
+          internLeaveJson('leave-trip', {
+            'start_date': '2026-12-30',
+            'end_date': '2026-12-30',
+          }),
+        ]),
+      );
+      await pump(tester, clock: () => noon(2026, 12, 31));
+      expect(isPicked(tester, 'Today, Thu 31 Dec'), isTrue);
+      expect(find.byType(MuFilterChip), findsOneWidget);
+
+      adapter
+        ..routes[leave] = ((_) => const FakeResponse(-1, null))
+        ..routes[_save] = (_) => internRefusal('Try again later.');
+      await fillIn(tester);
+      await save(tester);
+      expect(find.text('Try again later.'), findsOneWidget);
+      expect(sentTo(adapter, leave), hasLength(2));
+      expect(find.byType(MuFilterChip), findsOneWidget);
+      await letToastLeave(tester);
+    });
+
     testWidgets('is today for a link without a real one', (tester) async {
       await pump(tester, location: '$_form?day=soon');
       expect(isPicked(tester, 'Today, Wed 30 Dec'), isTrue);

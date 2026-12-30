@@ -113,6 +113,7 @@ void main() {
     expect(day('Tuesday 22 December, logged, 5.25 hours'), findsOneWidget);
     expect(day('Wednesday 30 December, today, can be logged'), findsOneWidget);
     expect(day('Wednesday 23 December, missed'), findsOneWidget);
+    expect(day('Tuesday 15 December, on leave'), findsOneWidget);
     // A weekend, and a day to come.
     expect(day('Saturday 26 December'), findsOneWidget);
     expect(day('Thursday 31 December'), findsOneWidget);
@@ -122,8 +123,67 @@ void main() {
       isButton(tester, 'Wednesday 30 December, today, can be logged'),
       true,
     );
+    expect(isButton(tester, 'Tuesday 15 December, on leave'), true);
     expect(isButton(tester, 'Wednesday 23 December, missed'), false);
     expect(isButton(tester, 'Saturday 26 December'), false);
+  });
+
+  group('leave', () {
+    const leave = 'GET $internBase/leave/';
+
+    /// Makes the backend have approved leave for these days of December.
+    void approve(int first, int last) =>
+        adapter.routes[leave] = (_) => FakeResponse(
+          200,
+          internPageOf([
+            internLeaveJson('leave-trip', {
+              'start_date': '2026-12-$first',
+              'end_date': '2026-12-$last',
+            }),
+          ]),
+        );
+
+    testWidgets('opens the request it was asked for with', (tester) async {
+      serveInternLeave(adapter, 'leave-trip');
+      await pump(tester);
+      await tester.tap(day('Tuesday 15 December, on leave'));
+      await settleIntern(tester);
+      expect(find.text('Casual leave'), findsOneWidget);
+      expect(find.text('14–15 Dec 2026 · 2 days'), findsOneWidget);
+    });
+
+    testWidgets(
+      'leaves nothing to log, though the backend says so only later',
+      (tester) async {
+        approve(30, 31);
+        await pump(tester);
+        expect(
+          find.text('You’re on approved leave, so there’s nothing to log.'),
+          findsOneWidget,
+        );
+        expect(find.byType(MuButton), findsNothing);
+        expect(day('Wednesday 30 December, today, on leave'), findsOneWidget);
+        expect(day('Thursday 31 December, on leave'), findsOneWidget);
+      },
+    );
+
+    testWidgets('that isn’t known hides nothing, and no day is called missed', (
+      tester,
+    ) async {
+      adapter.routes[leave] = (_) => internRefusal('Down.', status: 500);
+      await pump(tester);
+      expect(find.text('You can log today.'), findsOneWidget);
+      expect(find.text('3 days, 20.25 hours'), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+      expect(day('Wednesday 23 December'), findsOneWidget);
+
+      approve(22, 23);
+      await pullToRefresh(tester, find.byType(MuMonthCalendar));
+      expect(day('Wednesday 23 December, on leave'), findsOneWidget);
+      // Worked anyway.
+      expect(day('Tuesday 22 December, logged, 5.25 hours'), findsOneWidget);
+      expect(day('Tuesday 15 December, missed'), findsOneWidget);
+    });
   });
 
   group('opens', () {

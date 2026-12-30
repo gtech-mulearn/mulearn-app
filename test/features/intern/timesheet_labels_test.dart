@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/utils/calendar_day.dart';
+import 'package:mulearn_app/features/intern/domain/entities/intern_leave.dart';
+import 'package:mulearn_app/features/intern/domain/entities/leave_status.dart';
+import 'package:mulearn_app/features/intern/domain/entities/leave_type.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_days.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_prefill.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/timesheet_labels.dart';
@@ -25,9 +28,24 @@ void main() {
     String standing({
       Set<DateTime> logged = const {},
       TimesheetPrefill? prefill = const TimesheetPrefill(),
+      List<DateTime> leave = const [],
       bool canWork = true,
     }) => timesheetStanding(
-      TimesheetDays(today: today, logged: logged, prefill: prefill),
+      TimesheetDays(
+        today: today,
+        logged: logged,
+        prefill: prefill,
+        leave: [
+          for (final day in leave)
+            InternLeave(
+              id: '$day',
+              firstDay: day,
+              lastDay: day,
+              type: LeaveType.sick,
+              status: LeaveStatus.approved,
+            ),
+        ],
+      ),
       canWork: canWork,
     );
 
@@ -53,6 +71,19 @@ void main() {
         standing(prefill: const TimesheetPrefill(onLeave: true)),
         'You’re on approved leave, so there’s nothing to log.',
       );
+    });
+
+    test('the day that isn’t leave', () {
+      // The backend's own word on leave can be older.
+      expect(standing(leave: [yesterday]), 'You can log today.');
+      expect(standing(leave: [yesterday], logged: {today}), 'Today is logged.');
+      expect(
+        standing(leave: [today]),
+        'You’re on leave today. You can still log yesterday.',
+      );
+      const nothing = 'You’re on approved leave, so there’s nothing to log.';
+      expect(standing(leave: [today], logged: {yesterday}), nothing);
+      expect(standing(leave: [today, yesterday]), nothing);
     });
 
     test('nothing before an internship starts, in the backend’s words', () {

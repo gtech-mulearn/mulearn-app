@@ -16,6 +16,7 @@ import 'package:mulearn_app/core/utils/first_line.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
+import 'package:mulearn_app/features/intern/domain/entities/intern_leave.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_day_state.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_days.dart';
@@ -25,7 +26,8 @@ import 'package:mulearn_app/features/intern/presentation/widgets/timesheet_label
 
 /// The intern's daily timesheets: what can be logged now, a calendar of the
 /// month with its logged and missed days, and what was logged in it. A
-/// logged day opens its timesheet, one that is still open the form.
+/// logged day opens its timesheet, one that is still open the form, and one
+/// of leave the request.
 class InternTimesheetsScreen extends ConsumerStatefulWidget {
   const InternTimesheetsScreen({super.key});
 
@@ -79,7 +81,6 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
   /// afterwards, the month loads again, too.
   Future<void> _open(InternTimesheet sheet) async {
     final month = monthTimesheetsProvider(firstOfMonth(sheet.day));
-    final before = ref.read(month);
     final page = ref.listenManual(internTimesheetProvider(sheet.id), (_, _) {});
     await context.push<void>(RoutePaths.internTimesheetPath(sheet.id));
     if (!mounted) return;
@@ -88,12 +89,10 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
     if (!now.isMissing) {
       // What it says now isn't known. After a change the month loads again,
       // too.
-      if (now.isLoading || now.hasError) {
-        return hideIfReloaded(month, since: before);
-      }
+      if (now.isLoading || now.hasError) return hideIfReloaded(month);
       if (now.value == sheet) return;
     }
-    if (!ref.read(month).isLoading) ref.invalidate(month);
+    ref.invalidate(month);
     hideOutdated(month);
   }
 
@@ -151,6 +150,8 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
               onMonth: (month) => setState(() => _month = month),
               onOpen: (sheet) => unawaited(_open(sheet)),
               onLog: (day) => unawaited(_log(day)),
+              onLeave: (leave) =>
+                  unawaited(context.push(RoutePaths.internLeavePath(leave.id))),
             ),
             const MuSectionEyebrow('Logged'),
             sheets.when(
@@ -186,6 +187,7 @@ class _Calendar extends StatelessWidget {
     required this.onMonth,
     required this.onOpen,
     required this.onLog,
+    required this.onLeave,
   });
 
   final DateTime month;
@@ -199,6 +201,7 @@ class _Calendar extends StatelessWidget {
   final ValueChanged<DateTime> onMonth;
   final ValueChanged<InternTimesheet> onOpen;
   final ValueChanged<DateTime> onLog;
+  final ValueChanged<InternLeave> onLeave;
 
   static const _plain = (mark: MuDayMark.plain, meaning: null, onTap: null);
 
@@ -218,6 +221,14 @@ class _Calendar extends StatelessWidget {
         mark: MuDayMark.open,
         meaning: 'can be logged',
         onTap: () => onLog(day),
+      ),
+      TimesheetDayState.onLeave => (
+        mark: MuDayMark.off,
+        meaning: 'on leave',
+        onTap: switch (days?.leaveOn(day)) {
+          final leave? => () => onLeave(leave),
+          null => null,
+        },
       ),
       TimesheetDayState.missed => (
         mark: MuDayMark.missed,
@@ -243,6 +254,7 @@ class _Calendar extends StatelessWidget {
         MuDayMark.done: 'Logged',
         MuDayMark.open: 'Can be logged',
         MuDayMark.missed: 'Missed',
+        MuDayMark.off: 'On leave',
       },
     );
   }
