@@ -229,14 +229,41 @@ void main() {
       await pump(tester, const HomeScreen());
 
       expect(find.text('Intern workspace'), findsOneWidget);
-      expect(find.text('Pixel Pioneers · 168 karma'), findsOneWidget);
+      expect(find.text('168 karma · Pixel Pioneers'), findsOneWidget);
       expect(find.text('Mentor workspace'), findsNothing);
+      // Nothing waits for someone to verify it.
+      expect(find.textContaining('pending verification'), findsNothing);
 
       await tester.tap(find.text('Intern workspace'));
       for (var i = 0; i < 4; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(find.text('intern home'), findsOneWidget);
+    });
+
+    /// The totals the backend counts, from now on.
+    void answer(Map<String, dynamic> changes) {
+      final body = loadFixture('serializer/intern_status');
+      adapter.routes[_internStatus] = (_) => FakeResponse(200, {
+        ...body,
+        'response': {...body['response'] as Map<String, dynamic>, ...changes},
+      });
+    }
+
+    testWidgets('the card follows what the workspace showed', (tester) async {
+      adapter = internAdapter();
+      final router = await pump(tester, const HomeScreen());
+      await tester.tap(find.text('Intern workspace'));
+      await tester.pump(const Duration(milliseconds: 400));
+      answer({'total_intern_karma': 276});
+      expect(statusCalls(), hasLength(1));
+
+      router.pop();
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(statusCalls(), hasLength(2));
+      expect(find.text('276 karma · Pixel Pioneers'), findsOneWidget);
     });
 
     testWidgets('the card says what it holds when its line fails to load', (
@@ -255,32 +282,25 @@ void main() {
       tester,
     ) async {
       adapter = internAdapter();
-      final body = loadFixture('serializer/intern_status');
-      adapter.routes[_internStatus] = (_) => FakeResponse(200, {
-        ...body,
-        'response': {
-          ...body['response'] as Map<String, dynamic>,
-          'team': null,
-          'total_intern_karma': 1208,
-        },
-      });
+      answer({'team': null, 'total_intern_karma': 1208});
       await pump(tester, const HomeScreen());
 
       expect(find.text('1,208 karma'), findsOneWidget);
+    });
+
+    testWidgets('no karma yet is none', (tester) async {
+      adapter = internAdapter();
+      answer({'total_intern_karma': null});
+      await pump(tester, const HomeScreen());
+
+      expect(find.text('0 karma · Pixel Pioneers'), findsOneWidget);
     });
 
     testWidgets('pull-to-refresh loads the cards’ lines again', (tester) async {
       adapter = internAdapter();
       await pump(tester, const HomeScreen());
       expect(statusCalls(), hasLength(1));
-      final body = loadFixture('serializer/intern_status');
-      adapter.routes[_internStatus] = (_) => FakeResponse(200, {
-        ...body,
-        'response': {
-          ...body['response'] as Map<String, dynamic>,
-          'total_intern_karma': 276,
-        },
-      });
+      answer({'total_intern_karma': 276});
 
       unawaited(
         tester
@@ -291,7 +311,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
 
-      expect(find.text('Pixel Pioneers · 276 karma'), findsOneWidget);
+      expect(find.text('276 karma · Pixel Pioneers'), findsOneWidget);
       expect(statusCalls(), hasLength(2));
     });
 
@@ -332,6 +352,16 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
       }
       expect(find.text('intern home'), findsOneWidget);
+    });
+
+    testWidgets('but not to an Intern nobody has verified', (tester) async {
+      adapter = adapterFor(
+        userInfo: 'serializer/user_info_intern',
+        profile: 'serializer/user_profile_intern',
+        verified: const {'Intern': false},
+      );
+      await pump(tester, const Scaffold(body: WorkspaceLinks()));
+      expect(find.text('Intern workspace'), findsNothing);
     });
   });
 

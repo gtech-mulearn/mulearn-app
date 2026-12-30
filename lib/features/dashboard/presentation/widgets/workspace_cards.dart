@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -114,21 +116,28 @@ class _MentorCard extends ConsumerWidget {
 class _InternCard extends ConsumerWidget {
   const _InternCard();
 
+  /// The workspace may have shown a newer line than Home's.
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+    await context.push<void>(RoutePaths.intern);
+    if (context.mounted) ref.invalidate(internHeadlineProvider);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final h = ref.watch(internHeadlineProvider).value;
     final subtitle = h == null
         ? 'Tasks, timesheets and leave'
+        // The card cuts what doesn't fit: better a long name than the karma.
         : [
-            if (h.team.isNotEmpty) h.team,
             '${formatCount(h.karma)} karma',
+            if (h.team.isNotEmpty) h.team,
           ].join(' · ');
     return MuDoorCard(
       icon: LucideIcons.briefcase,
       tone: IgCategory.maker,
       title: 'Intern workspace',
       subtitle: subtitle,
-      onTap: () => context.push(RoutePaths.intern),
+      onTap: () => unawaited(_open(context, ref)),
     );
   }
 }
