@@ -1,0 +1,54 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/mentor/tasks/?pageIndex=1&perPage=1",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/mentor/task_views.py MentorTaskListCreateAPI",
+    "note": "Recorded by running the real view on an empty test database; the rows are made up. The first of four pages of one task."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "data": [
+        {
+          "id": "task-4",
+          "hashtag": "#task-4",
+          "discord_link": null,
+          "title": "Task 4",
+          "description": null,
+          "karma": null,
+          "channel": null,
+          "type": "Course",
+          "active": false,
+          "variable_karma": false,
+          "usage_count": 1,
+          "level": null,
+          "org": null,
+          "ig": "Web Development",
+          "event": null,
+          "bonus_karma": null,
+          "bonus_time": null,
+          "approval_status": "changes_requested",
+          "rejection_reason": "Add clear steps.",
+          "reviewed_at": "2026-12-06T09:30:00Z",
+          "requested_by_name": "ig",
+          "requested_at": "2026-12-05T09:30:00Z",
+          "skills": [],
+          "created_at": "2026-12-30T12:41:03.837944Z",
+          "updated_at": "2026-12-30T12:41:03.837925Z"
+        }
+      ],
+      "pagination": {
+        "count": 4,
+        "totalPages": 4,
+        "isNext": true,
+        "isPrev": false,
+        "nextPage": 2
+      }
+    }
+  }
+}

@@ -4,8 +4,8 @@ import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_draft.da
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_filter.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/task_request_status.dart';
 
-/// The tasks a mentor proposed for their interest groups. An Admin decides
-/// on each.
+/// The tasks a mentor proposed. A reviewer, usually an Admin, decides on
+/// each.
 abstract class MentorTasksRepository {
   /// Their own tasks matching [filter], newest first.
   Future<MentorTaskPage> list({

@@ -121,7 +121,14 @@ void main() {
 
   group('the hashtag', () {
     test('gets its one # however it is typed', () {
-      for (final typed in ['git', '#git', ' #git ', '##git', '# git']) {
+      for (final typed in [
+        'git',
+        '#git',
+        ' #git ',
+        '##git',
+        '# git',
+        '# #git',
+      ]) {
         expect(complete.copyWith(hashtag: typed).tag, '#git', reason: typed);
       }
       expect(complete.copyWith(hashtag: ' # ').tag, '');
@@ -150,9 +157,9 @@ void main() {
     expect(problems(karma: 9999), isEmpty);
     expect(problems(karma: 0), {'karma': 'Use 1 to 9,999.'});
     expect(problems(karma: 10000), {'karma': 'Use 1 to 9,999.'});
-    expect(problems(usage: 9999), isEmpty);
-    expect(problems(usage: 0), {'usage_count': 'Use 1 to 9,999.'});
-    expect(problems(usage: 10000), {'usage_count': 'Use 1 to 9,999.'});
+    // Neither the dashboard nor the backend has an upper limit here.
+    expect(problems(usage: 10000), isEmpty);
+    expect(problems(usage: 0), {'usage_count': 'Use 1 or more.'});
 
     expect(complete.copyWith(title: 'a' * 75).problems(), isEmpty);
     expect(complete.copyWith(title: 'a' * 76).problems(), {
@@ -162,6 +169,32 @@ void main() {
     expect(complete.copyWith(description: 'a' * 5001).problems(), {
       'description': 'Use 5,000 characters at most.',
     });
+  });
+
+  // The backend counts characters. An emoji is one, though Dart's String
+  // holds it as two.
+  test('an emoji counts as one character', () {
+    expect(
+      complete
+          .copyWith(
+            title: '🚀' * 75,
+            hashtag: '🚀' * 74,
+            description: '🚀' * 5000,
+          )
+          .problems(),
+      isEmpty,
+    );
+    expect(
+      complete
+          .copyWith(
+            title: '🚀' * 76,
+            hashtag: '🚀' * 75,
+            description: '🚀' * 5001,
+          )
+          .problems()
+          .keys,
+      ['title', 'hashtag', 'description'],
+    );
   });
 
   group('an edit', () {
@@ -182,6 +215,15 @@ void main() {
           skillIds: ['skill-flutter'],
         ),
       );
+    });
+
+    test('starts with the numbers the task has', () {
+      final draft = MentorTaskDraft.of(
+        task.copyWith(karma: 250, usageCount: 3),
+        choices,
+      );
+
+      expect((draft.karma, draft.usageCount), (250, 3));
     });
 
     test('matches names whatever their letter case', () {
@@ -245,6 +287,9 @@ void main() {
 
       expect(two.toUpdateJson(before), {
         'skill_ids': ['skill-dart', 'skill-flutter'],
+      });
+      expect(before.copyWith(skillIds: ['skill-dart']).toUpdateJson(before), {
+        'skill_ids': ['skill-dart'],
       });
       expect(before.copyWith(skillIds: []).toUpdateJson(before), {
         'skill_ids': <String>[],

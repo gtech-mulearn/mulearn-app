@@ -65,11 +65,11 @@ abstract class MentorTaskDraft with _$MentorTaskDraft {
   static const _descriptionMax = 5000;
 
   /// The dashboard's upper limit for karma. The backend has none.
-  static const _numberMax = 9999;
+  static const _karmaMax = 9999;
 
   /// The hashtag as the backend stores it: one "#" and the text.
   String get tag {
-    final text = hashtag.trim().replaceFirst(RegExp(r'^#+\s*'), '');
+    final text = hashtag.trim().replaceFirst(RegExp(r'^[#\s]+'), '');
     return text.isEmpty ? '' : '#$text';
   }
 
@@ -117,7 +117,7 @@ abstract class MentorTaskDraft with _$MentorTaskDraft {
   Map<String, String> problems({MentorTaskDraft? before}) {
     final sent = before == null ? _fields() : toUpdateJson(before);
     final found = {
-      'title': switch (title.trim().length) {
+      'title': switch (_length(title)) {
         0 => 'Add a title.',
         > titleMax => 'Use $titleMax characters at most.',
         _ => null,
@@ -127,15 +127,23 @@ abstract class MentorTaskDraft with _$MentorTaskDraft {
         // The Discord bot takes the first word of a post as its hashtag.
         final t when t.contains(RegExp(r'\s')) =>
           'Use one word, without spaces.',
-        final t when t.length > hashtagMax =>
+        final t when _length(t) > hashtagMax =>
           'Use $hashtagMax characters at most, with the #.',
         _ => null,
       },
-      'description': description.trim().length > _descriptionMax
+      'description': _length(description) > _descriptionMax
           ? 'Use 5,000 characters at most.'
           : null,
-      'karma': _numberProblem(karma, 'Add the karma.'),
-      'usage_count': _numberProblem(usageCount, 'Add the usage count.'),
+      'karma': switch (karma) {
+        null => 'Add the karma.',
+        < 1 || > _karmaMax => 'Use 1 to 9,999.',
+        _ => null,
+      },
+      'usage_count': switch (usageCount) {
+        null => 'Add the usage count.',
+        < 1 => 'Use 1 or more.',
+        _ => null,
+      },
       'ig': interestGroupId == null ? 'Pick an interest group.' : null,
       'type': typeId == null ? 'Pick a type.' : null,
     };
@@ -145,9 +153,7 @@ abstract class MentorTaskDraft with _$MentorTaskDraft {
     };
   }
 
-  static String? _numberProblem(int? value, String missing) => switch (value) {
-    null => missing,
-    < 1 || > _numberMax => 'Use 1 to 9,999.',
-    _ => null,
-  };
+  /// How long the backend finds [text]: it trims, then counts characters, so
+  /// an emoji is one.
+  static int _length(String text) => text.trim().runes.length;
 }

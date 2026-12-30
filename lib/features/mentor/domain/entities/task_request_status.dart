@@ -1,7 +1,7 @@
 /// Where a task a mentor proposed is in its review (the backend's
 /// `approval_status`).
 enum TaskRequestStatus {
-  /// Waiting for an Admin.
+  /// Waiting for a reviewer, usually an Admin.
   pending('pending'),
 
   /// The reviewer asked for changes. An edit sends it back to [pending].

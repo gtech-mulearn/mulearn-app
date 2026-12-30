@@ -28,8 +28,8 @@ abstract class MentorTaskChoices with _$MentorTaskChoices {
 
   /// These choices with [task]'s own among them, for its edit form. One
   /// that is no longer offered (the mentor left the group, say) is known by
-  /// name only and gets a made-up id. That id is never sent: an edit sends
-  /// only what changed.
+  /// name only and gets a made-up id. An edit never sends that id, because it
+  /// sends only what changed; a new task must not be made from these.
   MentorTaskChoices including(MentorTask task) => copyWith(
     interestGroups: _with(interestGroups, task.interestGroup),
     types: _with(types, task.type),

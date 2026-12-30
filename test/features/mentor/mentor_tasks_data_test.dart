@@ -61,6 +61,23 @@ void main() {
         null,
       ]);
       expect(page.items.map((t) => t.active), [false, false, true, false]);
+      expect(page.items.map((t) => t.reviewedAt), [
+        DateTime.utc(2026, 12, 6, 9, 30),
+        DateTime.utc(2026, 12, 6, 9, 30),
+        DateTime.utc(2026, 12, 6, 9, 30),
+        null,
+      ]);
+    });
+
+    test('says when there are more, and how many in all', () async {
+      adapter.routes['GET $_tasks/'] = (_) =>
+          fixture('mentor_tasks_first_page');
+
+      final page = await repository.list(
+        pageIndex: 1,
+        filter: const MentorTaskFilter(),
+      );
+      expect((page.items.length, page.hasNext, page.count), (1, true, 4));
     });
 
     // Without a sort the backend orders by a random id.
@@ -157,6 +174,18 @@ void main() {
       expect(task.skills, [(id: 'skill-flutter', name: 'Flutter')]);
       expect(task.createdAt, isNotNull);
       expect(task.reviewedAt, isNull);
+    });
+
+    test('reads its karma and how often it can be earned', () async {
+      final body = loadFixture('serializer/mentor_task_detail');
+      final response = body['response'] as Map<String, dynamic>;
+      adapter.routes['GET $_tasks/task-1/'] = (_) => FakeResponse(200, {
+        ...body,
+        'response': {...response, 'karma': 250, 'usage_count': 3},
+      });
+
+      final task = await repository.get('task-1');
+      expect((task.karma, task.usageCount), (250, 3));
     });
 
     test('that is gone, or not theirs, is "not found"', () async {
@@ -259,23 +288,6 @@ void main() {
       );
     });
 
-    test('a deactivated mentor reads why', () async {
-      adapter.routes['POST $_tasks/'] = (_) =>
-          fixture('mentor_task_deactivated', 403);
-
-      await expectLater(
-        repository.propose(draft),
-        throwsA(
-          isA<ApiException>().having(
-            (e) => e.message,
-            'message',
-            'Your mentor account is deactivated. Please contact an '
-                'administrator.',
-          ),
-        ),
-      );
-    });
-
     test('an edit puts only what changed', () async {
       adapter.routes['PUT $_tasks/task-1/'] = (_) => const FakeResponse(200, {
         'hasError': false,
@@ -313,6 +325,41 @@ void main() {
         ),
       );
     });
+  });
+
+  // The screens show what the backend said, whichever call it refused.
+  test('every call hands on the reason for a refusal', () async {
+    const draft = MentorTaskDraft(title: 'A');
+    for (final MapEntry(key: route, value: call) in {
+      'GET $_tasks/': () =>
+          repository.list(pageIndex: 1, filter: const MentorTaskFilter()),
+      'GET $_tasks/task-1/': () => repository.get('task-1'),
+      'GET $_tasks/ig-dropdown/': () => repository.choices(),
+      'POST $_tasks/': () => repository.propose(draft),
+      'PUT $_tasks/task-1/': () => repository.update(
+        'task-1',
+        draft,
+        before: const MentorTaskDraft(title: 'B'),
+      ),
+      'DELETE $_tasks/task-1/': () => repository.delete('task-1'),
+    }.entries) {
+      adapter.routes[route] = (_) => fixture('mentor_task_deactivated', 403);
+      await expectLater(
+        call(),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.message,
+            'message',
+            startsWith('Your mentor account is deactivated.'),
+          ),
+        ),
+        reason: route,
+      );
+    }
+    await expectLater(
+      repository.count(TaskRequestStatus.pending),
+      throwsA(isA<ApiException>()),
+    );
   });
 
   test('what each status allows', () {
