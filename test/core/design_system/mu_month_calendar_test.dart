@@ -103,20 +103,26 @@ void main() {
       expect(find.text('29'), findsOneWidget);
     });
 
-    testWidgets('asks about each day of the month once, by its midnight', (
+    // Also in the months the clocks change in, where the test runs in a zone
+    // that does that.
+    testWidgets('asks about each day of a month once, by its midnight', (
       tester,
     ) async {
-      final asked = <DateTime>[];
-      await _pump(
-        tester,
-        dayOf: (day) {
-          asked.add(day);
-          return _plain(day);
-        },
-      );
-      expect(asked, [
-        for (var day = 1; day <= 31; day++) DateTime(2026, 12, day),
-      ]);
+      for (var month = 1; month <= 12; month++) {
+        final asked = <DateTime>[];
+        await _pump(
+          tester,
+          month: DateTime(2026, month),
+          dayOf: (day) {
+            asked.add(day);
+            return _plain(day);
+          },
+        );
+        expect(asked, [
+          for (var day = 1; day <= DateTime(2026, month + 1, 0).day; day++)
+            DateTime(2026, month, day),
+        ]);
+      }
     });
   });
 
@@ -152,6 +158,21 @@ void main() {
       expect(find.bySemanticsLabel('Tuesday 1 December'), findsOneWidget);
       // The letters over the columns would only repeat it.
       expect(find.bySemanticsLabel('M'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('is today only in its own month', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(tester);
+      expect(find.bySemanticsLabel(RegExp('today')), findsOneWidget);
+      for (final other in [
+        DateTime(2027),
+        DateTime(2026, 10),
+        DateTime(2025, 12),
+      ]) {
+        await _pump(tester, month: other);
+        expect(find.bySemanticsLabel(RegExp('today')), findsNothing);
+      }
       handle.dispose();
     });
 
@@ -223,8 +244,13 @@ void main() {
         Finder shape(int day) => find
             .ancestor(of: find.text('$day'), matching: find.byType(CustomPaint))
             .first;
-        Color? number(int day) =>
-            tester.widget<Text>(find.text('$day')).style!.color;
+        TextStyle look(int day) =>
+            tester.widget<Text>(find.text('$day')).style!;
+        Color? number(int day) => look(day).color;
+        for (final day in [25, 28, 30, 31]) {
+          expect(look(day).fontWeight, FontWeight.w700, reason: '$day');
+        }
+        expect(look(3).fontWeight, FontWeight.w400);
 
         expect(
           shape(28),
@@ -261,10 +287,6 @@ void main() {
         expect(number(3), c.ink2);
         // Today is told by its colour, weight and dot.
         expect(number(31), c.ink);
-        expect(
-          tester.widget<Text>(find.text('31')).style!.fontWeight,
-          FontWeight.w700,
-        );
         expect(
           find.descendant(
             of: find.byType(MuMonthCalendar),
@@ -334,6 +356,29 @@ void main() {
       );
       expect(enabled('Previous month'), isFalse);
       expect(enabled('Next month'), isTrue);
+    });
+
+    testWidgets('lead over New Year when the ends are beyond it', (
+      tester,
+    ) async {
+      final asked = <DateTime>[];
+      await _pump(
+        tester,
+        month: DateTime(2026, 12),
+        first: DateTime(2026, 12),
+        last: DateTime(2027),
+        onMonth: asked.add,
+      );
+      await tester.tap(find.byTooltip('Next month'));
+      await _pump(
+        tester,
+        month: DateTime(2027),
+        first: DateTime(2026, 11),
+        last: DateTime(2027),
+        onMonth: asked.add,
+      );
+      await tester.tap(find.byTooltip('Previous month'));
+      expect(asked, [DateTime(2027), DateTime(2026, 12)]);
     });
 
     testWidgets('and a screen reader hears which month it is now', (
