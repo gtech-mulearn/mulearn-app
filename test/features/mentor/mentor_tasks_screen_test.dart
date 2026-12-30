@@ -237,8 +237,11 @@ void main() {
 
   testWidgets('a refresh while the next page loads keeps the tasks on '
       'screen', (tester) async {
-    // Three tasks end above the fold, so page 2 is asked for at once.
+    // Three tasks end above the fold, so page 2 is asked for at once. It
+    // and everything after it wait for [replies].
+    final replies = Completer<void>();
     adapter.routes['GET $_tasks'] = (o) {
+      adapter.holds['GET $_tasks'] = replies.future;
       final first = o.uri.queryParameters['pageIndex'] == '1';
       return FakeResponse(
         200,
@@ -248,14 +251,16 @@ void main() {
         ], isNext: first),
       );
     };
-    await pumpMentor(tester, adapter, '/mentor/tasks');
-    final replies = Completer<void>();
-    adapter.holds['GET $_tasks'] = replies.future;
+    await pump(tester);
     await tester.fling(find.text('Task no. 1'), const Offset(0, 500), 1000);
     await tester.pump(const Duration(seconds: 1));
     await settleMentor(tester);
 
-    expect(queriesTo(adapter, _tasks).last['pageIndex'], '1');
+    expect(queriesTo(adapter, _tasks).map((q) => q['pageIndex']), [
+      '1',
+      '2',
+      '1',
+    ]);
     expect(find.text('Task no. 1'), findsOneWidget);
 
     replies.complete();
