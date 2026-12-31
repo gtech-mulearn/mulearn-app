@@ -43,7 +43,8 @@ mixin OpensRows<W extends ConsumerStatefulWidget> on HidesOutdated<W> {
       return;
     }
     // It may belong in other lists than before. After a change they load
-    // again already.
-    if (!ref.read(list()).isLoading) reload();
+    // again already. The one on screen can load for another reason, if it is
+    // made of several.
+    if (!rows().isReloading) reload();
   }
 }

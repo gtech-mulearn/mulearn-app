@@ -10,14 +10,22 @@ part of 'intern_activity_providers.dart';
 // ignore_for_file: type=lint, type=warning
 /// What the intern logged, sent and handed in, newest first: everything, or
 /// only one [kind]. It is put together from the lists of each kind, so
-/// whatever changes one of those changes it, too.
+/// whatever changes one of those changes it, too, also while one loads again
+/// or couldn't.
+///
+/// To wait for a reload, use [whenLoaded]: its future can end before all lists
+/// are there, with the rows they had.
 
 @ProviderFor(InternActivityController)
 final internActivityControllerProvider = InternActivityControllerFamily._();
 
 /// What the intern logged, sent and handed in, newest first: everything, or
 /// only one [kind]. It is put together from the lists of each kind, so
-/// whatever changes one of those changes it, too.
+/// whatever changes one of those changes it, too, also while one loads again
+/// or couldn't.
+///
+/// To wait for a reload, use [whenLoaded]: its future can end before all lists
+/// are there, with the rows they had.
 final class InternActivityControllerProvider
     extends
         $AsyncNotifierProvider<
@@ -26,7 +34,11 @@ final class InternActivityControllerProvider
         > {
   /// What the intern logged, sent and handed in, newest first: everything, or
   /// only one [kind]. It is put together from the lists of each kind, so
-  /// whatever changes one of those changes it, too.
+  /// whatever changes one of those changes it, too, also while one loads again
+  /// or couldn't.
+  ///
+  /// To wait for a reload, use [whenLoaded]: its future can end before all lists
+  /// are there, with the rows they had.
   InternActivityControllerProvider._({
     required InternActivityControllerFamily super.from,
     required ActivityKind? super.argument,
@@ -65,11 +77,15 @@ final class InternActivityControllerProvider
 }
 
 String _$internActivityControllerHash() =>
-    r'333e4a0321aa47b5be9604f614dc09315bb4d633';
+    r'0591415836fac06cdb95641ed5fdba8dc3cf0d1b';
 
 /// What the intern logged, sent and handed in, newest first: everything, or
 /// only one [kind]. It is put together from the lists of each kind, so
-/// whatever changes one of those changes it, too.
+/// whatever changes one of those changes it, too, also while one loads again
+/// or couldn't.
+///
+/// To wait for a reload, use [whenLoaded]: its future can end before all lists
+/// are there, with the rows they had.
 
 final class InternActivityControllerFamily extends $Family
     with
@@ -91,7 +107,11 @@ final class InternActivityControllerFamily extends $Family
 
   /// What the intern logged, sent and handed in, newest first: everything, or
   /// only one [kind]. It is put together from the lists of each kind, so
-  /// whatever changes one of those changes it, too.
+  /// whatever changes one of those changes it, too, also while one loads again
+  /// or couldn't.
+  ///
+  /// To wait for a reload, use [whenLoaded]: its future can end before all lists
+  /// are there, with the rows they had.
 
   InternActivityControllerProvider call(ActivityKind? kind) =>
       InternActivityControllerProvider._(argument: kind, from: this);
@@ -102,7 +122,11 @@ final class InternActivityControllerFamily extends $Family
 
 /// What the intern logged, sent and handed in, newest first: everything, or
 /// only one [kind]. It is put together from the lists of each kind, so
-/// whatever changes one of those changes it, too.
+/// whatever changes one of those changes it, too, also while one loads again
+/// or couldn't.
+///
+/// To wait for a reload, use [whenLoaded]: its future can end before all lists
+/// are there, with the rows they had.
 
 abstract class _$InternActivityController
     extends $AsyncNotifier<MergedPages<InternActivity>> {

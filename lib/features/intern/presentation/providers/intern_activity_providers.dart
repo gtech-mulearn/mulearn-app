@@ -13,20 +13,39 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'intern_activity_providers.g.dart';
 
+/// One of the lists that the activity is put together from: the rows it has,
+/// null before there are any, whether those are its latest, and its latest.
+typedef _Part = ({
+  PagedState<InternActivity>? rows,
+  bool isUpToDate,
+  Future<PagedState<InternActivity>> latest,
+});
+
 /// What the intern logged, sent and handed in, newest first: everything, or
 /// only one [kind]. It is put together from the lists of each kind, so
-/// whatever changes one of those changes it, too.
+/// whatever changes one of those changes it, too, also while one loads again
+/// or couldn't.
+///
+/// To wait for a reload, use [whenLoaded]: its future can end before all lists
+/// are there, with the rows they had.
 @Riverpod(retry: noRetry)
 class InternActivityController extends _$InternActivityController {
   @override
   FutureOr<MergedPages<InternActivity>> build(ActivityKind? kind) {
-    final lists = [for (final kind in _kinds) _rowsOf(kind)];
-    final loaded = lists.whereType<PagedState<InternActivity>>().toList();
-    // At once when all of them are there: a page that comes in, or a row that
-    // changes, isn't a moment of loading.
-    if (loaded.length == lists.length) return _merge(loaded);
+    final parts = [for (final kind in _kinds) _partOf(kind)];
+    final rows = [for (final part in parts) ?part.rows];
+    if (rows.length == parts.length) {
+      final merged = _merge(rows);
+      // A page that comes in, or a row that changes, isn't a moment of
+      // loading.
+      if (parts.every((part) => part.isUpToDate)) return merged;
+      // The rows stay until the latest are there, with what a row's own page
+      // found out about it meanwhile.
+      state = AsyncData(merged);
+      state = const AsyncLoading();
+    }
     return Future.wait([
-      for (final rows in lists) Future.value(rows),
+      for (final part in parts) part.latest,
     ], eagerError: true).then(_merge);
   }
 
@@ -39,29 +58,28 @@ class InternActivityController extends _$InternActivityController {
     List<PagedState<InternActivity>> lists,
   ) => mergePages(lists, InternActivity.newestFirst);
 
-  FutureOr<PagedState<InternActivity>> _rowsOf(ActivityKind kind) =>
-      switch (kind) {
-        ActivityKind.timesheet => _as(
-          InternActivity.timesheet,
-          ref.watch(internTimesheetsControllerProvider),
-          ref.watch(internTimesheetsControllerProvider.future),
-        ),
-        ActivityKind.review => _as(
-          InternActivity.review,
-          ref.watch(internReviewsControllerProvider),
-          ref.watch(internReviewsControllerProvider.future),
-        ),
-        ActivityKind.task => _as(
-          // One that is still the intern's move isn't something they did.
-          (task) => task.isOpen ? null : InternActivity.task(task),
-          ref.watch(allInternTasksProvider),
-          ref.watch(allInternTasksProvider.future),
-        ),
-      };
+  _Part _partOf(ActivityKind kind) => switch (kind) {
+    ActivityKind.timesheet => _as(
+      InternActivity.timesheet,
+      ref.watch(internTimesheetsControllerProvider),
+      ref.watch(internTimesheetsControllerProvider.future),
+    ),
+    ActivityKind.review => _as(
+      InternActivity.review,
+      ref.watch(internReviewsControllerProvider),
+      ref.watch(internReviewsControllerProvider.future),
+    ),
+    ActivityKind.task => _as(
+      // One that is still the intern's move isn't something they did.
+      (task) => task.isOpen ? null : InternActivity.task(task),
+      ref.watch(allInternTasksProvider),
+      ref.watch(allInternTasksProvider.future),
+    ),
+  };
 
   /// A list as [activity], without the rows that are none: as it is [now],
-  /// or once it has [loaded].
-  static FutureOr<PagedState<InternActivity>> _as<T>(
+  /// and once it has [loaded].
+  static _Part _as<T>(
     InternActivity? Function(T row) activity,
     AsyncValue<PagedRows<T>> now,
     Future<PagedRows<T>> loaded,
@@ -72,10 +90,14 @@ class InternActivityController extends _$InternActivityController {
       isLoadingMore: list.paged.isLoadingMore,
       loadMoreError: list.paged.loadMoreError,
     );
-    return switch (now) {
-      AsyncData(isLoading: false, :final value) => convert(value),
-      _ => loaded.then(convert),
-    };
+    return (
+      rows: switch (now.value) {
+        final list? => convert(list),
+        null => null,
+      },
+      isUpToDate: !now.isLoading && !now.hasError,
+      latest: loaded.then(convert),
+    );
   }
 
   /// Loads more of the list that ends first. When one couldn't be loaded
@@ -95,16 +117,24 @@ class InternActivityController extends _$InternActivityController {
   }
 
   /// Loads its lists again.
-  Future<void> reload() => Future.wait<void>([
+  Future<void> reload() {
+    for (final kind in _kinds) {
+      ref.invalidate(switch (kind) {
+        ActivityKind.timesheet => internTimesheetsControllerProvider,
+        ActivityKind.review => internReviewsControllerProvider,
+        ActivityKind.task => allInternTasksProvider,
+      });
+    }
+    return whenLoaded();
+  }
+
+  /// Ends when all its lists are there, and fails if one can't be loaded.
+  Future<void> whenLoaded() => Future.wait<void>([
     for (final kind in _kinds)
-      switch (kind) {
-        ActivityKind.timesheet => ref.refresh(
-          internTimesheetsControllerProvider.future,
-        ),
-        ActivityKind.review => ref.refresh(
-          internReviewsControllerProvider.future,
-        ),
-        ActivityKind.task => ref.refresh(allInternTasksProvider.future),
-      },
+      ref.read(switch (kind) {
+        ActivityKind.timesheet => internTimesheetsControllerProvider.future,
+        ActivityKind.review => internReviewsControllerProvider.future,
+        ActivityKind.task => allInternTasksProvider.future,
+      }),
   ]);
 }

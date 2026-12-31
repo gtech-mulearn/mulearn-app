@@ -795,6 +795,34 @@ void main() {
     ]);
   });
 
+  testWidgets('a pull lasts until the slowest list is there, or fails', (
+    tester,
+  ) async {
+    final adapter = internAdapter();
+    await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+    const route = 'GET $internBase/timesheets/';
+    final works = adapter.routes[route]!;
+    final reply = Completer<void>();
+    adapter
+      ..holds[route] = reply.future
+      // Only for the activity.
+      ..routes[route] = (request) =>
+          request.uri.queryParameters['search'] == null
+          ? internRefusal('Down.', status: 500)
+          : works(request);
+    await pullToRefresh(tester, find.text('Intern workspace'));
+    // The reviews and the tasks are there by now.
+    expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+    expect(find.text('Down.'), findsNothing);
+
+    reply.complete();
+    await settleIntern(tester);
+    expect(find.byType(RefreshProgressIndicator), findsNothing);
+    expect(find.text('Down.'), findsOneWidget);
+    expect(rowsOf(tester, 'Recent activity'), hasLength(5));
+    await letToastLeave(tester);
+  });
+
   testWidgets('a Retry anywhere loads all that is missing', (tester) async {
     final adapter = internAdapter();
     final works = {...adapter.routes};

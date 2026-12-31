@@ -207,6 +207,32 @@ void main() {
       expect(asked(), isEmpty);
     });
 
+    for (final (kind, page) in [
+      (ActivityKind.timesheet, 'timesheets 2'),
+      (ActivityKind.review, 'monthly-reviews 2'),
+      (ActivityKind.task, 'tasks 2'),
+    ]) {
+      test('only the ${kind.name}s go on with their own list', () async {
+        serveSheets([29, 28, 27]);
+        serveTasks([29, 28, 27]);
+        serve(_reviews, [
+          for (final month in [11, 10, 9])
+            internReviewJson('intern_review', {'id': 'review-$month'}),
+        ]);
+        final said = show(kind);
+        await settle();
+        expect(ids(said.last), hasLength(2));
+        asked();
+
+        await container
+            .read(internActivityControllerProvider(kind).notifier)
+            .loadMore();
+        await settle();
+        expect(ids(said.last), hasLength(3));
+        expect(asked(), [page]);
+      });
+    }
+
     test('tasks that aren’t submitted are passed over', () async {
       serveSheets([29, 28]);
       serve(_reviews, const []);
@@ -295,6 +321,46 @@ void main() {
       expect(said.map((each) => each.isLoading), everyElement(isFalse));
     });
 
+    for (final (what, answer) in [
+      ('loads again', null),
+      ('couldn’t be loaded', down),
+    ]) {
+      test('a row is new at once, also while another list $what', () async {
+        final said = show();
+        await settle();
+        if (answer != null) adapter.routes[_reviews] = answer;
+        final held = Completer<void>();
+        if (answer == null) adapter.holds[_reviews] = held.future;
+        container.read(reviewActionsProvider.notifier).reload();
+        await settle();
+
+        final tasks = container.read(allInternTasksProvider.notifier);
+        final card = container
+            .read(allInternTasksProvider)
+            .requireValue
+            .paged
+            .items
+            .singleWhere((task) => task.id == 'task-card');
+        tasks.replaceRow(
+          card.copyWith(updatedAt: DateTime.utc(2026, 12, 30, 4)),
+        );
+        await settle();
+        expect(ids(said.last).first, 'task-card');
+        expect(ids(said.last), contains('review-nov'));
+        // The page still says that it loads, or couldn't.
+        expect(said.last.isLoading, answer == null);
+        expect(said.last.hasError, answer != null);
+        tasks.removeRow(card);
+        await settle();
+        expect(ids(said.last), isNot(contains('task-card')));
+        expect(ids(said.last), contains('review-nov'));
+
+        held.complete();
+        await settle();
+        expect(said.last.isLoading, isFalse);
+      });
+    }
+
     test('a task the Lead sent back isn’t part of it any more', () async {
       final said = show();
       await settle();
@@ -374,6 +440,31 @@ void main() {
       expect(said.last.isLoading, isFalse);
       await loadMore();
       expect(ids(said.last), hasLength(5));
+    });
+
+    test('again, whoever looks next gets its rows, too', () async {
+      show(ActivityKind.timesheet);
+      show(ActivityKind.task);
+      container.listen(internReviewsControllerProvider, (_, _) {});
+      await settle();
+      adapter.routes[_reviews] = down;
+      container.read(reviewActionsProvider.notifier).reload();
+      await settle();
+      final said = show();
+      await settle();
+      expect(said.last.hasError, isTrue);
+      expect(ids(said.last), hasLength(13));
+    });
+
+    test('everything is known to fail at once', () async {
+      adapter.routes[_reviews] = down;
+      final held = Completer<void>();
+      adapter.holds[_sheets] = held.future;
+      final said = show();
+      await settle();
+      expect(said.last.hasError, isTrue);
+      held.complete();
+      await settle();
     });
 
     test('a failure of loading it all again is not lost', () async {

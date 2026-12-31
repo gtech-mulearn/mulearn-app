@@ -72,6 +72,9 @@ mixin PagedRowsNotifier<T>
     );
   }
 
+  /// Whether all of it is on its way: the first load, or a reload.
+  bool get isReloading => state.isLoading;
+
   Future<void> loadMore() => _inFlight.run(_loadNextPage);
 
   Future<void> _loadNextPage() async {

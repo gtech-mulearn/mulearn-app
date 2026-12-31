@@ -1,10 +1,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/features/intern/domain/entities/intern_task_filter.dart';
+import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/intern_tasks_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_activity_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_review_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_task_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_timesheet_screen.dart';
@@ -93,6 +98,8 @@ void main() {
         ('Set up the staging server', 'Thu 5 Nov · Appraised', '50 karma'),
       ],
     );
+    // Only where there is some.
+    expect(find.textContaining('+'), findsNWidgets(3));
     expect(find.text('+108'), findsOneWidget);
     // What the day was about.
     expect(
@@ -141,6 +148,19 @@ void main() {
       findsOne,
     );
     semantics.dispose();
+  });
+
+  testWidgets('of a day’s text, the first line is enough', (tester) async {
+    adapter.routes[_sheets] = (_) => FakeResponse(
+      200,
+      internPageOf([
+        internTimesheetJson('sheet-dec-29', {
+          'description': 'Fixed the footer links.\n\nThen the dark mode.',
+        }),
+      ]),
+    );
+    await pump(tester);
+    expect(rows(tester).first.body, 'Fixed the footer links.');
   });
 
   testWidgets('what isn’t known isn’t said', (tester) async {
@@ -330,21 +350,177 @@ void main() {
     });
   });
 
-  testWidgets('more come as the end comes into view', (tester) async {
-    adapter.routes[_sheets] = (request) {
-      final page = int.parse(request.uri.queryParameters['pageIndex']!);
-      return FakeResponse(
-        200,
-        internPageOf([
-          for (var i = page * 10 - 9; i <= page * 10; i++)
-            internTimesheetJson('sheet-dec-29', {
-              'id': 'sheet-$i',
-              'entry_date': '2026-12-${30 - i}',
-              'description': 'Day $i',
-            }),
-        ], hasNext: page == 1),
+  group('what the intern changes on a row’s page', () {
+    /// Changes the 28th from 7 to 6 hours. [whenSaved] is what the lists do
+    /// from then on.
+    Future<void> change(WidgetTester tester, void Function() whenSaved) async {
+      var changed = false;
+      adapter
+        ..routes['GET $internBase/timesheets/sheet-dec-28/'] = ((_) =>
+            FakeResponse(
+              200,
+              internFixture(
+                'intern_timesheet',
+                changed ? const {'hours': 6.0} : const {},
+              ),
+            ))
+        ..routes['PATCH $internBase/timesheets/sheet-dec-28/'] = (_) {
+          changed = true;
+          whenSaved();
+          return FakeResponse(
+            200,
+            loadFixture('serializer/intern_timesheet_edited'),
+          );
+        };
+      await pump(tester);
+      await tester.tap(find.textContaining('Mon 28 Dec'));
+      await settleIntern(tester);
+      await tester.tap(find.widgetWithText(MuButton, 'Edit'));
+      await settleIntern(tester);
+      await tester.enterText(
+        find.widgetWithText(MuTextField, 'Hours worked'),
+        '6',
       );
-    };
+      await tester.enterText(
+        find.widgetWithText(MuTextField, 'Why you’re changing it'),
+        'Counted lunch',
+      );
+      await tester.pump();
+      await tester.tap(find.widgetWithText(MuButton, 'Save changes'));
+      await settleIntern(tester);
+      await letToastLeave(tester);
+      await goBack(tester);
+    }
+
+    String the28th(WidgetTester tester) => rows(
+      tester,
+    ).map((row) => '${row.time}').singleWhere((time) => time.contains('28'));
+
+    testWidgets('is there before the lists have loaded again', (tester) async {
+      final reply = Completer<void>();
+      await change(tester, () => adapter.holds[_sheets] = reply.future);
+      expect(the28th(tester), 'Mon 28 Dec · 6 hours');
+      reply.complete();
+      await settleIntern(tester);
+      // The recorded list doesn't know of the change.
+      expect(the28th(tester), 'Mon 28 Dec · 7 hours');
+    });
+
+    testWidgets('is there when they can’t be loaded', (tester) async {
+      await change(tester, () => adapter.routes[_sheets] = down);
+      await tester.pump(const Duration(seconds: 30));
+      expect(the28th(tester), 'Mon 28 Dec · 6 hours');
+      expect(rows(tester), hasLength(13));
+    });
+  });
+
+  group('after a pull that failed for one list', () {
+    Future<void> pullWithoutReviews(WidgetTester tester) async {
+      adapter.routes[_reviews] = down;
+      await pullToRefresh(tester, find.byType(CustomScrollView));
+      await letToastLeave(tester);
+    }
+
+    testWidgets('another chip and back keeps everything', (tester) async {
+      await pump(tester);
+      await pullWithoutReviews(tester);
+      final asked = pagesOf(_reviews);
+      await choose(tester, 'Timesheets');
+      expect(rows(tester), hasLength(5));
+      await choose(tester, 'All');
+      expect(rows(tester), hasLength(13));
+      expect(pagesOf(_reviews), asked);
+    });
+
+    testWidgets('a task the Lead verified says so', (tester) async {
+      await pump(tester);
+      await pullWithoutReviews(tester);
+      serveInternTask(adapter, 'task-dark', {
+        'is_verified': true,
+        'appraisal_status': 'PENDING',
+        'updated_at': '2026-12-30T04:30:00Z',
+      });
+      await tester.tap(find.text('Dark mode audit'));
+      await settleIntern(tester);
+      final before = pagesOf(_tasks).length;
+      await goBack(tester);
+      expect(pagesOf(_tasks), hasLength(before + 1));
+    });
+  });
+
+  testWidgets('a changed task loads every list of tasks again', (tester) async {
+    await pump(tester);
+    // The tasks page keeps the lists of its chips for a while.
+    ProviderScope.containerOf(
+      tester.element(find.byType(InternActivityScreen)),
+    ).listen(
+      internTasksControllerProvider(
+        const InternTaskFilter.withStatus(InternTaskStatus.waitingForReview),
+      ),
+      (_, _) {},
+    );
+    await settleIntern(tester);
+    serveInternTask(adapter, 'task-dark', {
+      'is_verified': true,
+      'updated_at': '2026-12-30T04:30:00Z',
+    });
+    await tester.tap(find.text('Dark mode audit'));
+    await settleIntern(tester);
+    await goBack(tester);
+    expect(
+      [
+        for (final uri in sentTo(adapter, _tasks))
+          uri.queryParameters['search'],
+      ],
+      unorderedEquals([null, 'WAITING_FOR_REVIEW', null, 'WAITING_FOR_REVIEW']),
+    );
+  });
+
+  testWidgets('a changed task loads the lists of tasks again, also while only '
+      'the reviews load', (tester) async {
+    await pump(tester);
+    final reply = Completer<void>();
+    adapter.holds[_reviews] = reply.future;
+    await pullToRefresh(tester, find.byType(CustomScrollView));
+    serveInternTask(adapter, 'task-dark', {
+      'is_verified': true,
+      'appraisal_status': 'PENDING',
+      'updated_at': '2026-12-30T04:30:00Z',
+    });
+    final list = Completer<void>();
+    adapter.holds[_tasks] = list.future;
+    final before = pagesOf(_tasks).length;
+    await tester.tap(find.text('Dark mode audit'));
+    await settleIntern(tester);
+    await goBack(tester);
+    expect(
+      rows(tester).singleWhere((row) => row.subject == 'Dark mode audit').time,
+      'Today · Waiting for appraisal',
+    );
+    expect(pagesOf(_tasks), hasLength(before + 1));
+    reply.complete();
+    list.complete();
+    await settleIntern(tester);
+  });
+
+  /// Twenty days, on two pages.
+  void serveTwentyDays() => adapter.routes[_sheets] = (request) {
+    final page = int.parse(request.uri.queryParameters['pageIndex']!);
+    return FakeResponse(
+      200,
+      internPageOf([
+        for (var i = page * 10 - 9; i <= page * 10; i++)
+          internTimesheetJson('sheet-dec-29', {
+            'id': 'sheet-$i',
+            'entry_date': '2026-12-${30 - i}',
+            'description': 'Day $i',
+          }),
+      ], hasNext: page == 1),
+    );
+  };
+
+  testWidgets('more come as the end comes into view', (tester) async {
+    serveTwentyDays();
     await pump(tester, size: const Size(360, 640));
     expect(pagesOf(_sheets), ['1']);
     await tester.scrollUntilVisible(
@@ -391,6 +567,29 @@ void main() {
       // There is no more to load, so there is no end to say so.
       expect(find.text('Try again'), findsNothing);
       await letToastLeave(tester);
+    });
+
+    testWidgets('that fails keeps the end from loading more', (tester) async {
+      serveTwentyDays();
+      await pump(tester, size: const Size(360, 640));
+      final tasks = adapter.routes[_tasks]!;
+      adapter.routes[_tasks] = down;
+      await pullToRefresh(tester, find.byType(CustomScrollView));
+      await letToastLeave(tester);
+      await tester.scrollUntilVisible(
+        find.text('Try again'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await settleIntern(tester);
+      expect(pagesOf(_sheets), ['1', '1']);
+      expect(pagesOf(_tasks), ['1', '1']);
+
+      adapter.routes[_tasks] = tasks;
+      await tester.tap(find.text('Try again'));
+      await settleIntern(tester);
+      expect(find.text('Try again'), findsNothing);
+      expect(pagesOf(_tasks), ['1', '1', '1']);
     });
 
     testWidgets('that fails while there is more says so at the end', (

@@ -102,7 +102,7 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
       ref.read(internRankProvider.future),
       ref.read(timesheetDaysProvider.future),
       ref.read(reviewMonthProvider.future),
-      ref.read(_activity.future),
+      ref.read(_activity.notifier).whenLoaded(),
       ref.read(topInternsProvider.future),
     ]);
   });
