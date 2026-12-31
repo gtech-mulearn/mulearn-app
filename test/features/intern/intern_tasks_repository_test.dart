@@ -220,35 +220,6 @@ void main() {
       ]);
     });
 
-    test('those handed in, wherever they are now', () async {
-      const submitted = InternTaskFilter.submitted();
-      // More at once: the backend sends the others, too.
-      expect(await queries(submitted), [
-        {...every, 'perPage': '50'},
-      ]);
-
-      adapter.routes[_list] = (_) => FakeResponse(
-        200,
-        internPageOf([
-          for (final status in InternTaskStatus.values)
-            internTaskJson('task-footer', {
-              'id': status.name,
-              'status': status.wire,
-            }),
-          internTaskJson('task-footer', {'id': 'odd', 'status': 'SHELVED'}),
-        ], hasNext: true),
-      );
-      final page = await tasks.list(pageIndex: 1, filter: submitted);
-      expect(
-        [for (final task in page.items) task.id],
-        [
-          InternTaskStatus.waitingForReview.name,
-          InternTaskStatus.completed.name,
-        ],
-      );
-      expect(page.hasNext, isTrue);
-    });
-
     test('a status leaves out a title that has the word in it', () async {
       adapter.routes[_list] = (_) => FakeResponse(
         200,

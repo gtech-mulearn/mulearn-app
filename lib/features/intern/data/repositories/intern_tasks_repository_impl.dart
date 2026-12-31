@@ -20,21 +20,13 @@ class InternTasksRepositoryImpl implements InternTasksRepository {
     required InternTaskFilter filter,
   }) => internCall(() async {
     final search = switch (filter) {
-      // The backend can't look for two statuses.
-      AllInternTasks() || SubmittedInternTasks() => '',
+      AllInternTasks() => '',
       InternTasksWithStatus(:final status) => status.wire,
       InternTasksMatching(:final text) => text.trim(),
     };
     final page = internPage(
       await _remote.fetchPage({
-        ...PageIndexPaging.query(
-          pageIndex,
-          // They are wanted by when something happened with them, and the
-          // backend only knows the order in which they were assigned.
-          perPage: filter is SubmittedInternTasks
-              ? 50
-              : PageIndexPaging.defaultPerPage,
-        ),
+        ...PageIndexPaging.query(pageIndex),
         'all': true,
         // Without one, rows can move between pages.
         'sortBy': '-created_at',
@@ -43,14 +35,13 @@ class InternTasksRepositoryImpl implements InternTasksRepository {
       (json) => InternTaskDto.fromJson(json).toDomain(),
       what: 'intern task',
     );
-    bool letsThrough(InternTask task) => switch (filter) {
-      // The search also finds the word in a title.
-      InternTasksWithStatus(:final status) => task.status == status,
-      SubmittedInternTasks() => task.status?.isSubmitted ?? false,
-      AllInternTasks() || InternTasksMatching() => true,
-    };
+    if (filter is! InternTasksWithStatus) return page;
     return (
-      items: page.items.where(letsThrough).toList(),
+      // The search also finds the word in a title.
+      items: [
+        for (final task in page.items)
+          if (task.status == filter.status) task,
+      ],
       hasNext: page.hasNext,
       count: page.count,
     );

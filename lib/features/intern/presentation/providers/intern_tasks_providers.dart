@@ -12,6 +12,12 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'intern_tasks_providers.g.dart';
 
+/// All the intern's tasks, as the page of them starts. Whatever else needs
+/// them reads this list, so that they are loaded once and say the same.
+final allInternTasksProvider = internTasksControllerProvider(
+  const InternTaskFilter.all(),
+);
+
 /// The intern's tasks a filter lets through, page by page.
 @Riverpod(retry: noRetry)
 class InternTasksController extends _$InternTasksController

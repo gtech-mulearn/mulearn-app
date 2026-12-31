@@ -9,6 +9,7 @@ import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/features/intern/domain/entities/activity_kind.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_activity.dart';
+import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_activity_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_tasks_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
@@ -206,6 +207,31 @@ void main() {
       expect(asked(), isEmpty);
     });
 
+    test('tasks that aren’t submitted are passed over', () async {
+      serveSheets([29, 28]);
+      serve(_reviews, const []);
+      serve(_tasks, [
+        for (final id in [
+          'task-icons',
+          'task-notes',
+          'task-otp',
+          'task-search',
+        ])
+          internTaskJson(id),
+      ]);
+      final said = show();
+      await settle();
+      // The first page has none that was, so nothing is known yet.
+      expect(ids(said.last), isEmpty);
+      expect(said.last.requireValue.rows.hasMore, isTrue);
+      asked();
+
+      await loadMore();
+      expect(ids(said.last), ['sheet-29', 'sheet-28', 'task-otp']);
+      expect(said.last.requireValue.rows.hasMore, isFalse);
+      expect(asked(), ['tasks 2']);
+    });
+
     test('its rows stay while a page comes in', () async {
       serveSeveralPages();
       final said = show();
@@ -252,9 +278,9 @@ void main() {
       final said = show();
       await settle();
       said.clear();
-      final tasks = container.read(submittedTasksProvider.notifier);
+      final tasks = container.read(allInternTasksProvider.notifier);
       final card = container
-          .read(submittedTasksProvider)
+          .read(allInternTasksProvider)
           .requireValue
           .paged
           .items
@@ -267,6 +293,24 @@ void main() {
       await settle();
       expect(ids(said.last), isNot(contains('task-card')));
       expect(said.map((each) => each.isLoading), everyElement(isFalse));
+    });
+
+    test('a task the Lead sent back isn’t part of it any more', () async {
+      final said = show();
+      await settle();
+      final card = container
+          .read(allInternTasksProvider)
+          .requireValue
+          .paged
+          .items
+          .singleWhere((task) => task.id == 'task-dark');
+      expect(ids(said.last), contains('task-dark'));
+      container
+          .read(allInternTasksProvider.notifier)
+          .replaceRow(card.copyWith(status: InternTaskStatus.inProgress));
+      await settle();
+      expect(ids(said.last), isNot(contains('task-dark')));
+      expect(ids(said.last), contains('task-footer'));
     });
 
     test('a list that is loaded again is new here, too', () async {

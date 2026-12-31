@@ -65,7 +65,7 @@ final class InternActivityControllerProvider
 }
 
 String _$internActivityControllerHash() =>
-    r'bc40e37622ebb24387eabe6684f93e02ffad1c9b';
+    r'333e4a0321aa47b5be9604f614dc09315bb4d633';
 
 /// What the intern logged, sent and handed in, newest first: everything, or
 /// only one [kind]. It is put together from the lists of each kind, so

@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/widgets/opens_rows.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_activity.dart';
-import 'package:mulearn_app/features/intern/presentation/providers/intern_activity_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_tasks_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
@@ -37,7 +36,7 @@ mixin OpensActivity<W extends ConsumerStatefulWidget> on OpensRows<W> {
       path: RoutePaths.internTaskPath(task.id),
       item: internTaskControllerProvider(task.id),
       list: list,
-      rows: () => ref.read(submittedTasksProvider.notifier),
+      rows: () => ref.read(allInternTasksProvider.notifier),
       reload: () => ref.invalidate(internTasksControllerProvider),
     ),
   };

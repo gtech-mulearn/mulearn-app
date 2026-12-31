@@ -6,18 +6,12 @@ import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
 import 'package:mulearn_app/features/intern/domain/entities/activity_kind.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_activity.dart';
-import 'package:mulearn_app/features/intern/domain/entities/intern_task_filter.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_tasks_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'intern_activity_providers.g.dart';
-
-/// The tasks among the intern's activity.
-final submittedTasksProvider = internTasksControllerProvider(
-  const InternTaskFilter.submitted(),
-);
 
 /// What the intern logged, sent and handed in, newest first: everything, or
 /// only one [kind]. It is put together from the lists of each kind, so
@@ -58,20 +52,22 @@ class InternActivityController extends _$InternActivityController {
           ref.watch(internReviewsControllerProvider.future),
         ),
         ActivityKind.task => _as(
-          InternActivity.task,
-          ref.watch(submittedTasksProvider),
-          ref.watch(submittedTasksProvider.future),
+          // One that is still the intern's move isn't something they did.
+          (task) => task.isOpen ? null : InternActivity.task(task),
+          ref.watch(allInternTasksProvider),
+          ref.watch(allInternTasksProvider.future),
         ),
       };
 
-  /// A list as [activity]: as it is [now], or once it has [loaded].
+  /// A list as [activity], without the rows that are none: as it is [now],
+  /// or once it has [loaded].
   static FutureOr<PagedState<InternActivity>> _as<T>(
-    InternActivity Function(T row) activity,
+    InternActivity? Function(T row) activity,
     AsyncValue<PagedRows<T>> now,
     Future<PagedRows<T>> loaded,
   ) {
     PagedState<InternActivity> convert(PagedRows<T> list) => PagedState(
-      items: [for (final row in list.paged.items) activity(row)],
+      items: [for (final row in list.paged.items) ?activity(row)],
       hasMore: list.paged.hasMore,
       isLoadingMore: list.paged.isLoadingMore,
       loadMoreError: list.paged.loadMoreError,
@@ -94,7 +90,7 @@ class InternActivityController extends _$InternActivityController {
         ref.read(internTimesheetsControllerProvider.notifier).loadMore(),
       ActivityKind.review =>
         ref.read(internReviewsControllerProvider.notifier).loadMore(),
-      ActivityKind.task => ref.read(submittedTasksProvider.notifier).loadMore(),
+      ActivityKind.task => ref.read(allInternTasksProvider.notifier).loadMore(),
     };
   }
 
@@ -108,7 +104,7 @@ class InternActivityController extends _$InternActivityController {
         ActivityKind.review => ref.refresh(
           internReviewsControllerProvider.future,
         ),
-        ActivityKind.task => ref.refresh(submittedTasksProvider.future),
+        ActivityKind.task => ref.refresh(allInternTasksProvider.future),
       },
   ]);
 }
