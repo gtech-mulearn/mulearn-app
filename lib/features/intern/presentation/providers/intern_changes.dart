@@ -8,9 +8,22 @@ part 'intern_changes.g.dart';
 /// opens only later.
 @Riverpod(keepAlive: true)
 class InternChanges extends _$InternChanges {
+  /// What a page has shown loaded since the last one.
+  final _loaded = <Object>{};
+
   @override
   int build() => 0;
 
   /// One more. Whatever it changes is being loaded again by now.
-  void add() => state++;
+  void add() {
+    _loaded.clear();
+    state++;
+  }
+
+  /// A page shows what [provider] has loaded.
+  void markLoaded(Object provider) => _loaded.add(provider);
+
+  /// Whether [provider] can still hold what was there before a change.
+  bool canBeOutdated(Object provider) =>
+      state > 0 && !_loaded.contains(provider);
 }

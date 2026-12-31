@@ -23,10 +23,21 @@ mixin HidesChanged<W extends ConsumerStatefulWidget> on HidesOutdated<W> {
     hideChanged();
   }
 
-  /// Hides what isn't loaded, if something was sent before. A page calls this
+  /// Hides what hasn't loaded since something was sent. A page calls this
   /// when it goes on to show something else.
-  void hideChanged() {
-    if (ref.read(internChangesProvider) > 0) changing.forEach(hideOutdated);
+  void hideChanged() => changing
+      .where(ref.read(internChangesProvider.notifier).canBeOutdated)
+      .forEach(hideOutdated);
+
+  /// Also remembers what has loaded: a refresh that fails later says nothing
+  /// about a change.
+  @override
+  AsyncValue<T> watchUpToDate<T>(ProviderListenable<AsyncValue<T>> provider) {
+    final now = super.watchUpToDate(provider);
+    if (!now.isLoading && !now.hasError) {
+      ref.read(internChangesProvider.notifier).markLoaded(provider);
+    }
+    return now;
   }
 
   /// Opens the form at [path], and returns what it closed with. One that was

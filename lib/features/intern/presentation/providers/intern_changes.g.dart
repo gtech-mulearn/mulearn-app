@@ -53,7 +53,7 @@ final class InternChangesProvider
   }
 }
 
-String _$internChangesHash() => r'842dc269f38014a2107ce80e9cfa93346e0b1ad6';
+String _$internChangesHash() => r'b9f4661dc74d4146e895d0cf385804e76654923f';
 
 /// How often the intern has logged, sent, submitted or taken back something,
 /// or tried to: the backend can have done it before its answer got lost. For

@@ -378,6 +378,28 @@ void main() {
     expect(find.text('Retry'), findsOneWidget);
   });
 
+  testWidgets('what has loaded since stays when a later refresh fails', (
+    tester,
+  ) async {
+    serveInternTask(adapter, 'task-search');
+    adapter.routes['PATCH $internBase/tasks/task-search/'] = (_) =>
+        FakeResponse(200, loadFixture('serializer/intern_task_saved'));
+    await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+    await tap(tester, find.text('What’s assigned to you'));
+    await submitTask(tester);
+    expect(find.text('13 tasks'), findsOneWidget);
+
+    adapter.routes[_tasks] = (_) => const FakeResponse(-1, null);
+    await pullToRefresh(tester, find.text('13 tasks'));
+    await letToastLeave(tester);
+    await choose(tester, 'All');
+    expect(find.text('13 tasks'), findsOneWidget);
+    await goBack(tester);
+    await tap(tester, find.text('What’s assigned to you'));
+    expect(find.text('13 tasks'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+  });
+
   testWidgets('a page stays as it was while nothing was sent', (tester) async {
     await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
     await tap(tester, find.text('Look back at your month'));
