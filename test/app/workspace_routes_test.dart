@@ -9,6 +9,7 @@ import 'package:mulearn_app/core/session/session_providers.dart';
 import 'package:mulearn_app/core/session/workspace_access.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/widgets/role_pending_banner.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_activity_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_home_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_karma_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_leaderboard_screen.dart';
@@ -71,6 +72,7 @@ const _screens = {
     '/intern/monthly-review/write': InternReviewWriteScreen,
     '/intern/monthly-review/r-1': InternReviewScreen,
     '/intern/team': InternTeamScreen,
+    '/intern/activity': InternActivityScreen,
     '/intern/karma': InternKarmaScreen,
     '/intern/leaderboard': InternLeaderboardScreen,
   },

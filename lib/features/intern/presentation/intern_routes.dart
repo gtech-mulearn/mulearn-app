@@ -4,6 +4,7 @@ import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/role_titles.dart';
 import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/core/widgets/workspace_gate.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_activity_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_home_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_karma_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_leaderboard_screen.dart';
@@ -65,6 +66,7 @@ List<RouteBase> internRoutes() => [
     RoutePaths.internReview,
     (state) => InternReviewScreen(id: state.pathParameters['id']!),
   ),
+  _route(RoutePaths.internActivity, (_) => const InternActivityScreen()),
   _route(RoutePaths.internKarma, (_) => const InternKarmaScreen()),
   _route(RoutePaths.internTeam, (_) => const InternTeamScreen()),
   _route(RoutePaths.internLeaderboard, (_) => const InternLeaderboardScreen()),

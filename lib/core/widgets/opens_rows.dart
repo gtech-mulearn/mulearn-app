@@ -11,15 +11,16 @@ mixin OpensRows<W extends ConsumerStatefulWidget> on HidesOutdated<W> {
   /// Opens the page of [row] at [path], which loads [item] fresh. If that
   /// changed there or meanwhile, or is gone, its row says so afterwards.
   ///
-  /// [list] is the one on screen and [rows] its notifier. Both are asked for
-  /// when they are needed: a search can still change them while the page
-  /// opens. [reload] loads all lists again that the row can be in, and what
-  /// else depends on it.
+  /// [list] is the one on screen and [rows] the notifier that has the row:
+  /// its own, or that of a list it is made of. Both are asked for when they
+  /// are needed: a search can still change them while the page opens.
+  /// [reload] loads all lists again that the row can be in, and what else
+  /// depends on it.
   Future<void> openRow<T>(
     T row, {
     required String path,
     required ProviderListenable<AsyncValue<T>> item,
-    required ProviderListenable<AsyncValue<PagedRows<T>>> Function() list,
+    required ProviderListenable<AsyncValue<Object?>> Function() list,
     required PagedRowsNotifier<T> Function() rows,
     required void Function() reload,
   }) async {

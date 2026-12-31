@@ -224,6 +224,9 @@ abstract final class RoutePaths {
   /// The board of all interns.
   static const String internLeaderboard = '/intern/leaderboard';
 
+  /// What the intern logged, sent and submitted.
+  static const String internActivity = '/intern/activity';
+
   /// Where the intern's karma came from.
   static const String internKarma = '/intern/karma';
 

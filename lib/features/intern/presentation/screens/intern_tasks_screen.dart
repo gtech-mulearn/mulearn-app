@@ -19,6 +19,7 @@ import 'package:mulearn_app/features/intern/domain/entities/intern_task_filter.d
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_tasks_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/filter_chips.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_task_labels.dart';
 
 /// The tasks the intern's Leads assigned to them, newest first, from every
@@ -114,31 +115,11 @@ class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
               onSubmitted: _debouncer.submit,
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(
-              MuSpacing.space5,
-              MuSpacing.space3,
-              MuSpacing.space5,
-              MuSpacing.space2,
-            ),
-            child: Row(
-              children: [
-                MuFilterChip(
-                  label: 'All',
-                  selected: status == null,
-                  onTap: () => _show(null),
-                ),
-                for (final each in _statuses) ...[
-                  const SizedBox(width: MuSpacing.space2),
-                  MuFilterChip(
-                    label: taskStatusLabel(each),
-                    selected: status == each,
-                    onTap: () => _show(each),
-                  ),
-                ],
-              ],
-            ),
+          FilterChips<InternTaskStatus>(
+            values: _statuses,
+            labelOf: taskStatusLabel,
+            selected: status,
+            onSelected: _show,
           ),
           Expanded(
             child: watchUpToDate(provider).when(

@@ -147,6 +147,15 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
               'Progress',
               rows: [
                 (
+                  icon: LucideIcons.activity,
+                  tone: MuFeedTone.event,
+                  title: 'Activity',
+                  caption: 'What you logged, sent and submitted',
+                  status: null,
+                  urgent: false,
+                  onTap: () => unawaited(_open(RoutePaths.internActivity)),
+                ),
+                (
                   icon: LucideIcons.zap,
                   tone: MuFeedTone.karma,
                   title: 'Karma history',

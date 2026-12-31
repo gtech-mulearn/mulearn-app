@@ -482,6 +482,7 @@ void main() {
       '/intern/monthly-review',
       '/intern/monthly-review/review-nov',
       '/intern/team',
+      '/intern/activity',
       '/intern/karma',
       '/intern/leaderboard',
     ]) {
