@@ -13,6 +13,7 @@ import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/utils/showing_retry.dart';
+import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/hub_group.dart';
 import 'package:mulearn_app/core/widgets/hub_title.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
@@ -30,24 +31,41 @@ final _playbook = Uri.parse('https://mulearn.org/r/internplaybook');
 /// The intern workspace's home: where you stand (status, team, karma), then
 /// the rest of the workspace in groups ([HubGroup]). Loads on open and on
 /// pull-to-refresh.
-class InternHomeScreen extends ConsumerWidget {
+class InternHomeScreen extends ConsumerStatefulWidget {
   const InternHomeScreen({super.key});
 
-  Future<void> _reload(WidgetRef ref) => reloadInWorkspace(ref, () {
+  @override
+  ConsumerState<InternHomeScreen> createState() => _InternHomeScreenState();
+}
+
+class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
+    with HidesOutdated<InternHomeScreen> {
+  /// Opens a page of the workspace. What was logged or sent there isn't to be
+  /// done any more, also when that can't be loaded again.
+  Future<void> _open(String path) async {
+    final days = ref.read(timesheetDaysProvider);
+    final month = ref.read(reviewMonthProvider);
+    await context.push<void>(path);
+    if (!mounted) return;
+    hideIfReloaded(timesheetDaysProvider, since: days);
+    hideIfReloaded(reviewMonthProvider, since: month);
+  }
+
+  Future<void> _reload() => reloadInWorkspace(ref, () {
     ref.read(timesheetActionsProvider.notifier).reload();
     ref.read(reviewActionsProvider.notifier).reload();
     return ref.refresh(internOverviewProvider.future);
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final days = ref.watch(timesheetDaysProvider).value;
+  Widget build(BuildContext context) {
+    final days = watchUpToDate(timesheetDaysProvider).value;
     // Weekends count when they are logged, but nobody has to.
     final logToday =
         days != null &&
         days.today.weekday <= DateTime.friday &&
         days.open.contains(days.today);
-    final reviewDue = switch (ref.watch(reviewMonthProvider).value) {
+    final reviewDue = switch (watchUpToDate(reviewMonthProvider).value) {
       final month? when ref.watch(internCanWorkProvider) => reviewDueLabel(
         month,
         ref.watch(indiaTodayProvider),
@@ -56,7 +74,7 @@ class InternHomeScreen extends ConsumerWidget {
     };
     return MuWorkspacePage(
       body: MuRefresh(
-        onRefresh: () => _reload(ref),
+        onRefresh: _reload,
         child: ListView(
           physics: const BouncingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics(),
@@ -77,7 +95,7 @@ class InternHomeScreen extends ConsumerWidget {
                   ),
                   error: (e, _) => MuRetryLine(
                     ApiException.messageFor(e),
-                    onRetry: () => _reload(ref).ignore(),
+                    onRetry: () => _reload().ignore(),
                   ),
                   data: (overview) => overview == null
                       ? const _NoTeamCard()
@@ -93,8 +111,7 @@ class InternHomeScreen extends ConsumerWidget {
                   caption: 'What you did each day',
                   status: logToday ? 'Log today' : null,
                   urgent: false,
-                  onTap: () =>
-                      unawaited(context.push(RoutePaths.internTimesheets)),
+                  onTap: () => unawaited(_open(RoutePaths.internTimesheets)),
                 ),
                 (
                   icon: LucideIcons.listChecks,
@@ -103,7 +120,7 @@ class InternHomeScreen extends ConsumerWidget {
                   caption: 'What your Lead assigned to you',
                   status: null,
                   urgent: false,
-                  onTap: () => unawaited(context.push(RoutePaths.internTasks)),
+                  onTap: () => unawaited(_open(RoutePaths.internTasks)),
                 ),
                 (
                   icon: LucideIcons.lineChart,
@@ -113,8 +130,7 @@ class InternHomeScreen extends ConsumerWidget {
                   status: reviewDue,
                   // There are only a few days for it.
                   urgent: reviewDue != null,
-                  onTap: () =>
-                      unawaited(context.push(RoutePaths.internReviews)),
+                  onTap: () => unawaited(_open(RoutePaths.internReviews)),
                 ),
                 (
                   icon: LucideIcons.calendarOff,
@@ -123,7 +139,7 @@ class InternHomeScreen extends ConsumerWidget {
                   caption: 'Ask for days off',
                   status: null,
                   urgent: false,
-                  onTap: () => unawaited(context.push(RoutePaths.internLeaves)),
+                  onTap: () => unawaited(_open(RoutePaths.internLeaves)),
                 ),
               ],
             ),

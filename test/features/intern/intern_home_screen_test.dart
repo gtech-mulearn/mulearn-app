@@ -223,6 +223,58 @@ void main() {
     });
   });
 
+  testWidgets('what was just done isn’t asked for, though the rest fails', (
+    tester,
+  ) async {
+    const month = 'GET $internBase/monthly-reviews/prefill/';
+    const sheets = 'GET $internBase/timesheets/';
+    final adapter = internAdapter();
+    final down = internRefusal('Down.', status: 500);
+    adapter
+      ..routes['POST $internBase/timesheets/'] = ((_) {
+        adapter.routes[sheets] = (_) => down;
+        return FakeResponse(
+          200,
+          loadFixture('serializer/intern_timesheet_saved'),
+        );
+      })
+      ..routes['POST $internBase/monthly-reviews/'] = (_) {
+        adapter.routes[month] = (_) => down;
+        return FakeResponse(200, loadFixture('serializer/intern_review_sent'));
+      };
+    Finder field(String label) => find.widgetWithText(MuTextField, label);
+    Future<void> tap(WidgetTester tester, String text) async {
+      await tester.tap(find.text(text));
+      await settleIntern(tester);
+    }
+
+    await pumpIntern(tester, adapter, '/intern', size: const Size(360, 2600));
+    expect(find.text('Log today'), findsOneWidget);
+    await tap(tester, 'Timesheets');
+    await tap(tester, 'Log today');
+    await tester.enterText(field('Hours worked'), '6');
+    await tester.enterText(
+      field('What you did'),
+      'Reviewed two pull requests and wrote the notes.',
+    );
+    await tap(tester, 'Save timesheet');
+    await letToastLeave(tester);
+    await goBack(tester);
+    expect(find.text('Intern workspace'), findsOneWidget);
+    expect(find.text('Log today'), findsNothing);
+    // This has nothing to do with it.
+    expect(find.text('Due Sat 2 Jan'), findsOneWidget);
+
+    await tap(tester, 'Monthly review');
+    await tap(tester, 'Write your review');
+    await tester.enterText(field('What you learned'), 'Testing.');
+    await tap(tester, 'Send review');
+    await letToastLeave(tester);
+    await goBack(tester);
+    expect(find.text('Intern workspace'), findsOneWidget);
+    expect(find.text('Due Sat 2 Jan'), findsNothing);
+  });
+
   group('the monthly review’s row', () {
     const month = 'GET $internBase/monthly-reviews/prefill/';
 
