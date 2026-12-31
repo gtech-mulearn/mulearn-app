@@ -683,6 +683,47 @@ void main() {
       expect(find.text('Retry'), findsNothing);
     });
 
+    testWidgets('one that was handed in meanwhile says so', (tester) async {
+      await pump(tester);
+      await fillIn(tester);
+      await tap(tester, task('Onboarding checklist'));
+      final works = adapter.routes[_save]!;
+      adapter
+        ..routes[_save] = ((_) => internRefusal('Try again.'))
+        // Since the form was opened.
+        ..routes[_prefill] = (_) => FakeResponse(
+          200,
+          internEnvelope({
+            'tasks': [
+              {
+                'task_id': 'task-checklist',
+                'title': 'Onboarding checklist',
+                'status': 'WAITING_FOR_REVIEW',
+              },
+            ],
+          }),
+        );
+      await save(tester);
+      expect(
+        find.text('It’s submitted already, so its status stays the same.'),
+        findsOneWidget,
+      );
+      await letToastLeave(tester);
+
+      adapter.routes[_save] = works;
+      await save(tester);
+      expect(
+        [for (final each in sent()) (each! as Map)['task']],
+        [
+          for (final status in ['IN_PROGRESS', 'WAITING_FOR_REVIEW'])
+            [
+              {'task_id': 'task-checklist', 'status': status},
+            ],
+        ],
+      );
+      await letToastLeave(tester);
+    });
+
     testWidgets('one that was taken off isn’t put back by its remark', (
       tester,
     ) async {

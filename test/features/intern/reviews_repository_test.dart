@@ -125,6 +125,18 @@ void main() {
       );
     });
 
+    test('and so is one that starts like that text', () async {
+      final response = loadFixture('serializer/intern_review')['response'];
+      final made = (response as Map<String, dynamic>)['monthly_review'];
+      final more = '$made\nAnd I met the whole team.';
+      answer(
+        'GET ${_reviews}r/',
+        'intern_review',
+        changes: {'monthly_review': more},
+      );
+      expect((await reviews.get('r')).ownWords, more);
+    });
+
     test('an old or odd one still opens', () async {
       answer(
         'GET ${_reviews}r/',

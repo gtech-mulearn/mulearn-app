@@ -501,6 +501,34 @@ void main() {
     expect(style.fontWeight, FontWeight.w700);
   });
 
+  testWidgets('today has its dot whatever it is, in the same colour', (
+    tester,
+  ) async {
+    final c = MuTheme.light().colors;
+    for (final (mark, color) in [
+      (MuDayMark.done, c.success),
+      (MuDayMark.open, c.cobaltText),
+      (MuDayMark.missed, c.danger),
+      (MuDayMark.off, c.ink),
+      (MuDayMark.plain, c.ink),
+    ]) {
+      await _pump(
+        tester,
+        dayOf: (day) => (mark: mark, meaning: null, onTap: null),
+      );
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Container &&
+              widget.decoration ==
+                  BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        findsOneWidget,
+        reason: mark.name,
+      );
+    }
+  });
+
   testWidgets('fits with large text, down to a small phone', (tester) async {
     for (final width in [288.0, 328.0]) {
       await _pump(
