@@ -1072,6 +1072,7 @@ void main() {
         find.text('Not saved: this task changed while you were editing.'),
         findsOneWidget,
       );
+      expect(find.byIcon(LucideIcons.alertTriangle), findsOneWidget);
       expect(typed(tester, 'Title'), 'My title');
 
       await tapButton(tester, 'Save changes');
@@ -1079,6 +1080,135 @@ void main() {
         {'title': 'My title', 'karma': 25},
       ]);
       await endFailure(tester);
+    });
+
+    testWidgets('a field that was refused says why, not that it changed', (
+      tester,
+    ) async {
+      await openEdit(tester);
+      await type(tester, 'Hashtag', '#mine');
+      adapter.routes['PUT $_task'] = (_) {
+        serve({'hashtag': '#theirs'});
+        return recorded(400, 'mentor_task_hashtag_taken');
+      };
+      await tapButton(tester, 'Save changes');
+
+      expect(typed(tester, 'Hashtag'), '#mine');
+      expect(
+        find.descendant(
+          of: field('Hashtag'),
+          matching: find.text('A task with this hashtag already exists.'),
+        ),
+        findsOneWidget,
+      );
+      expect(overtaken, findsNothing);
+    });
+
+    group('and is loaded after a save that failed:', () {
+      /// Fails to save the karma. The task, which is as [now] by then, loads
+      /// when the returned completer completes.
+      Future<Completer<void>> failSave(
+        WidgetTester tester,
+        Map<String, dynamic> now,
+      ) async {
+        final reply = Completer<void>();
+        await openEdit(tester);
+        await type(tester, 'Karma', '20');
+        failPut(() {
+          serve(now);
+          adapter.holds['GET $_task'] = reply.future;
+        });
+        await tapButton(tester, 'Save changes');
+        await endFailure(tester);
+        acceptPut();
+        adapter.requests.clear();
+        return reply;
+      }
+
+      testWidgets('“Done” in the open skills puts nothing back', (
+        tester,
+      ) async {
+        final reply = await failSave(tester, {
+          'skills': [
+            {'id': 'skill-dart', 'name': 'Dart', 'code': 'dart'},
+          ],
+        });
+        final skills = find.widgetWithText(
+          MuMultiSelectField,
+          'Skills (optional)',
+        );
+        await tester.ensureVisible(skills);
+        await tester.tap(skills);
+        await settleMentor(tester);
+        reply.complete();
+        await settleMentor(tester);
+        await tester.tap(find.textContaining('Done').last);
+        await settleMentor(tester);
+        expect(
+          find.descendant(of: skills, matching: find.text('Dart')),
+          findsOneWidget,
+        );
+        expect(find.text('Flutter'), findsNothing);
+
+        await tapButton(tester, 'Save changes');
+        expect(sent('PUT', _task), [
+          {'karma': 20},
+        ]);
+        await endToast(tester);
+      });
+
+      testWidgets('a pick in the open types says that it replaces theirs', (
+        tester,
+      ) async {
+        final reply = await failSave(tester, {'type': 'Workshop'});
+        await tester.ensureVisible(select('Type'));
+        await tester.tap(select('Type'));
+        await settleMentor(tester);
+        reply.complete();
+        await settleMentor(tester);
+        await tester.tap(find.text('Project').last);
+        await settleMentor(tester);
+
+        expect(pickedIn('Type', 'Project'), findsOneWidget);
+        expect(overtakenIn(select('Type')), findsOneWidget);
+      });
+
+      testWidgets('one is taken in when the picker closes without a pick', (
+        tester,
+      ) async {
+        final reply = await failSave(tester, {'type': 'Workshop'});
+        await tester.ensureVisible(select('Type'));
+        await tester.tap(select('Type'));
+        await settleMentor(tester);
+        reply.complete();
+        await settleMentor(tester);
+        await pressBack(tester);
+
+        expect(pickedIn('Type', 'Workshop'), findsOneWidget);
+        expect(overtaken, findsNothing);
+      });
+
+      testWidgets('typing goes on where it was', (tester) async {
+        final reply = await failSave(tester, {'level': 'lvl1'});
+        await type(tester, 'Title', 'Task 1 ');
+        await type(tester, 'Description (optional)', 'Write a test');
+        final description =
+            tester
+                .widget<EditableText>(
+                  find.descendant(
+                    of: field('Description (optional)'),
+                    matching: find.byType(EditableText),
+                  ),
+                )
+                .controller
+              ..selection = const TextSelection.collapsed(offset: 5);
+        reply.complete();
+        await settleMentor(tester);
+
+        expect(pickedIn('Level (optional)', 'Level 1'), findsOneWidget);
+        expect(typed(tester, 'Title'), 'Task 1 ');
+        expect(description.selection.baseOffset, 5);
+      });
     });
 
     testWidgets('shows its new values in the fields the mentor left alone', (
@@ -1447,22 +1577,30 @@ void main() {
   group('a task that was reviewed meanwhile', () {
     const changed = 'Not saved: this task changed while you were editing.';
 
-    testWidgets('approved while the form was open: is not sent', (
-      tester,
-    ) async {
+    testWidgets('approved while the form was open: is not sent, and what was '
+        'typed stays until the mentor discards it', (tester) async {
       await openEdit(tester);
-      await type(tester, 'Karma', '25');
-      serve({'approval_status': 'approved', 'active': true, 'karma': 30});
+      await type(tester, 'Description (optional)', 'An hour of work.');
+      serve({
+        'approval_status': 'approved',
+        'active': true,
+        'description': 'Theirs.',
+      });
       await tapButton(tester, 'Save changes');
 
       expect(sent('PUT', _task), isEmpty);
       expect(find.text(changed), findsOneWidget);
       expect(overtaken, findsNothing, reason: 'there is no saving again');
-      expect(find.text('This task can’t be changed'), findsOneWidget);
-      expect(field('Karma'), findsNothing);
+      expect(find.byType(MuButton), findsNothing);
+      expect(
+        find.text('This task can’t be changed').hitTestable(),
+        findsOneWidget,
+      );
+      expect(typed(tester, 'Description (optional)'), 'An hour of work.');
       await endToast(tester);
 
-      await tapButton(tester, 'See the task');
+      await pressBack(tester);
+      await tapButton(tester, 'Discard');
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(MentorTaskFormScreen), findsNothing);
       expect(find.widgetWithText(MuPill, 'Approved'), findsOneWidget);
@@ -1479,16 +1617,11 @@ void main() {
       await tapButton(tester, 'Save changes');
 
       expect(find.text('This task can’t be changed'), findsOneWidget);
-      expect(field('Karma'), findsNothing);
+      expect(find.widgetWithText(MuButton, 'Save changes'), findsNothing);
+      expect(typed(tester, 'Karma'), '25');
       expect(sent('PUT', _task), isEmpty);
       await endToast(tester);
       await tester.pump(const Duration(seconds: 2));
-
-      // Nothing is left to discard.
-      await pressBack(tester);
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Discard your changes?'), findsNothing);
-      expect(find.byType(MentorTaskFormScreen), findsNothing);
     });
 
     testWidgets('approved while its page was open: the form doesn’t open, and '
@@ -1558,6 +1691,11 @@ void main() {
         expect(find.text(changed), findsOneWidget);
         await endToast(tester);
         await tester.pump(const Duration(seconds: 2));
+
+        // There is nothing to discard.
+        await pressBack(tester);
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.byType(MentorTaskFormScreen), findsNothing);
       });
     }
 

@@ -64,10 +64,12 @@ class MentorTaskFormScreen extends ConsumerWidget {
   }
 }
 
-/// The task was approved while its form was open, or the form was opened by
-/// a link.
+/// The task was approved before anything was changed in its form, or the form
+/// was opened by a link.
 class _NotEditable extends StatelessWidget {
   const _NotEditable({required this.id});
+
+  static const title = 'This task can’t be changed';
 
   final String id;
 
@@ -76,7 +78,7 @@ class _NotEditable extends StatelessWidget {
     padding: muListPadding,
     child: MuStateDisplay(
       variant: MuStateVariant.noResults,
-      title: 'This task can’t be changed',
+      title: title,
       description:
           'You can change a task while it waits for approval or when it was '
           'sent back. Changing an approved one would take it offline.',
@@ -86,6 +88,28 @@ class _NotEditable extends StatelessWidget {
             ? context.pop()
             : context.go(RoutePaths.mentorTaskPath(id)),
       ),
+    ),
+  );
+}
+
+/// The task was approved while the mentor changed it. What they typed stays
+/// below this.
+class _TooLate extends StatelessWidget {
+  const _TooLate();
+
+  @override
+  Widget build(BuildContext context) => MuSurfaceCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(_NotEditable.title, style: context.mu.text.label),
+        const SizedBox(height: 2),
+        Text(
+          'It was reviewed while you were editing, so your changes can’t be '
+          'saved. They’re still here for you to copy.',
+          style: context.mu.text.body,
+        ),
+      ],
     ),
   );
 }
@@ -217,7 +241,7 @@ class _TaskFormState extends ConsumerState<_TaskForm>
   }
 
   /// Puts [draft] into the text fields. One that already reads so is left
-  /// alone, with its cursor where it is.
+  /// alone, with its cursor where it is and a space just typed.
   void _fillIn(MentorTaskDraft draft) {
     for (final (controller, text) in [
       (_title, draft.title),
@@ -226,7 +250,7 @@ class _TaskFormState extends ConsumerState<_TaskForm>
       (_karma, '${draft.karma ?? ''}'),
       (_usage, '${draft.usageCount ?? ''}'),
     ]) {
-      if (controller.text != text) controller.text = text;
+      if (controller.text.trim() != text.trim()) controller.text = text;
     }
   }
 
@@ -236,10 +260,19 @@ class _TaskFormState extends ConsumerState<_TaskForm>
     _catchUp();
   }
 
-  /// Takes in what was loaded behind the form, once it isn't being sent.
+  /// Also runs when a picker closes, after its pick.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _catchUp();
+  }
+
+  /// Takes in what was loaded behind the form, once it isn't being sent, and
+  /// no picker is open: that one goes by the values it opened with.
   void _catchUp() {
     final loaded = widget.editing;
     if (_sending || loaded == null || loaded == _loaded) return;
+    if (!(ModalRoute.isCurrentOf(context) ?? true)) return;
     _takeIn(loaded);
   }
 
@@ -261,17 +294,18 @@ class _TaskFormState extends ConsumerState<_TaskForm>
       _picked = mine;
     });
     _fillIn(mine);
-    // A task that can't be changed any more has no fields.
-    if (!now.status.canEdit) return;
+    // There is no saving it again.
+    if (!now.status.canEdit) return showErrors(const {}, inView: _about);
     // A reviewer answered: show what they wrote.
     final show = now.hasMovedOnSince(before)
         ? _about
         : fields.where(overtaken.contains).firstOrNull;
     if (show == null) return;
     showErrors({
-      ...errors,
       for (final field in overtaken)
         field: 'This changed while you were editing. Saving again replaces it.',
+      // Why the backend refused what is in a field comes first.
+      ...errors,
     }, inView: show);
   }
 
@@ -291,6 +325,9 @@ class _TaskFormState extends ConsumerState<_TaskForm>
     usageCount: int.tryParse(_usage.text),
   );
 
+  /// Whether the mentor changed something that isn't saved.
+  bool get _isChanged => _draft.toUpdateJson(_start).isNotEmpty;
+
   Future<void> _send() async {
     // Two taps can land before the button is switched off.
     if (_sending) return;
@@ -302,7 +339,7 @@ class _TaskFormState extends ConsumerState<_TaskForm>
       return;
     }
     // Nothing to save. A task that was sent back can still go again as it is.
-    if (editing != null && !_sendsAgain && draft.toUpdateJson(_start).isEmpty) {
+    if (editing != null && !_sendsAgain && !_isChanged) {
       _leave();
       return;
     }
@@ -355,7 +392,8 @@ class _TaskFormState extends ConsumerState<_TaskForm>
   @override
   Widget build(BuildContext context) {
     final task = _task;
-    if (task != null && !task.status.canEdit) {
+    final canEdit = task == null || task.status.canEdit;
+    if (!canEdit && !_isChanged) {
       return MuWorkspacePage(
         title: widget.title,
         body: _NotEditable(id: task.id),
@@ -371,13 +409,16 @@ class _TaskFormState extends ConsumerState<_TaskForm>
             ReviewerNoteCard(task: task),
             const SizedBox(height: MuSpacing.space4),
           ],
-          Text(
-            task != null && task.isSwitchedOn
-                ? 'Learners can earn it now. Saving takes it offline until '
-                      'it’s approved.'
-                : 'A reviewer approves it before learners see it.',
-            style: context.mu.text.caption,
-          ),
+          if (canEdit)
+            Text(
+              task != null && task.isSwitchedOn
+                  ? 'Learners can earn it now. Saving takes it offline until '
+                        'it’s approved.'
+                  : 'A reviewer approves it before learners see it.',
+              style: context.mu.text.caption,
+            )
+          else
+            const _TooLate(),
         ],
       ),
       MuTextField(
@@ -502,26 +543,25 @@ class _TaskFormState extends ConsumerState<_TaskForm>
     ];
     return ListenableBuilder(
       listenable: Listenable.merge(_typed),
-      builder: (context, page) => MuDiscardGuard(
-        dirty: _draft.toUpdateJson(_start).isNotEmpty,
-        saving: _sending,
-        child: page!,
-      ),
+      builder: (context, page) =>
+          MuDiscardGuard(dirty: _isChanged, saving: _sending, child: page!),
       child: MuWorkspacePage(
         title: widget.title,
         // Only the button: with the keyboard open, all else takes room from
         // the fields.
-        bottom: MuButton(
-          label: _sendsAgain
-              ? 'Send again'
-              : task == null
-              ? 'Send for approval'
-              : 'Save changes',
-          loadingLabel: 'Sending…',
-          block: true,
-          loading: _sending,
-          onPressed: _sending ? null : () => unawaited(_send()),
-        ),
+        bottom: canEdit
+            ? MuButton(
+                label: _sendsAgain
+                    ? 'Send again'
+                    : task == null
+                    ? 'Send for approval'
+                    : 'Save changes',
+                loadingLabel: 'Sending…',
+                block: true,
+                loading: _sending,
+                onPressed: _sending ? null : () => unawaited(_send()),
+              )
+            : null,
         // Not a lazy list: an error's field is found even when off screen.
         body: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
