@@ -90,7 +90,7 @@ String reviewExtrasLabel(ReviewMonth month) {
       : 'The ones you completed or submitted are added to your review.';
   if (month.leaveDays == 0) return tasks;
   return '$tasks Whoever decides on it also sees your leave that month: '
-      '${countOf(month.leaveDays, 'day')}.';
+      '${countOf(month.leaveDays, 'day')} so far.';
 }
 
 /// Says that a review isn't what the form was opened for any more, now that
@@ -106,8 +106,15 @@ String reviewMovedOnLabel(ReviewStatus? status) => switch (status) {
 };
 
 /// Says that the days on which the review of [month] can be sent are over.
-String reviewOverLabel(DateTime month) =>
-    'It’s too late now to send your review for ${formatMonth(month)}.';
+/// [status] is what became of the one that was sent, if there is one.
+String reviewOverLabel(DateTime month, ReviewStatus? status) {
+  final review = 'your review for ${formatMonth(month)}';
+  return switch (status) {
+    ReviewStatus.pending => 'It’s too late now to change $review.',
+    ReviewStatus.rejected => 'It’s too late now to send $review again.',
+    ReviewStatus.approved || null => 'It’s too late now to send $review.',
+  };
+}
 
 /// What the workspace's home says about the review of [month]: "Due today",
 /// "Send again". Null when there is nothing to do.

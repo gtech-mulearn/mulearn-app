@@ -166,10 +166,32 @@ void main() {
     ]);
     await pump(tester);
     expect(pill(tester)?.label, 'Approved');
-    // Praise can be read on the review's own page.
-    expect(find.text('Well done.'), findsNothing);
+    expect(find.text('Well done.'), findsOneWidget);
     expect(find.textContaining('Sat 2 Jan'), findsNothing);
     expect(button(tester), isNull);
+  });
+
+  testWidgets('one whose approval was taken back says what was written', (
+    tester,
+  ) async {
+    const note = 'I looked at the wrong month.';
+    adapter.routes[_month] = (_) => FakeResponse(
+      200,
+      internFixture('intern_review_month', {
+        'existing_review': {
+          'id': 'review-dec',
+          'status': 'PENDING',
+          'review_note': note,
+        },
+      }),
+    );
+    answerList([
+      {...december, 'review_note': note},
+    ]);
+    await pump(tester);
+    expect(pill(tester)?.label, 'Waiting for approval');
+    expect(find.text(note), findsOneWidget);
+    expect(button(tester)?.label, 'Change your review');
   });
 
   group('between two reviews', () {

@@ -46,6 +46,14 @@ abstract class ReviewText with _$ReviewText {
   static const blockersField = 'blockers';
   static const suggestionsField = 'suggestions';
 
+  /// The fields that make a review: one of them has to say something.
+  static const aboutTheMonth = {
+    learningsField,
+    challengesField,
+    nextMonthPlanField,
+    ownWordsField,
+  };
+
   /// Without the spaces around what was typed.
   ReviewText get trimmed => ReviewText(
     rating: rating,

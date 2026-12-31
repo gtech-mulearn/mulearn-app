@@ -36,14 +36,16 @@ void main() {
         'Write about your month, here or in one of the three fields above.';
 
     test('one of the four about the month is enough', () {
-      for (final text in const [
-        ReviewText(learnings: 'Testing'),
-        ReviewText(challenges: 'Time zones'),
-        ReviewText(nextMonthPlan: 'Ship it'),
-        ReviewText(ownWords: 'A good month'),
-      ]) {
-        expect(text.problems, isEmpty, reason: '$text');
+      const each = {
+        ReviewText.learningsField: ReviewText(learnings: 'Testing'),
+        ReviewText.challengesField: ReviewText(challenges: 'Time zones'),
+        ReviewText.nextMonthPlanField: ReviewText(nextMonthPlan: 'Ship it'),
+        ReviewText.ownWordsField: ReviewText(ownWords: 'A good month'),
+      };
+      for (final MapEntry(key: field, value: text) in each.entries) {
+        expect(text.problems, isEmpty, reason: field);
       }
+      expect(ReviewText.aboutTheMonth, each.keys.toSet());
     });
 
     test('without any of them there is no review', () {
@@ -201,6 +203,36 @@ void main() {
         reason: '$status',
       );
     }
+  });
+
+  test('the month before was missed once it is too late for it', () {
+    final january = ReviewMonth(
+      month: DateTime(2027),
+      opensOn: DateTime(2027, 1, 30),
+      closesOn: DateTime(2027, 2, 2),
+      isOpen: false,
+    );
+    final december = DateTime(2026, 12);
+    MonthlyReview of(DateTime month) =>
+        MonthlyReview(id: '$month', month: month);
+    DateTime? missed(
+      ReviewMonth month, {
+      List<DateTime> reviewed = const [],
+      DateTime? addedOn,
+    }) => month.missedBefore(
+      reviewed.map(of),
+      addedOn: addedOn ?? DateTime(2026, 11, 2),
+    );
+
+    expect(missed(january), december);
+    expect(missed(january, reviewed: [DateTime(2026, 11)]), december);
+    expect(missed(january, reviewed: [december, DateTime(2026, 11)]), isNull);
+    // It is this month's turn now.
+    expect(missed(january.copyWith(isOpen: true)), isNull);
+    // Someone who came during that month wasn't there for all of it.
+    expect(missed(january, addedOn: DateTime(2026, 11, 30)), december);
+    expect(missed(january, addedOn: december), isNull);
+    expect(missed(january, addedOn: DateTime(2027, 1, 4)), isNull);
   });
 
   test('one that was sent can be changed while its month is open', () {

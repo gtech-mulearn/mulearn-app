@@ -113,10 +113,18 @@ void main() {
     });
   });
 
-  test('that it is over names the month', () {
+  test('that it is over names the month, and what it is too late for', () {
+    final december = DateTime(2026, 12);
+    const send = 'It’s too late now to send your review for December 2026.';
+    expect(reviewOverLabel(december, null), send);
+    expect(reviewOverLabel(december, ReviewStatus.approved), send);
     expect(
-      reviewOverLabel(DateTime(2026, 12)),
-      'It’s too late now to send your review for December 2026.',
+      reviewOverLabel(december, ReviewStatus.pending),
+      'It’s too late now to change your review for December 2026.',
+    );
+    expect(
+      reviewOverLabel(december, ReviewStatus.rejected),
+      'It’s too late now to send your review for December 2026 again.',
     );
   });
 
@@ -130,12 +138,12 @@ void main() {
     expect(
       reviewExtrasLabel(open.copyWith(leaveDays: 1)),
       'No tasks were due that month. Whoever decides on it also sees your '
-      'leave that month: 1 day.',
+      'leave that month: 1 day so far.',
     );
     expect(
       reviewExtrasLabel(open.copyWith(tasks: tasks, leaveDays: 2)),
       'The ones you completed or submitted are added to your review. Whoever '
-      'decides on it also sees your leave that month: 2 days.',
+      'decides on it also sees your leave that month: 2 days so far.',
     );
   });
 

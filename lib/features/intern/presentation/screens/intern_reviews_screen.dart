@@ -6,7 +6,6 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/reload_in_workspace.dart';
-import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/hides_outdated.dart';
@@ -15,7 +14,6 @@ import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/core/widgets/opens_rows.dart';
 import 'package:mulearn_app/features/intern/domain/entities/monthly_review.dart';
 import 'package:mulearn_app/features/intern/domain/entities/review_month.dart';
-import 'package:mulearn_app/features/intern/domain/entities/review_status.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
@@ -148,7 +146,7 @@ class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
 }
 
 /// The month that can be reviewed now, or the next one: how far its review
-/// is, what to do about it, and what the Lead wrote when they sent it back.
+/// is, what to do about it, and what the Lead wrote about it.
 class _MonthCard extends ConsumerWidget {
   const _MonthCard(this.month, {required this.reviews, required this.readOnly});
 
@@ -167,7 +165,10 @@ class _MonthCard extends ConsumerWidget {
     final sent = reviews
         .where((review) => review.id == month.reviewId)
         .firstOrNull;
-    final missed = _missed(ref.watch(internOverviewProvider).value?.addedOn);
+    final addedOn = ref.watch(internOverviewProvider).value?.addedOn;
+    final missed = readOnly == null && addedOn != null
+        ? month.missedBefore(reviews, addedOn: addedOn)
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -199,25 +200,12 @@ class _MonthCard extends ConsumerWidget {
             ],
           ),
         ),
-        if (month.reviewNote case final note?
-            when month.status == ReviewStatus.rejected) ...[
+        if (month.reviewNote case final note?) ...[
           const SizedBox(height: MuSpacing.space3),
           LeadRemarkCard(note, by: sent?.reviewedByName),
         ],
       ],
     );
-  }
-
-  /// The month before, once it is too late for its review, if there is none.
-  /// Not for someone who wasn't there yet when it began, on [addedOn], or who
-  /// isn't there now.
-  DateTime? _missed(DateTime? addedOn) {
-    if (readOnly != null || month.isOpen || addedOn == null) return null;
-    final last = firstOfMonth(addDays(month.month, -1));
-    return addedOn.isBefore(last) &&
-            reviews.every((review) => review.month != last)
-        ? last
-        : null;
   }
 }
 

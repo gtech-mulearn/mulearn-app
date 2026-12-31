@@ -97,7 +97,7 @@ void main() {
     expect(fact('How your month was', 'Good'), findsOneWidget);
     expect(find.widgetWithText(MuFact, 'Leave'), findsNothing);
     expect(fact('Team', 'Pixel Pioneers'), findsOneWidget);
-    expect(fact('Sent', '30 Nov 2026'), findsOneWidget);
+    expect(fact('First sent', '30 Nov 2026'), findsOneWidget);
     expect(fact('Decided', '1 Dec 2026 by Meera Nair'), findsOneWidget);
     expect(button(tester), isNull);
   });
@@ -154,13 +154,33 @@ void main() {
       expect(button(tester), isNull);
     });
 
-    testWidgets('says neither while that isn’t known', (tester) async {
+    testWidgets('says so when that can’t be found out, and Retry does', (
+      tester,
+    ) async {
       adapter.routes[_month] = (_) => internRefusal('Down.', status: 500);
       await pump(tester, december);
       expect(status(tester), 'Waiting for approval');
       expect(find.text('Testing on small screens.'), findsOneWidget);
       expect(find.textContaining('decides on it'), findsNothing);
-      expect(button(tester), isNull);
+      expect(find.text('Down.'), findsOneWidget);
+      expect(find.text('Change your review'), findsNothing);
+
+      final month = Completer<void>();
+      answerMonth('intern_review_month_pending');
+      adapter.holds[_month] = month.future;
+      await tester.tap(find.text('Retry'));
+      await settleIntern(tester);
+      expect(find.text('Down.'), findsNothing);
+      expect(find.text('Retry'), findsNothing);
+      expect(find.text('Testing on small screens.'), findsOneWidget);
+
+      month.complete();
+      await settleIntern(tester);
+      expect(
+        find.textContaining('Until then you can change it'),
+        findsOneWidget,
+      );
+      expect(button(tester)?.label, 'Change your review');
     });
 
     testWidgets('its tasks open', (tester) async {
@@ -180,6 +200,14 @@ void main() {
       await goBack(tester);
       expect(status(tester), 'Waiting for approval');
     });
+  });
+
+  testWidgets('one that is decided needs nothing of the month', (tester) async {
+    adapter.routes[_month] = (_) => internRefusal('Down.', status: 500);
+    await pump(tester, november);
+    expect(status(tester), 'Approved');
+    expect(find.text('Down.'), findsNothing);
+    expect(find.text('Retry'), findsNothing);
   });
 
   testWidgets('one that was sent back says why, and can be sent again', (
@@ -279,7 +307,7 @@ void main() {
       'reviewed_at': '2026-12-02T20:00:00Z',
       'reviewed_by': null,
     });
-    expect(fact('Sent', '1 Dec 2026'), findsOneWidget);
+    expect(fact('First sent', '1 Dec 2026'), findsOneWidget);
     expect(fact('Decided', '3 Dec 2026'), findsOneWidget);
   });
 

@@ -64,9 +64,17 @@ void main() {
   Future<GoRouter> pump(
     WidgetTester tester, {
     String location = _form,
+    DateTime Function()? clock,
     Size size = const Size(360, 2600),
     double textScale = 1,
-  }) => pumpIntern(tester, adapter, location, size: size, textScale: textScale);
+  }) => pumpIntern(
+    tester,
+    adapter,
+    location,
+    clock: clock,
+    size: size,
+    textScale: textScale,
+  );
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
     await tester.tap(finder);
@@ -208,6 +216,18 @@ void main() {
     expect(sent(_send), isEmpty);
   });
 
+  testWidgets('what held you up isn’t one of them, nor are suggestions', (
+    tester,
+  ) async {
+    await pump(tester);
+    await tap(tester, submit('Send review'));
+    for (final label in [heldUp, suggestions]) {
+      await tester.enterText(field(label), 'x');
+      await tester.pump();
+      expect(error(tester, ownWords), nothingWritten, reason: label);
+    }
+  });
+
   testWidgets('a text that is too long is refused, not cut', (tester) async {
     await pump(tester, size: const Size(360, 4000));
     const limits = {
@@ -260,7 +280,8 @@ void main() {
     expect(
       find.text(
         'The ones you completed or submitted are added to your review. '
-        'Whoever decides on it also sees your leave that month: 2 days.',
+        'Whoever decides on it also sees your leave that month: 2 days so '
+        'far.',
       ),
       findsOneWidget,
     );
@@ -459,6 +480,24 @@ void main() {
       expect(error(tester, plan), isNull);
     });
 
+    testWidgets('of a field is said at once', (tester) async {
+      await pump(tester);
+      await fillIn(tester);
+      adapter.routes[_send] = (_) {
+        // What can be sent now takes long to load.
+        adapter.holds[_month] = Completer<void>().future;
+        return FakeResponse(400, {
+          ...loadFixture('serializer/intern_review_refused_empty'),
+          'response': {
+            'next_month_plan': ['Say more.'],
+          },
+        });
+      };
+      await tap(tester, submit('Send review'));
+      expect(error(tester, plan), 'Say more.');
+      expect(button(tester).loading, isFalse);
+    });
+
     testWidgets('of the rating is under it', (tester) async {
       await pump(tester);
       await fillIn(tester);
@@ -576,9 +615,13 @@ void main() {
 
   group('when the Lead decides meanwhile', () {
     /// Changes the review that waits, but the Lead was faster.
-    Future<void> save(WidgetTester tester, VoidCallback decide) async {
+    Future<void> save(
+      WidgetTester tester,
+      VoidCallback decide, {
+      DateTime Function()? clock,
+    }) async {
       havePending();
-      await pump(tester);
+      await pump(tester, clock: clock);
       await tester.enterText(field(difficult), 'Time zones.');
       adapter.routes[_change] = (_) {
         decide();
@@ -612,7 +655,8 @@ void main() {
     testWidgets('and approves it, nothing can be sent any more', (
       tester,
     ) async {
-      await save(tester, () {
+      var now = internTestNow;
+      await save(clock: () => now, tester, () {
         adapter.routes[_month] = (_) => FakeResponse(
           200,
           internFixture('intern_review_month', {
@@ -634,31 +678,55 @@ void main() {
       expect(find.text(closed), findsOneWidget);
       // What was typed can still be read and copied.
       expect(typed(tester, difficult), 'Time zones.');
+
+      // Nor does the end of the month change that.
+      now = DateTime.utc(2027, 1, 3, 5);
+      answerMonth('intern_review_month_closed');
+      await leaveAndComeBack(tester);
+      expect(find.text(closed), findsOneWidget);
+      expect(find.textContaining('It’s too late'), findsNothing);
     });
   });
 
-  testWidgets('a refusal waits until it is known what changed', (tester) async {
-    await pump(tester);
-    await fillIn(tester);
-    final month = Completer<void>();
-    adapter.routes[_send] = (_) {
-      answerMonth('intern_review_month_closed');
-      adapter.holds[_month] = month.future;
-      return recorded('intern_review_refused_closed', status: 400);
-    };
-    await tap(tester, submit('Send review'));
-    expect(button(tester).loading, isTrue);
-    expect(find.byIcon(LucideIcons.alertTriangle), findsNothing);
+  for (final (status, refusal, month, says) in [
+    (
+      400,
+      'intern_review_refused_closed',
+      'intern_review_month_closed',
+      'It’s too late now to send your review for December 2026.',
+    ),
+    (
+      409,
+      'intern_review_duplicate',
+      'intern_review_month_pending',
+      'A review for this month was sent already. Saving again replaces it.',
+    ),
+  ]) {
+    testWidgets('a refusal ($status) waits until it is known what changed', (
+      tester,
+    ) async {
+      await pump(tester);
+      await fillIn(tester);
+      final reply = Completer<void>();
+      adapter.routes[_send] = (_) {
+        // Written on the web.
+        have({...december, 'suggestions': 'More coffee.'});
+        answerMonth(month);
+        adapter.holds[_month] = reply.future;
+        return recorded(refusal, status: status);
+      };
+      await tap(tester, submit('Send review'));
+      expect(button(tester).loading, isTrue);
+      expect(find.byIcon(LucideIcons.alertTriangle), findsNothing);
 
-    month.complete();
-    await settleIntern(tester);
-    expect(button(tester).loading, isFalse);
-    expect(
-      find.text('It’s too late now to send your review for December 2026.'),
-      findsNWidgets(2),
-    );
-    await letToastLeave(tester);
-  });
+      reply.complete();
+      await settleIntern(tester);
+      expect(button(tester).loading, isFalse);
+      expect(find.byIcon(LucideIcons.alertTriangle), findsOneWidget);
+      expect(find.text(says), findsWidgets);
+      await letToastLeave(tester);
+    });
+  }
 
   testWidgets('once the month is over nothing can be sent any more', (
     tester,
@@ -678,6 +746,66 @@ void main() {
     expect(find.text('December 2026'), findsOneWidget);
     expect(typed(tester, learnings), ' Testing on small screens. ');
     expect(sent(_send), hasLength(1));
+  });
+
+  for (final (name, have, label, over) in [
+    (
+      'one that waits',
+      havePending,
+      'Save changes',
+      'It’s too late now to change your review for December 2026.',
+    ),
+    (
+      'one that was sent back',
+      haveRejected,
+      'Send again',
+      'It’s too late now to send your review for December 2026 again.',
+    ),
+  ]) {
+    testWidgets('nor can $name', (tester) async {
+      have();
+      await pump(tester);
+      await tester.enterText(field(difficult), 'Time zones.');
+      for (final route in [_send, _change]) {
+        adapter.routes[route] = (_) {
+          answerMonth('intern_review_month_closed');
+          return recorded('intern_review_refused_closed', status: 400);
+        };
+      }
+      await tap(tester, submit(label));
+      expect(find.text(over), findsNWidgets(2));
+      expect(button(tester).onPressed, isNull);
+      await letToastLeave(tester);
+    });
+  }
+
+  testWidgets('what changed while it was sent is said, not the failure', (
+    tester,
+  ) async {
+    var now = internTestNow;
+    await pump(tester, clock: () => now);
+    await fillIn(tester);
+    final reply = Completer<void>();
+    adapter
+      ..routes[_send] = ((_) => const FakeResponse(-1, null))
+      ..holds[_send] = reply.future;
+    await tap(tester, submit('Send review'));
+
+    now = DateTime.utc(2027, 1, 3, 5);
+    answerMonth('intern_review_month_closed');
+    await leaveAndComeBack(tester);
+    // The page stands still as long as the form is on its way.
+    const over = 'It’s too late now to send your review for December 2026.';
+    expect(button(tester).loading, isTrue);
+    expect(find.text(over), findsNothing);
+
+    // What came in meanwhile counts, also when nothing can be loaded now.
+    adapter.routes[_month] = (_) => const FakeResponse(-1, null);
+    reply.complete();
+    await settleIntern(tester);
+    expect(find.textContaining('Could not reach the server'), findsNothing);
+    expect(find.text(over), findsNWidgets(2));
+    await letToastLeave(tester);
   });
 
   testWidgets('offline it says so, and can be sent again', (tester) async {

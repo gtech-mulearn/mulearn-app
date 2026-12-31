@@ -201,12 +201,16 @@ class _LogFormState extends ConsumerState<_LogForm>
     closePage(orGoTo: RoutePaths.internTimesheets, result: day);
   }
 
-  /// Says why it wasn't saved. When the backend refused it, something
-  /// changed since the form opened: the day is logged by now, or over. Then
-  /// it waits for what can be logged now, which the page passes on.
+  /// Says why it wasn't saved. When the backend refused all of it, something
+  /// changed since the form opened: the day is logged by now, or it is one of
+  /// leave. Then it waits for what can be logged now, which the page passes
+  /// on.
   Future<void> _explain(Object error) async {
     final status = error is ApiException ? error.statusCode : null;
-    if (status == 409 || status == 400) {
+    if (error case ApiException(
+      statusCode: 400 || 409,
+      fieldErrors: Map(isEmpty: true),
+    )) {
       try {
         await ref.read(timesheetLogFormProvider.future);
       } on Object {

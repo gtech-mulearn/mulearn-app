@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/features/intern/domain/entities/monthly_review.dart';
 import 'package:mulearn_app/features/intern/domain/entities/named_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/review_status.dart';
@@ -52,6 +53,21 @@ abstract class ReviewMonth with _$ReviewMonth {
   /// sent again.
   bool canChange(MonthlyReview review) =>
       isOpen && review.id == reviewId && _isOpenFor(review.status);
+
+  /// The month before, if it is too late for its review now and none of the
+  /// latest [reviews] is for it. Null for someone who wasn't there yet when
+  /// it began: they were added on [addedOn].
+  DateTime? missedBefore(
+    Iterable<MonthlyReview> reviews, {
+    required DateTime addedOn,
+  }) {
+    final before = firstOfMonth(addDays(month, -1));
+    final isMissed =
+        !isOpen &&
+        addedOn.isBefore(before) &&
+        reviews.every((review) => review.month != before);
+    return isMissed ? before : null;
+  }
 
   /// An approved review stays as it is.
   static bool _isOpenFor(ReviewStatus? status) =>

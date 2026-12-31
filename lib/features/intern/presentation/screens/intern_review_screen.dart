@@ -3,14 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
+import 'package:mulearn_app/core/session/reload_in_workspace.dart';
 import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
+import 'package:mulearn_app/core/utils/showing_retry.dart';
 import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/mu_markdown.dart';
 import 'package:mulearn_app/core/widgets/mu_plain_text.dart';
 import 'package:mulearn_app/features/intern/domain/entities/monthly_review.dart';
+import 'package:mulearn_app/features/intern/domain/entities/review_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/review_text.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
@@ -80,16 +84,11 @@ class _InternReviewScreenState extends ConsumerState<InternReviewScreen>
             ),
           ),
         ],
-        // Without the month it isn't known whether it can be changed.
-        if (month != null)
-          if (reviewNextStep(
-                review.status,
-                until: canChange(review) ? month.closesOn : null,
-              )
-              case final next?) ...[
-            const SizedBox(height: MuSpacing.space3),
-            Text(next, style: mu.text.body.copyWith(color: mu.colors.ink2)),
-          ],
+        if (review.status
+            case ReviewStatus.pending || ReviewStatus.rejected) ...[
+          const SizedBox(height: MuSpacing.space3),
+          _NextStep(review, canChange: canChange(review)),
+        ],
         if (review.reviewNote case final note?) ...[
           const SizedBox(height: MuSpacing.space4),
           LeadRemarkCard(note, by: review.reviewedByName),
@@ -133,7 +132,8 @@ class _InternReviewScreenState extends ConsumerState<InternReviewScreen>
     if (review.leaveDays > 0) MuFact('Leave', countOf(review.leaveDays, 'day')),
     if (review.team case final team?) MuFact('Team', team.name),
     if (review.createdAt case final created?)
-      MuFact('Sent', formatDate(indiaDay(created))),
+      // Of the first time, also after it was sent again.
+      MuFact('First sent', formatDate(indiaDay(created))),
     if (review.reviewedAt case final decided?)
       MuFact(
         'Decided',
@@ -143,4 +143,43 @@ class _InternReviewScreenState extends ConsumerState<InternReviewScreen>
         ].join(' '),
       ),
   ];
+}
+
+/// What happens next with a [review] that isn't approved. That goes by its
+/// month: while it can't be loaded, there is a Retry instead.
+class _NextStep extends ConsumerWidget {
+  const _NextStep(this.review, {required this.canChange});
+
+  final MonthlyReview review;
+  final bool canChange;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mu = context.mu;
+    final style = mu.text.body.copyWith(color: mu.colors.ink2);
+    return ref
+        .watch(reviewMonthProvider)
+        .showingRetry
+        .when(
+          skipError: true,
+          skipLoadingOnReload: true,
+          // Keeps the line's place.
+          loading: () => Text('', style: style),
+          error: (error, _) => MuRetryLine(
+            ApiException.messageFor(error),
+            onRetry: () => reloadInWorkspace(
+              ref,
+              () => ref.refresh(reviewMonthProvider.future),
+            ).ignore(),
+          ),
+          data: (month) => Text(
+            reviewNextStep(
+                  review.status,
+                  until: canChange ? month.closesOn : null,
+                ) ??
+                '',
+            style: style,
+          ),
+        );
+  }
 }

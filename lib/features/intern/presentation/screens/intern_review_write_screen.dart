@@ -151,8 +151,8 @@ class _ReviewFormState extends ConsumerState<_ReviewForm>
 
   /// Why it can't be sent any more. Null while it can.
   String? get _closed {
-    if (_over) return reviewOverLabel(_now.month.month);
-    return _now.month.canWrite ? null : reviewMovedOnLabel(_status);
+    if (!_now.month.canWrite) return reviewMovedOnLabel(_status);
+    return _over ? reviewOverLabel(_now.month.month, _status) : null;
   }
 
   @override
@@ -219,12 +219,15 @@ class _ReviewFormState extends ConsumerState<_ReviewForm>
     closePage(orGoTo: RoutePaths.internReviews);
   }
 
-  /// Says why it wasn't sent. When the backend refused it, something changed
-  /// since the form opened: the Lead decided, another review was sent, or
-  /// the month is over. Then the form goes on with how it is now.
+  /// Says why it wasn't sent. When the backend refused all of it, something
+  /// changed since the form opened: the Lead decided, another review was
+  /// sent, or the month is over. Then the form goes on with how it is now.
   Future<void> _explain(Object error) async {
     ReviewStart? now;
-    if (error case ApiException(statusCode: 400 || 409)) {
+    if (error case ApiException(
+      statusCode: 400 || 409,
+      fieldErrors: Map(isEmpty: true),
+    )) {
       try {
         now = await ref.read(reviewFormProvider.future);
       } on Object {
@@ -311,8 +314,10 @@ class _ReviewFormState extends ConsumerState<_ReviewForm>
     error: errorOf(field),
     onChanged: (_) {
       clearError(field);
-      // It asks for any of the four.
-      clearError(ReviewText.ownWordsField);
+      // It can ask for any of them.
+      if (ReviewText.aboutTheMonth.contains(field)) {
+        clearError(ReviewText.ownWordsField);
+      }
     },
   );
 }

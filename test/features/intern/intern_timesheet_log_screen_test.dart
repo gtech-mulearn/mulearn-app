@@ -864,6 +864,22 @@ void main() {
       );
     });
 
+    testWidgets('of a field is said at once', (tester) async {
+      await pump(tester);
+      await fillIn(tester);
+      adapter.routes[_save] = (_) {
+        // What can be logged now takes long to load.
+        adapter.holds[_prefill] = Completer<void>().future;
+        return FakeResponse(
+          400,
+          loadFixture('serializer/intern_timesheet_refused'),
+        );
+      };
+      await save(tester);
+      expect(find.text('A valid number is required.'), findsOneWidget);
+      expect(tester.widget<MuButton>(find.byType(MuButton)).loading, isFalse);
+    });
+
     for (final (refusal, says) in [
       (() => internRefusal('You are on leave.'), 'You are on leave.'),
       (taken, 'You already have a timesheet for this day.'),
