@@ -303,6 +303,36 @@ void main() {
       expect(find.text('Add a title.'), findsOneWidget);
     });
 
+    testWidgets('the same mistake is told again when it is made again', (
+      tester,
+    ) async {
+      final mistakes = [
+        ('Title', '', 'Add a title.', 'Intro to Git'),
+        ('Hashtag', '', 'Add a hashtag.', '#intro-to-git'),
+        (
+          'Description (optional)',
+          'x' * 5001,
+          'Use 5,000 characters at most.',
+          'Share your repository.',
+        ),
+        ('Karma', '', 'Add the karma.', '50'),
+        ('Usage count', '', 'Add the usage count.', '1'),
+      ];
+      await openNew(tester);
+      for (final time in ['the first time', 'again']) {
+        for (final (label, wrong, _, _) in mistakes) {
+          await type(tester, label, wrong);
+        }
+        await tapButton(tester, 'Send for approval');
+        for (final (label, _, error, right) in mistakes) {
+          expect(find.text(error), findsOneWidget, reason: '$label, $time');
+          await type(tester, label, right);
+          expect(find.text(error), findsNothing, reason: '$label, $time');
+        }
+      }
+      expect(sent('POST', _tasks), isEmpty);
+    });
+
     for (final (how, motion) in [
       ('', true),
       (', at once without motion', false),
@@ -419,6 +449,32 @@ void main() {
 
       expect(find.text('A valid integer is required.'), findsOneWidget);
       expect(typed(tester, 'Title'), 'Intro to Git');
+      await endToast(tester);
+    });
+
+    testWidgets('also when one that is on the form was refused with it', (
+      tester,
+    ) async {
+      adapter.routes['POST $_tasks'] = (_) => FakeResponse(400, {
+        ...loadFixture('serializer/mentor_task_invalid'),
+        'message': {
+          'general': <String>[],
+          'title': ['Value contains disallowed HTML/script content.'],
+          'bonus_karma': ['A valid integer is required.'],
+        },
+      });
+      await openNew(tester);
+      await fillRequired(tester);
+      await tapButton(tester, 'Send for approval');
+
+      expect(
+        find.descendant(
+          of: field('Title'),
+          matching: find.text('Value contains disallowed HTML/script content.'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('A valid integer is required.'), findsOneWidget);
       await endToast(tester);
     });
 
@@ -1314,22 +1370,25 @@ void main() {
       expect(typed(tester, 'Karma'), '80');
     });
 
-    testWidgets(
-      'on a small phone the field that says so is brought into view',
-      (tester) async {
+    for (final (name, mine, theirs, away) in [
+      ('Title', 'My title', {'title': 'Their title'}, 'Usage count'),
+      ('Karma', '25', {'karma': 80}, 'Title'),
+    ]) {
+      testWidgets('on a small phone $name is brought into view when it is what '
+          'changed', (tester) async {
         await openEdit(tester);
         tester.view.physicalSize = const Size(1080, 1920);
-        await type(tester, 'Title', 'My title');
-        await tester.ensureVisible(field('Usage count'));
+        await type(tester, name, mine);
+        await tester.ensureVisible(field(away));
         await tester.pump();
-        expect(field('Title').hitTestable(), findsNothing);
+        expect(field(name).hitTestable(), findsNothing);
 
-        serve({'title': 'Their title'});
+        serve(theirs);
         await tapButton(tester, 'Save changes');
         expect(overtaken.hitTestable(), findsOneWidget);
         await endFailure(tester);
-      },
-    );
+      });
+    }
 
     testWidgets('moved to a group the mentor isn’t in: that group is never '
         'sent, its made-up id would be refused', (tester) async {
@@ -1393,11 +1452,12 @@ void main() {
     ) async {
       await openEdit(tester);
       await type(tester, 'Karma', '25');
-      serve({'approval_status': 'approved', 'active': true});
+      serve({'approval_status': 'approved', 'active': true, 'karma': 30});
       await tapButton(tester, 'Save changes');
 
       expect(sent('PUT', _task), isEmpty);
       expect(find.text(changed), findsOneWidget);
+      expect(overtaken, findsNothing, reason: 'there is no saving again');
       expect(find.text('This task can’t be changed'), findsOneWidget);
       expect(field('Karma'), findsNothing);
       await endToast(tester);

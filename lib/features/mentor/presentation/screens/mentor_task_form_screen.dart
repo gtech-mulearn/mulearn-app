@@ -5,11 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/closes_when_done.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/level_label.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/core/widgets/form_errors.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task.dart';
@@ -132,32 +132,28 @@ class _TaskForm extends ConsumerStatefulWidget {
 }
 
 class _TaskFormState extends ConsumerState<_TaskForm>
-    with ClosesWhenDone<_TaskForm> {
+    with ClosesWhenDone<_TaskForm>, FormErrors<_TaskForm> {
   /// The "none" choice of the level picker.
   static const _noLevel = '';
 
   /// A longer number may not fit the backend's column.
   static const _maxDigits = 9;
 
-  /// The fields in order, under the backend's names. An error shows under
-  /// its field.
-  final _fields = {
-    for (final name in const [
-      'title',
-      'hashtag',
-      'description',
-      'ig',
-      'type',
-      'level',
-      'skill_ids',
-      'karma',
-      'usage_count',
-    ])
-      name: GlobalKey(),
-  };
-
   /// What is said about the task, above its fields.
-  final _about = GlobalKey();
+  static const _about = 'about';
+
+  @override
+  List<String> get fields => const [
+    'title',
+    'hashtag',
+    'description',
+    'ig',
+    'type',
+    'level',
+    'skill_ids',
+    'karma',
+    'usage_count',
+  ];
 
   /// The task as the form knows it. It stands still while the form is sent:
   /// a saved task has lost its note, and the page would jump as it closes.
@@ -212,7 +208,6 @@ class _TaskFormState extends ConsumerState<_TaskForm>
   final _karma = TextEditingController();
   final _usage = TextEditingController();
   late final _typed = [_title, _hashtag, _description, _karma, _usage];
-  Map<String, String> _errors = const {};
   bool _sending = false;
 
   @override
@@ -264,17 +259,20 @@ class _TaskFormState extends ConsumerState<_TaskForm>
       _task = now;
       _start = latest;
       _picked = mine;
-      _errors = {
-        ..._errors,
-        for (final field in overtaken)
-          field:
-              'This changed while you were editing. Saving again replaces it.',
-      };
     });
     _fillIn(mine);
-    // A reviewer answered: show what they wrote, once it is on the page.
-    final show = now.hasMovedOnSince(before) ? _about : _firstOf(overtaken);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _reveal(show));
+    // A task that can't be changed any more has no fields.
+    if (!now.status.canEdit) return;
+    // A reviewer answered: show what they wrote.
+    final show = now.hasMovedOnSince(before)
+        ? _about
+        : fields.where(overtaken.contains).firstOrNull;
+    if (show == null) return;
+    showErrors({
+      ...errors,
+      for (final field in overtaken)
+        field: 'This changed while you were editing. Saving again replaces it.',
+    }, inView: show);
   }
 
   @override
@@ -300,7 +298,7 @@ class _TaskFormState extends ConsumerState<_TaskForm>
     final editing = _task;
     final problems = draft.problems(before: editing == null ? null : _start);
     if (problems.isNotEmpty) {
-      _showErrors(problems);
+      showErrors(problems);
       return;
     }
     // Nothing to save. A task that was sent back can still go again as it is.
@@ -308,10 +306,8 @@ class _TaskFormState extends ConsumerState<_TaskForm>
       _leave();
       return;
     }
-    setState(() {
-      _sending = true;
-      _errors = const {};
-    });
+    setState(() => _sending = true);
+    showErrors(const {});
     final actions = ref.read(mentorTaskActionsProvider.notifier);
     try {
       final message = editing == null
@@ -337,20 +333,7 @@ class _TaskFormState extends ConsumerState<_TaskForm>
     } on Object catch (e) {
       if (!mounted) return;
       setState(() => _sending = false);
-      final errors = {
-        if (e is ApiException)
-          for (final MapEntry(:key, value: messages) in e.fieldErrors.entries)
-            if (_fields.containsKey(key) && messages.isNotEmpty)
-              key: messages.first,
-      };
-      _showErrors(errors);
-      if (errors.isEmpty) {
-        MuToast.show(
-          context,
-          message: ApiException.messageFor(e),
-          type: MuToastType.error,
-        );
-      }
+      showFailure(e);
       _catchUp();
     }
   }
@@ -364,43 +347,9 @@ class _TaskFormState extends ConsumerState<_TaskForm>
     result: sent,
   );
 
-  /// Puts [errors] under their fields and brings the first into view: the
-  /// button stays on screen, the field may not.
-  void _showErrors(Map<String, String> errors) {
-    setState(() => _errors = errors);
-    _reveal(_firstOf(errors.keys));
-  }
-
-  /// The one of [names] that comes first on the page.
-  GlobalKey? _firstOf(Iterable<String> names) => _fields.entries
-      .where((field) => names.contains(field.key))
-      .firstOrNull
-      ?.value;
-
-  /// Scrolls to what [key] is on.
-  void _reveal(GlobalKey? key) {
-    final target = key?.currentContext;
-    if (target == null) return;
-    unawaited(
-      Scrollable.ensureVisible(
-        target,
-        alignment: 0.1,
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 250),
-      ),
-    );
-  }
-
-  /// A changed field's error no longer applies.
-  void _clearError(String field) {
-    if (!_errors.containsKey(field)) return;
-    setState(() => _errors = {..._errors}..remove(field));
-  }
-
   void _pick(String field, MentorTaskDraft picked) {
     setState(() => _picked = picked);
-    _clearError(field);
+    clearError(field);
   }
 
   @override
@@ -413,9 +362,9 @@ class _TaskFormState extends ConsumerState<_TaskForm>
       );
     }
     final choices = _choices;
-    final fields = [
+    final parts = [
       Column(
-        key: _about,
+        key: fieldKey(_about),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (task != null && ReviewerNoteCard.headingFor(task) != null) ...[
@@ -432,18 +381,18 @@ class _TaskFormState extends ConsumerState<_TaskForm>
         ],
       ),
       MuTextField(
-        key: _fields['title'],
+        key: fieldKey('title'),
         enabled: !_sending,
         label: 'Title',
         controller: _title,
         maxLength: MentorTaskDraft.titleMax,
         textCapitalization: TextCapitalization.sentences,
         textInputAction: TextInputAction.next,
-        error: _errors['title'],
-        onChanged: (_) => _clearError('title'),
+        error: errorOf('title'),
+        onChanged: (_) => clearError('title'),
       ),
       MuTextField(
-        key: _fields['hashtag'],
+        key: fieldKey('hashtag'),
         enabled: !_sending,
         label: 'Hashtag',
         controller: _hashtag,
@@ -451,11 +400,11 @@ class _TaskFormState extends ConsumerState<_TaskForm>
         help: 'Learners start their Discord post with it.',
         maxLength: MentorTaskDraft.hashtagMax,
         textInputAction: TextInputAction.next,
-        error: _errors['hashtag'],
-        onChanged: (_) => _clearError('hashtag'),
+        error: errorOf('hashtag'),
+        onChanged: (_) => clearError('hashtag'),
       ),
       MuTextField(
-        key: _fields['description'],
+        key: fieldKey('description'),
         enabled: !_sending,
         label: 'Description (optional)',
         controller: _description,
@@ -463,11 +412,11 @@ class _TaskFormState extends ConsumerState<_TaskForm>
         minLines: 3,
         maxLines: 8,
         textCapitalization: TextCapitalization.sentences,
-        error: _errors['description'],
-        onChanged: (_) => _clearError('description'),
+        error: errorOf('description'),
+        onChanged: (_) => clearError('description'),
       ),
       MuSelectField(
-        key: _fields['ig'],
+        key: fieldKey('ig'),
         enabled: !_sending,
         label: 'Interest group',
         options: [
@@ -475,22 +424,22 @@ class _TaskFormState extends ConsumerState<_TaskForm>
             MuOption(group.id, group.name),
         ],
         value: _picked.interestGroupId,
-        error: _errors['ig'],
+        error: errorOf('ig'),
         onChanged: (id) => _pick('ig', _picked.copyWith(interestGroupId: id)),
       ),
       MuSelectField(
-        key: _fields['type'],
+        key: fieldKey('type'),
         enabled: !_sending,
         label: 'Type',
         options: [
           for (final type in choices.types) MuOption(type.id, type.name),
         ],
         value: _picked.typeId,
-        error: _errors['type'],
+        error: errorOf('type'),
         onChanged: (id) => _pick('type', _picked.copyWith(typeId: id)),
       ),
       MuSelectField(
-        key: _fields['level'],
+        key: fieldKey('level'),
         enabled: !_sending,
         label: 'Level (optional)',
         options: [
@@ -499,14 +448,14 @@ class _TaskFormState extends ConsumerState<_TaskForm>
             MuOption(level.id, levelLabel(level.name)),
         ],
         value: _picked.levelId ?? _noLevel,
-        error: _errors['level'],
+        error: errorOf('level'),
         onChanged: (id) => _pick(
           'level',
           _picked.copyWith(levelId: id == _noLevel ? null : id),
         ),
       ),
       MuMultiSelectField(
-        key: _fields['skill_ids'],
+        key: fieldKey('skill_ids'),
         enabled: !_sending,
         label: 'Skills (optional)',
         hint: 'Pick skills',
@@ -520,14 +469,14 @@ class _TaskFormState extends ConsumerState<_TaskForm>
             if (_picked.skillIds.contains(skill.id))
               MuOption(skill.id, skill.name),
         ],
-        error: _errors['skill_ids'],
+        error: errorOf('skill_ids'),
         onChanged: (skills) => _pick(
           'skill_ids',
           _picked.copyWith(skillIds: [for (final skill in skills) skill.id]),
         ),
       ),
       MuTextField(
-        key: _fields['karma'],
+        key: fieldKey('karma'),
         enabled: !_sending,
         label: 'Karma',
         controller: _karma,
@@ -535,11 +484,11 @@ class _TaskFormState extends ConsumerState<_TaskForm>
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         textInputAction: TextInputAction.next,
-        error: _errors['karma'],
-        onChanged: (_) => _clearError('karma'),
+        error: errorOf('karma'),
+        onChanged: (_) => clearError('karma'),
       ),
       MuTextField(
-        key: _fields['usage_count'],
+        key: fieldKey('usage_count'),
         enabled: !_sending,
         label: 'Usage count',
         controller: _usage,
@@ -547,8 +496,8 @@ class _TaskFormState extends ConsumerState<_TaskForm>
         help: 'How many times one learner can earn it.',
         keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        error: _errors['usage_count'],
-        onChanged: (_) => _clearError('usage_count'),
+        error: errorOf('usage_count'),
+        onChanged: (_) => clearError('usage_count'),
       ),
     ];
     return ListenableBuilder(
@@ -580,9 +529,9 @@ class _TaskFormState extends ConsumerState<_TaskForm>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final (i, field) in fields.indexed) ...[
+              for (final (i, part) in parts.indexed) ...[
                 if (i > 0) const SizedBox(height: MuSpacing.space4),
-                field,
+                part,
               ],
             ],
           ),

@@ -20,21 +20,29 @@ mixin FormErrors<W extends StatefulWidget> on State<W> {
 
   GlobalKey fieldKey(String field) => _keys.putIfAbsent(field, GlobalKey.new);
 
+  /// The errors shown now, by their field.
+  Map<String, String> get errors => _errors;
+
   String? errorOf(String field) => _errors[field];
 
   /// Puts [errors] under their fields, instead of those shown so far, and
   /// brings the first into view: the button stays on screen, the field may
   /// not. One without a field to stand under is a toast.
-  void showErrors(Map<String, String> errors) {
+  ///
+  /// With [inView], that part of the form comes into view instead: it has
+  /// `key: fieldKey(inView)`, too.
+  void showErrors(Map<String, String> errors, {String? inView}) {
     setState(() => _errors = errors);
-    if (errors.isEmpty) return;
+    if (errors.isEmpty && inView == null) return;
     // A field can appear together with its error.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final first = fields
-          .where((field) => errors.containsKey(field) && _isShown(field))
-          .firstOrNull;
-      if (first != null) _reveal(first);
+      final first =
+          inView ??
+          fields
+              .where((field) => errors.containsKey(field) && _isShown(field))
+              .firstOrNull;
+      if (first != null && _isShown(first)) _reveal(first);
       final homeless = errors.entries
           .where((entry) => !_isShown(entry.key))
           .firstOrNull;

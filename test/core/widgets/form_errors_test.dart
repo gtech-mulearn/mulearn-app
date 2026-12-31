@@ -94,6 +94,27 @@ void main() {
     );
   });
 
+  testWidgets('can show another part of the form than the first error', (
+    tester,
+  ) async {
+    final form = await pump(tester);
+    double topOf(String field) =>
+        tester.getRect(find.byKey(form.fieldKey(field))).top;
+    form.showErrors({'first': 'Missing.'}, inView: 'last');
+    await tester.pumpAndSettle();
+    expect(form.errors, {'first': 'Missing.'});
+    expect(topOf('last'), inInclusiveRange(0, 300));
+
+    form.showErrors(const {}, inView: 'first');
+    await tester.pumpAndSettle();
+    expect(topOf('first'), inInclusiveRange(0, 300));
+
+    // That part can be gone by then.
+    form.showErrors(const {}, inView: 'why');
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('new errors replace the ones before', (tester) async {
     final form = await pump(tester);
     form.showErrors({'first': 'Missing.'});
