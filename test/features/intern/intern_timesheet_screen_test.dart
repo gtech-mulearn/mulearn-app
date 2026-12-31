@@ -56,7 +56,10 @@ void main() {
   testWidgets('shows all of it, the Lead’s note first', (tester) async {
     await pump(tester);
 
-    expect(find.text('Mon 28 Dec 2026'), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text('Mon 28 Dec 2026')),
+      isSemantics(isHeader: true),
+    );
     expect(find.text('7 hours'), findsOneWidget);
     expect(
       find.text('You can change it until the end of Wed 30 Dec.'),

@@ -69,6 +69,7 @@ void main() {
         'edit_reason': 'Say why you’re changing it.',
       });
       expect(change(from, reason: 'a' * 300).problems, isEmpty);
+      expect(change(from, reason: '🎉' * 300).problems, isEmpty);
       expect(change(from, reason: 'a' * 301).problems, {
         'edit_reason': 'Use at most 300 characters.',
       });
@@ -380,6 +381,11 @@ void main() {
     expect(fine.copyWith(endOfDayNote: 'a' * 1001).problems, {
       'end_of_day_note': 'Use at most 1,000 characters.',
     });
+    // An emoji is one character, as the backend counts.
+    expect(
+      fine.copyWith(blockers: '🎉' * 1000, endOfDayNote: '🎉' * 1000).problems,
+      isEmpty,
+    );
   });
 
   group('a task on it', () {

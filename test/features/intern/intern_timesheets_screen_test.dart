@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 
 import '../../support/fake_http_adapter.dart';
@@ -94,15 +95,25 @@ void main() {
     expect(find.text('You can log today.'), findsOneWidget);
     expect(find.widgetWithText(MuButton, 'Log today'), findsOneWidget);
     expect(find.text('3 days, 20.25 hours'), findsOneWidget);
-    final rows = [
-      for (final row in tester.widgetList<MuFeedRow>(find.byType(MuFeedRow)))
-        (row.subject, row.time),
-    ];
-    expect(rows, [
-      ('Tue 29 Dec', '8 hours'),
-      ('Mon 28 Dec', '7 hours · 2 tasks · Note from your Lead'),
-      ('Tue 22 Dec', '5.25 hours'),
-    ]);
+    final rows = tester.widgetList<MuFeedRow>(find.byType(MuFeedRow));
+    expect(
+      [for (final row in rows) (row.subject, row.time)],
+      [
+        ('Tue 29 Dec', '8 hours'),
+        ('Mon 28 Dec', '7 hours · 2 tasks · Note from your Lead'),
+        ('Tue 22 Dec', '5.25 hours'),
+      ],
+    );
+    expect(
+      [for (final row in rows) (row.leading as MuFeedIcon).icon],
+      [
+        LucideIcons.clipboardCheck,
+        // The Lead wrote something.
+        LucideIcons.messageSquare,
+        LucideIcons.clipboardCheck,
+      ],
+    );
+    expect([for (final row in rows) row.divider], [true, true, false]);
     expect(find.textContaining('Finished the dark mode audit'), findsOneWidget);
     expect(months(), ['2026-12']);
   });
@@ -254,6 +265,42 @@ void main() {
       await tester.tap(find.byTooltip('Next month'));
       await settleIntern(tester);
       expect(find.text('3 days, 20.25 hours'), findsOneWidget);
+
+      // One that was on show already is there at once.
+      await tester.tap(find.byTooltip('Previous month'));
+      await settleIntern(tester);
+      expect(find.text('2 days, 13.5 hours'), findsOneWidget);
+      expect(months(), ['2026-12', '2026-11']);
+    });
+
+    testWidgets('no day of one is called missed before it is loaded', (
+      tester,
+    ) async {
+      await pump(tester);
+      final reply = Completer<void>();
+      adapter.holds[_list] = reply.future;
+      await tester.tap(find.byTooltip('Previous month'));
+      await settleIntern(tester);
+      expect(day('Monday 2 November'), findsOneWidget);
+      expect(day('Friday 27 November'), findsOneWidget);
+
+      reply.complete();
+      await settleIntern(tester);
+      expect(day('Monday 2 November, missed'), findsOneWidget);
+    });
+
+    testWidgets('the one before, for who was added on the 1st', (tester) async {
+      adapter.routes[_status] = (_) => FakeResponse(
+        200,
+        internFixture('intern_status', {'join_date': '2026-12-01'}),
+      );
+      await pump(tester, clock: () => noon(2026, 12, 1));
+      // They can log the day before, too.
+      expect(find.text('You can log today and yesterday.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Previous month'));
+      await settleIntern(tester);
+      expect(day('Monday 30 November, can be logged'), findsOneWidget);
+      expect(isOn(tester, 'Previous month'), isFalse);
     });
 
     testWidgets('names the team of days in an earlier one', (tester) async {
@@ -287,6 +334,8 @@ void main() {
     ) async {
       adapter.routes[_status] = (_) => internRefusal('Down.', status: 500);
       await pump(tester);
+      expect(find.text('You can log today.'), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
       for (var i = 0; i < 3; i++) {
         await tester.tap(find.byTooltip('Previous month'));
         await settleIntern(tester);
@@ -311,6 +360,22 @@ void main() {
       );
       expect(find.byType(MuButton), findsNothing);
       expect(day('Wednesday 30 December, today'), findsOneWidget);
+      expect(find.text('3 days, 20.25 hours'), findsOneWidget);
+    });
+
+    testWidgets('someone who isn’t active is told so', (tester) async {
+      adapter
+        ..routes[_prefill] = ((_) => internRefusal('Not an active intern.'))
+        ..routes[_status] = (_) => FakeResponse(
+          200,
+          internFixture('intern_status', {'status': 'INACTIVE'}),
+        );
+      await pump(tester);
+      expect(
+        find.text('Your internship isn’t active, so you can’t log new days.'),
+        findsOneWidget,
+      );
+      expect(find.byType(MuButton), findsNothing);
       expect(find.text('3 days, 20.25 hours'), findsOneWidget);
     });
 
@@ -478,8 +543,21 @@ void main() {
     expect(find.text('You can log today and yesterday.'), findsOneWidget);
     expect(find.text('Nothing in January 2027.'), findsOneWidget);
     expect(day('Friday 1 January, today, can be logged'), findsOneWidget);
-    // Yesterday is in December.
-    expect(months(), containsAll(<String>['2027-01', '2026-12']));
+    // Yesterday is in December, and can be logged on the web by now.
+    expect(months().first, '2026-12');
+    expect(months().skip(1), unorderedEquals(<String>['2027-01', '2026-12']));
+    expect(sentTo(adapter, _prefill), hasLength(2));
+  });
+
+  testWidgets('on the 1st, yesterday isn’t offered once it is logged', (
+    tester,
+  ) async {
+    answerDecember([
+      sheet('sheet-dec-29', {'id': 'new', 'entry_date': '2026-12-31'}),
+    ]);
+    await pump(tester, clock: () => noon(2027, 1, 1));
+    expect(find.text('You can log today.'), findsOneWidget);
+    expect(find.text('Nothing in January 2027.'), findsOneWidget);
   });
 
   group('after logging', () {
@@ -611,6 +689,22 @@ void main() {
       adapter.routes[detail] = (_) => const FakeResponse(-1, null);
       await pump(tester);
       await openAndLeave(tester);
+      expect(find.text('3 days, 20.25 hours'), findsOneWidget);
+      expect(months(), ['2026-12']);
+    });
+
+    testWidgets('also when it is left before it is there', (tester) async {
+      await pump(tester);
+      final reply = Completer<void>();
+      adapter
+        ..routes[detail] = ((_) =>
+            FakeResponse(200, internEnvelope(sheet('sheet-dec-22'))))
+        ..holds[detail] = reply.future;
+      await tester.tap(day('Tuesday 22 December, logged, 5.25 hours'));
+      await settleIntern(tester);
+      await goBack(tester);
+      reply.complete();
+      await settleIntern(tester);
       expect(find.text('3 days, 20.25 hours'), findsOneWidget);
       expect(months(), ['2026-12']);
     });

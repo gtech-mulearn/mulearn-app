@@ -188,8 +188,13 @@ void main() {
     });
 
     testWidgets('is today for a link without a real one', (tester) async {
-      await pump(tester, location: '$_form?day=soon');
-      expect(isPicked(tester, 'Today, Wed 30 Dec'), isTrue);
+      await pump(
+        tester,
+        location: '$_form?day=soon',
+        clock: () => noon(2026, 12, 31),
+      );
+      expect(isPicked(tester, 'Today, Thu 31 Dec'), isTrue);
+      expect(isPicked(tester, 'Yesterday, Wed 30 Dec'), isFalse);
     });
 
     testWidgets('stays the same one past midnight', (tester) async {
@@ -360,12 +365,49 @@ void main() {
       // It can't be left behind while it saves.
       await goBack(tester);
       expect(field('Hours worked'), findsOneWidget);
+      expect(typed(tester, 'What you did'), _description);
 
       reply.complete();
       await settleIntern(tester);
       expect(sent(), hasLength(1));
       expect(field('Hours worked'), findsNothing);
       await letToastLeave(tester);
+    });
+
+    testWidgets('keeps the form as it is, also past midnight', (tester) async {
+      var now = internTestNow;
+      await pump(tester, clock: () => now);
+      await fillIn(tester);
+      final reply = Completer<void>();
+      adapter.holds[_save] = reply.future;
+      await save(tester);
+
+      now = noon(2026, 12, 31);
+      await leaveAndComeBack(tester);
+      expect(chip('Today, Wed 30 Dec'), findsOneWidget);
+      expect(find.byType(MuFilterChip), findsOneWidget);
+      reply.complete();
+      await settleIntern(tester);
+      expect((sent().single! as Map)['entry_date'], '2026-12-30');
+      await letToastLeave(tester);
+    });
+
+    testWidgets('takes the errors of the last attempt away', (tester) async {
+      adapter.routes[_save] = (_) =>
+          FakeResponse(400, loadFixture('serializer/intern_timesheet_refused'));
+      await pump(tester);
+      await fillIn(tester);
+      await save(tester);
+      final error = find.text('Description must be at least 30 characters.');
+      expect(error, findsOneWidget);
+
+      final reply = Completer<void>();
+      adapter.holds[_save] = reply.future;
+      await save(tester);
+      expect(error, findsNothing);
+      reply.complete();
+      await settleIntern(tester);
+      expect(error, findsOneWidget);
     });
 
     testWidgets('from a link leads to the month', (tester) async {
@@ -575,6 +617,49 @@ void main() {
       await letToastLeave(tester);
     });
 
+    testWidgets('one keeps its remark when its status changes', (tester) async {
+      await open(tester);
+      await fillIn(tester);
+      await tap(tester, task('Search results page'));
+      await tester.enterText(field('Remark (optional)'), 'Waiting for copy');
+      await tap(tester, chip('On hold'));
+      expect(remarks(tester), ['Waiting for copy']);
+      await save(tester);
+      expect((sent().single! as Map)['task'], [
+        {
+          'task_id': 'task-search',
+          'status': 'ON_HOLD',
+          'remark': 'Waiting for copy',
+        },
+      ]);
+      await letToastLeave(tester);
+    });
+
+    testWidgets('stay while they are loaded again, and when that fails', (
+      tester,
+    ) async {
+      var now = internTestNow;
+      await pump(tester, clock: () => now);
+      await tap(tester, task('Search results page'));
+      final tiles = tester.widgetList(find.byType(MuCheckboxTile)).length;
+
+      final reply = Completer<void>();
+      adapter
+        ..routes[_prefill] = ((_) => internRefusal('Down.', status: 500))
+        ..holds[_prefill] = reply.future;
+      now = noon(2026, 12, 31);
+      await leaveAndComeBack(tester);
+      expect(find.byType(MuCheckboxTile), findsNWidgets(tiles));
+      expect(find.byType(MuDotsLoader), findsNothing);
+
+      reply.complete();
+      await settleIntern(tester);
+      expect(chip('Today, Thu 31 Dec'), findsOneWidget);
+      expect(find.byType(MuCheckboxTile), findsNWidgets(tiles));
+      expect(field('Remark (optional)'), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+    });
+
     testWidgets('one that was taken off isn’t put back by its remark', (
       tester,
     ) async {
@@ -669,9 +754,9 @@ void main() {
       await tester.enterText(field('What you did'), ' Planned it. ');
       await tester.pump();
       expect(find.text('11 of at least 30 characters'), findsOneWidget);
-      await tester.enterText(field('What you did'), _description);
+      await tester.enterText(field('What you did'), 'a' * 30);
       await tester.pump();
-      expect(find.text('47 of 2,000 characters'), findsOneWidget);
+      expect(find.text('30 of 2,000 characters'), findsOneWidget);
     });
 
     testWidgets('hours that aren’t a number are refused, not guessed', (

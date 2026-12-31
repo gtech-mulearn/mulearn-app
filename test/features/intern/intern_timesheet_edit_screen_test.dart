@@ -362,6 +362,30 @@ void main() {
     });
   });
 
+  testWidgets('the form stays when the timesheet is gone meanwhile', (
+    tester,
+  ) async {
+    var now = internTestNow;
+    await open(tester, clock: () => now);
+    await type(tester, {
+      'Hours worked': '6',
+      'Why you’re changing it': 'Counted lunch',
+    });
+    final gone = FakeResponse(
+      400,
+      loadFixture('serializer/intern_timesheet_missing'),
+    );
+    adapter
+      ..routes[_sheet] = ((_) => gone)
+      ..routes[_change] = (_) => gone;
+    now = now.add(const Duration(hours: 1));
+    await leaveAndComeBack(tester);
+    await save(tester);
+    expect(find.text('Timesheet not found.'), findsOneWidget);
+    expect(typed(tester, 'Hours worked'), '6');
+    await letToastLeave(tester);
+  });
+
   group('when it is too late', () {
     testWidgets('opened by a link, it leads to the timesheet', (tester) async {
       await pumpIntern(

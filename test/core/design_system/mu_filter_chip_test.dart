@@ -49,6 +49,18 @@ void main() {
     );
   }
 
+  testWidgets('is as high as a finger needs', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        MuTheme.light(),
+        Column(
+          children: [MuFilterChip(label: 'Web', selected: false, onTap: () {})],
+        ),
+      ),
+    );
+    expect(tester.getSize(find.byType(MuFilterChip)).height, MuSizes.touchMin);
+  });
+
   testWidgets('reports its selected state to screen readers', (tester) async {
     await tester.pumpWidget(
       _host(
