@@ -8,6 +8,7 @@ import 'package:mulearn_app/features/intern/domain/entities/intern_task_filter.d
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/task_submission.dart';
 import 'package:mulearn_app/features/intern/domain/repositories/intern_tasks_repository.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/intern_changes.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'intern_tasks_providers.g.dart';
@@ -86,7 +87,10 @@ class InternTaskController extends _$InternTaskController {
       if (ref.mounted) ref.invalidateSelf();
       rethrow;
     } finally {
-      if (ref.mounted) ref.invalidate(internTasksControllerProvider);
+      if (ref.mounted) {
+        ref.invalidate(internTasksControllerProvider);
+        ref.read(internChangesProvider.notifier).add();
+      }
       link.close();
     }
   }

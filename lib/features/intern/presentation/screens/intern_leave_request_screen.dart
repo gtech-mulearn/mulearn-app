@@ -155,7 +155,7 @@ class _InternLeaveRequestScreenState
       message: 'Leave requested.',
       type: MuToastType.success,
     );
-    closePage(orGoTo: RoutePaths.internLeaves, result: true);
+    closePage(orGoTo: RoutePaths.internLeaves);
   }
 
   @override

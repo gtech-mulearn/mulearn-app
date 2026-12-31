@@ -19,7 +19,7 @@ import 'package:mulearn_app/features/intern/presentation/widgets/intern_item_pag
 import 'package:mulearn_app/features/intern/presentation/widgets/timesheet_text_form.dart';
 
 /// Changes a timesheet: its hours, what was done and the notes, with the
-/// reason for it. Closes with true once it is saved.
+/// reason for it. Closes once it is saved.
 class InternTimesheetEditScreen extends ConsumerStatefulWidget {
   const InternTimesheetEditScreen({required this.id, super.key});
 
@@ -140,8 +140,9 @@ class _EditFormState extends ConsumerState<_EditForm>
     if (problems.isNotEmpty) return showErrors(problems);
     setState(() => _sending = true);
     showErrors(const {});
+    final bool isReasonSaved;
     try {
-      await ref
+      isReasonSaved = await ref
           .read(timesheetActionsProvider.notifier)
           .edit(widget.sheet.id, change);
     } on Object catch (error) {
@@ -153,15 +154,18 @@ class _EditFormState extends ConsumerState<_EditForm>
       return showFailure(error);
     }
     if (!mounted) return;
-    MuToast.show(context, message: 'Changes saved.', type: MuToastType.success);
-    _leave(saved: true);
+    MuToast.show(
+      context,
+      message: isReasonSaved
+          ? 'Changes saved.'
+          : 'Changes saved, but with the reason you gave before.',
+      type: MuToastType.success,
+    );
+    _leave();
   }
 
-  /// Whoever opened the form is told whether something was [saved].
-  void _leave({bool saved = false}) => closePage(
-    orGoTo: RoutePaths.internTimesheetPath(widget.sheet.id),
-    result: saved,
-  );
+  void _leave() =>
+      closePage(orGoTo: RoutePaths.internTimesheetPath(widget.sheet.id));
 
   @override
   Widget build(BuildContext context) {

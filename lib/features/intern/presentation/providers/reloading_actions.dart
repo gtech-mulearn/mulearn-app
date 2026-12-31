@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show protected;
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/intern_changes.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 /// For a notifier that changes things on the backend. What shows them loads
@@ -35,6 +36,7 @@ mixin ReloadingActions on AnyNotifier<void, void> {
         ref.invalidate(indiaTodayProvider);
         reload();
         also?.call();
+        ref.read(internChangesProvider.notifier).add();
       }
       link.close();
     }

@@ -142,7 +142,7 @@ void main() {
         adapter.routes[detail] = (_) =>
             FakeResponse(200, internFixture('intern_timesheet', changes));
 
-    Future<void> edit() => container
+    Future<bool> edit() => container
         .read(timesheetActionsProvider.notifier)
         .edit(
           'sheet-dec-28',
@@ -153,14 +153,29 @@ void main() {
           ),
         );
 
+    test('for the first time, with its reason', () async {
+      adapter.routes[send] = (_) => refusal('intern_timesheet_edited', 200);
+      expect(await edit(), isTrue);
+    });
+
     test('that says so already, whatever else it says', () async {
-      have({'hours': '6.00', 'end_of_day_note': 'Changed on the web.'});
-      for (final refused in [
-        'intern_timesheet_edit_no_change',
-        'intern_timesheet_edit_closed',
+      for (final (reason, isSaved) in [
+        ('Counted lunch', true),
+        ('Tpyo', false),
       ]) {
-        adapter.routes[send] = (_) => refusal(refused);
-        await expectLater(edit(), fine, reason: refused);
+        have({
+          'hours': '6.00',
+          'end_of_day_note': 'Changed on the web.',
+          'edit_reason': reason,
+        });
+        for (final refused in [
+          'intern_timesheet_edit_no_change',
+          'intern_timesheet_edit_closed',
+        ]) {
+          adapter.routes[send] = (_) => refusal(refused);
+          // The backend keeps the reason it was changed with.
+          expect(await edit(), isSaved, reason: '$refused, $reason');
+        }
       }
     });
 

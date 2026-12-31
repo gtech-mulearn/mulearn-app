@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
@@ -21,6 +20,7 @@ import 'package:mulearn_app/core/widgets/opens_rows.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_activity.dart';
 import 'package:mulearn_app/features/intern/domain/entities/ranked_intern.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_activity_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/intern_changes.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_leaderboard_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_tasks_providers.dart';
@@ -55,39 +55,23 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
         OpensActivity<InternHomeScreen> {
   static final _activity = internActivityControllerProvider(null);
 
-  /// What says that there is something to do.
-  static final List<ProviderListenable<AsyncValue<Object?>>> _toDo = [
-    timesheetDaysProvider,
-    reviewMonthProvider,
-    allInternTasksProvider,
-  ];
-
-  /// Goes to another page with [open], until that has closed. What was logged,
-  /// sent or submitted meanwhile isn't to be done any more, also when
-  /// [changing], where it shows, can't be loaded again.
-  Future<void> _visit(
-    Future<void> Function() open, {
-    required List<ProviderListenable<AsyncValue<Object?>>> changing,
-  }) async {
-    final before = [for (final each in changing) ref.read(each)];
-    await open();
-    if (!mounted) return;
-    for (final (i, each) in changing.indexed) {
-      hideIfReloaded(each, since: before[i]);
-    }
+  @override
+  void initState() {
+    super.initState();
+    // What was logged, sent or submitted, on whatever page, isn't to be done
+    // any more, also when what shows it can't be loaded again.
+    ref.listenManual(internChangesProvider, (_, _) {
+      hideIfReloaded(timesheetDaysProvider);
+      hideIfReloaded(reviewMonthProvider);
+      hideIfReloaded(allInternTasksProvider);
+      hideIfReloaded(_activity);
+    });
   }
 
-  void _open(String path) => unawaited(
-    _visit(() => context.push<void>(path), changing: [..._toDo, _activity]),
-  );
+  void _open(String path) => unawaited(context.push<void>(path));
 
-  void _openActivity(InternActivity activity) => unawaited(
-    // This looks after the activity itself.
-    _visit(
-      () => openActivity(activity, list: () => _activity),
-      changing: _toDo,
-    ),
-  );
+  void _openActivity(InternActivity activity) =>
+      unawaited(openActivity(activity, list: () => _activity));
 
   Future<void> _reload() => reloadInWorkspace(ref, () {
     ref.read(timesheetActionsProvider.notifier).reload();

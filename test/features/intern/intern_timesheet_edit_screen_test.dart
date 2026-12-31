@@ -256,6 +256,37 @@ void main() {
     });
   });
 
+  testWidgets('a reason that came too late isn’t said to be saved', (
+    tester,
+  ) async {
+    await open(tester);
+    await type(tester, {
+      'Hours worked': '6',
+      'Why you’re changing it': 'Cuonted lunch',
+    });
+    // It arrived, but the answer didn't.
+    adapter.routes[_change] = (_) {
+      answer({'hours': '6.00', 'edit_reason': 'Cuonted lunch'});
+      return const FakeResponse(-1, null);
+    };
+    await save(tester);
+    await letToastLeave(tester);
+
+    await type(tester, {'Why you’re changing it': 'Counted lunch'});
+    adapter.routes[_change] = (_) => FakeResponse(
+      400,
+      loadFixture('serializer/intern_timesheet_edit_no_change'),
+    );
+    await save(tester);
+    expect(
+      find.text('Changes saved, but with the reason you gave before.'),
+      findsOneWidget,
+    );
+    expect(find.text('Edit timesheet'), findsNothing);
+    expect(find.text('Cuonted lunch'), findsOneWidget);
+    await letToastLeave(tester);
+  });
+
   testWidgets('a change that may be saved all the same can be undone', (
     tester,
   ) async {
@@ -349,7 +380,7 @@ void main() {
     testWidgets('a change that is there by then is saved', (tester) async {
       await typeOverMidnight(tester);
       adapter.routes[_change] = (_) {
-        answer({'hours': '6.00'});
+        answer({'hours': '6.00', 'edit_reason': 'Counted lunch'});
         return FakeResponse(
           400,
           loadFixture('serializer/intern_timesheet_edit_closed'),

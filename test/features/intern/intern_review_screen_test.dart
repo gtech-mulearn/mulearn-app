@@ -362,6 +362,51 @@ void main() {
       await letToastLeave(tester);
     });
 
+    testWidgets('nor after an attempt whose answer got lost', (tester) async {
+      await open(tester);
+      adapter.routes[change] = (_) {
+        adapter.routes[detail] = (_) => const FakeResponse(-1, null);
+        return const FakeResponse(-1, null);
+      };
+      await tester.enterText(find.byType(TextField).at(1), 'Time zones.');
+      await tester.tap(find.widgetWithText(MuButton, 'Save changes'));
+      await settleIntern(tester);
+      await letToastLeave(tester);
+      await goBack(tester);
+      await tester.tap(find.text('Discard'));
+      await settleIntern(tester);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text('Testing on small screens.'), findsNothing);
+
+      serve(internReviewJson('intern_review_changed'));
+      await tester.tap(find.text('Retry'));
+      await settleIntern(tester);
+      expect(find.text('Time zones.'), findsOneWidget);
+    });
+
+    testWidgets('that opens goes by the month as it is now', (tester) async {
+      await pump(tester, december);
+      // The Lead approved it since the page was loaded.
+      serve({...december, 'status': 'APPROVED'});
+      adapter.routes[_month] = (_) => FakeResponse(
+        200,
+        internFixture('intern_review_month', {
+          'existing_review': {
+            'id': 'review-dec',
+            'status': 'APPROVED',
+            'review_note': null,
+          },
+        }),
+      );
+      await tester.tap(find.widgetWithText(MuButton, 'Change your review'));
+      await settleIntern(tester);
+      expect(find.text('Nothing to send now'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      await goBack(tester);
+      expect(status(tester), 'Approved');
+      expect(button(tester), isNull);
+    });
+
     testWidgets('that was left it is as new as the form was', (tester) async {
       await pump(tester, december);
       // The Lead decided since the page was loaded.

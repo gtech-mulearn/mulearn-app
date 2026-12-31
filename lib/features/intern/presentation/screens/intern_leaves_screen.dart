@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
@@ -18,6 +17,7 @@ import 'package:mulearn_app/features/intern/domain/entities/intern_leave.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/leave_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/leave_labels.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/opens_forms.dart';
 
 /// The intern's leave: how much was approved so far, and every request with
 /// what became of it. A row opens the request, the button the form for a new
@@ -30,7 +30,10 @@ class InternLeavesScreen extends ConsumerStatefulWidget {
 }
 
 class _InternLeavesScreenState extends ConsumerState<InternLeavesScreen>
-    with HidesOutdated<InternLeavesScreen>, OpensRows<InternLeavesScreen> {
+    with
+        HidesOutdated<InternLeavesScreen>,
+        OpensForms<InternLeavesScreen>,
+        OpensRows<InternLeavesScreen> {
   LeaveActions get _leave => ref.read(leaveActionsProvider.notifier);
 
   Future<void> _reload() => reloadInWorkspace(ref, () {
@@ -43,17 +46,10 @@ class _InternLeavesScreenState extends ConsumerState<InternLeavesScreen>
   });
 
   /// Opens the form, and shows the request that was sent there.
-  Future<void> _request() async {
-    final before = ref.read(internLeavesControllerProvider);
-    final sent = await context.push<bool>(RoutePaths.internLeaveNew) ?? false;
-    if (!mounted) return;
-    if (sent) {
-      hideOutdated(internLeavesControllerProvider);
-    } else {
-      // Sending it failed, but it can have arrived.
-      hideIfReloaded(internLeavesControllerProvider, since: before);
-    }
-  }
+  Future<void> _request() => openForm<void>(
+    RoutePaths.internLeaveNew,
+    changing: [internLeavesControllerProvider],
+  );
 
   Future<void> _open(InternLeave leave) => openRow(
     leave,

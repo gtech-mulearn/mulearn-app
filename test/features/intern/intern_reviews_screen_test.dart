@@ -515,6 +515,30 @@ void main() {
       await letToastLeave(tester);
     });
 
+    testWidgets('nor after an attempt whose answer got lost', (tester) async {
+      await pump(tester, size: const Size(360, 2400));
+      await tap(tester, find.widgetWithText(MuButton, 'Write your review'));
+      adapter.routes['POST $internBase/monthly-reviews/'] = (_) {
+        adapter
+          ..routes[_list] = ((_) => const FakeResponse(-1, null))
+          ..routes[_month] = (_) => const FakeResponse(-1, null);
+        return const FakeResponse(-1, null);
+      };
+      await tester.enterText(
+        find.byType(TextField).first,
+        'Testing on small screens.',
+      );
+      await tap(tester, find.widgetWithText(MuButton, 'Send review'));
+      await letToastLeave(tester);
+      await goBack(tester);
+      await tap(tester, find.text('Discard'));
+      expect(find.byType(TextField), findsNothing);
+      expect(rows(tester), isEmpty);
+      expect(find.textContaining('You can send your review'), findsNothing);
+      expect(find.text('Write your review'), findsNothing);
+      expect(find.text('Retry'), findsWidgets);
+    });
+
     testWidgets('leaving it keeps everything, as new as the form was', (
       tester,
     ) async {

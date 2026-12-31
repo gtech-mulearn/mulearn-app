@@ -131,12 +131,19 @@ class TimesheetActions extends _$TimesheetActions with ReloadingActions {
     );
   }
 
-  /// Changes a timesheet.
-  Future<void> edit(String id, TimesheetChange change) {
+  /// Changes a timesheet. Returns whether its reason was saved, too: not if
+  /// an earlier attempt, whose answer got lost, was saved with another one.
+  Future<bool> edit(String id, TimesheetChange change) async {
     final timesheets = ref.read(timesheetsRepositoryProvider);
-    return thenReload(
+    var isReasonSaved = true;
+    await thenReload(
       () => timesheets.edit(id, change),
-      isDone: () async => change.isSavedIn(await timesheets.get(id)),
+      isDone: () async {
+        final sheet = await timesheets.get(id);
+        isReasonSaved = change.isReasonOf(sheet);
+        return change.isSavedIn(sheet);
+      },
     );
+    return isReasonSaved;
   }
 }

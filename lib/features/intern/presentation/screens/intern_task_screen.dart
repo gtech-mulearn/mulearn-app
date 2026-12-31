@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
@@ -23,6 +22,7 @@ import 'package:mulearn_app/features/intern/presentation/providers/why_read_only
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_item_page.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_task_labels.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/opens_forms.dart';
 
 /// One task: where it is and what comes next, what it asks for, what was
 /// handed in and what it brought. The intern marks it as in progress or on
@@ -37,7 +37,7 @@ class InternTaskScreen extends ConsumerStatefulWidget {
 }
 
 class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
-    with HidesOutdated<InternTaskScreen> {
+    with HidesOutdated<InternTaskScreen>, OpensForms<InternTaskScreen> {
   /// The status that is being saved. Its chip is selected already.
   InternTaskStatus? _saving;
 
@@ -89,10 +89,10 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
     final provider = internTaskControllerProvider(widget.id);
     // It may have changed since this page was loaded.
     ref.invalidate(provider);
-    final sent =
-        await context.push<bool>(RoutePaths.internTaskSubmitPath(widget.id)) ??
-        false;
-    if (sent && mounted) hideOutdated(provider);
+    await openForm<void>(
+      RoutePaths.internTaskSubmitPath(widget.id),
+      changing: [provider],
+    );
   }
 
   @override

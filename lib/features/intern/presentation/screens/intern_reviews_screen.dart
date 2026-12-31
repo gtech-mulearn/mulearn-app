@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
@@ -21,6 +20,7 @@ import 'package:mulearn_app/features/intern/presentation/providers/intern_overvi
 import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/opens_forms.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/review_button.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/review_labels.dart';
 
@@ -36,7 +36,10 @@ class InternReviewsScreen extends ConsumerStatefulWidget {
 }
 
 class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
-    with HidesOutdated<InternReviewsScreen>, OpensRows<InternReviewsScreen> {
+    with
+        HidesOutdated<InternReviewsScreen>,
+        OpensForms<InternReviewsScreen>,
+        OpensRows<InternReviewsScreen> {
   ReviewActions get _reviews => ref.read(reviewActionsProvider.notifier);
 
   @override
@@ -56,14 +59,15 @@ class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
   });
 
   /// Opens the form, and shows what was sent there.
-  Future<void> _write() async {
+  void _write() {
     // The Lead may have decided since this page was loaded.
     _reviews.reload();
-    final sent =
-        await context.push<bool>(RoutePaths.internReviewWrite) ?? false;
-    if (!sent || !mounted) return;
-    hideOutdated(internReviewsControllerProvider);
-    hideOutdated(reviewMonthProvider);
+    unawaited(
+      openForm<void>(
+        RoutePaths.internReviewWrite,
+        changing: [internReviewsControllerProvider, reviewMonthProvider],
+      ),
+    );
   }
 
   Future<void> _open(MonthlyReview review) async {
@@ -89,7 +93,7 @@ class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
       bottom: switch (month.value) {
         final month? when readOnly == null && month.canWrite => ReviewButton(
           month.status,
-          onPressed: () => unawaited(_write()),
+          onPressed: _write,
         ),
         _ => null,
       },

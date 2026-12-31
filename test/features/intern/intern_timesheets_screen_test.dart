@@ -668,6 +668,44 @@ void main() {
       await letToastLeave(tester);
     });
 
+    testWidgets('nor after an attempt whose answer got lost', (tester) async {
+      await pump(tester);
+      adapter.routes[save] = (_) {
+        adapter.routes[_list] = (_) => const FakeResponse(-1, null);
+        return const FakeResponse(-1, null);
+      };
+      await tester.tap(find.widgetWithText(MuButton, 'Log today'));
+      await settleIntern(tester);
+      await log(tester);
+      await letToastLeave(tester);
+      await goBack(tester);
+      await tester.tap(find.text('Discard'));
+      await settleIntern(tester);
+      expect(find.text('Log a day'), findsNothing);
+      expect(find.textContaining('You can log'), findsNothing);
+      expect(find.text('Log today'), findsNothing);
+      expect(find.text('3 days, 20.25 hours'), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
+    });
+
+    testWidgets('it goes on with the next month when that begins', (
+      tester,
+    ) async {
+      var now = noon(2026, 12, 31);
+      await pump(tester, clock: () => now);
+      adapter.routes[save] = (_) =>
+          FakeResponse(200, loadFixture('serializer/intern_timesheet_saved'));
+      await tester.tap(find.widgetWithText(MuButton, 'Log today'));
+      await settleIntern(tester);
+      await log(tester);
+      await letToastLeave(tester);
+      expect(find.text('December 2026'), findsOneWidget);
+
+      now = noon(2027, 1, 1);
+      await leaveAndComeBack(tester);
+      expect(find.text('January 2027'), findsOneWidget);
+    });
+
     testWidgets('it shows the month of the day that was logged', (
       tester,
     ) async {
@@ -770,40 +808,52 @@ void main() {
       expect(months(), ['2026-12', '2026-12']);
     });
 
-    testWidgets('unless it was changed there', (tester) async {
-      answerDecember([sheet('sheet-dec-28')]);
-      adapter.routes['GET $internBase/timesheets/sheet-dec-28/'] = (_) =>
-          FakeResponse(200, internEnvelope(sheet('sheet-dec-28')));
-      await pump(tester);
-      await tester.tap(day('Monday 28 December, logged, 7 hours'));
-      await settleIntern(tester);
-      await tester.tap(find.widgetWithText(MuButton, 'Edit'));
-      await settleIntern(tester);
-      adapter.routes['PATCH $internBase/timesheets/sheet-dec-28/'] = (_) {
+    for (final fromHome in [false, true]) {
+      testWidgets('unless it was changed there'
+          '${fromHome ? ', also with the home below' : ''}', (tester) async {
+        answerDecember([sheet('sheet-dec-28')]);
         adapter.routes['GET $internBase/timesheets/sheet-dec-28/'] = (_) =>
-            const FakeResponse(-1, null);
-        adapter.routes[_list] = (_) => const FakeResponse(-1, null);
-        return FakeResponse(
-          200,
-          loadFixture('serializer/intern_timesheet_edited'),
+            FakeResponse(200, internEnvelope(sheet('sheet-dec-28')));
+        if (fromHome) {
+          // The home shows the month as well, so it loads it before this
+          // page is back.
+          await pumpIntern(tester, adapter, '/intern');
+          await tester.tap(find.text('What you did each day'));
+          await settleIntern(tester);
+        } else {
+          await pump(tester);
+        }
+        expect(find.text('1 day, 7 hours'), findsOneWidget);
+        await tester.tap(day('Monday 28 December, logged, 7 hours'));
+        await settleIntern(tester);
+        await tester.tap(find.widgetWithText(MuButton, 'Edit'));
+        await settleIntern(tester);
+        adapter.routes['PATCH $internBase/timesheets/sheet-dec-28/'] = (_) {
+          adapter.routes['GET $internBase/timesheets/sheet-dec-28/'] = (_) =>
+              const FakeResponse(-1, null);
+          adapter.routes[_list] = (_) => const FakeResponse(-1, null);
+          return FakeResponse(
+            200,
+            loadFixture('serializer/intern_timesheet_edited'),
+          );
+        };
+        await tester.enterText(
+          find.widgetWithText(MuTextField, 'Hours worked'),
+          '6',
         );
-      };
-      await tester.enterText(
-        find.widgetWithText(MuTextField, 'Hours worked'),
-        '6',
-      );
-      await tester.enterText(
-        find.widgetWithText(MuTextField, 'Why you’re changing it'),
-        'Counted lunch',
-      );
-      await tester.tap(find.text('Save changes'));
-      await settleIntern(tester);
-      await letToastLeave(tester);
-      await goBack(tester);
+        await tester.enterText(
+          find.widgetWithText(MuTextField, 'Why you’re changing it'),
+          'Counted lunch',
+        );
+        await tester.tap(find.text('Save changes'));
+        await settleIntern(tester);
+        await letToastLeave(tester);
+        await goBack(tester);
 
-      expect(find.text('1 day, 7 hours'), findsNothing);
-      expect(find.text('Retry'), findsOneWidget);
-    });
+        expect(find.text('1 day, 7 hours'), findsNothing);
+        expect(find.text('Retry'), findsOneWidget);
+      });
+    }
   });
 
   testWidgets('one that is gone is loaded with its month', (tester) async {

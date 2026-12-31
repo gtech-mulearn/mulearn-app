@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/intern_changes.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reloading_actions.dart';
 
 /// What happened, in order.
@@ -61,6 +62,22 @@ void main() {
       throwsA(failure),
     );
     expect(_log, ['reload', 'more']);
+  });
+
+  test('each is told once, when all of that has begun', () async {
+    final container = ProviderContainer.test()
+      ..listen(internChangesProvider, (_, count) => _log.add('told $count'));
+    final actions = container.read(_actions.notifier);
+    await actions.change(Future<void>.value(), more: true);
+    expect(_log, ['changed', 'reload', 'more', 'told 1']);
+
+    // The backend can have done it, though the answer got lost.
+    _log.clear();
+    await expectLater(
+      actions.change(Future<void>.error(Exception('lost'))),
+      throwsException,
+    );
+    expect(_log, ['reload', 'told 2']);
   });
 
   test('it stays until the change is through, though nobody listens', () async {

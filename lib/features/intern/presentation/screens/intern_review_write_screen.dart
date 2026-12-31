@@ -24,8 +24,8 @@ import 'package:mulearn_app/features/intern/presentation/widgets/named_tasks.dar
 import 'package:mulearn_app/features/intern/presentation/widgets/review_labels.dart';
 
 /// The review of the month that is open: a new one, a change to the one that
-/// waits for the Lead, or another try after they sent it back. Closes with
-/// true once it is sent.
+/// waits for the Lead, or another try after they sent it back. Closes once
+/// it is sent.
 class InternReviewWriteScreen extends ConsumerStatefulWidget {
   const InternReviewWriteScreen({super.key});
 
@@ -196,7 +196,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm>
     final text = _typed;
     final pending = _status == ReviewStatus.pending ? _now.review : null;
     if (pending != null && !_failed && text.isIn(pending)) {
-      return closePage(orGoTo: RoutePaths.internReviews, result: false);
+      return closePage(orGoTo: RoutePaths.internReviews);
     }
     final problems = text.problems;
     if (problems.isNotEmpty) return showErrors(problems);
@@ -216,7 +216,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm>
       message: pending == null ? 'Review sent.' : 'Changes saved.',
       type: MuToastType.success,
     );
-    closePage(orGoTo: RoutePaths.internReviews, result: true);
+    closePage(orGoTo: RoutePaths.internReviews);
   }
 
   /// Says why it wasn't sent. When the backend refused it, something changed

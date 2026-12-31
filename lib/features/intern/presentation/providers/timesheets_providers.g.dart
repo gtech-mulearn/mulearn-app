@@ -462,7 +462,7 @@ final class TimesheetActionsProvider
   }
 }
 
-String _$timesheetActionsHash() => r'516469790e3b7b28887a98a6df207de88a757dbd';
+String _$timesheetActionsHash() => r'4b3d2d69992b0e539e141e3a9a3bcda3fdb97f5e';
 
 /// Logs and changes timesheets.
 

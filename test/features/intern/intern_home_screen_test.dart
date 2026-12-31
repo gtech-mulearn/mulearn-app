@@ -477,6 +477,53 @@ void main() {
       expect(row(tester, 'Timesheets').trailingLabel, 'Log today');
     });
 
+    testWidgets('sending the review on a page that was put on top', (
+      tester,
+    ) async {
+      saves(
+        'POST $internBase/monthly-reviews/',
+        'intern_review_sent',
+        lists: [month],
+      );
+      final router = await pumpIntern(
+        tester,
+        adapter,
+        '/intern',
+        size: internHomeSize,
+      );
+      // As a notification does it.
+      unawaited(router.push<void>('/intern/monthly-review'));
+      await settleIntern(tester);
+      await press(tester, 'Write your review');
+      await tester.enterText(field('What you learned'), 'Testing.');
+      await press(tester, 'Send review');
+      await letToastLeave(tester);
+      await goBack(tester);
+
+      expect(find.text('Intern workspace'), findsOneWidget);
+      expect(row(tester, 'Monthly review').trailingLabel, isNull);
+    });
+
+    testWidgets('marking a task as on hold', (tester) async {
+      serveInternTask(adapter, 'task-search');
+      saves(
+        'PATCH $internBase/tasks/task-search/',
+        'intern_task_saved',
+        lists: [tasks],
+      );
+      await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+      await tap(tester, 'What’s assigned to you');
+      await tap(tester, 'Search results page');
+      await tester.tap(find.widgetWithText(MuFilterChip, 'On hold'));
+      await settleIntern(tester);
+      await goBack(tester);
+      await goBack(tester);
+
+      expect(find.text('Intern workspace'), findsOneWidget);
+      // The list took its new state over from its page. Another one is late.
+      expect(row(tester, 'Tasks').trailingLabel, 'Overdue');
+    });
+
     testWidgets('submitting a task again', (tester) async {
       serveInternTask(adapter, 'task-search');
       saves(
@@ -532,6 +579,65 @@ void main() {
         'Review of December 2026',
       );
     });
+
+    testWidgets('and the activity isn’t the one from before', (tester) async {
+      const reviews = 'GET $internBase/monthly-reviews/';
+      final waiting = internReviewJson('intern_review_pending');
+      adapter
+        ..routes[month] = ((_) => FakeResponse(
+          200,
+          loadFixture('serializer/intern_review_month_pending'),
+        ))
+        ..routes[reviews] = ((_) => FakeResponse(200, internPageOf([waiting])))
+        ..routes['GET $internBase/monthly-reviews/review-dec/'] = (_) =>
+            FakeResponse(200, internEnvelope(waiting));
+      saves(
+        'PATCH $internBase/monthly-reviews/review-dec/',
+        'intern_review_changed',
+        lists: [reviews],
+      );
+      await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+      expect(rowsOf(tester, 'Recent activity'), hasLength(5));
+      await tap(tester, 'Review of December 2026');
+      await press(tester, 'Change your review');
+      await tester.enterText(field('What you learned'), 'Testing on phones.');
+      await press(tester, 'Save changes');
+      await letToastLeave(tester);
+      await goBack(tester);
+
+      expect(rowsOf(tester, 'Recent activity'), isEmpty);
+      expect(find.text('Retry'), findsOneWidget);
+    });
+  });
+
+  testWidgets('a refresh that fails on another page leaves it as it was', (
+    tester,
+  ) async {
+    final adapter = internAdapter();
+    await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+    for (final (caption, pulled, status) in [
+      ('What you did each day', MuMonthCalendar, 'Log today'),
+      ('What’s assigned to you', CustomScrollView, 'Sent back'),
+      ('Look back at your month', CustomScrollView, 'Due Sat 2 Jan'),
+    ]) {
+      final works = {...adapter.routes};
+      await tester.tap(find.text(caption));
+      await settleIntern(tester);
+      adapter.routes.updateAll(
+        (route, reply) => route.contains(internBase)
+            ? (_) => internRefusal('Down.', status: 500)
+            : reply,
+      );
+      await pullToRefresh(tester, find.byType(pulled).last);
+      expect(find.text('Down.'), findsOneWidget);
+      await letToastLeave(tester);
+      await goBack(tester);
+      adapter.routes.addAll(works);
+
+      expect(find.text(status), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+      expect(rowsOf(tester, 'Recent activity'), hasLength(5));
+    }
   });
 
   group('the tasks’ row', () {

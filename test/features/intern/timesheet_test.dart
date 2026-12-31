@@ -101,6 +101,26 @@ void main() {
     });
   });
 
+  test('the reason is on it if the timesheet says so', () {
+    final sheet = InternTimesheet(
+      id: 's',
+      day: DateTime(2026, 12, 28),
+      hours: 6,
+      description: 'Planned the week.',
+      editReason: 'Counted lunch',
+    );
+    const text = TimesheetText(hours: '7', description: 'Planned the week.');
+    TimesheetChange because(String reason) =>
+        TimesheetChange(from: text, to: text, reason: reason);
+
+    expect(because('Counted lunch').isReasonOf(sheet), isTrue);
+    // The backend keeps it without the spaces around it.
+    expect(because(' Counted lunch\n').isReasonOf(sheet), isTrue);
+    expect(because('Counted  lunch').isReasonOf(sheet), isFalse);
+    expect(because('Typo').isReasonOf(sheet), isFalse);
+    expect(because('').isReasonOf(sheet.copyWith(editReason: null)), isFalse);
+  });
+
   group('the days', () {
     TimesheetDays days({
       Set<DateTime> logged = const {},

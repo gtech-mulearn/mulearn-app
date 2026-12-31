@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/calendar_day.dart';
@@ -18,6 +17,7 @@ import 'package:mulearn_app/features/intern/presentation/providers/why_read_only
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_item_page.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/named_tasks.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/opens_forms.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/review_button.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/review_labels.dart';
 
@@ -33,16 +33,14 @@ class InternReviewScreen extends ConsumerStatefulWidget {
 }
 
 class _InternReviewScreenState extends ConsumerState<InternReviewScreen>
-    with HidesOutdated<InternReviewScreen> {
+    with HidesOutdated<InternReviewScreen>, OpensForms<InternReviewScreen> {
   Future<void> _change() async {
     final provider = internReviewProvider(widget.id);
     // The Lead may have decided since this page was loaded.
     ref
       ..invalidate(provider)
       ..invalidate(reviewMonthProvider);
-    final changed =
-        await context.push<bool>(RoutePaths.internReviewWrite) ?? false;
-    if (changed && mounted) hideOutdated(provider);
+    await openForm<void>(RoutePaths.internReviewWrite, changing: [provider]);
   }
 
   @override

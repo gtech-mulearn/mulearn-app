@@ -170,7 +170,7 @@ final class InternTaskControllerProvider
 }
 
 String _$internTaskControllerHash() =>
-    r'd4da1c6c49938067bd282f8118b4e2ae79781295';
+    r'0d5352790a821d8eb6f71b2434a65d1962727395';
 
 /// One of the intern's tasks, fresh from the backend, and what the intern
 /// does with it. Each change reloads the lists, even if the screen closed

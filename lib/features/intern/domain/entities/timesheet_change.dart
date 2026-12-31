@@ -39,6 +39,10 @@ abstract class TimesheetChange with _$TimesheetChange {
   bool isSavedIn(InternTimesheet sheet) =>
       to.changedFrom(TimesheetText.of(sheet)).intersection(fields).isEmpty;
 
+  /// Whether [sheet] gives the [reason]. The backend takes none without a
+  /// change: when an earlier attempt was saved, its reason stays.
+  bool isReasonOf(InternTimesheet sheet) => sheet.editReason == reason.trim();
+
   /// What is wrong, by field. The backend checks the same.
   Map<String, String> get problems => {
     ...to.problems,

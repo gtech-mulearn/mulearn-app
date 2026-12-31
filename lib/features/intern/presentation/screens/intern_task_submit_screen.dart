@@ -138,7 +138,7 @@ class _SubmitFormState extends ConsumerState<_SubmitForm>
       message: task.isOpen ? 'Task submitted.' : 'Changes saved.',
       type: MuToastType.success,
     );
-    _leave(saved: true);
+    _leave();
   }
 
   /// Says why it wasn't saved. When the backend refused it, the task changed
@@ -169,9 +169,7 @@ class _SubmitFormState extends ConsumerState<_SubmitForm>
     showFailure(error);
   }
 
-  /// Whoever opened the form is told whether something was [saved].
-  void _leave({bool saved = false}) =>
-      closePage(orGoTo: RoutePaths.internTaskPath(_task.id), result: saved);
+  void _leave() => closePage(orGoTo: RoutePaths.internTaskPath(_task.id));
 
   @override
   Widget build(BuildContext context) {

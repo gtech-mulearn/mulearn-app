@@ -279,14 +279,59 @@ void main() {
       await letToastLeave(tester);
     });
 
-    testWidgets('leaving the form keeps the page as it is', (tester) async {
+    testWidgets('nor after an attempt whose answer got lost', (tester) async {
       await pump(tester);
       await tester.tap(edit);
       await settleIntern(tester);
+      final reload = Completer<void>();
+      adapter.routes['PATCH $internBase/timesheets/sheet-dec-28/'] = (_) {
+        adapter
+          ..routes[_sheet] = ((_) => const FakeResponse(-1, null))
+          ..holds[_sheet] = reload.future;
+        return const FakeResponse(-1, null);
+      };
+      await tester.enterText(
+        find.widgetWithText(MuTextField, 'Hours worked'),
+        '6.5',
+      );
+      await tester.enterText(
+        find.widgetWithText(MuTextField, 'Why you’re changing it'),
+        'Counted lunch',
+      );
+      await tester.tap(find.text('Save changes'));
+      await settleIntern(tester);
+      await letToastLeave(tester);
       await goBack(tester);
-      expect(find.text('7 hours'), findsOneWidget);
-      expect(find.byType(MuDotsLoader), findsNothing);
+      await tester.tap(find.text('Discard'));
+      await settleIntern(tester);
+      expect(find.text('Edit timesheet'), findsNothing);
+      expect(find.text('7 hours'), findsNothing);
+      expect(find.byType(MuDotsLoader), findsOneWidget);
+
+      reload.complete();
+      await settleIntern(tester);
+      expect(find.text('7 hours'), findsNothing);
+      answer({'hours': '6.50'});
+      await tester.tap(find.text('Retry'));
+      await settleIntern(tester);
+      expect(find.text('6.5 hours'), findsOneWidget);
     });
+
+    for (final offline in [false, true]) {
+      testWidgets('leaving the form keeps the page as it is'
+          '${offline ? ', also offline' : ''}', (tester) async {
+        await pump(tester);
+        if (offline) {
+          adapter.routes[_sheet] = (_) => const FakeResponse(-1, null);
+        }
+        await tester.tap(edit);
+        await settleIntern(tester);
+        await goBack(tester);
+        expect(find.text('7 hours'), findsOneWidget);
+        expect(find.byType(MuDotsLoader), findsNothing);
+        expect(find.text('Retry'), findsNothing);
+      });
+    }
   });
 
   group('when it can’t be shown', () {

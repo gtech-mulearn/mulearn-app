@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
@@ -19,6 +18,7 @@ import 'package:mulearn_app/features/intern/presentation/providers/why_read_only
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_item_page.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/named_tasks.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/opens_forms.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/timesheet_labels.dart';
 
 /// One day's timesheet, with what the Lead wrote about it. Until the end of
@@ -34,7 +34,9 @@ class InternTimesheetScreen extends ConsumerStatefulWidget {
 }
 
 class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
-    with HidesOutdated<InternTimesheetScreen> {
+    with
+        HidesOutdated<InternTimesheetScreen>,
+        OpensForms<InternTimesheetScreen> {
   @override
   void initState() {
     super.initState();
@@ -46,12 +48,10 @@ class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
     final provider = internTimesheetProvider(widget.id);
     // It may have changed since this page was loaded.
     ref.invalidate(provider);
-    final changed =
-        await context.push<bool>(
-          RoutePaths.internTimesheetEditPath(widget.id),
-        ) ??
-        false;
-    if (changed && mounted) hideOutdated(provider);
+    await openForm<void>(
+      RoutePaths.internTimesheetEditPath(widget.id),
+      changing: [provider],
+    );
   }
 
   @override

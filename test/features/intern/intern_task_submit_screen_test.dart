@@ -360,6 +360,26 @@ void main() {
       await letToastLeave(tester);
     });
 
+    testWidgets('the task’s page doesn’t show the old state after that', (
+      tester,
+    ) async {
+      await open(tester, 'task-checklist');
+      adapter.routes[change('task-checklist')] = (_) {
+        adapter.routes[detail('task-checklist')] = (_) =>
+            const FakeResponse(-1, null);
+        return const FakeResponse(-1, null);
+      };
+      await tester.enterText(field('Link to your work'), _link);
+      await send(tester);
+      await letToastLeave(tester);
+      await goBack(tester);
+      await tester.tap(find.text('Discard'));
+      await settleIntern(tester);
+      expect(find.text('Link to your work'), findsNothing);
+      expect(find.text('In progress'), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
+    });
+
     testWidgets('a change that may be saved all the same can be undone', (
       tester,
     ) async {
