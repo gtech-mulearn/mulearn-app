@@ -655,6 +655,12 @@ abstract final class InternPaths {
   /// leave_days, tasks}`: the month that is open for review, or else the next
   /// one.
   static const String reviewPrefill = '${reviews}prefill/';
+
+  /// `GET ?search&sortBy&pageIndex&perPage` (`InternTeamMembersAPI`) →
+  /// `{team: {id, name, code}, data, pagination}`: who works in the caller's
+  /// team, themselves too. `search` looks in the name and the μID; 400 with
+  /// the reason for someone who isn't working in one.
+  static const String teamMembers = '$_base/team/members/';
 }
 
 // --- Campus workspace — `api/dashboard/campus/urls.py` (Plan 4) ---

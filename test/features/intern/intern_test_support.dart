@@ -7,6 +7,7 @@ import 'package:mulearn_app/core/config/flavor_config.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/router/material_pages.dart';
+import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
@@ -177,6 +178,8 @@ FakeHttpAdapter internAdapter({bool verified = true}) => FakeHttpAdapter({
       FakeResponse(200, loadFixture('serializer/intern_reviews')),
   'GET $internBase/monthly-reviews/prefill/': (_) =>
       FakeResponse(200, loadFixture('serializer/intern_review_month')),
+  'GET $internBase/team/members/': (_) =>
+      FakeResponse(200, loadFixture('serializer/intern_team')),
 });
 
 /// Opens the app's own intern routes, gate included, at [location]. [clock]
@@ -212,6 +215,11 @@ Future<GoRouter> pumpIntern(
       GoRoute(
         path: '/home',
         builder: (_, __) => const Scaffold(body: Text('app home')),
+      ),
+      GoRoute(
+        path: RoutePaths.publicProfile,
+        builder: (_, state) =>
+            Scaffold(body: Text('profile of ${state.pathParameters['muid']}')),
       ),
       ...internRoutes(),
     ]),

@@ -365,7 +365,13 @@ void main() {
 
   testWidgets('the playbook opens in the browser', (tester) async {
     final opened = <Uri>[];
-    await pumpIntern(tester, internAdapter(), '/intern', opened: opened);
+    await pumpIntern(
+      tester,
+      internAdapter(),
+      '/intern',
+      opened: opened,
+      size: const Size(360, 2000),
+    );
 
     await tester.tap(find.text('Playbook'));
     await tester.pump();
@@ -418,7 +424,7 @@ void main() {
       await pumpIntern(tester, adapter, '/intern');
 
       expect(find.text('Intern account pending verification'), findsOneWidget);
-      expect(find.text('Playbook'), findsNothing);
+      expect(find.text('Timesheets'), findsNothing);
       expect(internCalls(adapter), isEmpty);
     });
 
@@ -478,6 +484,7 @@ void main() {
       '/intern/leave/leave-trip',
       '/intern/monthly-review',
       '/intern/monthly-review/review-nov',
+      '/intern/team',
     ]) {
       testWidgets('$page closes on a pull when the role is gone', (
         tester,

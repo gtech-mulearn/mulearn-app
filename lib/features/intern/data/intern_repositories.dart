@@ -1,16 +1,19 @@
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/features/intern/data/datasources/intern_overview_remote_datasource.dart';
 import 'package:mulearn_app/features/intern/data/datasources/intern_tasks_remote_datasource.dart';
+import 'package:mulearn_app/features/intern/data/datasources/intern_team_remote_datasource.dart';
 import 'package:mulearn_app/features/intern/data/datasources/leave_remote_datasource.dart';
 import 'package:mulearn_app/features/intern/data/datasources/reviews_remote_datasource.dart';
 import 'package:mulearn_app/features/intern/data/datasources/timesheets_remote_datasource.dart';
 import 'package:mulearn_app/features/intern/data/repositories/intern_overview_repository_impl.dart';
 import 'package:mulearn_app/features/intern/data/repositories/intern_tasks_repository_impl.dart';
+import 'package:mulearn_app/features/intern/data/repositories/intern_team_repository_impl.dart';
 import 'package:mulearn_app/features/intern/data/repositories/leave_repository_impl.dart';
 import 'package:mulearn_app/features/intern/data/repositories/reviews_repository_impl.dart';
 import 'package:mulearn_app/features/intern/data/repositories/timesheets_repository_impl.dart';
 import 'package:mulearn_app/features/intern/domain/repositories/intern_overview_repository.dart';
 import 'package:mulearn_app/features/intern/domain/repositories/intern_tasks_repository.dart';
+import 'package:mulearn_app/features/intern/domain/repositories/intern_team_repository.dart';
 import 'package:mulearn_app/features/intern/domain/repositories/leave_repository.dart';
 import 'package:mulearn_app/features/intern/domain/repositories/reviews_repository.dart';
 import 'package:mulearn_app/features/intern/domain/repositories/timesheets_repository.dart';
@@ -44,3 +47,8 @@ LeaveRepository leaveRepository(Ref ref) =>
 @riverpod
 ReviewsRepository reviewsRepository(Ref ref) =>
     ReviewsRepositoryImpl(ReviewsRemoteDataSource(ref.watch(dioProvider)));
+
+@riverpod
+InternTeamRepository internTeamRepository(Ref ref) => InternTeamRepositoryImpl(
+  InternTeamRemoteDataSource(ref.watch(dioProvider)),
+);

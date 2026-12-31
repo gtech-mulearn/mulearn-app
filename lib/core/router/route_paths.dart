@@ -218,6 +218,9 @@ abstract final class RoutePaths {
   static String internReviewPath(String id) =>
       '$internReviews/${Uri.encodeComponent(id)}';
 
+  /// Who works in the intern's team.
+  static const String internTeam = '/intern/team';
+
   /// Read-only view of another user's profile by muid.
   static const String publicProfile = '/u/:muid';
   static String publicProfilePath(String muid) => '/u/$muid';

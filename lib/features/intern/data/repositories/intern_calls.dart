@@ -13,8 +13,9 @@ Future<T> internCall<T>(Future<T> Function() call) async {
   }
 }
 
-/// [internCall] for one item by its id. The backend answers 400 for one that
-/// doesn't exist or belongs to someone else.
+/// [internCall] for what the intern may not have: an item by its id, or a team
+/// they work in. The backend answers 400 when it doesn't exist or belongs to
+/// someone else.
 Future<T> internItem<T>(Future<T> Function() call) async {
   try {
     return await internCall(call);

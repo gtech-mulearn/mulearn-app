@@ -14,6 +14,7 @@ import 'package:mulearn_app/features/intern/presentation/screens/intern_reviews_
 import 'package:mulearn_app/features/intern/presentation/screens/intern_task_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_task_submit_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_tasks_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_team_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_timesheet_edit_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_timesheet_log_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_timesheet_screen.dart';
@@ -62,6 +63,7 @@ List<RouteBase> internRoutes() => [
     RoutePaths.internReview,
     (state) => InternReviewScreen(id: state.pathParameters['id']!),
   ),
+  _route(RoutePaths.internTeam, (_) => const InternTeamScreen()),
 ];
 
 GoRoute _route(String path, Widget Function(GoRouterState state) build) =>

@@ -144,6 +144,20 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
               ],
             ),
             HubGroup(
+              'People',
+              rows: [
+                (
+                  icon: LucideIcons.users,
+                  tone: MuFeedTone.event,
+                  title: 'Team',
+                  caption: 'Who you work with',
+                  status: null,
+                  urgent: false,
+                  onTap: () => unawaited(_open(RoutePaths.internTeam)),
+                ),
+              ],
+            ),
+            HubGroup(
               'Help',
               rows: [
                 (

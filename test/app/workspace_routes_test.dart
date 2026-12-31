@@ -19,6 +19,7 @@ import 'package:mulearn_app/features/intern/presentation/screens/intern_reviews_
 import 'package:mulearn_app/features/intern/presentation/screens/intern_task_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_task_submit_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_tasks_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_team_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_timesheet_edit_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_timesheet_log_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_timesheet_screen.dart';
@@ -67,6 +68,7 @@ const _screens = {
     '/intern/monthly-review': InternReviewsScreen,
     '/intern/monthly-review/write': InternReviewWriteScreen,
     '/intern/monthly-review/r-1': InternReviewScreen,
+    '/intern/team': InternTeamScreen,
   },
 };
 
