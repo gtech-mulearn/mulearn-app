@@ -7,6 +7,7 @@ import 'package:mulearn_app/features/intern/data/dtos/intern_json.dart';
 import 'package:mulearn_app/features/intern/data/dtos/intern_timesheet_dto.dart';
 import 'package:mulearn_app/features/intern/data/dtos/timesheet_task_choice_dto.dart';
 import 'package:mulearn_app/features/intern/data/repositories/intern_calls.dart';
+import 'package:mulearn_app/features/intern/domain/entities/intern_page.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_change.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_draft.dart';
@@ -20,21 +21,33 @@ class TimesheetsRepositoryImpl implements TimesheetsRepository {
   final TimesheetsRemoteDataSource _remote;
 
   @override
-  Future<List<InternTimesheet>> ofMonth(DateTime month) => internCall(
-    () async => internPage(
-      await _remote.fetchPage({
-        // Those of an earlier team too: their days are logged.
-        'scope': 'all',
-        // The backend looks for this in the days.
-        'search': isoDay(month).substring(0, 'yyyy-MM'.length),
-        'sortBy': '-entry_date',
-        // One a day at most: they all fit.
-        ...PageIndexPaging.query(1, perPage: 31),
-      }),
-      (json) => InternTimesheetDto.fromJson(json).toDomain(),
-      what: 'timesheet',
-    ).items,
-  );
+  Future<List<InternTimesheet>> ofMonth(DateTime month) async {
+    final page = await _page({
+      // The backend looks for this in the days.
+      'search': isoDay(month).substring(0, 'yyyy-MM'.length),
+      // One a day at most: they all fit.
+      ...PageIndexPaging.query(1, perPage: 31),
+    });
+    return page.items;
+  }
+
+  @override
+  Future<InternPage<InternTimesheet>> list({required int pageIndex}) =>
+      _page(PageIndexPaging.query(pageIndex));
+
+  Future<InternPage<InternTimesheet>> _page(Map<String, Object> query) =>
+      internCall(
+        () async => internPage(
+          await _remote.fetchPage({
+            // Those of an earlier team too: their days are logged.
+            'scope': 'all',
+            'sortBy': '-entry_date',
+            ...query,
+          }),
+          (json) => InternTimesheetDto.fromJson(json).toDomain(),
+          what: 'timesheet',
+        ),
+      );
 
   @override
   Future<InternTimesheet> get(String id) => internItem(

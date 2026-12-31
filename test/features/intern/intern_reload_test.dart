@@ -68,6 +68,7 @@ void main() {
         FakeResponse(200, loadFixture('serializer/intern_timesheet'));
     await check([
       monthTimesheetsProvider(DateTime(2026, 12)),
+      internTimesheetsControllerProvider,
       internTimesheetProvider('sheet'),
       timesheetPrefillProvider,
       approvedLeaveProvider,

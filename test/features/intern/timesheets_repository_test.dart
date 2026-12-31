@@ -113,6 +113,30 @@ void main() {
       });
     });
 
+    test('all of them, page by page', () async {
+      adapter.routes['GET $_sheets'] = (_) =>
+          FakeResponse(200, loadFixture('serializer/intern_timesheets'));
+      final page = await timesheets.list(pageIndex: 2);
+      expect(
+        [for (final each in page.items) (each.day, each.team?.name)],
+        [
+          (DateTime(2026, 12, 29), 'Pixel Pioneers'),
+          (DateTime(2026, 12, 28), 'Pixel Pioneers'),
+          (DateTime(2026, 12, 22), 'Pixel Pioneers'),
+          (DateTime(2026, 11, 27), 'Backend Builders'),
+          (DateTime(2026, 11, 26), 'Backend Builders'),
+        ],
+      );
+      expect(page.count, 5);
+      expect(page.hasNext, isFalse);
+      expect(sentTo(adapter, 'GET $_sheets').single.queryParameters, {
+        'scope': 'all',
+        'sortBy': '-entry_date',
+        'pageIndex': '2',
+        'perPage': '20',
+      });
+    });
+
     test('a row without a real day is left out', () async {
       final sheet =
           loadFixtureResponse('serializer/intern_timesheet')!

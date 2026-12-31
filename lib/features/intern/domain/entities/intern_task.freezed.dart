@@ -22,7 +22,8 @@ mixin _$InternTask {
  DateTime? get deadline;/// The team it belongs to: also an earlier one. Null for a task from
 /// before there were teams.
  InternTeam? get team;/// What the Lead wrote about it, when they sent it back for example.
- String? get remark; String? get createdByName; DateTime? get createdAt;/// The link to the work.
+ String? get remark; String? get createdByName; DateTime? get createdAt;/// When anything about it changed last.
+ DateTime? get updatedAt;/// The link to the work.
  String? get outputLink;/// When it was submitted first. It stays when the Lead sends it back.
  DateTime? get submittedAt;/// How late [submittedAt] was, without days of approved leave.
  int get daysLate; String? get lateReason;/// The Lead's answer to [lateReason]; null while there is none.
@@ -42,20 +43,20 @@ $InternTaskCopyWith<InternTask> get copyWith => _$InternTaskCopyWithImpl<InternT
 @override
 bool operator ==(Object other) {
   final _this = this as InternTask;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is InternTask&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.acceptanceCriteria, _this.acceptanceCriteria) || other.acceptanceCriteria == _this.acceptanceCriteria)&&(identical(other.hashtag, _this.hashtag) || other.hashtag == _this.hashtag)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.complexity, _this.complexity) || other.complexity == _this.complexity)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.deadline, _this.deadline) || other.deadline == _this.deadline)&&(identical(other.team, _this.team) || other.team == _this.team)&&(identical(other.remark, _this.remark) || other.remark == _this.remark)&&(identical(other.createdByName, _this.createdByName) || other.createdByName == _this.createdByName)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.outputLink, _this.outputLink) || other.outputLink == _this.outputLink)&&(identical(other.submittedAt, _this.submittedAt) || other.submittedAt == _this.submittedAt)&&(identical(other.daysLate, _this.daysLate) || other.daysLate == _this.daysLate)&&(identical(other.lateReason, _this.lateReason) || other.lateReason == _this.lateReason)&&(identical(other.lateReasonAccepted, _this.lateReasonAccepted) || other.lateReasonAccepted == _this.lateReasonAccepted)&&(identical(other.lateReasonRequired, _this.lateReasonRequired) || other.lateReasonRequired == _this.lateReasonRequired)&&(identical(other.isVerified, _this.isVerified) || other.isVerified == _this.isVerified)&&(identical(other.appraisalStatus, _this.appraisalStatus) || other.appraisalStatus == _this.appraisalStatus)&&(identical(other.pendingKarma, _this.pendingKarma) || other.pendingKarma == _this.pendingKarma)&&(identical(other.karmaAwarded, _this.karmaAwarded) || other.karmaAwarded == _this.karmaAwarded)&&(identical(other.appraisal, _this.appraisal) || other.appraisal == _this.appraisal));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is InternTask&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.acceptanceCriteria, _this.acceptanceCriteria) || other.acceptanceCriteria == _this.acceptanceCriteria)&&(identical(other.hashtag, _this.hashtag) || other.hashtag == _this.hashtag)&&(identical(other.category, _this.category) || other.category == _this.category)&&(identical(other.complexity, _this.complexity) || other.complexity == _this.complexity)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.deadline, _this.deadline) || other.deadline == _this.deadline)&&(identical(other.team, _this.team) || other.team == _this.team)&&(identical(other.remark, _this.remark) || other.remark == _this.remark)&&(identical(other.createdByName, _this.createdByName) || other.createdByName == _this.createdByName)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.outputLink, _this.outputLink) || other.outputLink == _this.outputLink)&&(identical(other.submittedAt, _this.submittedAt) || other.submittedAt == _this.submittedAt)&&(identical(other.daysLate, _this.daysLate) || other.daysLate == _this.daysLate)&&(identical(other.lateReason, _this.lateReason) || other.lateReason == _this.lateReason)&&(identical(other.lateReasonAccepted, _this.lateReasonAccepted) || other.lateReasonAccepted == _this.lateReasonAccepted)&&(identical(other.lateReasonRequired, _this.lateReasonRequired) || other.lateReasonRequired == _this.lateReasonRequired)&&(identical(other.isVerified, _this.isVerified) || other.isVerified == _this.isVerified)&&(identical(other.appraisalStatus, _this.appraisalStatus) || other.appraisalStatus == _this.appraisalStatus)&&(identical(other.pendingKarma, _this.pendingKarma) || other.pendingKarma == _this.pendingKarma)&&(identical(other.karmaAwarded, _this.karmaAwarded) || other.karmaAwarded == _this.karmaAwarded)&&(identical(other.appraisal, _this.appraisal) || other.appraisal == _this.appraisal));
 }
 
 
 @override
 int get hashCode {
   final _this = this as InternTask;
-  return Object.hashAll([runtimeType,_this.id,_this.title,_this.description,_this.acceptanceCriteria,_this.hashtag,_this.category,_this.complexity,_this.status,_this.deadline,_this.team,_this.remark,_this.createdByName,_this.createdAt,_this.outputLink,_this.submittedAt,_this.daysLate,_this.lateReason,_this.lateReasonAccepted,_this.lateReasonRequired,_this.isVerified,_this.appraisalStatus,_this.pendingKarma,_this.karmaAwarded,_this.appraisal]);
+  return Object.hashAll([runtimeType,_this.id,_this.title,_this.description,_this.acceptanceCriteria,_this.hashtag,_this.category,_this.complexity,_this.status,_this.deadline,_this.team,_this.remark,_this.createdByName,_this.createdAt,_this.updatedAt,_this.outputLink,_this.submittedAt,_this.daysLate,_this.lateReason,_this.lateReasonAccepted,_this.lateReasonRequired,_this.isVerified,_this.appraisalStatus,_this.pendingKarma,_this.karmaAwarded,_this.appraisal]);
 }
 
 @override
 String toString() {
   final _this = this as InternTask;
-  return 'InternTask(id: ${_this.id}, title: ${_this.title}, description: ${_this.description}, acceptanceCriteria: ${_this.acceptanceCriteria}, hashtag: ${_this.hashtag}, category: ${_this.category}, complexity: ${_this.complexity}, status: ${_this.status}, deadline: ${_this.deadline}, team: ${_this.team}, remark: ${_this.remark}, createdByName: ${_this.createdByName}, createdAt: ${_this.createdAt}, outputLink: ${_this.outputLink}, submittedAt: ${_this.submittedAt}, daysLate: ${_this.daysLate}, lateReason: ${_this.lateReason}, lateReasonAccepted: ${_this.lateReasonAccepted}, lateReasonRequired: ${_this.lateReasonRequired}, isVerified: ${_this.isVerified}, appraisalStatus: ${_this.appraisalStatus}, pendingKarma: ${_this.pendingKarma}, karmaAwarded: ${_this.karmaAwarded}, appraisal: ${_this.appraisal})';
+  return 'InternTask(id: ${_this.id}, title: ${_this.title}, description: ${_this.description}, acceptanceCriteria: ${_this.acceptanceCriteria}, hashtag: ${_this.hashtag}, category: ${_this.category}, complexity: ${_this.complexity}, status: ${_this.status}, deadline: ${_this.deadline}, team: ${_this.team}, remark: ${_this.remark}, createdByName: ${_this.createdByName}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt}, outputLink: ${_this.outputLink}, submittedAt: ${_this.submittedAt}, daysLate: ${_this.daysLate}, lateReason: ${_this.lateReason}, lateReasonAccepted: ${_this.lateReasonAccepted}, lateReasonRequired: ${_this.lateReasonRequired}, isVerified: ${_this.isVerified}, appraisalStatus: ${_this.appraisalStatus}, pendingKarma: ${_this.pendingKarma}, karmaAwarded: ${_this.karmaAwarded}, appraisal: ${_this.appraisal})';
 }
 
 
@@ -66,7 +67,7 @@ abstract mixin class $InternTaskCopyWith<$Res>  {
   factory $InternTaskCopyWith(InternTask value, $Res Function(InternTask) _then) = _$InternTaskCopyWithImpl;
 @useResult
 $Res call({
- String id, String title, String? description, String? acceptanceCriteria, String? hashtag, String? category, TaskComplexity? complexity, InternTaskStatus? status, DateTime? deadline, InternTeam? team, String? remark, String? createdByName, DateTime? createdAt, String? outputLink, DateTime? submittedAt, int daysLate, String? lateReason, bool? lateReasonAccepted, bool lateReasonRequired, bool isVerified, AppraisalStatus? appraisalStatus, int? pendingKarma, int karmaAwarded, TaskAppraisal? appraisal
+ String id, String title, String? description, String? acceptanceCriteria, String? hashtag, String? category, TaskComplexity? complexity, InternTaskStatus? status, DateTime? deadline, InternTeam? team, String? remark, String? createdByName, DateTime? createdAt, DateTime? updatedAt, String? outputLink, DateTime? submittedAt, int daysLate, String? lateReason, bool? lateReasonAccepted, bool lateReasonRequired, bool isVerified, AppraisalStatus? appraisalStatus, int? pendingKarma, int karmaAwarded, TaskAppraisal? appraisal
 });
 
 
@@ -83,7 +84,7 @@ class _$InternTaskCopyWithImpl<$Res>
 
 /// Create a copy of InternTask
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? description = freezed,Object? acceptanceCriteria = freezed,Object? hashtag = freezed,Object? category = freezed,Object? complexity = freezed,Object? status = freezed,Object? deadline = freezed,Object? team = freezed,Object? remark = freezed,Object? createdByName = freezed,Object? createdAt = freezed,Object? outputLink = freezed,Object? submittedAt = freezed,Object? daysLate = null,Object? lateReason = freezed,Object? lateReasonAccepted = freezed,Object? lateReasonRequired = null,Object? isVerified = null,Object? appraisalStatus = freezed,Object? pendingKarma = freezed,Object? karmaAwarded = null,Object? appraisal = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? title = null,Object? description = freezed,Object? acceptanceCriteria = freezed,Object? hashtag = freezed,Object? category = freezed,Object? complexity = freezed,Object? status = freezed,Object? deadline = freezed,Object? team = freezed,Object? remark = freezed,Object? createdByName = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,Object? outputLink = freezed,Object? submittedAt = freezed,Object? daysLate = null,Object? lateReason = freezed,Object? lateReasonAccepted = freezed,Object? lateReasonRequired = null,Object? isVerified = null,Object? appraisalStatus = freezed,Object? pendingKarma = freezed,Object? karmaAwarded = null,Object? appraisal = freezed,}) {
   return _then(InternTask(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -98,6 +99,7 @@ as DateTime?,team: freezed == team ? _self.team : team // ignore: cast_nullable_
 as InternTeam?,remark: freezed == remark ? _self.remark : remark // ignore: cast_nullable_to_non_nullable
 as String?,createdByName: freezed == createdByName ? _self.createdByName : createdByName // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,outputLink: freezed == outputLink ? _self.outputLink : outputLink // ignore: cast_nullable_to_non_nullable
 as String?,submittedAt: freezed == submittedAt ? _self.submittedAt : submittedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,daysLate: null == daysLate ? _self.daysLate : daysLate // ignore: cast_nullable_to_non_nullable
@@ -218,10 +220,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String title,  String? description,  String? acceptanceCriteria,  String? hashtag,  String? category,  TaskComplexity? complexity,  InternTaskStatus? status,  DateTime? deadline,  InternTeam? team,  String? remark,  String? createdByName,  DateTime? createdAt,  String? outputLink,  DateTime? submittedAt,  int daysLate,  String? lateReason,  bool? lateReasonAccepted,  bool lateReasonRequired,  bool isVerified,  AppraisalStatus? appraisalStatus,  int? pendingKarma,  int karmaAwarded,  TaskAppraisal? appraisal)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String title,  String? description,  String? acceptanceCriteria,  String? hashtag,  String? category,  TaskComplexity? complexity,  InternTaskStatus? status,  DateTime? deadline,  InternTeam? team,  String? remark,  String? createdByName,  DateTime? createdAt,  DateTime? updatedAt,  String? outputLink,  DateTime? submittedAt,  int daysLate,  String? lateReason,  bool? lateReasonAccepted,  bool lateReasonRequired,  bool isVerified,  AppraisalStatus? appraisalStatus,  int? pendingKarma,  int karmaAwarded,  TaskAppraisal? appraisal)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _InternTask() when $default != null:
-return $default(_that.id,_that.title,_that.description,_that.acceptanceCriteria,_that.hashtag,_that.category,_that.complexity,_that.status,_that.deadline,_that.team,_that.remark,_that.createdByName,_that.createdAt,_that.outputLink,_that.submittedAt,_that.daysLate,_that.lateReason,_that.lateReasonAccepted,_that.lateReasonRequired,_that.isVerified,_that.appraisalStatus,_that.pendingKarma,_that.karmaAwarded,_that.appraisal);case _:
+return $default(_that.id,_that.title,_that.description,_that.acceptanceCriteria,_that.hashtag,_that.category,_that.complexity,_that.status,_that.deadline,_that.team,_that.remark,_that.createdByName,_that.createdAt,_that.updatedAt,_that.outputLink,_that.submittedAt,_that.daysLate,_that.lateReason,_that.lateReasonAccepted,_that.lateReasonRequired,_that.isVerified,_that.appraisalStatus,_that.pendingKarma,_that.karmaAwarded,_that.appraisal);case _:
   return orElse();
 
 }
@@ -239,10 +241,10 @@ return $default(_that.id,_that.title,_that.description,_that.acceptanceCriteria,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String title,  String? description,  String? acceptanceCriteria,  String? hashtag,  String? category,  TaskComplexity? complexity,  InternTaskStatus? status,  DateTime? deadline,  InternTeam? team,  String? remark,  String? createdByName,  DateTime? createdAt,  String? outputLink,  DateTime? submittedAt,  int daysLate,  String? lateReason,  bool? lateReasonAccepted,  bool lateReasonRequired,  bool isVerified,  AppraisalStatus? appraisalStatus,  int? pendingKarma,  int karmaAwarded,  TaskAppraisal? appraisal)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String title,  String? description,  String? acceptanceCriteria,  String? hashtag,  String? category,  TaskComplexity? complexity,  InternTaskStatus? status,  DateTime? deadline,  InternTeam? team,  String? remark,  String? createdByName,  DateTime? createdAt,  DateTime? updatedAt,  String? outputLink,  DateTime? submittedAt,  int daysLate,  String? lateReason,  bool? lateReasonAccepted,  bool lateReasonRequired,  bool isVerified,  AppraisalStatus? appraisalStatus,  int? pendingKarma,  int karmaAwarded,  TaskAppraisal? appraisal)  $default,) {final _that = this;
 switch (_that) {
 case _InternTask():
-return $default(_that.id,_that.title,_that.description,_that.acceptanceCriteria,_that.hashtag,_that.category,_that.complexity,_that.status,_that.deadline,_that.team,_that.remark,_that.createdByName,_that.createdAt,_that.outputLink,_that.submittedAt,_that.daysLate,_that.lateReason,_that.lateReasonAccepted,_that.lateReasonRequired,_that.isVerified,_that.appraisalStatus,_that.pendingKarma,_that.karmaAwarded,_that.appraisal);case _:
+return $default(_that.id,_that.title,_that.description,_that.acceptanceCriteria,_that.hashtag,_that.category,_that.complexity,_that.status,_that.deadline,_that.team,_that.remark,_that.createdByName,_that.createdAt,_that.updatedAt,_that.outputLink,_that.submittedAt,_that.daysLate,_that.lateReason,_that.lateReasonAccepted,_that.lateReasonRequired,_that.isVerified,_that.appraisalStatus,_that.pendingKarma,_that.karmaAwarded,_that.appraisal);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -259,10 +261,10 @@ return $default(_that.id,_that.title,_that.description,_that.acceptanceCriteria,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String title,  String? description,  String? acceptanceCriteria,  String? hashtag,  String? category,  TaskComplexity? complexity,  InternTaskStatus? status,  DateTime? deadline,  InternTeam? team,  String? remark,  String? createdByName,  DateTime? createdAt,  String? outputLink,  DateTime? submittedAt,  int daysLate,  String? lateReason,  bool? lateReasonAccepted,  bool lateReasonRequired,  bool isVerified,  AppraisalStatus? appraisalStatus,  int? pendingKarma,  int karmaAwarded,  TaskAppraisal? appraisal)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String title,  String? description,  String? acceptanceCriteria,  String? hashtag,  String? category,  TaskComplexity? complexity,  InternTaskStatus? status,  DateTime? deadline,  InternTeam? team,  String? remark,  String? createdByName,  DateTime? createdAt,  DateTime? updatedAt,  String? outputLink,  DateTime? submittedAt,  int daysLate,  String? lateReason,  bool? lateReasonAccepted,  bool lateReasonRequired,  bool isVerified,  AppraisalStatus? appraisalStatus,  int? pendingKarma,  int karmaAwarded,  TaskAppraisal? appraisal)?  $default,) {final _that = this;
 switch (_that) {
 case _InternTask() when $default != null:
-return $default(_that.id,_that.title,_that.description,_that.acceptanceCriteria,_that.hashtag,_that.category,_that.complexity,_that.status,_that.deadline,_that.team,_that.remark,_that.createdByName,_that.createdAt,_that.outputLink,_that.submittedAt,_that.daysLate,_that.lateReason,_that.lateReasonAccepted,_that.lateReasonRequired,_that.isVerified,_that.appraisalStatus,_that.pendingKarma,_that.karmaAwarded,_that.appraisal);case _:
+return $default(_that.id,_that.title,_that.description,_that.acceptanceCriteria,_that.hashtag,_that.category,_that.complexity,_that.status,_that.deadline,_that.team,_that.remark,_that.createdByName,_that.createdAt,_that.updatedAt,_that.outputLink,_that.submittedAt,_that.daysLate,_that.lateReason,_that.lateReasonAccepted,_that.lateReasonRequired,_that.isVerified,_that.appraisalStatus,_that.pendingKarma,_that.karmaAwarded,_that.appraisal);case _:
   return null;
 
 }
@@ -274,7 +276,7 @@ return $default(_that.id,_that.title,_that.description,_that.acceptanceCriteria,
 
 
 class _InternTask extends InternTask {
-  const _InternTask({required this.id, required this.title, this.description, this.acceptanceCriteria, this.hashtag, this.category, this.complexity, this.status, this.deadline, this.team, this.remark, this.createdByName, this.createdAt, this.outputLink, this.submittedAt, this.daysLate = 0, this.lateReason, this.lateReasonAccepted, this.lateReasonRequired = false, this.isVerified = false, this.appraisalStatus, this.pendingKarma, this.karmaAwarded = 0, this.appraisal}): super._();
+  const _InternTask({required this.id, required this.title, this.description, this.acceptanceCriteria, this.hashtag, this.category, this.complexity, this.status, this.deadline, this.team, this.remark, this.createdByName, this.createdAt, this.updatedAt, this.outputLink, this.submittedAt, this.daysLate = 0, this.lateReason, this.lateReasonAccepted, this.lateReasonRequired = false, this.isVerified = false, this.appraisalStatus, this.pendingKarma, this.karmaAwarded = 0, this.appraisal}): super._();
   
 
 @override final  String id;
@@ -297,6 +299,8 @@ class _InternTask extends InternTask {
 @override final  String? remark;
 @override final  String? createdByName;
 @override final  DateTime? createdAt;
+/// When anything about it changed last.
+@override final  DateTime? updatedAt;
 /// The link to the work.
 @override final  String? outputLink;
 /// When it was submitted first. It stays when the Lead sends it back.
@@ -327,18 +331,18 @@ _$InternTaskCopyWith<_InternTask> get copyWith => __$InternTaskCopyWithImpl<_Int
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _InternTask&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.description, description) || other.description == description)&&(identical(other.acceptanceCriteria, acceptanceCriteria) || other.acceptanceCriteria == acceptanceCriteria)&&(identical(other.hashtag, hashtag) || other.hashtag == hashtag)&&(identical(other.category, category) || other.category == category)&&(identical(other.complexity, complexity) || other.complexity == complexity)&&(identical(other.status, status) || other.status == status)&&(identical(other.deadline, deadline) || other.deadline == deadline)&&(identical(other.team, team) || other.team == team)&&(identical(other.remark, remark) || other.remark == remark)&&(identical(other.createdByName, createdByName) || other.createdByName == createdByName)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.outputLink, outputLink) || other.outputLink == outputLink)&&(identical(other.submittedAt, submittedAt) || other.submittedAt == submittedAt)&&(identical(other.daysLate, daysLate) || other.daysLate == daysLate)&&(identical(other.lateReason, lateReason) || other.lateReason == lateReason)&&(identical(other.lateReasonAccepted, lateReasonAccepted) || other.lateReasonAccepted == lateReasonAccepted)&&(identical(other.lateReasonRequired, lateReasonRequired) || other.lateReasonRequired == lateReasonRequired)&&(identical(other.isVerified, isVerified) || other.isVerified == isVerified)&&(identical(other.appraisalStatus, appraisalStatus) || other.appraisalStatus == appraisalStatus)&&(identical(other.pendingKarma, pendingKarma) || other.pendingKarma == pendingKarma)&&(identical(other.karmaAwarded, karmaAwarded) || other.karmaAwarded == karmaAwarded)&&(identical(other.appraisal, appraisal) || other.appraisal == appraisal));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _InternTask&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.description, description) || other.description == description)&&(identical(other.acceptanceCriteria, acceptanceCriteria) || other.acceptanceCriteria == acceptanceCriteria)&&(identical(other.hashtag, hashtag) || other.hashtag == hashtag)&&(identical(other.category, category) || other.category == category)&&(identical(other.complexity, complexity) || other.complexity == complexity)&&(identical(other.status, status) || other.status == status)&&(identical(other.deadline, deadline) || other.deadline == deadline)&&(identical(other.team, team) || other.team == team)&&(identical(other.remark, remark) || other.remark == remark)&&(identical(other.createdByName, createdByName) || other.createdByName == createdByName)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.outputLink, outputLink) || other.outputLink == outputLink)&&(identical(other.submittedAt, submittedAt) || other.submittedAt == submittedAt)&&(identical(other.daysLate, daysLate) || other.daysLate == daysLate)&&(identical(other.lateReason, lateReason) || other.lateReason == lateReason)&&(identical(other.lateReasonAccepted, lateReasonAccepted) || other.lateReasonAccepted == lateReasonAccepted)&&(identical(other.lateReasonRequired, lateReasonRequired) || other.lateReasonRequired == lateReasonRequired)&&(identical(other.isVerified, isVerified) || other.isVerified == isVerified)&&(identical(other.appraisalStatus, appraisalStatus) || other.appraisalStatus == appraisalStatus)&&(identical(other.pendingKarma, pendingKarma) || other.pendingKarma == pendingKarma)&&(identical(other.karmaAwarded, karmaAwarded) || other.karmaAwarded == karmaAwarded)&&(identical(other.appraisal, appraisal) || other.appraisal == appraisal));
 }
 
 
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,id,title,description,acceptanceCriteria,hashtag,category,complexity,status,deadline,team,remark,createdByName,createdAt,outputLink,submittedAt,daysLate,lateReason,lateReasonAccepted,lateReasonRequired,isVerified,appraisalStatus,pendingKarma,karmaAwarded,appraisal]);
+    return Object.hashAll([runtimeType,id,title,description,acceptanceCriteria,hashtag,category,complexity,status,deadline,team,remark,createdByName,createdAt,updatedAt,outputLink,submittedAt,daysLate,lateReason,lateReasonAccepted,lateReasonRequired,isVerified,appraisalStatus,pendingKarma,karmaAwarded,appraisal]);
 }
 
 @override
 String toString() {
-    return 'InternTask(id: $id, title: $title, description: $description, acceptanceCriteria: $acceptanceCriteria, hashtag: $hashtag, category: $category, complexity: $complexity, status: $status, deadline: $deadline, team: $team, remark: $remark, createdByName: $createdByName, createdAt: $createdAt, outputLink: $outputLink, submittedAt: $submittedAt, daysLate: $daysLate, lateReason: $lateReason, lateReasonAccepted: $lateReasonAccepted, lateReasonRequired: $lateReasonRequired, isVerified: $isVerified, appraisalStatus: $appraisalStatus, pendingKarma: $pendingKarma, karmaAwarded: $karmaAwarded, appraisal: $appraisal)';
+    return 'InternTask(id: $id, title: $title, description: $description, acceptanceCriteria: $acceptanceCriteria, hashtag: $hashtag, category: $category, complexity: $complexity, status: $status, deadline: $deadline, team: $team, remark: $remark, createdByName: $createdByName, createdAt: $createdAt, updatedAt: $updatedAt, outputLink: $outputLink, submittedAt: $submittedAt, daysLate: $daysLate, lateReason: $lateReason, lateReasonAccepted: $lateReasonAccepted, lateReasonRequired: $lateReasonRequired, isVerified: $isVerified, appraisalStatus: $appraisalStatus, pendingKarma: $pendingKarma, karmaAwarded: $karmaAwarded, appraisal: $appraisal)';
 }
 
 
@@ -349,7 +353,7 @@ abstract mixin class _$InternTaskCopyWith<$Res> implements $InternTaskCopyWith<$
   factory _$InternTaskCopyWith(_InternTask value, $Res Function(_InternTask) _then) = __$InternTaskCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String title, String? description, String? acceptanceCriteria, String? hashtag, String? category, TaskComplexity? complexity, InternTaskStatus? status, DateTime? deadline, InternTeam? team, String? remark, String? createdByName, DateTime? createdAt, String? outputLink, DateTime? submittedAt, int daysLate, String? lateReason, bool? lateReasonAccepted, bool lateReasonRequired, bool isVerified, AppraisalStatus? appraisalStatus, int? pendingKarma, int karmaAwarded, TaskAppraisal? appraisal
+ String id, String title, String? description, String? acceptanceCriteria, String? hashtag, String? category, TaskComplexity? complexity, InternTaskStatus? status, DateTime? deadline, InternTeam? team, String? remark, String? createdByName, DateTime? createdAt, DateTime? updatedAt, String? outputLink, DateTime? submittedAt, int daysLate, String? lateReason, bool? lateReasonAccepted, bool lateReasonRequired, bool isVerified, AppraisalStatus? appraisalStatus, int? pendingKarma, int karmaAwarded, TaskAppraisal? appraisal
 });
 
 
@@ -366,7 +370,7 @@ class __$InternTaskCopyWithImpl<$Res>
 
 /// Create a copy of InternTask
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? description = freezed,Object? acceptanceCriteria = freezed,Object? hashtag = freezed,Object? category = freezed,Object? complexity = freezed,Object? status = freezed,Object? deadline = freezed,Object? team = freezed,Object? remark = freezed,Object? createdByName = freezed,Object? createdAt = freezed,Object? outputLink = freezed,Object? submittedAt = freezed,Object? daysLate = null,Object? lateReason = freezed,Object? lateReasonAccepted = freezed,Object? lateReasonRequired = null,Object? isVerified = null,Object? appraisalStatus = freezed,Object? pendingKarma = freezed,Object? karmaAwarded = null,Object? appraisal = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? title = null,Object? description = freezed,Object? acceptanceCriteria = freezed,Object? hashtag = freezed,Object? category = freezed,Object? complexity = freezed,Object? status = freezed,Object? deadline = freezed,Object? team = freezed,Object? remark = freezed,Object? createdByName = freezed,Object? createdAt = freezed,Object? updatedAt = freezed,Object? outputLink = freezed,Object? submittedAt = freezed,Object? daysLate = null,Object? lateReason = freezed,Object? lateReasonAccepted = freezed,Object? lateReasonRequired = null,Object? isVerified = null,Object? appraisalStatus = freezed,Object? pendingKarma = freezed,Object? karmaAwarded = null,Object? appraisal = freezed,}) {
   return _then(_InternTask(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,title: null == title ? _self.title : title // ignore: cast_nullable_to_non_nullable
@@ -381,6 +385,7 @@ as DateTime?,team: freezed == team ? _self.team : team // ignore: cast_nullable_
 as InternTeam?,remark: freezed == remark ? _self.remark : remark // ignore: cast_nullable_to_non_nullable
 as String?,createdByName: freezed == createdByName ? _self.createdByName : createdByName // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,outputLink: freezed == outputLink ? _self.outputLink : outputLink // ignore: cast_nullable_to_non_nullable
 as String?,submittedAt: freezed == submittedAt ? _self.submittedAt : submittedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,daysLate: null == daysLate ? _self.daysLate : daysLate // ignore: cast_nullable_to_non_nullable

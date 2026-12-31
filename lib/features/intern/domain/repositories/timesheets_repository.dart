@@ -1,3 +1,4 @@
+import 'package:mulearn_app/features/intern/domain/entities/intern_page.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_change.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_draft.dart';
@@ -9,6 +10,9 @@ abstract interface class TimesheetsRepository {
   /// The timesheets of the month [month] is in, the latest day first, from
   /// every team the intern was in. There is at most one for a day.
   Future<List<InternTimesheet>> ofMonth(DateTime month);
+
+  /// One page of all of them, the latest day first, from every team.
+  Future<InternPage<InternTimesheet>> list({required int pageIndex});
 
   /// One timesheet. An `ApiException` of the kind `notFound` when there is no
   /// such one, or it belongs to someone else.

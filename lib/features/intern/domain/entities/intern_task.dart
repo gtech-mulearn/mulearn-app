@@ -38,6 +38,9 @@ abstract class InternTask with _$InternTask {
     String? createdByName,
     DateTime? createdAt,
 
+    /// When anything about it changed last.
+    DateTime? updatedAt,
+
     /// The link to the work.
     String? outputLink,
 

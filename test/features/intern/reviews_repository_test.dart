@@ -72,6 +72,7 @@ void main() {
             ),
           ],
           createdAt: DateTime.utc(2026, 11, 30, 3, 30, 20),
+          updatedAt: DateTime.utc(2026, 12, 1, 6, 30, 20),
         ),
       );
     });
@@ -141,6 +142,7 @@ void main() {
           'team': null,
           'leave_days': null,
           'created_at': null,
+          'updated_at': null,
         },
       );
       expect(

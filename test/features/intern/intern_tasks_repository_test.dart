@@ -62,6 +62,7 @@ void main() {
           ),
           createdByName: 'Meera Nair',
           createdAt: DateTime.utc(2026, 12, 2, 4, 30, 20),
+          updatedAt: DateTime.utc(2026, 12, 11, 5, 30, 20),
           outputLink: 'https://github.com/pixel-pioneers/web/pull/12',
           submittedAt: DateTime.utc(2026, 12, 9, 14, 0, 20),
           daysLate: 1,
@@ -217,6 +218,35 @@ void main() {
       expect(await queries(const InternTaskFilter.matching(' api & docs ')), [
         {...every, 'search': 'api & docs'},
       ]);
+    });
+
+    test('those handed in, wherever they are now', () async {
+      const submitted = InternTaskFilter.submitted();
+      // More at once: the backend sends the others, too.
+      expect(await queries(submitted), [
+        {...every, 'perPage': '50'},
+      ]);
+
+      adapter.routes[_list] = (_) => FakeResponse(
+        200,
+        internPageOf([
+          for (final status in InternTaskStatus.values)
+            internTaskJson('task-footer', {
+              'id': status.name,
+              'status': status.wire,
+            }),
+          internTaskJson('task-footer', {'id': 'odd', 'status': 'SHELVED'}),
+        ], hasNext: true),
+      );
+      final page = await tasks.list(pageIndex: 1, filter: submitted);
+      expect(
+        [for (final task in page.items) task.id],
+        [
+          InternTaskStatus.waitingForReview.name,
+          InternTaskStatus.completed.name,
+        ],
+      );
+      expect(page.hasNext, isTrue);
     });
 
     test('a status leaves out a title that has the word in it', () async {

@@ -94,6 +94,71 @@ final class MonthTimesheetsFamily extends $Family
   String toString() => r'monthTimesheetsProvider';
 }
 
+/// All of the intern's timesheets, page by page, the latest day first.
+
+@ProviderFor(InternTimesheetsController)
+final internTimesheetsControllerProvider =
+    InternTimesheetsControllerProvider._();
+
+/// All of the intern's timesheets, page by page, the latest day first.
+final class InternTimesheetsControllerProvider
+    extends
+        $AsyncNotifierProvider<
+          InternTimesheetsController,
+          PagedRows<InternTimesheet>
+        > {
+  /// All of the intern's timesheets, page by page, the latest day first.
+  InternTimesheetsControllerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: noRetry,
+        name: r'internTimesheetsControllerProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$internTimesheetsControllerHash();
+
+  @$internal
+  @override
+  InternTimesheetsController create() => InternTimesheetsController();
+}
+
+String _$internTimesheetsControllerHash() =>
+    r'7e9bf65f17df18be3779659b97c70c54eaf28cb9';
+
+/// All of the intern's timesheets, page by page, the latest day first.
+
+abstract class _$InternTimesheetsController
+    extends $AsyncNotifier<PagedRows<InternTimesheet>> {
+  FutureOr<PagedRows<InternTimesheet>> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref =
+        this.ref
+            as $Ref<
+              AsyncValue<PagedRows<InternTimesheet>>,
+              PagedRows<InternTimesheet>
+            >;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<
+                AsyncValue<PagedRows<InternTimesheet>>,
+                PagedRows<InternTimesheet>
+              >,
+              AsyncValue<PagedRows<InternTimesheet>>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// One of the intern's timesheets, fresh from the backend.
 
 @ProviderFor(internTimesheet)
@@ -441,7 +506,7 @@ final class TimesheetActionsProvider
   }
 }
 
-String _$timesheetActionsHash() => r'da0a327e258350c6556f10215fafb5d4d3ccc9d8';
+String _$timesheetActionsHash() => r'516469790e3b7b28887a98a6df207de88a757dbd';
 
 /// Logs and changes timesheets.
 

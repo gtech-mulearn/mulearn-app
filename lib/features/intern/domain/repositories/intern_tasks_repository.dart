@@ -7,8 +7,9 @@ import 'package:mulearn_app/features/intern/domain/entities/task_submission.dart
 /// The signed-in intern's tasks. Throws an `ApiException` on failure.
 abstract interface class InternTasksRepository {
   /// One page of the tasks [filter] lets through, newest first, from every
-  /// team the intern was in. For a status, the count can include tasks whose
-  /// title has the word in it.
+  /// team the intern was in. The count can be too high: for a status it
+  /// includes tasks whose title has the word in it, and for the submitted
+  /// ones it is that of all.
   Future<InternPage<InternTask>> list({
     required int pageIndex,
     required InternTaskFilter filter,

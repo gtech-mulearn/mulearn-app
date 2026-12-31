@@ -44,5 +44,8 @@ abstract class MonthlyReview with _$MonthlyReview {
     /// saved.
     @Default([]) List<NamedTask> tasks,
     DateTime? createdAt,
+
+    /// When it was changed or decided on last.
+    DateTime? updatedAt,
   }) = _MonthlyReview;
 }

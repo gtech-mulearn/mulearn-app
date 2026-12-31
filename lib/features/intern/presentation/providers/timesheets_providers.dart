@@ -1,9 +1,11 @@
+import 'package:mulearn_app/core/network/paged_rows.dart';
 import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
 import 'package:mulearn_app/core/utils/recent_results.dart';
 import 'package:mulearn_app/features/intern/data/intern_repositories.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_overview.dart';
+import 'package:mulearn_app/features/intern/domain/entities/intern_page.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_change.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_days.dart';
@@ -25,6 +27,26 @@ Future<List<InternTimesheet>> monthTimesheets(Ref ref, DateTime month) {
     // Another day can bring another timesheet, logged on the web.
     ..watch(indiaTodayProvider);
   return ref.watch(timesheetsRepositoryProvider).ofMonth(month);
+}
+
+/// All of the intern's timesheets, page by page, the latest day first.
+@Riverpod(retry: noRetry)
+class InternTimesheetsController extends _$InternTimesheetsController
+    with PagedRowsNotifier<InternTimesheet> {
+  @override
+  Future<PagedRows<InternTimesheet>> build() {
+    ref
+      ..keepRecent()
+      ..watch(timesheetsRepositoryProvider);
+    return loadRows();
+  }
+
+  @override
+  Future<InternPage<InternTimesheet>> fetchPage(int pageIndex) =>
+      ref.read(timesheetsRepositoryProvider).list(pageIndex: pageIndex);
+
+  @override
+  Object idOf(InternTimesheet row) => row.id;
 }
 
 /// One of the intern's timesheets, fresh from the backend.
@@ -93,6 +115,7 @@ class TimesheetActions extends _$TimesheetActions with ReloadingActions {
   @override
   void reload() => ref
     ..invalidate(monthTimesheetsProvider)
+    ..invalidate(internTimesheetsControllerProvider)
     ..invalidate(internTimesheetProvider)
     ..invalidate(timesheetPrefillProvider)
     ..invalidate(approvedLeaveProvider);

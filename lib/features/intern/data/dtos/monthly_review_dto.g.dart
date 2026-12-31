@@ -31,6 +31,7 @@ _MonthlyReviewDto _$MonthlyReviewDtoFromJson(Map<String, dynamic> json) =>
           ? const <Map<String, dynamic>>[]
           : objectsIn(json['tasks_completed']),
       createdAt: instantOrNull(json['created_at']),
+      updatedAt: instantOrNull(json['updated_at']),
     );
 
 Map<String, dynamic> _$MonthlyReviewDtoToJson(_MonthlyReviewDto instance) =>
@@ -50,4 +51,5 @@ Map<String, dynamic> _$MonthlyReviewDtoToJson(_MonthlyReviewDto instance) =>
       'leave_days': instance.leaveDays,
       'tasks_completed': instance.tasksCompleted,
       'created_at': instance.createdAt?.toIso8601String(),
+      'updated_at': instance.updatedAt?.toIso8601String(),
     };

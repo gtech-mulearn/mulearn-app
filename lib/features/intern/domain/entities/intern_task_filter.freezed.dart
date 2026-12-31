@@ -56,13 +56,14 @@ extension InternTaskFilterPatterns on InternTaskFilter {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( AllInternTasks value)?  all,TResult Function( InternTasksWithStatus value)?  withStatus,TResult Function( InternTasksMatching value)?  matching,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( AllInternTasks value)?  all,TResult Function( InternTasksWithStatus value)?  withStatus,TResult Function( InternTasksMatching value)?  matching,TResult Function( SubmittedInternTasks value)?  submitted,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case AllInternTasks() when all != null:
 return all(_that);case InternTasksWithStatus() when withStatus != null:
 return withStatus(_that);case InternTasksMatching() when matching != null:
-return matching(_that);case _:
+return matching(_that);case SubmittedInternTasks() when submitted != null:
+return submitted(_that);case _:
   return orElse();
 
 }
@@ -80,13 +81,14 @@ return matching(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( AllInternTasks value)  all,required TResult Function( InternTasksWithStatus value)  withStatus,required TResult Function( InternTasksMatching value)  matching,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( AllInternTasks value)  all,required TResult Function( InternTasksWithStatus value)  withStatus,required TResult Function( InternTasksMatching value)  matching,required TResult Function( SubmittedInternTasks value)  submitted,}){
 final _that = this;
 switch (_that) {
 case AllInternTasks():
 return all(_that);case InternTasksWithStatus():
 return withStatus(_that);case InternTasksMatching():
-return matching(_that);}
+return matching(_that);case SubmittedInternTasks():
+return submitted(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -100,13 +102,14 @@ return matching(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( AllInternTasks value)?  all,TResult? Function( InternTasksWithStatus value)?  withStatus,TResult? Function( InternTasksMatching value)?  matching,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( AllInternTasks value)?  all,TResult? Function( InternTasksWithStatus value)?  withStatus,TResult? Function( InternTasksMatching value)?  matching,TResult? Function( SubmittedInternTasks value)?  submitted,}){
 final _that = this;
 switch (_that) {
 case AllInternTasks() when all != null:
 return all(_that);case InternTasksWithStatus() when withStatus != null:
 return withStatus(_that);case InternTasksMatching() when matching != null:
-return matching(_that);case _:
+return matching(_that);case SubmittedInternTasks() when submitted != null:
+return submitted(_that);case _:
   return null;
 
 }
@@ -123,12 +126,13 @@ return matching(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  all,TResult Function( InternTaskStatus status)?  withStatus,TResult Function( String text)?  matching,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  all,TResult Function( InternTaskStatus status)?  withStatus,TResult Function( String text)?  matching,TResult Function()?  submitted,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case AllInternTasks() when all != null:
 return all();case InternTasksWithStatus() when withStatus != null:
 return withStatus(_that.status);case InternTasksMatching() when matching != null:
-return matching(_that.text);case _:
+return matching(_that.text);case SubmittedInternTasks() when submitted != null:
+return submitted();case _:
   return orElse();
 
 }
@@ -146,12 +150,13 @@ return matching(_that.text);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  all,required TResult Function( InternTaskStatus status)  withStatus,required TResult Function( String text)  matching,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  all,required TResult Function( InternTaskStatus status)  withStatus,required TResult Function( String text)  matching,required TResult Function()  submitted,}) {final _that = this;
 switch (_that) {
 case AllInternTasks():
 return all();case InternTasksWithStatus():
 return withStatus(_that.status);case InternTasksMatching():
-return matching(_that.text);}
+return matching(_that.text);case SubmittedInternTasks():
+return submitted();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -165,12 +170,13 @@ return matching(_that.text);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  all,TResult? Function( InternTaskStatus status)?  withStatus,TResult? Function( String text)?  matching,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  all,TResult? Function( InternTaskStatus status)?  withStatus,TResult? Function( String text)?  matching,TResult? Function()?  submitted,}) {final _that = this;
 switch (_that) {
 case AllInternTasks() when all != null:
 return all();case InternTasksWithStatus() when withStatus != null:
 return withStatus(_that.status);case InternTasksMatching() when matching != null:
-return matching(_that.text);case _:
+return matching(_that.text);case SubmittedInternTasks() when submitted != null:
+return submitted();case _:
   return null;
 
 }
@@ -345,5 +351,37 @@ as String,
 
 
 }
+
+/// @nodoc
+
+
+class SubmittedInternTasks implements InternTaskFilter {
+  const SubmittedInternTasks();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is SubmittedInternTasks);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'InternTaskFilter.submitted()';
+}
+
+
+}
+
+
+
 
 // dart format on

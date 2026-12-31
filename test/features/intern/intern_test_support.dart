@@ -90,10 +90,18 @@ void serveInternTask(
     adapter.routes['GET $internBase/tasks/$id/detail/'] = (_) =>
         FakeResponse(200, internEnvelope(internTaskJson(id, changes)));
 
-/// The recorded timesheets of the month that is asked for: December has
-/// three, November two.
+/// One of the recorded timesheets (`sheet-dec-28`, …) as the backend sends it,
+/// in a list or by itself, with [changes] applied.
+Map<String, dynamic> internTimesheetJson(
+  String id, [
+  Map<String, dynamic> changes = const {},
+]) => {..._row('intern_timesheets', id), ...changes};
+
+/// The recorded timesheets, or those of the month that is asked for:
+/// December has three, November two.
 FakeResponse internTimesheetsOf(RequestOptions request) =>
     FakeResponse(200, switch (request.uri.queryParameters['search']) {
+      null => loadFixture('serializer/intern_timesheets'),
       '2026-12' => loadFixture('serializer/intern_timesheets_december'),
       '2026-11' => loadFixture('serializer/intern_timesheets_november'),
       _ => internPageOf(const []),

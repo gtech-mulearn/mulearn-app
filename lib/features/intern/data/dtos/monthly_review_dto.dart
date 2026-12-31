@@ -36,6 +36,7 @@ abstract class MonthlyReviewDto with _$MonthlyReviewDto {
     @Default(<Map<String, dynamic>>[])
     List<Map<String, dynamic>> tasksCompleted,
     @JsonKey(fromJson: instantOrNull) DateTime? createdAt,
+    @JsonKey(fromJson: instantOrNull) DateTime? updatedAt,
   }) = _MonthlyReviewDto;
 
   const MonthlyReviewDto._();
@@ -64,5 +65,6 @@ abstract class MonthlyReviewDto with _$MonthlyReviewDto {
       for (final json in tasksCompleted) NamedTaskDto.fromJson(json).toDomain(),
     ],
     createdAt: createdAt,
+    updatedAt: updatedAt,
   );
 }

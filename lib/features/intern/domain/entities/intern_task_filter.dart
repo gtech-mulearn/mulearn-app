@@ -13,4 +13,7 @@ sealed class InternTaskFilter with _$InternTaskFilter {
       InternTasksWithStatus;
 
   const factory InternTaskFilter.matching(String text) = InternTasksMatching;
+
+  /// Those handed in, wherever they are now.
+  const factory InternTaskFilter.submitted() = SubmittedInternTasks;
 }
