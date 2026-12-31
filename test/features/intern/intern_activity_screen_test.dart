@@ -570,6 +570,24 @@ void main() {
       await letToastLeave(tester);
     });
 
+    testWidgets('lasts until every list is there, also when one fails', (
+      tester,
+    ) async {
+      await pump(tester);
+      adapter.routes[_reviews] = down;
+      final reply = Completer<void>();
+      adapter.holds[_tasks] = reply.future;
+      await pullToRefresh(tester, find.byType(CustomScrollView));
+      expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+      expect(find.byIcon(LucideIcons.alertTriangle), findsNothing);
+
+      reply.complete();
+      await settleIntern(tester);
+      expect(find.byType(RefreshProgressIndicator), findsNothing);
+      expect(find.byIcon(LucideIcons.alertTriangle), findsOneWidget);
+      await letToastLeave(tester);
+    });
+
     testWidgets('that fails keeps the end from loading more', (tester) async {
       serveTwentyDays();
       await pump(tester, size: const Size(360, 640));

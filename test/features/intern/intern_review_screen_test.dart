@@ -183,6 +183,19 @@ void main() {
       expect(button(tester)?.label, 'Change your review');
     });
 
+    testWidgets('still says it after a refresh that failed', (tester) async {
+      await pump(tester, december);
+      adapter.routes[_month] = (_) => internRefusal('Down.', status: 500);
+      await pullToRefresh(tester, find.byType(ListView));
+      await letToastLeave(tester);
+      expect(sentTo(adapter, _month), hasLength(2));
+      expect(
+        find.textContaining('Until then you can change it'),
+        findsOneWidget,
+      );
+      expect(find.text('Retry'), findsNothing);
+    });
+
     testWidgets('its tasks open', (tester) async {
       serveInternTask(adapter, 'task-otp');
       await pump(tester, december);
