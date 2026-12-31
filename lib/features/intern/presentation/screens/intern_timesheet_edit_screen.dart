@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/core/network/missing_item.dart';
 import 'package:mulearn_app/core/router/closes_when_done.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
@@ -21,20 +20,31 @@ import 'package:mulearn_app/features/intern/presentation/widgets/timesheet_text_
 
 /// Changes a timesheet: its hours, what was done and the notes, with the
 /// reason for it. Closes with true once it is saved.
-class InternTimesheetEditScreen extends ConsumerWidget {
+class InternTimesheetEditScreen extends ConsumerStatefulWidget {
   const InternTimesheetEditScreen({required this.id, super.key});
 
   final String id;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final loaded = ref.watch(timesheetEditFormProvider(id));
+  ConsumerState<InternTimesheetEditScreen> createState() =>
+      _InternTimesheetEditScreenState();
+}
+
+class _InternTimesheetEditScreenState
+    extends ConsumerState<InternTimesheetEditScreen> {
+  /// Once the form is on the page it stays, also when its last day ends:
+  /// nothing that was typed goes away.
+  final _form = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) {
+    final loaded = ref.watch(timesheetEditFormProvider(widget.id));
     final today = ref.watch(indiaTodayProvider);
     if (loaded.value case final sheet?
-        when !loaded.isMissing && sheet.isEditable(today)) {
-      return _EditForm(sheet);
+        when _form.currentState != null || sheet.isEditable(today)) {
+      return _EditForm(sheet, key: _form);
     }
-    final provider = internTimesheetProvider(id);
+    final provider = internTimesheetProvider(widget.id);
     return InternItemPage<InternTimesheet>(
       title: 'Edit timesheet',
       item: loaded,
@@ -47,8 +57,7 @@ class InternTimesheetEditScreen extends ConsumerWidget {
   }
 }
 
-/// It became too late while the form was open, or the form was opened by a
-/// link.
+/// The form was opened by a link, too late.
 class _Closed extends StatelessWidget {
   const _Closed(this.sheet);
 
@@ -58,9 +67,7 @@ class _Closed extends StatelessWidget {
   Widget build(BuildContext context) => MuStateDisplay(
     variant: MuStateVariant.noResults,
     title: 'This timesheet can’t be changed any more',
-    description:
-        'You could change it until the end of '
-        '${formatDay(sheet.editableUntil)}.',
+    description: _tooLate(sheet),
     action: MuButton(
       label: 'See the timesheet',
       onPressed: () => context.canPop()
@@ -70,8 +77,11 @@ class _Closed extends StatelessWidget {
   );
 }
 
+String _tooLate(InternTimesheet sheet) =>
+    'You could change it until the end of ${formatDay(sheet.editableUntil)}.';
+
 class _EditForm extends ConsumerStatefulWidget {
-  const _EditForm(this.sheet);
+  const _EditForm(this.sheet, {super.key});
 
   final InternTimesheet sheet;
 
@@ -170,9 +180,11 @@ class _EditFormState extends ConsumerState<_EditForm>
             Text(formatFullDay(sheet.day), style: mu.text.title3),
             const SizedBox(height: MuSpacing.space1),
             Text(
-              'You can change it until the end of '
-              '${formatDay(sheet.editableUntil)}. The day and the tasks stay '
-              'as they are.',
+              sheet.isEditable(ref.watch(indiaTodayProvider))
+                  ? 'You can change it until the end of '
+                        '${formatDay(sheet.editableUntil)}. The day and the '
+                        'tasks stay as they are.'
+                  : _tooLate(sheet),
               style: mu.text.body.copyWith(color: mu.colors.ink2),
             ),
           ],

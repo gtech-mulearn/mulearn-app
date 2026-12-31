@@ -94,7 +94,7 @@ void main() {
     );
     // The reason of the last change isn't the one of this.
     expect(typed(tester, 'Why you’re changing it'), isEmpty);
-    // The backend doesn't let the tasks change.
+    // The tasks are what they were that day.
     expect(find.byType(MuCheckboxTile), findsNothing);
   });
 
@@ -309,6 +309,57 @@ void main() {
     reply.complete();
     await settleIntern(tester);
     expect(typed(tester, 'Hours worked'), '5');
+  });
+
+  group('when its last day ends meanwhile', () {
+    /// Types in the form shortly before midnight, and comes back after.
+    Future<void> typeOverMidnight(WidgetTester tester) async {
+      var now = DateTime.utc(2026, 12, 30, 18, 20);
+      await open(tester, clock: () => now);
+      await type(tester, {
+        'Hours worked': '6',
+        'Why you’re changing it': 'Counted lunch',
+      });
+      now = now.add(const Duration(minutes: 20));
+      await leaveAndComeBack(tester);
+    }
+
+    testWidgets('the form stays, with what was typed', (tester) async {
+      await typeOverMidnight(tester);
+      expect(typed(tester, 'Hours worked'), '6');
+      expect(
+        find.text('You could change it until the end of Wed 30 Dec.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('You can change it'), findsNothing);
+
+      adapter.routes[_change] = (_) => FakeResponse(
+        400,
+        loadFixture('serializer/intern_timesheet_edit_closed'),
+      );
+      await save(tester);
+      expect(
+        find.text('The edit window for this timesheet has closed.'),
+        findsOneWidget,
+      );
+      expect(typed(tester, 'Hours worked'), '6');
+      await letToastLeave(tester);
+    });
+
+    testWidgets('a change that is there by then is saved', (tester) async {
+      await typeOverMidnight(tester);
+      adapter.routes[_change] = (_) {
+        answer({'hours': '6.00'});
+        return FakeResponse(
+          400,
+          loadFixture('serializer/intern_timesheet_edit_closed'),
+        );
+      };
+      await save(tester);
+      expect(find.text('Changes saved.'), findsOneWidget);
+      expect(find.text('6 hours'), findsOneWidget);
+      await letToastLeave(tester);
+    });
   });
 
   group('when it is too late', () {
