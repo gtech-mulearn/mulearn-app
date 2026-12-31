@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/core/network/api_paths.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/features/profile/presentation/screens/profile_screen.dart';
@@ -41,8 +42,7 @@ void main() {
       'GET /api/v1/dashboard/user/info/': (_) =>
           FakeResponse(200, loadFixture('dev/user_info')),
       'GET /api/v1/dashboard/profile/user-profile/': (_) => profile(),
-      'GET /api/v1/dashboard/profile/user-profile/someone@mulearn/': (_) =>
-          profile(),
+      'GET ${ApiPaths.publicUserProfile('someone@mulearn')}': (_) => profile(),
       'GET /api/v1/dashboard/profile/': (_) =>
           FakeResponse(200, loadFixture('dev/editable_profile')),
     });

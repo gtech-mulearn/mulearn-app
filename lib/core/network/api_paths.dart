@@ -60,20 +60,20 @@ abstract final class ApiPaths {
   /// `GET` — another user's profile by muid. Same shape as [userProfile].
   /// Confirmed live.
   static String publicUserProfile(String muid) =>
-      '/api/v1/dashboard/profile/user-profile/$muid/';
+      '/api/v1/dashboard/profile/user-profile/${Uri.encodeComponent(muid)}/';
 
   /// `GET` — another user's activity log by muid. Same shape as [userLog].
   static String publicUserLog(String muid) =>
-      '/api/v1/dashboard/profile/user-log/$muid/';
+      '/api/v1/dashboard/profile/user-log/${Uri.encodeComponent(muid)}/';
 
   /// `GET` — another user's level progress by muid. Same shape as
   /// [userLevels].
   static String publicUserLevels(String muid) =>
-      '/api/v1/dashboard/profile/get-user-levels/$muid/';
+      '/api/v1/dashboard/profile/get-user-levels/${Uri.encodeComponent(muid)}/';
 
   /// `GET` — another user's social links by muid. Same shape as [socials].
   static String publicSocials(String muid) =>
-      '/api/v1/dashboard/profile/socials/$muid/';
+      '/api/v1/dashboard/profile/socials/${Uri.encodeComponent(muid)}/';
 
   /// `GET` pre-fill payload for the edit-profile form; `PATCH` to save it —
   /// same path, different verb. Confirmed live: `{full_name, email, mobile,
@@ -185,11 +185,12 @@ abstract final class ApiPaths {
 
   /// `GET` — badges (completed TFP task titles) for [muid]. Confirmed live —
   /// no trailing slash, unlike almost every other endpoint here.
-  static String badges(String muid) => '/api/v1/dashboard/profile/badges/$muid';
+  static String badges(String muid) =>
+      '/api/v1/dashboard/profile/badges/${Uri.encodeComponent(muid)}';
 
   /// `GET` — a user's earned achievements by [muid].
   static String userAchievements(String muid) =>
-      '/api/v1/dashboard/achievement/list/user/$muid/';
+      '/api/v1/dashboard/achievement/list/user/${Uri.encodeComponent(muid)}/';
 
   /// `GET` — achievements the signed-in user can claim now.
   static const String achievementEligible =
@@ -222,7 +223,7 @@ abstract final class ApiPaths {
 
   /// `GET` — DIDs already connected/verified for [muid] via QSeverse.
   static String qseverseConnectedUsers(String muid) =>
-      '/api/v1/integrations/qseverse/connected-users/search?key=muid&value=$muid';
+      '/api/v1/integrations/qseverse/connected-users/search?key=muid&value=${Uri.encodeComponent(muid)}';
 
   // --- Search — confirmed live (rules.md §3/§9) ---
 

@@ -34,6 +34,7 @@ void main() {
       RoutePaths.internReviewPath(id),
       '/intern/monthly-review/$escaped',
     ),
+    ('someone’s profile', RoutePaths.publicProfilePath(id), '/u/$escaped'),
   ]) {
     test('the path of $name', () => expect(path, expected));
   }

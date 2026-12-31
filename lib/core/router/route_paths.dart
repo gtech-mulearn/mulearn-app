@@ -232,7 +232,8 @@ abstract final class RoutePaths {
 
   /// Read-only view of another user's profile by muid.
   static const String publicProfile = '/u/:muid';
-  static String publicProfilePath(String muid) => '/u/$muid';
+  static String publicProfilePath(String muid) =>
+      '/u/${Uri.encodeComponent(muid)}';
 
   /// A college's public page (the dashboard's /dashboard/campus/:id).
   static const String publicCampus = '/campuses/:id';
