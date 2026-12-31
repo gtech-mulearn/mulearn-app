@@ -21,7 +21,9 @@ class InternReviewsController extends _$InternReviewsController
   Future<PagedRows<MonthlyReview>> build() {
     ref
       ..keepRecent()
-      ..watch(reviewsRepositoryProvider);
+      ..watch(reviewsRepositoryProvider)
+      // The month above the list does, and both have to say the same.
+      ..watch(indiaTodayProvider);
     return loadRows();
   }
 

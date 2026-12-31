@@ -79,6 +79,7 @@ class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
   Widget build(BuildContext context) {
     final readOnly = ref.watch(whyReadOnlyProvider);
     final month = watchUpToDate(reviewMonthProvider);
+    final list = watchUpToDate(internReviewsControllerProvider);
     return MuWorkspacePage(
       title: 'Monthly review',
       bottom: switch (month.value) {
@@ -88,7 +89,7 @@ class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
         ),
         _ => null,
       },
-      body: watchUpToDate(internReviewsControllerProvider).when(
+      body: list.when(
         skipError: true,
         skipLoadingOnReload: true,
         loading: () => const Center(child: MuDotsLoader()),
@@ -114,8 +115,13 @@ class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
                   ApiException.messageFor(error),
                   onRetry: () => _reload().ignore(),
                 ),
-                data: (month) =>
-                    _MonthCard(month, reviews: reviews, readOnly: readOnly),
+                data: (month) => _MonthCard(
+                  month,
+                  reviews: reviews,
+                  // On another day the list can still be the one from before.
+                  isLatest: !list.isReloading && !list.hasError,
+                  readOnly: readOnly,
+                ),
               ),
               if (reviews.isNotEmpty) const MuSectionEyebrow('Your reviews'),
             ],
@@ -141,12 +147,21 @@ class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
 /// The month that can be reviewed now, or the next one: how far its review
 /// is, what to do about it, and what the Lead wrote about it.
 class _MonthCard extends ConsumerWidget {
-  const _MonthCard(this.month, {required this.reviews, required this.readOnly});
+  const _MonthCard(
+    this.month, {
+    required this.reviews,
+    required this.isLatest,
+    required this.readOnly,
+  });
 
   final ReviewMonth month;
 
   /// The latest reviews.
   final List<MonthlyReview> reviews;
+
+  /// Whether they are as new as [month], so that one that isn't among them
+  /// wasn't sent.
+  final bool isLatest;
 
   /// Why the intern can't send any, if they can't.
   final String? readOnly;
@@ -159,7 +174,7 @@ class _MonthCard extends ConsumerWidget {
         .where((review) => review.id == month.reviewId)
         .firstOrNull;
     final addedOn = ref.watch(internOverviewProvider).value?.addedOn;
-    final missed = readOnly == null && addedOn != null
+    final missed = isLatest && readOnly == null && addedOn != null
         ? month.missedBefore(reviews, addedOn: addedOn)
         : null;
     return Column(

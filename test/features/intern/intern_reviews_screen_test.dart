@@ -261,6 +261,60 @@ void main() {
     expect(button(tester), isNull);
   });
 
+  group('on another day, a review that was sent on the web meanwhile', () {
+    const missed = 'You didn’t send a review for December 2026.';
+    late DateTime now;
+
+    /// They come back once the days for December are over.
+    Future<void> comeBack(WidgetTester tester) async {
+      now = DateTime.utc(2027, 1, 3, 5);
+      answerMonth('intern_review_month_closed');
+      await leaveAndComeBack(tester);
+      expect(find.text('January 2027'), findsOneWidget);
+    }
+
+    setUp(() => now = internTestNow);
+
+    testWidgets('is there, and isn’t missed before it is', (tester) async {
+      await pump(tester, clock: () => now);
+      answerList([december, november]);
+      final reply = Completer<void>();
+      adapter.holds[_list] = reply.future;
+      await comeBack(tester);
+      expect(rows(tester), [november2026]);
+      expect(find.text(missed), findsNothing);
+
+      reply.complete();
+      await settleIntern(tester);
+      expect(rows(tester), [
+        ('December 2026', 'Waiting for approval'),
+        november2026,
+      ]);
+      expect(find.text(missed), findsNothing);
+    });
+
+    testWidgets('isn’t missed when the list can’t be loaded', (tester) async {
+      await pump(tester, clock: () => now);
+      adapter.routes[_list] = (_) => internRefusal('Down.', status: 500);
+      await comeBack(tester);
+      expect(rows(tester), [november2026]);
+      expect(find.text(missed), findsNothing);
+    });
+
+    testWidgets('that there isn’t is missed, also during a pull', (
+      tester,
+    ) async {
+      await pump(tester, clock: () => now);
+      await comeBack(tester);
+      expect(find.text(missed), findsOneWidget);
+
+      adapter.holds[_list] = Completer<void>().future;
+      await pullToRefresh(tester, find.byType(CustomScrollView));
+      expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+      expect(find.text(missed), findsOneWidget);
+    });
+  });
+
   testWidgets('without any review says what will be here', (tester) async {
     answerList(const []);
     await pump(tester);

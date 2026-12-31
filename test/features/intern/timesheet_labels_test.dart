@@ -132,10 +132,12 @@ void main() {
   test('the home asks for today, on a working day, until it is logged', () {
     String? due(
       DateTime today, {
+      DateTime? now,
       Set<DateTime> logged = const {},
       TimesheetPrefill? prefill = const TimesheetPrefill(),
     }) => timesheetDueLabel(
       TimesheetDays(today: today, logged: logged, prefill: prefill),
+      now ?? today,
     );
 
     // Yesterday, still open too, isn't what the day is about.
@@ -150,5 +152,8 @@ void main() {
     expect(due(addDays(friday, 1)), isNull);
     expect(due(addDays(friday, 2)), isNull);
     expect(due(addDays(friday, 3)), 'Log today');
+    // What was loaded on another day says nothing about this one.
+    expect(due(friday, now: addDays(friday, 1)), isNull);
+    expect(due(friday, now: addDays(friday, 3)), isNull);
   });
 }

@@ -330,6 +330,33 @@ void main() {
       expect(find.text('Log today'), findsNothing);
     });
 
+    testWidgets('nor the Friday before it, before the day is loaded', (
+      tester,
+    ) async {
+      final adapter = internAdapter();
+      var now = noon(2027, 1, 1);
+      await pumpIntern(tester, adapter, '/intern', clock: () => now);
+      expect(row(tester, 'Timesheets').trailingLabel, 'Log today');
+
+      now = noon(2027, 1, 2);
+      final works = adapter.routes[list]!;
+      final reply = Completer<void>();
+      adapter.holds[list] = reply.future;
+      await leaveAndComeBack(tester);
+      expect(row(tester, 'Timesheets').trailingLabel, isNull);
+      // Nor when it can't be.
+      adapter.routes[list] = (_) => internRefusal('Down.', status: 500);
+      reply.complete();
+      await settleIntern(tester);
+      expect(row(tester, 'Timesheets').trailingLabel, isNull);
+
+      // On Monday it is asked for again.
+      now = noon(2027, 1, 4);
+      adapter.routes[list] = works;
+      await leaveAndComeBack(tester);
+      expect(row(tester, 'Timesheets').trailingLabel, 'Log today');
+    });
+
     testWidgets('not on leave', (tester) async {
       final adapter = internAdapter();
       adapter.routes['GET $internBase/timesheets/prefill/'] = (_) =>

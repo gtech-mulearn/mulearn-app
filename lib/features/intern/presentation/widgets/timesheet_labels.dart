@@ -44,9 +44,9 @@ String timesheetStanding(TimesheetDays days, {required String? readOnly}) =>
 const _nothingOnLeave = 'You’re on approved leave, so there’s nothing to log.';
 
 /// What the workspace's home says about [days]. Null when nothing is to be
-/// logged today.
-String? timesheetDueLabel(TimesheetDays days) =>
-    days.isTodayDue ? 'Log today' : null;
+/// logged [today], or when they are still those of another day.
+String? timesheetDueLabel(TimesheetDays days, DateTime today) =>
+    days.today == today && days.isTodayDue ? 'Log today' : null;
 
 /// How [day], today or yesterday, stands.
 TimesheetDayState _recent(TimesheetDays days, DateTime day) =>

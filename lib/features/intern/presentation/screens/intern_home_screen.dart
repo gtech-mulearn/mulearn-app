@@ -104,7 +104,7 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
     final today = ref.watch(indiaTodayProvider);
     final canWork = ref.watch(whyReadOnlyProvider) == null;
     final timesheetsDue = switch (watchUpToDate(timesheetDaysProvider).value) {
-      final days? => timesheetDueLabel(days),
+      final days? => timesheetDueLabel(days, today),
       _ => null,
     };
     final tasksDue = switch (watchUpToDate(allInternTasksProvider).value) {

@@ -41,7 +41,7 @@ final class InternReviewsControllerProvider
 }
 
 String _$internReviewsControllerHash() =>
-    r'7e6c0622c2901ac0c33e16fabc0bcdd6acaadd88';
+    r'2de4df73124737209bf80c4c5d42f8a7d39573d4';
 
 /// The intern's monthly reviews, page by page, the latest month first.
 
