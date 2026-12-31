@@ -475,7 +475,7 @@ void main() {
 
       expect(
         find.text(
-          'Your internship isn’t active, so you can’t change this task.',
+          'Your internship isn’t active. You can’t change this task now.',
         ),
         findsOneWidget,
       );
@@ -503,6 +503,24 @@ void main() {
       await pullToRefresh(tester, find.text('Search results page'));
       expect(find.text('Submit task'), findsOneWidget);
       expect(find.textContaining('isn’t active'), findsNothing);
+    });
+
+    testWidgets('nor before it has started', (tester) async {
+      adapter.routes['GET $internBase/timesheets/prefill/'] = (_) =>
+          FakeResponse(
+            400,
+            loadFixture('serializer/intern_timesheet_prefill_upcoming'),
+          );
+      await pump(tester, 'task-search');
+      expect(
+        find.text(
+          'Your internship starts on 01 Feb 2027. '
+          'You can’t change this task now.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(MuFilterChip), findsNothing);
+      expect(find.byType(MuButton), findsNothing);
     });
 
     testWidgets('someone in no team can only read either', (tester) async {

@@ -13,8 +13,8 @@ import 'package:mulearn_app/core/widgets/mu_markdown.dart';
 import 'package:mulearn_app/core/widgets/mu_plain_text.dart';
 import 'package:mulearn_app/features/intern/domain/entities/monthly_review.dart';
 import 'package:mulearn_app/features/intern/domain/entities/review_text.dart';
-import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_item_page.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/named_tasks.dart';
@@ -49,10 +49,10 @@ class _InternReviewScreenState extends ConsumerState<InternReviewScreen>
   Widget build(BuildContext context) {
     final mu = context.mu;
     final provider = internReviewProvider(widget.id);
-    final canWork = ref.watch(internCanWorkProvider);
+    final readOnly = ref.watch(whyReadOnlyProvider);
     final month = ref.watch(reviewMonthProvider).value;
     bool canChange(MonthlyReview review) =>
-        canWork && month != null && month.canChange(review);
+        readOnly == null && month != null && month.canChange(review);
     return InternItemPage<MonthlyReview>(
       title: 'Monthly review',
       item: watchUpToDate(provider),

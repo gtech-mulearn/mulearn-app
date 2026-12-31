@@ -17,16 +17,15 @@ String timesheetDayLabel(DateTime day, DateTime today) =>
       _ => formatDay(day),
     };
 
-/// What the intern can log now, or why there is nothing to log. [canWork] is
-/// whether their internship is active.
-String timesheetStanding(TimesheetDays days, {required bool canWork}) =>
+/// What the intern can log now, or why there is nothing to log. [readOnly] is
+/// why they can't add anything at all, if they can't.
+String timesheetStanding(TimesheetDays days, {required String? readOnly}) =>
     switch (days.prefill) {
       TimesheetPrefill(onLeave: true) => _nothingOnLeave,
       TimesheetPrefill(:final refusal?) when days.open.isNotEmpty =>
         '$refusal You can still log your last day.',
-      TimesheetPrefill(refusal: _?, lastDay: null) when !canWork =>
-        'Your internship isn’t active, so you can’t log new days.',
-      TimesheetPrefill(:final refusal?) => refusal,
+      TimesheetPrefill(:final refusal?) =>
+        '${readOnly ?? refusal} You can’t log days now.',
       _ => switch ((_recent(days, days.today), _recent(days, days.yesterday))) {
         (TimesheetDayState.open, TimesheetDayState.open) =>
           'You can log today and yesterday.',

@@ -11,6 +11,7 @@ import 'intern_test_support.dart';
 const _list = 'GET $internBase/leave/';
 const _balance = 'GET $internBase/leave/balance/';
 const _status = 'GET $internBase/overview/status/';
+const _prefill = 'GET $internBase/timesheets/prefill/';
 
 const _approved = 'Approved so far: 2 days casual.';
 
@@ -108,9 +109,7 @@ void main() {
       expect(find.text('No leave yet'), findsOneWidget);
       expect(find.textContaining('What you ask for'), findsNothing);
       expect(
-        find.text(
-          'You can’t request leave while your internship isn’t active.',
-        ),
+        find.text('Your internship isn’t active. You can’t request leave now.'),
         findsOneWidget,
       );
       expect(find.byType(MuButton), findsNothing);
@@ -125,10 +124,33 @@ void main() {
     expect(rows(tester), hasLength(4));
     expect(find.text(_approved), findsOneWidget);
     expect(
-      find.text('You can’t request leave while your internship isn’t active.'),
+      find.text('Your internship isn’t active. You can’t request leave now.'),
       findsOneWidget,
     );
     expect(find.byType(MuButton), findsNothing);
+  });
+
+  testWidgets('before the internship starts nothing can be asked for', (
+    tester,
+  ) async {
+    final started = adapter.routes[_prefill]!;
+    adapter.routes[_prefill] = (_) => FakeResponse(
+      400,
+      loadFixture('serializer/intern_timesheet_prefill_upcoming'),
+    );
+    await pump(tester);
+    expect(
+      find.text(
+        'Your internship starts on 01 Feb 2027. You can’t request leave now.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(MuButton), findsNothing);
+
+    adapter.routes[_prefill] = started;
+    await pullToRefresh(tester, find.text(_approved));
+    expect(find.textContaining('starts on'), findsNothing);
+    expect(find.widgetWithText(MuButton, 'Request leave'), findsOneWidget);
   });
 
   group('a failure', () {

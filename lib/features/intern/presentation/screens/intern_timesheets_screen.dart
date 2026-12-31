@@ -22,6 +22,7 @@ import 'package:mulearn_app/features/intern/domain/entities/timesheet_day_state.
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_days.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/timesheet_labels.dart';
 
 /// The intern's daily timesheets: what can be logged now, a calendar of the
@@ -136,7 +137,7 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
               data: (days) => Text(
                 timesheetStanding(
                   days,
-                  canWork: ref.watch(internCanWorkProvider),
+                  readOnly: ref.watch(whyReadOnlyProvider),
                 ),
                 style: mu.text.body.copyWith(color: mu.colors.ink2),
               ),

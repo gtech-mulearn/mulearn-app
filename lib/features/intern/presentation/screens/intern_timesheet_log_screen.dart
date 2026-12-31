@@ -20,8 +20,8 @@ import 'package:mulearn_app/features/intern/domain/entities/timesheet_days.dart'
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_draft.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_task_choice.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_text.dart';
-import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/timesheet_labels.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/timesheet_tasks_field.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/timesheet_text_form.dart';
@@ -74,7 +74,7 @@ class _InternTimesheetLogScreenState
             title: 'Nothing to log',
             description: timesheetStanding(
               days,
-              canWork: ref.watch(internCanWorkProvider),
+              readOnly: ref.watch(whyReadOnlyProvider),
             ),
             action: MuButton(
               label: 'See your timesheets',

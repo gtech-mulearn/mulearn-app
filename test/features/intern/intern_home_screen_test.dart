@@ -42,7 +42,7 @@ void main() {
     expect(find.text('Intern since November 2026'), findsOneWidget);
     expect(find.bySemanticsLabel('Intern karma, 168'), findsOneWidget);
     expect(find.bySemanticsLabel('Tasks completed, 6'), findsOneWidget);
-    expect(find.textContaining('no longer active'), findsNothing);
+    expect(find.textContaining('isn’t active'), findsNothing);
     semantics.dispose();
   });
 
@@ -58,7 +58,7 @@ void main() {
       'INACTIVE',
       'Inactive',
       MuPillTone.neutral,
-      'Your internship is no longer active.',
+      'Your internship isn’t active.',
     ),
   ]) {
     testWidgets('$wire says what it means', (tester) async {
@@ -71,6 +71,38 @@ void main() {
       expect(find.text(meaning), findsOneWidget);
     });
   }
+
+  testWidgets('before the internship starts it says when it does', (
+    tester,
+  ) async {
+    // The backend calls them active, since the day they were added.
+    final adapter = internAdapter();
+    adapter.routes['GET $internBase/timesheets/prefill/'] = (_) => FakeResponse(
+      400,
+      loadFixture('serializer/intern_timesheet_prefill_upcoming'),
+    );
+    await pumpIntern(tester, adapter, '/intern');
+
+    expect(find.text('Your internship starts on 01 Feb 2027.'), findsOneWidget);
+    expect(find.text('Pixel Pioneers'), findsOneWidget);
+    expect(find.textContaining('Intern since'), findsNothing);
+    // Neither a status nor anything to do.
+    expect(find.byType(MuPill), findsNothing);
+  });
+
+  testWidgets('after the internship it says when it ended', (tester) async {
+    final adapter = internAdapter();
+    answer(adapter, {'status': 'INACTIVE'});
+    adapter.routes['GET $internBase/timesheets/prefill/'] = (_) => FakeResponse(
+      400,
+      loadFixture('serializer/intern_timesheet_prefill_ended'),
+    );
+    await pumpIntern(tester, adapter, '/intern');
+
+    expect(find.text('Your internship ended on 05 Jan 2027.'), findsOneWidget);
+    expect(find.text('Inactive'), findsOneWidget);
+    expect(find.text('Intern since November 2026'), findsOneWidget);
+  });
 
   testWidgets('a status the app doesn’t know is left out, not shown raw', (
     tester,

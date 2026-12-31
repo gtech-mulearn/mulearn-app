@@ -63,8 +63,9 @@ void main() {
   });
 
   group('what there is to do about a month', () {
-    String? note(ReviewMonth month, {bool canWork = true}) =>
-        reviewMonthNote(month, canWork: canWork);
+    const ended = 'Your internship ended on 05 Jan 2027.';
+    String? note(ReviewMonth month, {String? readOnly}) =>
+        reviewMonthNote(month, readOnly: readOnly);
 
     test('nothing was sent for', () {
       expect(
@@ -78,8 +79,8 @@ void main() {
       );
       for (final month in [open, open.copyWith(isOpen: false)]) {
         expect(
-          note(month, canWork: false),
-          'You can’t send a review while your internship isn’t active.',
+          note(month, readOnly: ended),
+          '$ended You can’t send a review now.',
         );
       }
     });
@@ -92,7 +93,7 @@ void main() {
       );
       const tooLate = 'Your Lead decides on it. It can’t be changed any more.';
       expect(note(sent(ReviewStatus.pending, isOpen: false)), tooLate);
-      expect(note(sent(ReviewStatus.pending), canWork: false), tooLate);
+      expect(note(sent(ReviewStatus.pending), readOnly: ended), tooLate);
     });
 
     test('whose review was sent back', () {
@@ -103,7 +104,7 @@ void main() {
       );
       const tooLate = 'It can’t be sent again any more.';
       expect(note(sent(ReviewStatus.rejected, isOpen: false)), tooLate);
-      expect(note(sent(ReviewStatus.rejected), canWork: false), tooLate);
+      expect(note(sent(ReviewStatus.rejected), readOnly: ended), tooLate);
     });
 
     test('that is done, or is in a state the app doesn’t know', () {

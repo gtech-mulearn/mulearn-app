@@ -19,6 +19,7 @@ import 'package:mulearn_app/features/intern/domain/entities/review_month.dart';
 import 'package:mulearn_app/features/intern/domain/entities/review_status.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/review_button.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/review_labels.dart';
@@ -47,7 +48,7 @@ class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
 
   Future<void> _reload() => reloadInWorkspace(ref, () {
     _reviews.reload();
-    ref.invalidate(internOverviewProvider);
+    invalidateWhyReadOnly(ref.invalidate);
     return Future.wait([
       ref.read(internReviewsControllerProvider.future),
       ref.read(reviewMonthProvider.future),
@@ -81,12 +82,12 @@ class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
 
   @override
   Widget build(BuildContext context) {
-    final canWork = ref.watch(internCanWorkProvider);
+    final readOnly = ref.watch(whyReadOnlyProvider);
     final month = watchUpToDate(reviewMonthProvider);
     return MuWorkspacePage(
       title: 'Monthly review',
       bottom: switch (month.value) {
-        final month? when canWork && month.canWrite => ReviewButton(
+        final month? when readOnly == null && month.canWrite => ReviewButton(
           month.status,
           onPressed: () => unawaited(_write()),
         ),
@@ -119,7 +120,7 @@ class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
                   onRetry: () => _reload().ignore(),
                 ),
                 data: (month) =>
-                    _MonthCard(month, reviews: reviews, canWork: canWork),
+                    _MonthCard(month, reviews: reviews, readOnly: readOnly),
               ),
               if (reviews.isNotEmpty) const MuSectionEyebrow('Your reviews'),
             ],
@@ -146,13 +147,15 @@ class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
 /// The month that can be reviewed now, or the next one: how far its review
 /// is, what to do about it, and what the Lead wrote when they sent it back.
 class _MonthCard extends ConsumerWidget {
-  const _MonthCard(this.month, {required this.reviews, required this.canWork});
+  const _MonthCard(this.month, {required this.reviews, required this.readOnly});
 
   final ReviewMonth month;
 
   /// The latest reviews.
   final List<MonthlyReview> reviews;
-  final bool canWork;
+
+  /// Why the intern can't send any, if they can't.
+  final String? readOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -178,7 +181,7 @@ class _MonthCard extends ConsumerWidget {
                   icon: reviewStatusLook(status).icon,
                 ),
               ],
-              if (reviewMonthNote(month, canWork: canWork)
+              if (reviewMonthNote(month, readOnly: readOnly)
                   case final note?) ...[
                 const SizedBox(height: MuSpacing.space2),
                 Text(note, style: body),
@@ -204,9 +207,9 @@ class _MonthCard extends ConsumerWidget {
 
   /// The month before, once it is too late for its review, if there is none.
   /// Not for someone who wasn't there yet when it began, on [addedOn], or who
-  /// isn't there any more.
+  /// isn't there now.
   DateTime? _missed(DateTime? addedOn) {
-    if (!canWork || month.isOpen || addedOn == null) return null;
+    if (readOnly != null || month.isOpen || addedOn == null) return null;
     final last = firstOfMonth(addDays(month.month, -1));
     return addedOn.isBefore(last) &&
             reviews.every((review) => review.month != last)

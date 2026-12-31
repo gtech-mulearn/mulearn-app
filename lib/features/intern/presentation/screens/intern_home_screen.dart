@@ -22,6 +22,7 @@ import 'package:mulearn_app/features/intern/domain/entities/intern_status.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_status_pill.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/review_labels.dart';
 
@@ -65,8 +66,9 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
         days != null &&
         days.today.weekday <= DateTime.friday &&
         days.open.contains(days.today);
+    final readOnly = ref.watch(whyReadOnlyProvider);
     final reviewDue = switch (watchUpToDate(reviewMonthProvider).value) {
-      final month? when ref.watch(internCanWorkProvider) => reviewDueLabel(
+      final month? when readOnly == null => reviewDueLabel(
         month,
         ref.watch(indiaTodayProvider),
       ),
@@ -99,7 +101,7 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
                   ),
                   data: (overview) => overview == null
                       ? const _NoTeamCard()
-                      : _Standing(overview),
+                      : _Standing(overview, readOnly: readOnly),
                 ),
             HubGroup(
               'Your work',
@@ -212,20 +214,28 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
 
 /// The status and team, what an unusual status means, and the totals.
 class _Standing extends StatelessWidget {
-  const _Standing(this.overview);
+  const _Standing(this.overview, {required this.readOnly});
 
   final InternOverview overview;
+
+  /// Why the intern can't add or change anything now, if they can't.
+  final String? readOnly;
 
   @override
   Widget build(BuildContext context) {
     final mu = context.mu;
-    final status = overview.status;
-    final meaning = switch (status) {
-      InternStatus.atRisk => 'Your Lead has flagged you as at risk.',
-      InternStatus.onLeave => 'You’re on approved leave.',
-      InternStatus.inactive => 'Your internship is no longer active.',
-      InternStatus.active || null => null,
-    };
+    // From the day they are added the backend calls an intern active, also
+    // before the internship starts.
+    final statusHolds =
+        readOnly == null || overview.status == InternStatus.inactive;
+    final status = statusHolds ? overview.status : null;
+    final meaning =
+        readOnly ??
+        switch (status) {
+          InternStatus.atRisk => 'Your Lead has flagged you as at risk.',
+          InternStatus.onLeave => 'You’re on approved leave.',
+          _ => null,
+        };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -243,7 +253,7 @@ class _Standing extends StatelessWidget {
           const SizedBox(height: MuSpacing.space2),
           Text(meaning, style: mu.text.body.copyWith(color: mu.colors.ink2)),
         ],
-        if (overview.addedOn case final since?) ...[
+        if (overview.addedOn case final since? when statusHolds) ...[
           const SizedBox(height: MuSpacing.space1),
           Text('Intern since ${formatMonth(since)}', style: mu.text.caption),
         ],

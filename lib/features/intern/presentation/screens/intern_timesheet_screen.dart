@@ -12,7 +12,9 @@ import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/mu_plain_text.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
+import 'package:mulearn_app/features/intern/domain/entities/timesheet_prefill.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_item_page.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/named_tasks.dart';
@@ -56,20 +58,19 @@ class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
     final mu = context.mu;
     final provider = internTimesheetProvider(widget.id);
     final today = ref.watch(indiaTodayProvider);
-    // While it isn't known, the backend decides.
-    final takesChanges =
-        ref.watch(timesheetPrefillProvider).value?.takesChanges ?? true;
+    // Those of the last days can be changed even after the internship.
+    final readOnly = switch (ref.watch(timesheetPrefillProvider).value) {
+      TimesheetPrefill(takesChanges: false) => ref.watch(whyReadOnlyProvider),
+      _ => null,
+    };
     return InternItemPage<InternTimesheet>(
       title: 'Timesheet',
       item: watchUpToDate(provider),
-      reload: () {
-        ref.invalidate(timesheetPrefillProvider);
-        return ref.refresh(provider.future);
-      },
+      reload: () => ref.refresh(provider.future),
       missingTitle: 'Timesheet not found',
       missingText: 'It may belong to another account.',
       orGoTo: RoutePaths.internTimesheets,
-      bottom: (sheet) => takesChanges && sheet.isEditable(today)
+      bottom: (sheet) => readOnly == null && sheet.isEditable(today)
           ? MuButton(
               label: 'Edit',
               icon: LucideIcons.pencil,
@@ -89,10 +90,10 @@ class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
         Text(
           !sheet.isEditable(today)
               ? 'It can’t be changed any more.'
-              : takesChanges
+              : readOnly == null
               ? 'You can change it until the end of '
                     '${formatDay(sheet.editableUntil)}.'
-              : 'You can’t change it while your internship isn’t active.',
+              : '$readOnly You can’t change it now.',
           style: mu.text.caption,
         ),
         if (sheet.reviewNote case final note?) ...[

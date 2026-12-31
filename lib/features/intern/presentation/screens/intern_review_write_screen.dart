@@ -17,8 +17,8 @@ import 'package:mulearn_app/features/intern/domain/entities/month_rating.dart';
 import 'package:mulearn_app/features/intern/domain/entities/review_month.dart';
 import 'package:mulearn_app/features/intern/domain/entities/review_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/review_text.dart';
-import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/named_tasks.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/review_labels.dart';
@@ -43,9 +43,10 @@ class _InternReviewWriteScreenState
   @override
   Widget build(BuildContext context) {
     final loaded = ref.watch(reviewFormProvider);
-    final canWork = ref.watch(internCanWorkProvider);
+    final readOnly = ref.watch(whyReadOnlyProvider);
     if (loaded.value case final start?
-        when _form.currentState != null || canWork && start.month.canWrite) {
+        when _form.currentState != null ||
+            readOnly == null && start.month.canWrite) {
       return _ReviewForm(start, key: _form);
     }
     return MuWorkspacePage(
@@ -64,7 +65,7 @@ class _InternReviewWriteScreenState
             variant: MuStateVariant.noTasks,
             title: 'Nothing to send now',
             description: start.month.reviewId == null
-                ? reviewMonthNote(start.month, canWork: canWork)
+                ? reviewMonthNote(start.month, readOnly: readOnly)
                 : 'You’ve sent your review for '
                       '${formatMonth(start.month.month)} already.',
             action: MuButton(
@@ -338,7 +339,7 @@ class _Top extends StatelessWidget {
     final text =
         closed ??
         (review == null
-            ? reviewMonthNote(month, canWork: true)
+            ? reviewMonthNote(month, readOnly: null)
             : reviewNextStep(review.status, until: month.closesOn));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

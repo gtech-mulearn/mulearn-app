@@ -29,7 +29,7 @@ void main() {
       Set<DateTime> logged = const {},
       TimesheetPrefill? prefill = const TimesheetPrefill(),
       List<DateTime> leave = const [],
-      bool canWork = true,
+      String? readOnly,
     }) => timesheetStanding(
       TimesheetDays(
         today: today,
@@ -46,7 +46,7 @@ void main() {
             ),
         ],
       ),
-      canWork: canWork,
+      readOnly: readOnly,
     );
 
     test('today and yesterday, each once', () {
@@ -88,7 +88,10 @@ void main() {
 
     test('nothing before an internship starts, in the backend’s words', () {
       const text = 'Your internship starts on 01 Feb 2027.';
-      expect(standing(prefill: const TimesheetPrefill(refusal: text)), text);
+      expect(
+        standing(prefill: const TimesheetPrefill(refusal: text)),
+        '$text You can’t log days now.',
+      );
     });
 
     test('the last day, on the day after it', () {
@@ -98,27 +101,31 @@ void main() {
         standing(prefill: ended),
         '$text You can still log your last day.',
       );
-      expect(standing(prefill: ended, logged: {yesterday}), text);
+      const nothing = '$text You can’t log days now.';
+      expect(standing(prefill: ended, logged: {yesterday}), nothing);
       expect(
         standing(
           prefill: TimesheetPrefill(
             refusal: text,
             lastDay: addDays(today, -20),
           ),
-          canWork: false,
+          readOnly: text,
         ),
-        text,
+        nothing,
       );
     });
 
     test('nothing for someone who isn’t active any more', () {
       const refused = TimesheetPrefill(refusal: 'Not an active intern.');
       expect(
-        standing(prefill: refused, canWork: false),
-        'Your internship isn’t active, so you can’t log new days.',
+        standing(prefill: refused, readOnly: 'Your internship isn’t active.'),
+        'Your internship isn’t active. You can’t log days now.',
       );
       // Not known here why: then the backend's words are the best there are.
-      expect(standing(prefill: refused), 'Not an active intern.');
+      expect(
+        standing(prefill: refused),
+        'Not an active intern. You can’t log days now.',
+      );
     });
   });
 }

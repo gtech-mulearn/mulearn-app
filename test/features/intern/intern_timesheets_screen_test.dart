@@ -372,7 +372,7 @@ void main() {
         );
       await pump(tester);
       expect(
-        find.text('Your internship isn’t active, so you can’t log new days.'),
+        find.text('Your internship isn’t active. You can’t log days now.'),
         findsOneWidget,
       );
       expect(find.byType(MuButton), findsNothing);
@@ -390,7 +390,9 @@ void main() {
       await pump(tester, clock: () => noon(2027, 1, 12));
 
       expect(
-        find.text('Your internship ended on 05 Jan 2027.'),
+        find.text(
+          'Your internship ended on 05 Jan 2027. You can’t log days now.',
+        ),
         findsOneWidget,
       );
       expect(find.byType(MuButton), findsNothing);

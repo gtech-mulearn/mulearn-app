@@ -15,8 +15,8 @@ import 'package:mulearn_app/core/widgets/mu_paged_list.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/core/widgets/opens_rows.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_leave.dart';
-import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/leave_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/leave_labels.dart';
 
 /// The intern's leave: how much was approved so far, and every request with
@@ -31,14 +31,11 @@ class InternLeavesScreen extends ConsumerStatefulWidget {
 
 class _InternLeavesScreenState extends ConsumerState<InternLeavesScreen>
     with HidesOutdated<InternLeavesScreen>, OpensRows<InternLeavesScreen> {
-  static const _notActive =
-      'You can’t request leave while your internship isn’t active.';
-
   LeaveActions get _leave => ref.read(leaveActionsProvider.notifier);
 
   Future<void> _reload() => reloadInWorkspace(ref, () {
     _leave.reload();
-    ref.invalidate(internOverviewProvider);
+    invalidateWhyReadOnly(ref.invalidate);
     return Future.wait([
       ref.read(internLeavesControllerProvider.future),
       ref.read(leaveDaysApprovedProvider.future),
@@ -62,10 +59,13 @@ class _InternLeavesScreenState extends ConsumerState<InternLeavesScreen>
 
   @override
   Widget build(BuildContext context) {
-    final canWork = ref.watch(internCanWorkProvider);
+    final readOnly = switch (ref.watch(whyReadOnlyProvider)) {
+      final reason? => '$reason You can’t request leave now.',
+      null => null,
+    };
     return MuWorkspacePage(
       title: 'Leave',
-      bottom: canWork
+      bottom: readOnly == null
           ? MuButton(
               label: 'Request leave',
               icon: LucideIcons.plus,
@@ -90,9 +90,9 @@ class _InternLeavesScreenState extends ConsumerState<InternLeavesScreen>
             header: [
               if (leaves.isNotEmpty) ...[
                 _DaysApproved(onRetry: () => _reload().ignore()),
-                if (!canWork) ...[
+                if (readOnly != null) ...[
                   const SizedBox(height: MuSpacing.space2),
-                  Text(_notActive, style: context.mu.text.body),
+                  Text(readOnly, style: context.mu.text.body),
                 ],
                 const SizedBox(height: MuSpacing.space3),
               ],
@@ -101,10 +101,10 @@ class _InternLeavesScreenState extends ConsumerState<InternLeavesScreen>
               variant: MuStateVariant.noTasks,
               size: MuStateSize.sm,
               title: 'No leave yet',
-              description: canWork
-                  ? 'What you ask for shows up here, with what your Lead '
-                        'decides.'
-                  : _notActive,
+              description:
+                  readOnly ??
+                  'What you ask for shows up here, with what your Lead '
+                      'decides.',
             ),
             itemBuilder: (context, leave, i) => _LeaveRow(
               leave,

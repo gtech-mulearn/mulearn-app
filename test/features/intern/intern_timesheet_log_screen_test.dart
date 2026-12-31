@@ -245,7 +245,12 @@ void main() {
         loadFixture('serializer/intern_timesheet_prefill_upcoming'),
       );
       await pump(tester);
-      expect(find.text('Your internship starts on 01 Feb 2027.'), findsOne);
+      expect(
+        find.text(
+          'Your internship starts on 01 Feb 2027. You can’t log days now.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('any more, since the page below was loaded', (tester) async {

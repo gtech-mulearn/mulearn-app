@@ -818,7 +818,7 @@ void main() {
       );
       await check(
         tester,
-        'You can’t send a review while your internship isn’t active.',
+        'Your internship isn’t active. You can’t send a review now.',
       );
     });
   });

@@ -18,8 +18,8 @@ import 'package:mulearn_app/core/widgets/mu_plain_text.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/task_appraisal.dart';
-import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_tasks_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_item_page.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_task_labels.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
@@ -98,7 +98,7 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
   @override
   Widget build(BuildContext context) {
     final provider = internTaskControllerProvider(widget.id);
-    final canWork = ref.watch(internCanWorkProvider);
+    final readOnly = ref.watch(whyReadOnlyProvider);
     return InternItemPage<InternTask>(
       title: 'Task',
       item: watchUpToDate(provider),
@@ -108,7 +108,7 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
           'Your Lead may have deleted it, or given it to someone else.',
       orGoTo: RoutePaths.internTasks,
       bottom: (task) => switch (task) {
-        _ when !canWork || task.isVerified => null,
+        _ when readOnly != null || task.isVerified => null,
         _ when task.isOpen => MuButton(
           label: 'Submit task',
           icon: LucideIcons.send,
@@ -125,10 +125,10 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
       },
       builder: (task) => [
         _Heading(task),
-        if (!canWork && !task.isVerified) ...[
+        if (readOnly != null && !task.isVerified) ...[
           const SizedBox(height: MuSpacing.space3),
           Text(
-            'Your internship isn’t active, so you can’t change this task.',
+            '$readOnly You can’t change this task now.',
             style: context.mu.text.body,
           ),
         ],
@@ -137,7 +137,7 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
           const SizedBox(height: MuSpacing.space4),
           LeadRemarkCard(remark),
         ],
-        if (canWork && task.isOpen) ...[
+        if (readOnly == null && task.isOpen) ...[
           const MuSectionEyebrow('Mark as'),
           Wrap(
             spacing: MuSpacing.space2,

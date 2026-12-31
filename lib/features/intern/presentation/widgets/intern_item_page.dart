@@ -10,7 +10,7 @@ import 'package:mulearn_app/core/utils/showing_retry.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
-import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 
 /// The page of one of the intern's records: a loader, what went wrong with a
 /// Retry, "not found" with a way back, or the record, which can be pulled
@@ -52,7 +52,7 @@ class InternItemPage<T extends Object> extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     Future<void> reloadPage() => reloadInWorkspace(ref, () {
       // It says whether the intern can change the record.
-      ref.invalidate(internOverviewProvider);
+      invalidateWhyReadOnly(ref.invalidate);
       return reload();
     });
     // Also when it goes missing while it is on screen.

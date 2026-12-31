@@ -66,17 +66,15 @@ String? reviewNextStep(ReviewStatus? status, {required DateTime? until}) =>
     };
 
 /// What there is to do about the review of [month]. Null when its status says
-/// it all. [canWork] is whether the internship is active.
-String? reviewMonthNote(ReviewMonth month, {required bool canWork}) {
+/// it all. [readOnly] is why the intern can't send any, if they can't.
+String? reviewMonthNote(ReviewMonth month, {required String? readOnly}) {
   if (month.reviewId != null) {
     return reviewNextStep(
       month.status,
-      until: canWork && month.isOpen ? month.closesOn : null,
+      until: readOnly == null && month.isOpen ? month.closesOn : null,
     );
   }
-  if (!canWork) {
-    return 'You can’t send a review while your internship isn’t active.';
-  }
+  if (readOnly != null) return '$readOnly You can’t send a review now.';
   return month.isOpen
       ? 'Look back at your month. You can send your review until the end of '
             '${formatDay(month.closesOn)}.'

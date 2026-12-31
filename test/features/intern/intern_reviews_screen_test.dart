@@ -11,6 +11,7 @@ import 'intern_test_support.dart';
 const _list = 'GET $internBase/monthly-reviews/';
 const _month = 'GET $internBase/monthly-reviews/prefill/';
 const _status = 'GET $internBase/overview/status/';
+const _prefill = 'GET $internBase/timesheets/prefill/';
 
 /// The month that can be reviewed, and what became of the reviews before.
 /// Today is Wednesday 30 December 2026: December can be reviewed until
@@ -209,9 +210,7 @@ void main() {
       await pump(tester);
       expect(find.text(missed), findsNothing);
       expect(
-        find.text(
-          'You can’t send a review while your internship isn’t active.',
-        ),
+        find.text('Your internship isn’t active. You can’t send a review now.'),
         findsOneWidget,
       );
     });
@@ -257,10 +256,31 @@ void main() {
     await pump(tester);
     expect(rows(tester), [november2026]);
     expect(
-      find.text('You can’t send a review while your internship isn’t active.'),
+      find.text('Your internship isn’t active. You can’t send a review now.'),
       findsOneWidget,
     );
     expect(button(tester), isNull);
+  });
+
+  testWidgets('before the internship starts none can be sent', (tester) async {
+    final started = adapter.routes[_prefill]!;
+    adapter.routes[_prefill] = (_) => FakeResponse(
+      400,
+      loadFixture('serializer/intern_timesheet_prefill_upcoming'),
+    );
+    await pump(tester);
+    expect(
+      find.text(
+        'Your internship starts on 01 Feb 2027. You can’t send a review now.',
+      ),
+      findsOneWidget,
+    );
+    expect(button(tester), isNull);
+
+    adapter.routes[_prefill] = started;
+    await pullToRefresh(tester, find.text('December 2026'));
+    expect(find.textContaining('starts on'), findsNothing);
+    expect(button(tester)?.label, 'Write your review');
   });
 
   testWidgets('one in a state the app doesn’t know is still there', (

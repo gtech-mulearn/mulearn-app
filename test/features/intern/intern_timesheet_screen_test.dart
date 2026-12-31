@@ -221,7 +221,7 @@ void main() {
         await pump(tester);
         expect(edit, offered ? findsOneWidget : findsNothing);
         expect(
-          find.text('You can’t change it while your internship isn’t active.'),
+          find.text('Not an active intern. You can’t change it now.'),
           offered ? findsNothing : findsOneWidget,
         );
       });
