@@ -2,36 +2,45 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/reload_in_workspace.dart';
-import 'package:mulearn_app/core/utils/count_format.dart';
-import 'package:mulearn_app/core/utils/date_format.dart';
+import 'package:mulearn_app/core/session/session_providers.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/utils/showing_retry.dart';
 import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/hub_group.dart';
+import 'package:mulearn_app/core/widgets/hub_section.dart';
 import 'package:mulearn_app/core/widgets/hub_title.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
-import 'package:mulearn_app/features/intern/domain/entities/intern_overview.dart';
-import 'package:mulearn_app/features/intern/domain/entities/intern_status.dart';
+import 'package:mulearn_app/core/widgets/opens_rows.dart';
+import 'package:mulearn_app/features/intern/domain/entities/intern_activity.dart';
+import 'package:mulearn_app/features/intern/domain/entities/ranked_intern.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/intern_activity_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/intern_leaderboard_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/intern_tasks_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
-import 'package:mulearn_app/features/intern/presentation/widgets/intern_status_pill.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/activity_row.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/intern_standing.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/intern_task_labels.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/opens_activity.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/rank_entry.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/review_labels.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/timesheet_labels.dart';
 
 /// The program's handbook, the dashboard's link.
 final _playbook = Uri.parse('https://mulearn.org/r/internplaybook');
 
-/// The intern workspace's home: where you stand (status, team, karma), then
-/// the rest of the workspace in groups ([HubGroup]). Loads on open and on
-/// pull-to-refresh.
+/// The intern workspace's home: where you stand, what there is to do, the way
+/// to each page, and the latest of what you did and of the leaderboard.
+/// Loads on open and on pull-to-refresh.
 class InternHomeScreen extends ConsumerStatefulWidget {
   const InternHomeScreen({super.key});
 
@@ -40,40 +49,81 @@ class InternHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
-    with HidesOutdated<InternHomeScreen> {
-  /// Opens a page of the workspace. What was logged or sent there isn't to be
-  /// done any more, also when that can't be loaded again.
-  Future<void> _open(String path) async {
-    final days = ref.read(timesheetDaysProvider);
-    final month = ref.read(reviewMonthProvider);
-    await context.push<void>(path);
+    with
+        HidesOutdated<InternHomeScreen>,
+        OpensRows<InternHomeScreen>,
+        OpensActivity<InternHomeScreen> {
+  static final _activity = internActivityControllerProvider(null);
+
+  /// What says that there is something to do.
+  static final List<ProviderListenable<AsyncValue<Object?>>> _toDo = [
+    timesheetDaysProvider,
+    reviewMonthProvider,
+    allInternTasksProvider,
+  ];
+
+  /// Goes to another page with [open], until that has closed. What was logged,
+  /// sent or submitted meanwhile isn't to be done any more, also when
+  /// [changing], where it shows, can't be loaded again.
+  Future<void> _visit(
+    Future<void> Function() open, {
+    required List<ProviderListenable<AsyncValue<Object?>>> changing,
+  }) async {
+    final before = [for (final each in changing) ref.read(each)];
+    await open();
     if (!mounted) return;
-    hideIfReloaded(timesheetDaysProvider, since: days);
-    hideIfReloaded(reviewMonthProvider, since: month);
+    for (final (i, each) in changing.indexed) {
+      hideIfReloaded(each, since: before[i]);
+    }
   }
+
+  void _open(String path) => unawaited(
+    _visit(() => context.push<void>(path), changing: [..._toDo, _activity]),
+  );
+
+  void _openActivity(InternActivity activity) => unawaited(
+    // This looks after the activity itself.
+    _visit(
+      () => openActivity(activity, list: () => _activity),
+      changing: _toDo,
+    ),
+  );
 
   Future<void> _reload() => reloadInWorkspace(ref, () {
     ref.read(timesheetActionsProvider.notifier).reload();
     ref.read(reviewActionsProvider.notifier).reload();
-    return ref.refresh(internOverviewProvider.future);
+    ref
+      ..invalidate(internOverviewProvider)
+      ..invalidate(internTasksControllerProvider)
+      ..invalidate(internRankProvider)
+      ..invalidate(internLeaderboardControllerProvider);
+    return Future.wait<void>([
+      ref.read(internOverviewProvider.future),
+      ref.read(internRankProvider.future),
+      ref.read(timesheetDaysProvider.future),
+      ref.read(reviewMonthProvider.future),
+      ref.read(_activity.future),
+      ref.read(topInternsProvider.future),
+    ]);
   });
 
   @override
   Widget build(BuildContext context) {
-    final days = watchUpToDate(timesheetDaysProvider).value;
-    // Weekends count when they are logged, but nobody has to.
-    final logToday =
-        days != null &&
-        days.today.weekday <= DateTime.friday &&
-        days.open.contains(days.today);
-    final readOnly = ref.watch(whyReadOnlyProvider);
-    final reviewDue = switch (watchUpToDate(reviewMonthProvider).value) {
-      final month? when readOnly == null => reviewDueLabel(
-        month,
-        ref.watch(indiaTodayProvider),
-      ),
+    final today = ref.watch(indiaTodayProvider);
+    final canWork = ref.watch(whyReadOnlyProvider) == null;
+    final timesheetsDue = switch (watchUpToDate(timesheetDaysProvider).value) {
+      final days? => timesheetDueLabel(days),
       _ => null,
     };
+    final tasksDue = switch (watchUpToDate(allInternTasksProvider).value) {
+      final tasks? when canWork => tasksDueLabel(tasks.paged.items, today),
+      _ => null,
+    };
+    final reviewDue = switch (watchUpToDate(reviewMonthProvider).value) {
+      final month? when canWork => reviewDueLabel(month, today),
+      _ => null,
+    };
+    void retry() => _reload().ignore();
     return MuWorkspacePage(
       body: MuRefresh(
         onRefresh: _reload,
@@ -85,24 +135,7 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
           children: [
             const HubTitle('Intern workspace'),
             const SizedBox(height: MuSpacing.space3),
-            ref
-                .watch(internOverviewProvider)
-                .showingRetry
-                .when(
-                  skipError: true,
-                  skipLoadingOnReload: true,
-                  loading: () => const SizedBox(
-                    height: 96,
-                    child: Center(child: MuDotsLoader()),
-                  ),
-                  error: (e, _) => MuRetryLine(
-                    ApiException.messageFor(e),
-                    onRetry: () => _reload().ignore(),
-                  ),
-                  data: (overview) => overview == null
-                      ? const _NoTeamCard()
-                      : _Standing(overview, readOnly: readOnly),
-                ),
+            InternStanding(onRetry: retry),
             HubGroup(
               'Your work',
               rows: [
@@ -111,18 +144,18 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
                   tone: MuFeedTone.event,
                   title: 'Timesheets',
                   caption: 'What you did each day',
-                  status: logToday ? 'Log today' : null,
+                  status: timesheetsDue,
                   urgent: false,
-                  onTap: () => unawaited(_open(RoutePaths.internTimesheets)),
+                  onTap: () => _open(RoutePaths.internTimesheets),
                 ),
                 (
                   icon: LucideIcons.listChecks,
                   tone: MuFeedTone.event,
                   title: 'Tasks',
                   caption: 'What your Lead assigned to you',
-                  status: null,
-                  urgent: false,
-                  onTap: () => unawaited(_open(RoutePaths.internTasks)),
+                  status: tasksDue,
+                  urgent: tasksDue != null,
+                  onTap: () => _open(RoutePaths.internTasks),
                 ),
                 (
                   icon: LucideIcons.lineChart,
@@ -132,7 +165,7 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
                   status: reviewDue,
                   // There are only a few days for it.
                   urgent: reviewDue != null,
-                  onTap: () => unawaited(_open(RoutePaths.internReviews)),
+                  onTap: () => _open(RoutePaths.internReviews),
                 ),
                 (
                   icon: LucideIcons.calendarOff,
@@ -141,35 +174,12 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
                   caption: 'Ask for days off',
                   status: null,
                   urgent: false,
-                  onTap: () => unawaited(_open(RoutePaths.internLeaves)),
+                  onTap: () => _open(RoutePaths.internLeaves),
                 ),
               ],
             ),
             HubGroup(
-              'Progress',
-              rows: [
-                (
-                  icon: LucideIcons.activity,
-                  tone: MuFeedTone.event,
-                  title: 'Activity',
-                  caption: 'What you logged, sent and submitted',
-                  status: null,
-                  urgent: false,
-                  onTap: () => unawaited(_open(RoutePaths.internActivity)),
-                ),
-                (
-                  icon: LucideIcons.zap,
-                  tone: MuFeedTone.karma,
-                  title: 'Karma history',
-                  caption: 'What brought you karma',
-                  status: null,
-                  urgent: false,
-                  onTap: () => unawaited(_open(RoutePaths.internKarma)),
-                ),
-              ],
-            ),
-            HubGroup(
-              'People',
+              'Your internship',
               rows: [
                 (
                   icon: LucideIcons.users,
@@ -178,22 +188,17 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
                   caption: 'Who you work with',
                   status: null,
                   urgent: false,
-                  onTap: () => unawaited(_open(RoutePaths.internTeam)),
+                  onTap: () => _open(RoutePaths.internTeam),
                 ),
                 (
-                  icon: LucideIcons.trophy,
+                  icon: LucideIcons.zap,
                   tone: MuFeedTone.karma,
-                  title: 'Leaderboard',
-                  caption: 'Where interns stand by karma',
+                  title: 'Karma history',
+                  caption: 'What brought you karma',
                   status: null,
                   urgent: false,
-                  onTap: () => unawaited(_open(RoutePaths.internLeaderboard)),
+                  onTap: () => _open(RoutePaths.internKarma),
                 ),
-              ],
-            ),
-            HubGroup(
-              'Help',
-              rows: [
                 (
                   icon: LucideIcons.bookOpen,
                   tone: MuFeedTone.neutral,
@@ -205,6 +210,26 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
                 ),
               ],
             ),
+            HubSection(
+              'Recent activity',
+              action: 'All activity',
+              onAction: () => _open(RoutePaths.internActivity),
+              value: watchUpToDate(_activity),
+              onRetry: retry,
+              builder: (activity) => _LatestActivity(
+                activity.loaded,
+                today: today,
+                onOpen: _openActivity,
+              ),
+            ),
+            HubSection(
+              'Top interns',
+              action: 'Full board',
+              onAction: () => _open(RoutePaths.internLeaderboard),
+              value: ref.watch(topInternsProvider).showingRetry,
+              onRetry: retry,
+              builder: _TopInterns.new,
+            ),
           ],
         ),
       ),
@@ -212,89 +237,65 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
   }
 }
 
-/// The status and team, what an unusual status means, and the totals.
-class _Standing extends StatelessWidget {
-  const _Standing(this.overview, {required this.readOnly});
+/// The first few of [activity], or what will be here.
+class _LatestActivity extends StatelessWidget {
+  const _LatestActivity(
+    this.activity, {
+    required this.today,
+    required this.onOpen,
+  });
 
-  final InternOverview overview;
+  final List<InternActivity> activity;
+  final DateTime today;
+  final void Function(InternActivity activity) onOpen;
 
-  /// Why the intern can't add or change anything now, if they can't.
-  final String? readOnly;
+  static const _count = 5;
 
   @override
   Widget build(BuildContext context) {
-    final mu = context.mu;
-    // From the day they are added the backend calls an intern active, also
-    // before the internship starts.
-    final statusHolds =
-        readOnly == null || overview.status == InternStatus.inactive;
-    final status = statusHolds ? overview.status : null;
-    final meaning =
-        readOnly ??
-        switch (status) {
-          InternStatus.atRisk => 'Your Lead has flagged you as at risk.',
-          InternStatus.onLeave => 'You’re on approved leave.',
-          _ => null,
-        };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final latest = activity.take(_count).toList();
+    if (latest.isEmpty) {
+      return const MuEmptyLine('What you log, send and submit shows up here.');
+    }
+    return MuFeedGroup(
       children: [
-        Wrap(
-          spacing: MuSpacing.space2,
-          runSpacing: MuSpacing.space1,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (status != null) InternStatusPill(status),
-            if (overview.team case final team?)
-              Text(team.name, style: mu.text.bodyStrong),
-          ],
-        ),
-        if (meaning != null) ...[
-          const SizedBox(height: MuSpacing.space2),
-          Text(meaning, style: mu.text.body.copyWith(color: mu.colors.ink2)),
-        ],
-        if (overview.addedOn case final since? when statusHolds) ...[
-          const SizedBox(height: MuSpacing.space1),
-          Text('Intern since ${formatMonth(since)}', style: mu.text.caption),
-        ],
-        const SizedBox(height: MuSpacing.space4),
-        MuStatGrid(
-          tiles: [
-            MuStatTile(
-              label: 'Intern karma',
-              value: formatCount(overview.karma),
-            ),
-            MuStatTile(
-              label: 'Tasks completed',
-              value: formatCount(overview.completedTasks),
-            ),
-          ],
-        ),
+        for (final (i, each) in latest.indexed)
+          ActivityRow(
+            each,
+            today: today,
+            divider: i < latest.length - 1,
+            onTap: () => onOpen(each),
+          ),
       ],
     );
   }
 }
 
-/// For someone who was given the role without being added to a team.
-class _NoTeamCard extends StatelessWidget {
-  const _NoTeamCard();
+/// The board's first places. Each opens the person's profile.
+class _TopInterns extends ConsumerWidget {
+  const _TopInterns(this.interns);
+
+  final List<RankedIntern> interns;
 
   @override
-  Widget build(BuildContext context) {
-    final mu = context.mu;
-    return MuSurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('You’re not in an intern team yet', style: mu.text.title3),
-          const SizedBox(height: MuSpacing.space1),
-          Text(
-            'Ask a Lead or an admin to add you. Your team, tasks and karma '
-            'show up here after that.',
-            style: mu.text.body.copyWith(color: mu.colors.ink2),
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (interns.isEmpty) {
+      return const MuEmptyLine('No one is on the board yet.');
+    }
+    final me = ref.watch(currentUserProvider).value?.muid;
+    return MuFeedGroup(
+      children: [
+        for (final intern in interns)
+          MuRankRow(
+            rank: intern.rank,
+            entry: rankEntryOf(intern),
+            maxKarma: interns.first.karma,
+            isMe: intern.muid == me,
+            onTap: () => unawaited(
+              context.push<void>(RoutePaths.publicProfilePath(intern.muid)),
+            ),
           ),
-        ],
-      ),
+      ],
     );
   }
 }

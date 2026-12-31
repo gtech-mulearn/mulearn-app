@@ -47,7 +47,7 @@ void main() {
       .selected;
 
   testWidgets('the home leads to them', (tester) async {
-    await pumpIntern(tester, internAdapter(), '/intern');
+    await pumpIntern(tester, internAdapter(), '/intern', size: internHomeSize);
     await tester.tap(find.text('Tasks'));
     await settleIntern(tester);
 

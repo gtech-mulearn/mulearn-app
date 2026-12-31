@@ -50,7 +50,7 @@ void main() {
           FakeResponse(400, loadFixture('serializer/intern_team_ended'));
 
   testWidgets('the home leads to it', (tester) async {
-    await pumpIntern(tester, adapter, '/intern', size: const Size(360, 2000));
+    await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
     await tester.tap(find.text('Who you work with'));
     await settleIntern(tester);
     expect(find.text('4 members'), findsOneWidget);

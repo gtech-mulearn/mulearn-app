@@ -49,7 +49,7 @@ void main() {
       FakeResponse(200, internFixture('intern_status', {'status': 'INACTIVE'}));
 
   testWidgets('the home leads to it', (tester) async {
-    await pumpIntern(tester, adapter, '/intern');
+    await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
     await tap(tester, find.text('Ask for days off'));
     expect(find.text(_approved), findsOneWidget);
   });

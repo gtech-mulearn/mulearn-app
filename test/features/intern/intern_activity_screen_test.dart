@@ -58,8 +58,8 @@ void main() {
   FakeResponse down(Object? _) => internRefusal('Down.', status: 500);
 
   testWidgets('the home leads to it', (tester) async {
-    await pumpIntern(tester, adapter, '/intern', size: const Size(360, 2000));
-    await tester.tap(find.text('What you logged, sent and submitted'));
+    await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+    await tester.tap(find.text('All activity'));
     await settleIntern(tester);
     expect(subjects(tester), contains('Review of November 2026'));
   });

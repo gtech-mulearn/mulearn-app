@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/core/widgets/hub_group.dart';
+import 'package:mulearn_app/core/widgets/hub_section.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_status_pill.dart';
 
 import '../../support/fake_http_adapter.dart';
@@ -11,9 +11,6 @@ import '../../support/fixtures.dart';
 import 'intern_test_support.dart';
 
 const _status = 'GET $internBase/overview/status/';
-
-/// Tall enough for all of the home, also with large text.
-const _tall = Size(360, 4800);
 
 void main() {
   void answer(FakeHttpAdapter adapter, Map<String, dynamic> changes) =>
@@ -30,6 +27,34 @@ void main() {
       )
       .tone;
 
+  /// The row called [title].
+  MuFeedRow row(WidgetTester tester, String title) =>
+      tester.widget(find.widgetWithText(MuFeedRow, title));
+
+  /// What the row [title] says there is to do, in the look that stands out.
+  MuPill? pillOf(WidgetTester tester, String title) => tester
+      .widgetList<MuPill>(
+        find.descendant(
+          of: find.widgetWithText(MuFeedRow, title),
+          matching: find.byType(MuPill),
+        ),
+      )
+      .singleOrNull;
+
+  /// The [widget]s in the part called [title].
+  Finder inPart(String title, Type widget) => find.descendant(
+    of: find.byWidgetPredicate(
+      (widget) => widget is HubSection && widget.title == title,
+    ),
+    matching: find.byType(widget),
+  );
+
+  /// What the rows in the part called [title] are about.
+  List<String> rowsOf(WidgetTester tester, String title) => [
+    for (final row in tester.widgetList<MuFeedRow>(inPart(title, MuFeedRow)))
+      row.subject,
+  ];
+
   testWidgets('shows status, team and totals', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpIntern(tester, internAdapter(), '/intern');
@@ -41,6 +66,7 @@ void main() {
     expect(find.text('Pixel Pioneers'), findsOneWidget);
     expect(find.text('Intern since November 2026'), findsOneWidget);
     expect(find.bySemanticsLabel('Intern karma, 168'), findsOneWidget);
+    expect(find.bySemanticsLabel('Rank, #2'), findsOneWidget);
     expect(find.bySemanticsLabel('Tasks completed, 6'), findsOneWidget);
     expect(find.textContaining('isn’t active'), findsNothing);
     semantics.dispose();
@@ -183,6 +209,25 @@ void main() {
     await letToastLeave(tester);
   });
 
+  for (final (who, reply) in [
+    (
+      'isn’t on the board',
+      FakeResponse(400, loadFixture('serializer/intern_rank_none')),
+    ),
+    ('can’t see it now', internRefusal('Down.', status: 500)),
+  ]) {
+    testWidgets('someone who $who has a dash for their rank', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final adapter = internAdapter();
+      adapter.routes['GET $internBase/leaderboard/me/'] = (_) => reply;
+      await pumpIntern(tester, adapter, '/intern');
+      expect(find.bySemanticsLabel('Rank, –'), findsOneWidget);
+      expect(find.text('168'), findsOneWidget);
+      expect(find.text('Retry'), findsNothing);
+      semantics.dispose();
+    });
+  }
+
   testWidgets('someone who has completed nothing yet has zeros', (
     tester,
   ) async {
@@ -234,7 +279,6 @@ void main() {
       await pumpIntern(tester, adapter, '/intern');
       expect(find.text('Timesheets'), findsOneWidget);
       expect(find.text('Log today'), findsNothing);
-      expect(find.text('Retry'), findsNothing);
       expect(find.text('168'), findsOneWidget);
     });
 
@@ -258,70 +302,209 @@ void main() {
     });
   });
 
-  testWidgets('what was just done isn’t asked for, though the rest fails', (
-    tester,
-  ) async {
+  group('what was just done isn’t asked for, though the rest fails:', () {
     const month = 'GET $internBase/monthly-reviews/prefill/';
-    const sheets = 'GET $internBase/timesheets/';
-    final adapter = internAdapter();
-    final down = internRefusal('Down.', status: 500);
-    adapter
-      ..routes['POST $internBase/timesheets/'] = ((_) {
-        adapter.routes[sheets] = (_) => down;
-        return FakeResponse(
-          200,
-          loadFixture('serializer/intern_timesheet_saved'),
-        );
-      })
-      ..routes['POST $internBase/monthly-reviews/'] = (_) {
-        adapter.routes[month] = (_) => down;
-        return FakeResponse(200, loadFixture('serializer/intern_review_sent'));
-      };
+    const tasks = 'GET $internBase/tasks/mine/';
+    late FakeHttpAdapter adapter;
+
+    setUp(() => adapter = internAdapter());
+
+    /// [route] saves, with the recorded [answer]. After that, what is in
+    /// [lists] can't be loaded any more.
+    void saves(String route, String answer, {required List<String> lists}) =>
+        adapter.routes[route] = (_) {
+          for (final each in lists) {
+            adapter.routes[each] = (_) => internRefusal('Down.', status: 500);
+          }
+          return FakeResponse(200, loadFixture('serializer/$answer'));
+        };
+
     Finder field(String label) => find.widgetWithText(MuTextField, label);
     Future<void> tap(WidgetTester tester, String text) async {
-      await tester.tap(find.text(text));
+      await tester.tap(find.textContaining(text));
       await settleIntern(tester);
     }
 
-    await pumpIntern(tester, adapter, '/intern', size: _tall);
-    expect(find.text('Log today'), findsOneWidget);
-    await tap(tester, 'Timesheets');
-    await tap(tester, 'Log today');
-    await tester.enterText(field('Hours worked'), '6');
-    await tester.enterText(
-      field('What you did'),
-      'Reviewed two pull requests and wrote the notes.',
-    );
-    await tap(tester, 'Save timesheet');
-    await letToastLeave(tester);
-    await goBack(tester);
-    expect(find.text('Intern workspace'), findsOneWidget);
-    expect(find.text('Log today'), findsNothing);
-    // This has nothing to do with it.
-    expect(find.text('Due Sat 2 Jan'), findsOneWidget);
+    Future<void> press(WidgetTester tester, String button) async {
+      await tester.tap(find.widgetWithText(MuButton, button));
+      await settleIntern(tester);
+    }
 
-    await tap(tester, 'Monthly review');
-    await tap(tester, 'Write your review');
-    await tester.enterText(field('What you learned'), 'Testing.');
-    await tap(tester, 'Send review');
-    await letToastLeave(tester);
-    await goBack(tester);
-    expect(find.text('Intern workspace'), findsOneWidget);
-    expect(find.text('Due Sat 2 Jan'), findsNothing);
+    testWidgets('logging today', (tester) async {
+      saves(
+        'POST $internBase/timesheets/',
+        'intern_timesheet_saved',
+        lists: ['GET $internBase/timesheets/'],
+      );
+      await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+      expect(row(tester, 'Timesheets').trailingLabel, 'Log today');
+      expect(find.text('Retry'), findsNothing);
+      await tap(tester, 'What you did each day');
+      await press(tester, 'Log today');
+      await tester.enterText(field('Hours worked'), '6');
+      await tester.enterText(
+        field('What you did'),
+        'Reviewed two pull requests and wrote the notes.',
+      );
+      await press(tester, 'Save timesheet');
+      await letToastLeave(tester);
+      await goBack(tester);
+
+      expect(find.text('Intern workspace'), findsOneWidget);
+      expect(row(tester, 'Timesheets').trailingLabel, isNull);
+      // Without that timesheet, the activity would be the one from before.
+      expect(rowsOf(tester, 'Recent activity'), isEmpty);
+      expect(find.text('Retry'), findsOneWidget);
+      // These have nothing to do with it.
+      expect(row(tester, 'Tasks').trailingLabel, 'Sent back');
+      expect(row(tester, 'Monthly review').trailingLabel, 'Due Sat 2 Jan');
+    });
+
+    testWidgets('sending the review', (tester) async {
+      saves(
+        'POST $internBase/monthly-reviews/',
+        'intern_review_sent',
+        lists: [month],
+      );
+      await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+      await tap(tester, 'Look back at your month');
+      await press(tester, 'Write your review');
+      await tester.enterText(field('What you learned'), 'Testing.');
+      await press(tester, 'Send review');
+      await letToastLeave(tester);
+      await goBack(tester);
+
+      expect(find.text('Intern workspace'), findsOneWidget);
+      expect(row(tester, 'Monthly review').trailingLabel, isNull);
+      expect(row(tester, 'Timesheets').trailingLabel, 'Log today');
+    });
+
+    testWidgets('submitting a task again', (tester) async {
+      serveInternTask(adapter, 'task-search');
+      saves(
+        'PATCH $internBase/tasks/task-search/',
+        'intern_task_saved',
+        lists: [tasks],
+      );
+      await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+      await tap(tester, 'What your Lead assigned to you');
+      await tap(tester, 'Search results page');
+      await press(tester, 'Submit task');
+      await press(tester, 'Submit task');
+      await letToastLeave(tester);
+      await goBack(tester);
+      await goBack(tester);
+
+      expect(find.text('Intern workspace'), findsOneWidget);
+      expect(row(tester, 'Tasks').trailingLabel, isNull);
+      expect(rowsOf(tester, 'Recent activity'), isEmpty);
+    });
+
+    testWidgets('changing a review from the activity', (tester) async {
+      final rejected = internReviewJson('intern_review_pending', {
+        'status': 'REJECTED',
+      });
+      adapter
+        ..routes[month] = ((_) => FakeResponse(
+          200,
+          loadFixture('serializer/intern_review_month_rejected'),
+        ))
+        ..routes['GET $internBase/monthly-reviews/'] = ((_) =>
+            FakeResponse(200, internPageOf([rejected])))
+        ..routes['GET $internBase/monthly-reviews/review-dec/'] = (_) =>
+            FakeResponse(200, internEnvelope(rejected));
+      saves(
+        'POST $internBase/monthly-reviews/',
+        'intern_review_sent_again',
+        lists: [month],
+      );
+      await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+      expect(row(tester, 'Monthly review').trailingLabel, 'Send again');
+      await tap(tester, 'Review of December 2026');
+      await press(tester, 'Change and send again');
+      await tester.enterText(field('What you learned'), 'Testing on phones.');
+      await press(tester, 'Send again');
+      await letToastLeave(tester);
+      await goBack(tester);
+
+      expect(find.text('Intern workspace'), findsOneWidget);
+      expect(row(tester, 'Monthly review').trailingLabel, isNull);
+      expect(
+        rowsOf(tester, 'Recent activity').first,
+        'Review of December 2026',
+      );
+    });
+  });
+
+  group('the tasks’ row', () {
+    const list = 'GET $internBase/tasks/mine/';
+
+    void answerTasks(
+      FakeHttpAdapter adapter,
+      List<Map<String, dynamic>> tasks,
+    ) => adapter.routes[list] = (_) => FakeResponse(200, internPageOf(tasks));
+
+    testWidgets('says that one was sent back, and leads there', (tester) async {
+      await pumpIntern(tester, internAdapter(), '/intern');
+      expect(pillOf(tester, 'Tasks')?.label, 'Sent back');
+
+      await tester.tap(find.text('What your Lead assigned to you'));
+      await settleIntern(tester);
+      expect(row(tester, 'Search results page').time, contains('Sent back'));
+    });
+
+    testWidgets('goes by the day it is in India', (tester) async {
+      var now = internTestNow;
+      final adapter = internAdapter();
+      answerTasks(adapter, [
+        internTaskJson('task-icons', {'deadline': '2027-01-01'}),
+      ]);
+      await pumpIntern(tester, adapter, '/intern', clock: () => now);
+      expect(pillOf(tester, 'Tasks'), isNull);
+
+      // Half past midnight there each time, and the day before in London.
+      for (final (then, label) in [
+        (DateTime.utc(2026, 12, 31, 19), 'Due today'),
+        (DateTime.utc(2027, 1, 1, 19), 'Overdue'),
+      ]) {
+        now = then;
+        await pullToRefresh(tester, find.text('Intern workspace'));
+        expect(pillOf(tester, 'Tasks')?.label, label);
+      }
+    });
+
+    testWidgets('says nothing when the next move isn’t theirs', (tester) async {
+      final adapter = internAdapter();
+      answerTasks(adapter, [
+        for (final id in ['footer', 'dark', 'empty', 'card', 'otp'])
+          internTaskJson('task-$id'),
+      ]);
+      await pumpIntern(tester, adapter, '/intern');
+      expect(find.text('Tasks'), findsOneWidget);
+      expect(pillOf(tester, 'Tasks'), isNull);
+    });
+
+    testWidgets('says nothing after the internship', (tester) async {
+      final adapter = internAdapter();
+      answer(adapter, {'status': 'INACTIVE'});
+      await pumpIntern(tester, adapter, '/intern');
+      expect(find.text('Tasks'), findsOneWidget);
+      expect(pillOf(tester, 'Tasks'), isNull);
+    });
+
+    testWidgets('is there without it when that isn’t known', (tester) async {
+      final adapter = internAdapter();
+      adapter.routes[list] = (_) => internRefusal('Down.', status: 500);
+      await pumpIntern(tester, adapter, '/intern');
+      expect(find.text('Tasks'), findsOneWidget);
+      expect(pillOf(tester, 'Tasks'), isNull);
+    });
   });
 
   group('the monthly review’s row', () {
     const month = 'GET $internBase/monthly-reviews/prefill/';
 
-    /// What the row says is due, in the look of what needs doing.
-    MuPill? due(WidgetTester tester) => tester
-        .widgetList<MuPill>(
-          find.descendant(
-            of: find.byType(HubGroup),
-            matching: find.byType(MuPill),
-          ),
-        )
-        .singleOrNull;
+    MuPill? due(WidgetTester tester) => pillOf(tester, 'Monthly review');
 
     void answerMonth(FakeHttpAdapter adapter, String name) =>
         adapter.routes[month] = (_) =>
@@ -398,6 +581,229 @@ void main() {
     });
   });
 
+  group('the latest activity', () {
+    const part = 'Recent activity';
+    const sheets = 'GET $internBase/timesheets/';
+    const reviews = 'GET $internBase/monthly-reviews/';
+    const tasks = 'GET $internBase/tasks/mine/';
+
+    testWidgets('has the five newest, and leads to all of it', (tester) async {
+      await pumpIntern(
+        tester,
+        internAdapter(),
+        '/intern',
+        size: internHomeSize,
+      );
+      expect(rowsOf(tester, part), [
+        'Timesheet',
+        'Community survey',
+        'Fix the footer links',
+        'Dark mode audit',
+        'Timesheet',
+      ]);
+      expect(
+        [
+          for (final row in tester.widgetList<MuFeedRow>(
+            inPart(part, MuFeedRow),
+          ))
+            row.divider,
+        ],
+        [true, true, true, true, false],
+      );
+
+      await tester.tap(find.text('All activity'));
+      await settleIntern(tester);
+      expect(find.widgetWithText(MuFilterChip, 'Reviews'), findsOneWidget);
+      expect(find.text('Review of November 2026'), findsOneWidget);
+    });
+
+    testWidgets('opens each, and follows when that is something else now', (
+      tester,
+    ) async {
+      final adapter = internAdapter();
+      void answerTasks(Map<String, dynamic> dark) =>
+          adapter.routes[tasks] = (_) => FakeResponse(
+            200,
+            internPageOf([dark, internTaskJson('task-footer')]),
+          );
+      answerTasks(internTaskJson('task-dark'));
+      await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+      expect(rowsOf(tester, part), contains('Dark mode audit'));
+      expect(pillOf(tester, 'Tasks'), isNull);
+
+      // The Lead has sent it back since.
+      const sentBack = {'status': 'IN_PROGRESS'};
+      serveInternTask(adapter, 'task-dark', sentBack);
+      answerTasks(internTaskJson('task-dark', sentBack));
+      await tester.tap(find.textContaining('Dark mode audit'));
+      await settleIntern(tester);
+      expect(find.widgetWithText(MuButton, 'Submit task'), findsOneWidget);
+
+      await goBack(tester);
+      expect(rowsOf(tester, part), isNot(contains('Dark mode audit')));
+      expect(rowsOf(tester, part), hasLength(5));
+      expect(pillOf(tester, 'Tasks')?.label, 'Sent back');
+    });
+
+    testWidgets('is there, though older pages could still have some', (
+      tester,
+    ) async {
+      final adapter = internAdapter();
+      adapter.routes[tasks] = (_) => FakeResponse(
+        200,
+        internPageOf([internTaskJson('task-icons')], hasNext: true, count: 21),
+      );
+      await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+      expect(rowsOf(tester, part), [
+        for (var i = 0; i < 3; i++) 'Timesheet',
+        'Review of November 2026',
+        'Timesheet',
+      ]);
+      expect(sentTo(adapter, tasks), hasLength(1));
+    });
+
+    testWidgets('says what will be here when there is none', (tester) async {
+      final adapter = internAdapter();
+      for (final list in [sheets, reviews, tasks]) {
+        adapter.routes[list] = (_) => FakeResponse(200, internPageOf(const []));
+      }
+      await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+      expect(
+        find.text('What you log, send and submit shows up here.'),
+        findsOneWidget,
+      );
+      expect(find.text('All activity'), findsOneWidget);
+    });
+  });
+
+  group('the top interns', () {
+    const part = 'Top interns';
+    const board = 'GET $internBase/leaderboard/';
+
+    List<MuRankRow> rows(WidgetTester tester) =>
+        tester.widgetList<MuRankRow>(inPart(part, MuRankRow)).toList();
+
+    testWidgets('are the first three, and lead to the board', (tester) async {
+      await pumpIntern(
+        tester,
+        internAdapter(),
+        '/intern',
+        size: internHomeSize,
+      );
+      expect(
+        [
+          for (final row in rows(tester))
+            (row.rank, row.entry.name, row.entry.subtitle, row.isMe),
+        ],
+        [
+          (1, 'Meera Nair', 'Pixel Pioneers', false),
+          (2, 'Arjun Menon', 'Pixel Pioneers', true),
+          (3, 'Diya Joseph', 'Pixel Pioneers', false),
+        ],
+      );
+      expect({for (final row in rows(tester)) row.maxKarma}, {300});
+
+      await tester.tap(find.text('Full board'));
+      await settleIntern(tester);
+      expect(find.text('You’re #2 with 168 karma.'), findsOneWidget);
+    });
+
+    testWidgets('and the intern, who is further down', (tester) async {
+      final adapter = internAdapter();
+      final all = internFixture('intern_leaderboard')['response'];
+      final people = (all as Map<String, dynamic>)['data'] as List<dynamic>;
+      adapter
+        ..routes[board] = ((_) => FakeResponse(
+          200,
+          internPageOf([
+            for (final each in people.cast<Map<String, dynamic>>())
+              if (each['muid'] != 'arjun@mulearn') each,
+          ]),
+        ))
+        ..routes['GET $internBase/leaderboard/me/'] = (_) => FakeResponse(
+          200,
+          internFixture('intern_rank', {'rank': 14, 'karma': 20}),
+        );
+      await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+      expect(
+        [for (final row in rows(tester)) (row.rank, row.isMe)],
+        [(1, false), (3, false), (4, false), (14, true)],
+      );
+    });
+
+    testWidgets('open their profile', (tester) async {
+      await pumpIntern(
+        tester,
+        internAdapter(),
+        '/intern',
+        size: internHomeSize,
+      );
+      await tester.tap(find.textContaining('Diya Joseph'));
+      await settleIntern(tester);
+      expect(find.text('profile of diya@mulearn'), findsOneWidget);
+    });
+
+    testWidgets('an empty board says so', (tester) async {
+      final adapter = internAdapter();
+      adapter.routes[board] = (_) => FakeResponse(200, internPageOf(const []));
+      adapter.routes['GET $internBase/leaderboard/me/'] = (_) =>
+          FakeResponse(400, loadFixture('serializer/intern_rank_none'));
+      await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+      expect(find.text('No one is on the board yet.'), findsOneWidget);
+      expect(rows(tester), isEmpty);
+    });
+  });
+
+  testWidgets('a pull asks once more for each list', (tester) async {
+    final adapter = internAdapter();
+    // On a taller screen the pull would be too short.
+    await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+    List<String> asked() => [
+      for (final request in adapter.requests)
+        if (request.uri.path.startsWith(internBase)) '${request.uri}',
+    ]..sort();
+    final once = asked();
+    expect(once.toSet(), hasLength(once.length));
+
+    await pullToRefresh(tester, find.text('Intern workspace'));
+    expect(asked(), [
+      for (final each in once) ...[each, each],
+    ]);
+  });
+
+  testWidgets('a Retry anywhere loads all that is missing', (tester) async {
+    final adapter = internAdapter();
+    final works = {...adapter.routes};
+    adapter.routes.updateAll(
+      (route, reply) => route.contains(internBase)
+          ? (_) => internRefusal('Down.', status: 500)
+          : reply,
+    );
+    await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+    // The standing, the activity and the top interns.
+    expect(find.text('Down.'), findsNWidgets(3));
+    expect(find.text('Leave'), findsOneWidget);
+
+    final reply = Completer<void>();
+    adapter.routes.addAll(works);
+    for (final route in works.keys) {
+      if (route.contains(internBase)) adapter.holds[route] = reply.future;
+    }
+    await tester.tap(find.text('Retry').last);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Retry'), findsNothing);
+    expect(find.byType(MuDotsLoader), findsNWidgets(3));
+
+    reply.complete();
+    await settleIntern(tester);
+    expect(find.byType(MuDotsLoader), findsNothing);
+    expect(find.text('Down.'), findsNothing);
+    expect(find.text('Active'), findsOneWidget);
+    expect(rowsOf(tester, 'Recent activity'), hasLength(5));
+    expect(inPart('Top interns', MuRankRow), findsNWidgets(3));
+    expect(pillOf(tester, 'Tasks')?.label, 'Sent back');
+  });
+
   testWidgets('the playbook opens in the browser', (tester) async {
     final opened = <Uri>[];
     await pumpIntern(
@@ -405,7 +811,7 @@ void main() {
       internAdapter(),
       '/intern',
       opened: opened,
-      size: _tall,
+      size: internHomeSize,
     );
 
     await tester.tap(find.text('Playbook'));
@@ -424,11 +830,18 @@ void main() {
       },
       'total_intern_karma': 1234567,
     });
-    await pumpIntern(tester, adapter, '/intern', size: _tall, textScale: 2);
+    await pumpIntern(
+      tester,
+      adapter,
+      '/intern',
+      size: const Size(360, 7000),
+      textScale: 2,
+    );
 
     expect(tester.takeException(), isNull);
     expect(find.text('At risk'), findsOneWidget);
     expect(find.text('Playbook'), findsOneWidget);
+    expect(find.textContaining('Diya Joseph'), findsOneWidget);
   });
 
   group('who gets in', () {
@@ -537,13 +950,14 @@ void main() {
         final adapter = withPages();
         refuse(adapter);
         await pumpIntern(tester, adapter, page);
+        // Each part of the home says so itself.
         expect(
           find.text('You do not have the required role to access this page.'),
-          findsOneWidget,
+          page == '/intern' ? findsWidgets : findsOneWidget,
         );
 
         takeRole(adapter);
-        await tester.tap(find.text('Retry'));
+        await tester.tap(find.text('Retry').first);
         await settleIntern(tester);
         expect(find.text('Not available'), findsOneWidget);
       });

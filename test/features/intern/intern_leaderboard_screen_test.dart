@@ -55,8 +55,8 @@ void main() {
       adapter.routes[_board] = (_) => FakeResponse(200, internPageOf(interns));
 
   testWidgets('the home leads to it', (tester) async {
-    await pumpIntern(tester, adapter, '/intern', size: const Size(360, 2000));
-    await tester.tap(find.text('Where interns stand by karma'));
+    await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+    await tester.tap(find.text('Full board'));
     await settleIntern(tester);
     expect(find.text('You’re #2 with 168 karma.'), findsOneWidget);
   });

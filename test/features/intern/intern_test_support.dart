@@ -23,6 +23,10 @@ const internBase = '/api/v1/dashboard/intern';
 /// 2026-12-30 10:30 in India: when the fixtures were recorded.
 final internTestNow = DateTime.utc(2026, 12, 30, 5);
 
+/// A screen with room for all of the workspace's home, whose last parts are
+/// only there once they come near the screen.
+const internHomeSize = Size(360, 3000);
+
 /// A success envelope around [response].
 Map<String, dynamic> internEnvelope(Object? response, {String message = ''}) =>
     {

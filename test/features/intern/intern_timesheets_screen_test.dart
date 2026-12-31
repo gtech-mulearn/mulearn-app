@@ -83,7 +83,7 @@ void main() {
           : internTimesheetsOf(request);
 
   testWidgets('the home leads to it', (tester) async {
-    await pumpIntern(tester, adapter, '/intern');
+    await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
     await tester.tap(find.text('Timesheets'));
     await settleIntern(tester);
     expect(find.text('December 2026'), findsOneWidget);

@@ -77,7 +77,7 @@ void main() {
   }
 
   testWidgets('the home leads to it', (tester) async {
-    await pumpIntern(tester, adapter, '/intern', size: const Size(360, 2000));
+    await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
     await tester.tap(find.text('What brought you karma'));
     await settleIntern(tester);
     expect(find.text('168 karma from your internship'), findsOneWidget);

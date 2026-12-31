@@ -43,6 +43,13 @@ String timesheetStanding(TimesheetDays days, {required String? readOnly}) =>
 
 const _nothingOnLeave = 'You’re on approved leave, so there’s nothing to log.';
 
+/// What the workspace's home says about [days]. Null when nothing is to be
+/// logged today. Weekends count when they are logged, but nobody has to.
+String? timesheetDueLabel(TimesheetDays days) =>
+    days.today.weekday <= DateTime.friday && days.open.contains(days.today)
+    ? 'Log today'
+    : null;
+
 /// How [day], today or yesterday, stands.
 TimesheetDayState _recent(TimesheetDays days, DateTime day) =>
     days.stateOf(day, isLogged: days.logged.contains(day));

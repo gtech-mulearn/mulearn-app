@@ -128,4 +128,25 @@ void main() {
       );
     });
   });
+
+  test('the home asks for today, on a working day, until it is logged', () {
+    String? due(
+      DateTime today, {
+      Set<DateTime> logged = const {},
+      TimesheetPrefill? prefill = const TimesheetPrefill(),
+    }) => timesheetDueLabel(
+      TimesheetDays(today: today, logged: logged, prefill: prefill),
+    );
+
+    // Yesterday, still open too, isn't what the day is about.
+    expect(due(today), 'Log today');
+    expect(due(today, logged: {today}), isNull);
+    expect(due(today, prefill: const TimesheetPrefill(onLeave: true)), isNull);
+
+    final friday = DateTime(2027);
+    expect(due(friday), 'Log today');
+    expect(due(addDays(friday, 1)), isNull);
+    expect(due(addDays(friday, 2)), isNull);
+    expect(due(addDays(friday, 3)), 'Log today');
+  });
 }
