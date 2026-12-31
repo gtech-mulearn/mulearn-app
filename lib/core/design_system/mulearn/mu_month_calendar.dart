@@ -96,6 +96,8 @@ class MuMonthCalendar extends StatelessWidget {
               ),
               Expanded(
                 child: Semantics(
+                  // By itself, without the legend.
+                  container: true,
                   header: true,
                   // The arrows change it; say so.
                   liveRegion: true,
@@ -208,12 +210,19 @@ class _Day extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                '${day.day}',
-                style: mu.text.body.copyWith(
-                  height: 1.2,
-                  color: color,
-                  fontWeight: stands ? FontWeight.w700 : FontWeight.w400,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                // Large text on a small phone: smaller, not a digit a line.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    '${day.day}',
+                    style: mu.text.body.copyWith(
+                      height: 1.2,
+                      color: color,
+                      fontWeight: stands ? FontWeight.w700 : FontWeight.w400,
+                    ),
+                  ),
                 ),
               ),
               if (isToday)

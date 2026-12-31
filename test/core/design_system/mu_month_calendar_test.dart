@@ -394,10 +394,10 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await _pump(tester);
+      await _pump(tester, legend: _legend);
       expect(
         tester.getSemantics(find.text('December 2026')),
-        isSemantics(isHeader: true, isLiveRegion: true),
+        isSemantics(label: 'December 2026', isHeader: true, isLiveRegion: true),
       );
       handle.dispose();
     });
@@ -447,8 +447,17 @@ void main() {
         month: DateTime(2026, 11),
       );
       expect(tester.takeException(), isNull, reason: '$width');
-      final card = tester.getRect(find.byType(MuSurfaceCard));
-      expect(tester.getRect(find.text('30')).right, lessThan(card.right));
+      // Each number in one line, inside the ring of its cell.
+      final line = tester.getSize(find.text('1')).height;
+      for (var day = 2; day <= 30; day++) {
+        final number = find.text('$day');
+        expect(tester.getSize(number).height, line, reason: '$day at $width');
+        expect(
+          tester.getRect(number).width,
+          lessThan((width - 24) / 7 - 4 - 2 * 2),
+          reason: '$day at $width',
+        );
+      }
     }
   });
 
