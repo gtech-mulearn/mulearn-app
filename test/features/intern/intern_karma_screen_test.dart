@@ -83,6 +83,86 @@ void main() {
     expect(find.text('168 karma from your internship'), findsOneWidget);
   });
 
+  group('karma that came in since the home was opened', () {
+    /// How much karma the home says there is.
+    String onHome(WidgetTester tester) => tester
+        .widgetList<MuStatTile>(find.byType(MuStatTile))
+        .singleWhere((tile) => tile.label == 'Intern karma')
+        .value;
+
+    Future<void> openWith108More(WidgetTester tester) async {
+      await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+      expect(onHome(tester), '168');
+      adapter
+        ..routes[_status] = ((_) => FakeResponse(
+          200,
+          internFixture('intern_status', {'total_intern_karma': 276}),
+        ))
+        ..routes[_karma] = ((_) => page([
+          entry(1, {'karma': 108}),
+        ]))
+        ..requests.clear();
+    }
+
+    testWidgets('is in the total and the list, and then on the home', (
+      tester,
+    ) async {
+      await openWith108More(tester);
+      await tester.tap(find.text('What brought you karma'));
+      await settleIntern(tester);
+      expect(find.text('276 karma from your internship'), findsOneWidget);
+      expect(find.text('+108'), findsOneWidget);
+
+      await goBack(tester);
+      expect(onHome(tester), '276');
+      expect(
+        [for (final request in adapter.requests) request.uri.path],
+        unorderedEquals([
+          '$internBase/overview/status/',
+          '$internBase/overview/activity/',
+        ]),
+      );
+    });
+
+    testWidgets('isn’t missing from a total above it', (tester) async {
+      await openWith108More(tester);
+      final status = Completer<void>();
+      adapter.holds[_status] = status.future;
+      await tester.tap(find.text('What brought you karma'));
+      await settleIntern(tester);
+      expect(find.text('+108'), findsOneWidget);
+      expect(find.textContaining('from your internship'), findsNothing);
+
+      status.complete();
+      await settleIntern(tester);
+      expect(find.text('276 karma from your internship'), findsOneWidget);
+    });
+
+    testWidgets('is there also when the page is open twice', (tester) async {
+      final router = await pumpIntern(tester, adapter, '/intern/karma');
+      expect(find.text('+108'), findsOneWidget);
+      adapter.routes[_karma] = (_) => page([
+        entry(1, {'karma': 77}),
+      ]);
+      final reply = Completer<void>();
+      adapter.holds[_karma] = reply.future;
+      unawaited(router.push('/intern/karma'));
+      await settleIntern(tester);
+      expect(find.text('Loading your karma…'), findsOneWidget);
+      reply.complete();
+      await settleIntern(tester);
+      expect(find.text('+77'), findsOneWidget);
+      expect(find.text('+108'), findsNothing);
+    });
+  });
+
+  testWidgets('a link to it asks for everything once', (tester) async {
+    await pump(tester);
+    for (final route in [_karma, _status]) {
+      expect(sentTo(adapter, route), hasLength(1));
+    }
+  });
+
   testWidgets('what counted, newest first, and how much it brought', (
     tester,
   ) async {
@@ -166,6 +246,19 @@ void main() {
     );
   });
 
+  testWidgets('a task was submitted on the day it was in India', (
+    tester,
+  ) async {
+    adapter.routes[_karma] = (_) => page(
+      const [],
+      pending: [
+        {...waiting(1), 'submitted_at': '2026-12-17T20:00:00Z'},
+      ],
+    );
+    await pump(tester);
+    expect(rows(tester).single.time, 'Submitted 18 Dec 2026');
+  });
+
   testWidgets('no heading for them when none waits', (tester) async {
     adapter.routes[_karma] = (_) => page([entry(1)]);
     await pump(tester);
@@ -205,6 +298,35 @@ void main() {
       await openAndComeBack(tester);
       expect(find.text('WAITING FOR APPRAISAL'), findsNothing);
       expect(find.text('+120'), findsOneWidget);
+    });
+
+    testWidgets('and doesn’t wait any more, also when the history can’t be '
+        'loaded', (tester) async {
+      await pump(tester);
+      serveInternTask(adapter, 'task-card', {
+        'appraisal_status': 'APPROVED',
+        'karma_awarded': 120,
+        'pending_karma': null,
+      });
+      final works = adapter.routes[_karma]!;
+      final reply = Completer<void>();
+      adapter
+        ..routes[_karma] = ((_) => internRefusal('Down.', status: 500))
+        ..holds[_karma] = reply.future;
+      await tester.tap(find.text('Profile card component'));
+      await settleIntern(tester);
+      await goBack(tester);
+      expect(find.text('Loading your karma…'), findsOneWidget);
+      expect(find.text('Profile card component'), findsNothing);
+
+      reply.complete();
+      await settleIntern(tester);
+      expect(find.byType(ErrorRetryView), findsOneWidget);
+
+      adapter.routes[_karma] = works;
+      await tester.tap(find.text('Retry'));
+      await settleIntern(tester);
+      expect(rows(tester), hasLength(9));
     });
 
     testWidgets('and is gone when it was deleted', (tester) async {

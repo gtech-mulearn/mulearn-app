@@ -12,8 +12,8 @@ import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
-import 'package:mulearn_app/core/utils/showing_retry.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/mu_paged_list.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_state.dart';
@@ -34,7 +34,32 @@ class InternKarmaScreen extends ConsumerStatefulWidget {
   ConsumerState<InternKarmaScreen> createState() => _InternKarmaScreenState();
 }
 
-class _InternKarmaScreenState extends ConsumerState<InternKarmaScreen> {
+class _InternKarmaScreenState extends ConsumerState<InternKarmaScreen>
+    with HidesOutdated<InternKarmaScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Someone often comes here for karma that has just come in, for example
+    // from a notification. What another page loaded before that, such as the
+    // home its total, is without it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (!ref.read(internOverviewProvider).isLoading) {
+        ref.invalidate(internOverviewProvider);
+      }
+      if (!ref.read(newestKarmaProvider).isLoading) {
+        ref.invalidate(newestKarmaProvider);
+      }
+      _hideOld();
+    });
+  }
+
+  /// Shows the total and the history only once they have loaded again.
+  void _hideOld() {
+    hideOutdated(internOverviewProvider);
+    hideOutdated(internKarmaControllerProvider);
+  }
+
   Future<void> _reload() => reloadInWorkspace(ref, () {
     ref
       // It has the total.
@@ -58,63 +83,62 @@ class _InternKarmaScreenState extends ConsumerState<InternKarmaScreen> {
       InternTaskState.waitingForAppraisal || null => !now.isMissing,
       _ => false,
     };
-    if (!waits) _reload().ignore();
+    if (waits) return;
+    _reload().ignore();
+    _hideOld();
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = internKarmaControllerProvider;
     final today = ref.watch(indiaTodayProvider);
-    final total = ref.watch(internOverviewProvider).value?.karma;
+    final total = watchUpToDate(internOverviewProvider).value?.karma;
     final pending = ref.watch(newestKarmaProvider).value?.pending ?? const [];
     return MuWorkspacePage(
       title: 'Karma history',
-      body: ref
-          .watch(provider)
-          .showingRetry
-          .when(
-            skipError: true,
-            skipLoadingOnReload: true,
-            loading: () =>
-                const Center(child: MuDotsLoader(label: 'Loading your karma…')),
-            error: (error, _) =>
-                ErrorRetryView(error: error, onRetry: () => _reload().ignore()),
-            data: (view) => MuPagedListView<KarmaEntry>(
-              state: view.paged,
-              grouped: true,
-              onRefresh: _reload,
-              onLoadMore: () => ref.read(provider.notifier).loadMore(),
-              header: [
-                // Not over "No karma yet".
-                if (total != null && total > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: MuSpacing.space3),
-                    child: Text(
-                      '${formatCount(total)} karma from your internship',
-                      style: context.mu.text.bodyStrong,
-                    ),
-                  ),
-                if (pending.isNotEmpty) ...[
-                  const MuSectionEyebrow('Waiting for appraisal'),
-                  _Pending(pending, today: today, onOpen: _openTask),
-                  const MuSectionEyebrow('So far'),
-                ],
-              ],
-              empty: const MuStateDisplay(
-                variant: MuStateVariant.noResults,
-                size: MuStateSize.sm,
-                title: 'No karma yet',
-                description:
-                    'You earn it when an Appraiser approves one of your '
-                    'tasks, and when your Lead approves a monthly review.',
+      body: watchUpToDate(provider).when(
+        skipError: true,
+        skipLoadingOnReload: true,
+        loading: () =>
+            const Center(child: MuDotsLoader(label: 'Loading your karma…')),
+        error: (error, _) =>
+            ErrorRetryView(error: error, onRetry: () => _reload().ignore()),
+        data: (view) => MuPagedListView<KarmaEntry>(
+          state: view.paged,
+          grouped: true,
+          onRefresh: _reload,
+          onLoadMore: () => ref.read(provider.notifier).loadMore(),
+          header: [
+            // Not over "No karma yet".
+            if (total != null && total > 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: MuSpacing.space3),
+                child: Text(
+                  '${formatCount(total)} karma from your internship',
+                  style: context.mu.text.bodyStrong,
+                ),
               ),
-              itemBuilder: (context, entry, i) => _EntryRow(
-                entry,
-                today: today,
-                divider: i < view.paged.items.length - 1,
-              ),
-            ),
+            if (pending.isNotEmpty) ...[
+              const MuSectionEyebrow('Waiting for appraisal'),
+              _Pending(pending, today: today, onOpen: _openTask),
+              const MuSectionEyebrow('So far'),
+            ],
+          ],
+          empty: const MuStateDisplay(
+            variant: MuStateVariant.noResults,
+            size: MuStateSize.sm,
+            title: 'No karma yet',
+            description:
+                'You earn it when an Appraiser approves one of your '
+                'tasks, and when your Lead approves a monthly review.',
           ),
+          itemBuilder: (context, entry, i) => _EntryRow(
+            entry,
+            today: today,
+            divider: i < view.paged.items.length - 1,
+          ),
+        ),
+      ),
     );
   }
 }
