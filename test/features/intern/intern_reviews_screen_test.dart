@@ -24,12 +24,14 @@ void main() {
     WidgetTester tester, {
     Size size = const Size(360, 900),
     double textScale = 1,
+    DateTime Function()? clock,
   }) => pumpIntern(
     tester,
     adapter,
     '/intern/monthly-review',
     size: size,
     textScale: textScale,
+    clock: clock,
   );
 
   Future<void> tap(WidgetTester tester, Finder finder) async {
@@ -218,9 +220,25 @@ void main() {
   testWidgets('the month before is no matter while this one can be sent', (
     tester,
   ) async {
+    answerStatus({'join_date': '2026-10-05'});
     answerList(const []);
     await pump(tester);
+    expect(find.text('December 2026'), findsOneWidget);
     expect(find.textContaining('You didn’t send'), findsNothing);
+  });
+
+  testWidgets('goes on to the next month when this one’s days are over', (
+    tester,
+  ) async {
+    var now = internTestNow;
+    await pump(tester, clock: () => now);
+    expect(find.text('December 2026'), findsOneWidget);
+
+    now = DateTime.utc(2027, 1, 3, 5);
+    answerMonth('intern_review_month_closed');
+    await leaveAndComeBack(tester);
+    expect(find.text('January 2027'), findsOneWidget);
+    expect(button(tester), isNull);
   });
 
   testWidgets('without any review says what will be here', (tester) async {
@@ -484,7 +502,9 @@ void main() {
       tester,
     ) async {
       await pump(tester);
-      // The Lead sent the review back since the list was loaded.
+      // The Lead sent the review back since the list was loaded. The list
+      // itself takes long to load again.
+      adapter.holds[_list] = Completer<void>().future;
       answerMonth('intern_review_month_rejected');
       adapter.routes['GET $internBase/monthly-reviews/review-dec/'] = (_) =>
           FakeResponse(
@@ -493,7 +513,6 @@ void main() {
           );
       await tap(tester, find.widgetWithText(MuButton, 'Write your review'));
       expect(find.widgetWithText(MuButton, 'Send again'), findsOneWidget);
-      adapter.holds[_list] = Completer<void>().future;
       await goBack(tester);
       expect(rows(tester), [november2026]);
       expect(pill(tester)?.label, 'Not approved');

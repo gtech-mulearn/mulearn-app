@@ -221,6 +221,23 @@ void main() {
     );
   });
 
+  testWidgets('their answers are text, not markup', (tester) async {
+    String answer(String to) => '# **$to** <b>x</b>';
+    await pump(tester, {
+      ...november,
+      'task_remarks': {
+        'learnings': answer('learned'),
+        'challenges_faced': answer('difficult'),
+        'next_month_plan': answer('plan'),
+      },
+      'blockers': answer('held up'),
+      'suggestions': answer('suggest'),
+    });
+    for (final to in ['learned', 'difficult', 'plan', 'held up', 'suggest']) {
+      expect(find.text(answer(to)), findsOneWidget);
+    }
+  });
+
   testWidgets('what others wrote is text, not markup', (tester) async {
     const note = '**No** [why](https://example.org) <b>x</b>';
     await pump(tester, {...november, 'review_note': note});
@@ -355,6 +372,19 @@ void main() {
       expect(status(tester), 'Not approved');
       expect(find.text('Too short.'), findsOneWidget);
       expect(button(tester)?.label, 'Change and send again');
+    });
+
+    testWidgets('that was left it stays while it can’t be loaded again', (
+      tester,
+    ) async {
+      await pump(tester, december);
+      adapter.holds[detail] = Completer<void>().future;
+      await tester.tap(find.widgetWithText(MuButton, 'Change your review'));
+      await settleIntern(tester);
+      expect(find.byType(TextField), findsNothing);
+      await goBack(tester);
+      expect(find.text('Testing on small screens.'), findsOneWidget);
+      expect(find.byType(MuDotsLoader), findsNothing);
     });
   });
 

@@ -427,6 +427,15 @@ void main() {
       expect(typed(tester, plan), 'Ship the checklist.');
       expect(find.byIcon(LucideIcons.alertTriangle), findsNothing);
 
+      // Another try starts without it.
+      final reply = Completer<void>();
+      adapter.holds[_send] = reply.future;
+      await tap(tester, submit('Send review'));
+      expect(error(tester, plan), isNull);
+      reply.complete();
+      await settleIntern(tester);
+      expect(error(tester, plan), 'Say more.');
+
       await tester.enterText(field(plan), 'Ship the checklist and the icons.');
       await tester.pump();
       expect(error(tester, plan), isNull);
@@ -615,6 +624,29 @@ void main() {
     });
   });
 
+  testWidgets('a refusal waits until it is known what changed', (tester) async {
+    await pump(tester);
+    await fillIn(tester);
+    final month = Completer<void>();
+    adapter.routes[_send] = (_) {
+      answerMonth('intern_review_month_closed');
+      adapter.holds[_month] = month.future;
+      return recorded('intern_review_refused_closed', status: 400);
+    };
+    await tap(tester, submit('Send review'));
+    expect(button(tester).loading, isTrue);
+    expect(find.byIcon(LucideIcons.alertTriangle), findsNothing);
+
+    month.complete();
+    await settleIntern(tester);
+    expect(button(tester).loading, isFalse);
+    expect(
+      find.text('It’s too late now to send your review for December 2026.'),
+      findsNWidgets(2),
+    );
+    await letToastLeave(tester);
+  });
+
   testWidgets('once the month is over nothing can be sent any more', (
     tester,
   ) async {
@@ -712,6 +744,37 @@ void main() {
       await letToastLeave(tester);
     });
   });
+
+  testWidgets(
+    'a task that was open as the role went closes, and nothing else',
+    (tester) async {
+      serveInternTask(adapter, 'task-otp');
+      final router = await pump(tester);
+      await tap(tester, find.textContaining('Login page with OTP'));
+      final info = internFixture('user_info_intern', {
+        'roles': ['Student'],
+      });
+      final refusal = loadFixture('serializer/intern_no_role');
+      adapter.routes
+        ..updateAll(
+          (route, reply) => route.contains(internBase)
+              ? (_) => FakeResponse(403, refusal)
+              : reply,
+        )
+        ..['GET /api/v1/dashboard/user/info/'] = (_) => FakeResponse(200, info);
+      await pullToRefresh(tester, find.byType(RefreshIndicator));
+      expect(find.text('Not available'), findsOneWidget);
+      await letToastLeave(tester);
+
+      // The form under it goes with the next page that is opened.
+      unawaited(router.push('/home'));
+      await settleIntern(tester);
+      await goBack(tester);
+      await goBack(tester);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Not available'), findsOneWidget);
+    },
+  );
 
   group('without anything to send', () {
     Future<void> check(WidgetTester tester, String why) async {
