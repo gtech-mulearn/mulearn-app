@@ -98,7 +98,7 @@ void main() {
     expect(find.widgetWithText(MuFact, 'Leave'), findsNothing);
     expect(fact('Team', 'Pixel Pioneers'), findsOneWidget);
     expect(fact('Sent', '30 Nov 2026'), findsOneWidget);
-    expect(fact('Decided', '3 Dec 2026 by Meera Nair'), findsOneWidget);
+    expect(fact('Decided', '1 Dec 2026 by Meera Nair'), findsOneWidget);
     expect(button(tester), isNull);
   });
 
