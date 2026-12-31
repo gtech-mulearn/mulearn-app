@@ -116,3 +116,52 @@ final class InternRankProvider
 }
 
 String _$internRankHash() => r'73d5b5cd94794b035df7852b1a0adc28993df95b';
+
+/// The first three of the board, and below them the signed-in intern when
+/// their place is further down. Fails only without the board.
+
+@ProviderFor(topInterns)
+final topInternsProvider = TopInternsProvider._();
+
+/// The first three of the board, and below them the signed-in intern when
+/// their place is further down. Fails only without the board.
+
+final class TopInternsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<RankedIntern>>,
+          List<RankedIntern>,
+          FutureOr<List<RankedIntern>>
+        >
+    with
+        $FutureModifier<List<RankedIntern>>,
+        $FutureProvider<List<RankedIntern>> {
+  /// The first three of the board, and below them the signed-in intern when
+  /// their place is further down. Fails only without the board.
+  TopInternsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: noRetry,
+        name: r'topInternsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$topInternsHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<RankedIntern>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<RankedIntern>> create(Ref ref) {
+    return topInterns(ref);
+  }
+}
+
+String _$topInternsHash() => r'b8867d52cf70b8b1a58bbd30900642b650ea9f3e';

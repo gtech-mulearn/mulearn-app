@@ -16,6 +16,7 @@ import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_rank.dart';
 import 'package:mulearn_app/features/intern/domain/entities/ranked_intern.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_leaderboard_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/rank_entry.dart';
 
 /// The board of all interns: where the intern stands, the first three on a
 /// podium, and everyone else below. A place opens the person's profile.
@@ -55,7 +56,9 @@ class InternLeaderboardScreen extends ConsumerWidget {
               // Only for the real first three: one of them can be missing if
               // the app couldn't read them.
               final onPodium = all.length >= 3 && all[2].rank == 3 ? 3 : 0;
-              final top = [for (final each in all.take(onPodium)) _entry(each)];
+              final top = [
+                for (final each in all.take(onPodium)) rankEntryOf(each),
+              ];
               return MuPagedListView<RankedIntern>(
                 state: view.paged.copyWith(items: all.sublist(onPodium)),
                 grouped: true,
@@ -89,7 +92,7 @@ class InternLeaderboardScreen extends ConsumerWidget {
                     : null,
                 itemBuilder: (context, intern, _) => MuRankRow(
                   rank: intern.rank,
-                  entry: _entry(intern),
+                  entry: rankEntryOf(intern),
                   maxKarma: all.first.karma,
                   isMe: intern.muid == me,
                   onTap: () => open(intern),
@@ -99,13 +102,6 @@ class InternLeaderboardScreen extends ConsumerWidget {
           ),
     );
   }
-
-  static MuRankEntry _entry(RankedIntern intern) => MuRankEntry(
-    name: intern.name,
-    karma: intern.karma,
-    subtitle: intern.team?.name,
-    photoUrl: intern.photoUrl,
-  );
 }
 
 /// Where the intern stands, wherever on the board that is.
