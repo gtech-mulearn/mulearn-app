@@ -75,13 +75,13 @@ void main() {
     expect(view().paged.hasMore, isFalse);
   });
 
-  test('starts again when its repository is another one', () async {
+  test('loads again when its repository is another one', () async {
     await loadMore();
     container.invalidate(mentorTasksRepositoryProvider);
     await container.read(list.future);
 
-    expect(asked(), [1, 2, 1]);
-    expect(view().paged.items, hasLength(20));
+    expect(asked(), [1, 2, 1, 2]);
+    expect(view().paged.items, hasLength(40));
   });
 
   test('a page that fails says so, keeps the tasks and can be tried '
@@ -135,7 +135,7 @@ void main() {
       expect(
         asked(),
         hasLength(before),
-        reason: 'no next page while page 1 is on its way',
+        reason: 'no next page while the first two are on their way',
       );
       reload.complete();
       await fresh;
@@ -143,13 +143,14 @@ void main() {
       if (fails) failing = {3};
       late.complete();
       await loading;
-      expect(view().paged.items, hasLength(20));
+      expect(view().paged.items, hasLength(40));
       expect(view().paged.isLoadingMore, isFalse);
       expect(view().paged.loadMoreError, isNull);
 
+      failing = {};
       await loadMore();
-      expect(asked().last, 2);
-      expect(view().paged.items, hasLength(40));
+      expect(asked().last, 3);
+      expect(view().paged.items, hasLength(60));
     });
   }
 
