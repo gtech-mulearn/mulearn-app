@@ -7,6 +7,7 @@ import 'package:mulearn_app/core/network/merged_pages.dart';
 import 'package:mulearn_app/core/session/reload_in_workspace.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/core/widgets/filter_chips.dart';
 import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/mu_paged_list.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
@@ -15,7 +16,6 @@ import 'package:mulearn_app/features/intern/domain/entities/activity_kind.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_activity.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_activity_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/activity_row.dart';
-import 'package:mulearn_app/features/intern/presentation/widgets/filter_chips.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/opens_activity.dart';
 
 /// What the intern logged, sent and submitted, newest first, with a chip for

@@ -10,6 +10,7 @@ import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/utils/search_debouncer.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/core/widgets/filter_chips.dart';
 import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/mu_paged_list.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
@@ -19,7 +20,6 @@ import 'package:mulearn_app/features/intern/domain/entities/intern_task_filter.d
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_tasks_providers.dart';
-import 'package:mulearn_app/features/intern/presentation/widgets/filter_chips.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_task_labels.dart';
 
 /// The tasks the intern's Leads assigned to them, newest first, from every

@@ -9,7 +9,8 @@ import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 /// their own.
 mixin OpensRows<W extends ConsumerStatefulWidget> on HidesOutdated<W> {
   /// Opens the page of [row] at [path], which loads [item] fresh. If that
-  /// changed there or meanwhile, or is gone, its row says so afterwards.
+  /// changed there or meanwhile, or is gone, its row says so afterwards. A
+  /// page that deleted it closes with true.
   ///
   /// [list] is the one on screen and [rows] the notifier that has the row:
   /// its own, or that of a list it is made of. Both are asked for when they
@@ -26,11 +27,11 @@ mixin OpensRows<W extends ConsumerStatefulWidget> on HidesOutdated<W> {
   }) async {
     final before = ref.read(list());
     final page = ref.listenManual(item, (_, _) {});
-    await context.push<void>(path);
+    final deleted = await context.push<bool>(path) ?? false;
     if (!mounted) return;
     final now = page.read();
     page.close();
-    if (now.isMissing) {
+    if (deleted || now.isMissing) {
       rows().removeRow(row);
     } else if (now.isLoading || now.hasError) {
       // What it is now isn't known. After a change the list loads again, too:

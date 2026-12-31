@@ -193,6 +193,23 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a row that its page deleted is taken out', (tester) async {
+    final list = await pump(tester);
+    final reload = Completer<List<_Row>>();
+    _rows = () => reload.future;
+    unawaited(list.open(_one));
+    await tester.pumpAndSettle();
+    router.pop(true);
+    await tester.pumpAndSettle();
+
+    expect(find.text('one'), findsNothing);
+    expect(find.text('two'), findsOneWidget);
+    expect(_asked, ['', '']);
+    reload.complete([_two]);
+    await tester.pumpAndSettle();
+    expect(find.text('two'), findsOneWidget);
+  });
+
   testWidgets('a page that could not load says nothing about the row', (
     tester,
   ) async {

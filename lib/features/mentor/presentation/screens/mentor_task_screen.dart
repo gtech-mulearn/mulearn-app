@@ -6,12 +6,14 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/network/missing_item.dart';
 import 'package:mulearn_app/core/router/closes_when_done.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/level_label.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/mu_markdown.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
@@ -33,12 +35,8 @@ class MentorTaskScreen extends ConsumerStatefulWidget {
 }
 
 class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen>
-    with ClosesWhenDone<MentorTaskScreen> {
+    with ClosesWhenDone<MentorTaskScreen>, HidesOutdated<MentorTaskScreen> {
   bool _deleting = false;
-
-  /// The task as it was before it was sent again. It is not shown any more,
-  /// not even while the task loads again or when that fails.
-  MentorTask? _outdated;
 
   Future<void> _edit() async {
     final provider = mentorTaskProvider(widget.id);
@@ -47,12 +45,7 @@ class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen>
     final sent =
         await context.push<bool>(RoutePaths.mentorTaskEditPath(widget.id)) ??
         false;
-    if (!sent || !mounted) return;
-    final now = ref.read(provider);
-    // It has just begun to load again. Only if the form had to wait for a
-    // page on top of it to close can the new task be here already.
-    if (!now.isLoading && !now.hasError) return;
-    setState(() => _outdated = now.value);
+    if (sent && mounted) hideOutdated(provider);
   }
 
   Future<void> _delete(MentorTask task) async {
@@ -92,16 +85,9 @@ class _MentorTaskScreenState extends ConsumerState<MentorTaskScreen>
   @override
   Widget build(BuildContext context) {
     final provider = mentorTaskProvider(widget.id);
-    final latest = ref.watch(provider);
-    // Without what came before: the outdated task, or the error on a retry.
-    final loaded = identical(latest.value, _outdated)
-        ? latest.unwrapPrevious()
-        : latest;
+    final loaded = watchUpToDate(provider);
     // Also when it goes missing under a task that is already on screen.
-    final gone = switch (loaded.error) {
-      ApiException(kind: ApiErrorKind.notFound) => true,
-      _ => false,
-    };
+    final gone = loaded.isMissing;
     final task = gone ? null : loaded.value;
     final canEdit = task != null && task.status.canEdit;
     // A task that was sent back is the mentor's move: its edit button says

@@ -354,18 +354,25 @@ void main() {
       await pump(tester);
       await scrollDown(tester);
       expect(find.text('Old no. 1'), findsNothing);
+      await propose(tester);
+
+      expect(proposed, findsOneWidget);
+    });
+
+    testWidgets('that the list still loads: a loader rather than the tasks '
+        'without it', (tester) async {
+      await pump(tester);
+      expect(find.text('Old no. 1'), findsOneWidget);
       final reply = Completer<void>();
       adapter.holds['GET $_tasks'] = reply.future;
       await propose(tester);
-      expect(
-        find.text('Old no. 1').hitTestable(),
-        findsOneWidget,
-        reason: 'the others stay while it loads',
-      );
+      expect(find.byType(MuDotsLoader), findsOneWidget);
+      expect(find.text('Old no. 1'), findsNothing);
 
       reply.complete();
       await settleMentor(tester);
       expect(proposed, findsOneWidget);
+      expect(find.text('Old no. 1'), findsOneWidget);
     });
 
     testWidgets('is the first one ever: shows too', (tester) async {

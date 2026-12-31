@@ -5,14 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/core/network/api_exception.dart';
-import 'package:mulearn_app/core/network/paging.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/search_debouncer.dart';
 import 'package:mulearn_app/core/widgets/error_retry_view.dart';
+import 'package:mulearn_app/core/widgets/filter_chips.dart';
+import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/mu_paged_list.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
+import 'package:mulearn_app/core/widgets/opens_rows.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_task_filter.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/task_request_status.dart';
@@ -29,7 +30,16 @@ class MentorTasksScreen extends ConsumerStatefulWidget {
   ConsumerState<MentorTasksScreen> createState() => _MentorTasksScreenState();
 }
 
-class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen> {
+class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen>
+    with HidesOutdated<MentorTasksScreen>, OpensRows<MentorTasksScreen> {
+  /// The chips after "All".
+  static const _statuses = [
+    TaskRequestStatus.pending,
+    TaskRequestStatus.changesRequested,
+    TaskRequestStatus.rejected,
+    TaskRequestStatus.approved,
+  ];
+
   final _search = TextEditingController();
   late final _debouncer = SearchDebouncer((query) {
     if (mounted) setState(() => _filter = _filter.copyWith(search: query));
@@ -39,13 +49,6 @@ class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen> {
   /// How many tasks were proposed from here. After each, the list starts at
   /// the top again.
   int _proposed = 0;
-
-  /// The rows without the task that was just proposed. If the list can't be
-  /// loaded again, the page says so instead of showing these.
-  PagedState<MentorTask>? _outdated;
-
-  /// Tasks that no longer exist. The list may not know yet.
-  final _gone = <String>{};
 
   @override
   void dispose() {
@@ -62,48 +65,28 @@ class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen> {
     _search.clear();
     _debouncer.reset();
     const waiting = TaskRequestStatus.pending;
-    final filter = MentorTaskFilter(
-      status: _filter.status == waiting ? waiting : null,
-    );
     setState(() {
-      _filter = filter;
+      _filter = MentorTaskFilter(
+        status: _filter.status == waiting ? waiting : null,
+      );
       _proposed++;
-      // It has just begun to load again.
-      _outdated = ref.read(mentorTasksControllerProvider(filter)).value?.paged;
     });
+    // It has just begun to load again.
+    hideOutdated(mentorTasksControllerProvider(_filter));
   }
 
-  /// Opens [task]'s page, which loads it fresh. If it changed or is gone
-  /// meanwhile, the row is out of date. Only then: a reload starts at the
-  /// first page again.
-  Future<void> _open(MentorTask task) async {
-    final page = ref.listenManual(mentorTaskProvider(task.id), (_, _) {});
-    final deleted =
-        await context.push<bool>(RoutePaths.mentorTaskPath(task.id)) ?? false;
-    final now = page.read();
-    page.close();
-    if (!mounted) return;
-    final missing = switch (now.error) {
-      ApiException(kind: ApiErrorKind.notFound) => true,
-      _ => false,
-    };
-    if (deleted || missing) setState(() => _gone.add(task.id));
-    if (missing || (now.value ?? task) != task) {
-      ref.read(mentorTaskActionsProvider.notifier).reloadLists();
-    }
-  }
+  Future<void> _open(MentorTask task) => openRow(
+    task,
+    path: RoutePaths.mentorTaskPath(task.id),
+    item: mentorTaskProvider(task.id),
+    list: () => mentorTasksControllerProvider(_filter),
+    rows: () => ref.read(mentorTasksControllerProvider(_filter).notifier),
+    reload: () => ref.read(mentorTaskActionsProvider.notifier).reloadLists(),
+  );
 
   @override
   Widget build(BuildContext context) {
-    final mu = context.mu;
     final provider = mentorTasksControllerProvider(_filter);
-    final latest = ref.watch(provider);
-    final rows = latest.value?.paged;
-    // Without what came before: the outdated rows, or the error on a retry.
-    final loaded =
-        latest.hasError && (rows == null || identical(rows, _outdated))
-        ? latest.unwrapPrevious()
-        : latest;
     return MuWorkspacePage(
       title: 'Task requests',
       bottom: MuButton(
@@ -129,39 +112,15 @@ class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen> {
               onSubmitted: _debouncer.submit,
             ),
           ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(
-              MuSpacing.space5,
-              MuSpacing.space3,
-              MuSpacing.space5,
-              MuSpacing.space2,
-            ),
-            child: Row(
-              children: [
-                for (final status in [
-                  null,
-                  TaskRequestStatus.pending,
-                  TaskRequestStatus.changesRequested,
-                  TaskRequestStatus.rejected,
-                  TaskRequestStatus.approved,
-                ]) ...[
-                  if (status != null) const SizedBox(width: MuSpacing.space2),
-                  MuFilterChip(
-                    label: status == null
-                        ? 'All'
-                        : taskRequestStatusLabel(status),
-                    selected: _filter.status == status,
-                    onTap: () => setState(
-                      () => _filter = _filter.copyWith(status: status),
-                    ),
-                  ),
-                ],
-              ],
-            ),
+          FilterChips<TaskRequestStatus>(
+            values: _statuses,
+            labelOf: taskRequestStatusLabel,
+            selected: _filter.status,
+            onSelected: (status) =>
+                setState(() => _filter = _filter.copyWith(status: status)),
           ),
           Expanded(
-            child: loaded.when(
+            child: watchUpToDate(provider).when(
               skipError: true,
               skipLoadingOnReload: true,
               loading: () =>
@@ -171,15 +130,11 @@ class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen> {
                 onRetry: () => ref.invalidate(provider),
               ),
               data: (view) {
-                final all = view.paged.items;
-                final tasks = [
-                  for (final task in all)
-                    if (!_gone.contains(task.id)) task,
-                ];
+                final tasks = view.paged.items;
                 return MuPagedListView<MentorTask>(
                   // Another list starts at its top.
                   key: ValueKey((_filter, _proposed)),
-                  state: view.paged.copyWith(items: tasks),
+                  state: view.paged,
                   grouped: true,
                   padding: const EdgeInsets.fromLTRB(
                     MuSpacing.space5,
@@ -194,11 +149,8 @@ class _MentorTasksScreenState extends ConsumerState<MentorTasksScreen> {
                       Padding(
                         padding: const EdgeInsets.only(top: MuSpacing.space2),
                         child: Text(
-                          countOf(
-                            view.count - (all.length - tasks.length),
-                            'task',
-                          ),
-                          style: mu.text.caption,
+                          countOf(view.count, 'task'),
+                          style: context.mu.text.caption,
                         ),
                       ),
                   ],
