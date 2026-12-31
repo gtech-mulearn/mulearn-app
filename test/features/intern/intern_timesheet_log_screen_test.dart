@@ -674,10 +674,16 @@ void main() {
       expect(find.text('47 of 2,000 characters'), findsOneWidget);
     });
 
-    testWidgets('the hours take nothing but a number', (tester) async {
+    testWidgets('hours that aren’t a number are refused, not guessed', (
+      tester,
+    ) async {
       await pump(tester);
-      await tester.enterText(field('Hours worked'), 'about 7.5 h');
-      expect(typed(tester, 'Hours worked'), '7.5');
+      // 15 minutes, not 15 hours.
+      await fillIn(tester, hours: '0:15');
+      await save(tester);
+      expect(find.text('Enter a number, like 7.5.'), findsOneWidget);
+      expect(typed(tester, 'Hours worked'), '0:15');
+      expect(sent(), isEmpty);
     });
   });
 

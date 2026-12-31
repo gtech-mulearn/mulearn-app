@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/widgets/form_errors.dart';
@@ -54,7 +53,6 @@ mixin TimesheetTextForm<W extends StatefulWidget> on State<W>, FormErrors<W> {
       controller: _hours,
       hint: '7.5',
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9.,]'))],
       textInputAction: TextInputAction.next,
       error: errorOf(TimesheetText.hoursField),
       onChanged: (_) => clearError(TimesheetText.hoursField),
