@@ -222,7 +222,49 @@ void main() {
     expect(field.error, 'Keep it under $max characters.');
     expect(field.controller!.text, hasLength(max + 1));
     expect(repo.sent, isEmpty);
+
+    // An emoji is one character, as the backend counts.
+    await tester.enterText(about, '🎉' * max);
+    await tester.tap(find.text('Send application'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<MuTextField>(about).error, isNull);
   });
+
+  for (final (label, wrong, stillWrong, error) in [
+    (
+      'About you',
+      'a' * (MentorApplicationDraft.aboutMax + 2),
+      'a' * (MentorApplicationDraft.aboutMax + 1),
+      'Keep it under ${MentorApplicationDraft.aboutMax} characters.',
+    ),
+    (
+      'Why you want to mentor',
+      'To help',
+      'To help.',
+      'Write at least ${MentorApplicationDraft.reasonMin} characters on why.',
+    ),
+    (
+      'LinkedIn (optional)',
+      'me',
+      'my profile',
+      'Use your profile link, like https://www.linkedin.com/in/you',
+    ),
+  ]) {
+    testWidgets('“$label” says what is wrong each time', (tester) async {
+      final repo = await pump(tester, snapshot: _complete(MentorTier.ig));
+      final field = find.widgetWithText(MuTextField, label);
+      final says = find.descendant(of: field, matching: find.text(error));
+      for (final text in [wrong, stillWrong]) {
+        await tester.enterText(field, text);
+        await tester.pump();
+        expect(says, findsNothing);
+        await tester.tap(find.text('Send application'));
+        await tester.pumpAndSettle();
+        expect(says, findsOneWidget);
+      }
+      expect(repo.sent, isEmpty);
+    });
+  }
 
   testWidgets('with $maxPreferredIgs groups picked, the rest fade', (
     tester,

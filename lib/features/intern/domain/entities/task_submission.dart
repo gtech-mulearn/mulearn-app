@@ -43,11 +43,11 @@ abstract class TaskSubmission with _$TaskSubmission {
       else if (tryParseWebLink(link) == null)
         linkField:
             'Enter one full link without spaces, like https://github.com/…'
-      else if (link.length > linkMax)
+      else if (link.runes.length > linkMax)
         linkField: 'A link can have at most $linkMax characters.',
       if (task.needsLateReason && lateReason.isEmpty)
         lateReasonField: 'Give a reason for the delay.'
-      else if (task.asksLateReason && lateReason.length > lateReasonMax)
+      else if (task.asksLateReason && lateReason.runes.length > lateReasonMax)
         lateReasonField: 'A reason can have at most $lateReasonMax characters.',
     };
   }

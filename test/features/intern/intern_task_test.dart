@@ -223,6 +223,8 @@ void main() {
       expect(problems('${longest}a'), {
         'output_link': 'A link can have at most 500 characters.',
       });
+      // An emoji is one character, as the backend counts.
+      expect(problems('https://x.in/${'🎉' * 487}'), isEmpty);
     });
 
     test('late, it needs a reason', () {
@@ -236,6 +238,7 @@ void main() {
     test('a reason has at most 1000 characters', () {
       final late = task(daysLate: 1);
       expect(problems(good, reason: ' ${'a' * 1000} ', of: late), isEmpty);
+      expect(problems(good, reason: '🎉' * 1000, of: late), isEmpty);
       expect(problems(good, reason: 'a' * 1001, of: late), {
         'late_reason': 'A reason can have at most 1000 characters.',
       });
