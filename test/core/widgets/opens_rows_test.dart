@@ -228,7 +228,7 @@ void main() {
     ),
     ('that still loads once more', () => Completer<_Row>().future),
   ]) {
-    testWidgets('a page $how had shown something newer: the list loads', (
+    testWidgets('a page $how had shown something newer: so does the row', (
       tester,
     ) async {
       final list = await pump(tester);
@@ -244,11 +244,14 @@ void main() {
         },
       );
 
+      expect(find.text('new'), findsOneWidget);
       expect(find.text('one'), findsNothing);
       expect(_asked, ['', '']);
-      reload.complete([(id: 1, name: 'new')]);
+      // Also when the list can't be loaded.
+      reload.completeError(const ApiException(message: 'Offline.'));
       await tester.pumpAndSettle();
       expect(find.text('new'), findsOneWidget);
+      expect(find.text('two'), findsOneWidget);
     });
   }
 
