@@ -13,9 +13,13 @@ part 'intern_team_providers.g.dart';
 /// of those with it in their name or μID: they come together. To load the
 /// team again, invalidate this.
 @Riverpod(retry: noRetry)
-Future<TeamMembersPage> firstTeamMembers(Ref ref, String search) => ref
-    .watch(internTeamRepositoryProvider)
-    .members(pageIndex: 1, search: search);
+Future<TeamMembersPage> firstTeamMembers(Ref ref, String search) {
+  // As long as the list below, which has its first page from here.
+  ref.keepRecent();
+  return ref
+      .watch(internTeamRepositoryProvider)
+      .members(pageIndex: 1, search: search);
+}
 
 /// Who works in the intern's team, page by page; with a [search], those with
 /// it in their name or μID.

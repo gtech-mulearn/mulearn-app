@@ -74,7 +74,7 @@ final class FirstTeamMembersProvider
   }
 }
 
-String _$firstTeamMembersHash() => r'e2d17b7452d26f0b80fe2b5b3da382c61474f2af';
+String _$firstTeamMembersHash() => r'5ab81dedbc1471d34111a03d10b3f72b49980c51';
 
 /// The intern's team, with the first page of its members or, with a [search],
 /// of those with it in their name or μID: they come together. To load the

@@ -406,6 +406,19 @@ void main() {
     await letToastLeave(tester);
   });
 
+  testWidgets('a pull that brings no total leaves no old one above', (
+    tester,
+  ) async {
+    await pump(tester);
+    expect(find.text('168 karma from your internship'), findsOneWidget);
+    adapter
+      ..routes[_status] = ((_) => internRefusal('Down.', status: 500))
+      ..routes[_karma] = (_) => page([entry(1)]);
+    await pullToRefresh(tester, find.byType(CustomScrollView));
+    expect(rows(tester).single.subject, 'Task 1');
+    expect(find.textContaining('from your internship'), findsNothing);
+  });
+
   testWidgets('a failed load says so, and Retry shows that it loads', (
     tester,
   ) async {

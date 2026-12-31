@@ -65,7 +65,7 @@ class TimesheetTasksField extends StatelessWidget {
         else if (choices == null)
           MuRetryLine('Your tasks couldn’t be loaded.', onRetry: onRetry)
         else if (choices.isEmpty)
-          const MuEmptyLine('None of your tasks is due this week.')
+          const MuEmptyLine('No open task is due this week.')
         else
           for (final choice in choices)
             _Task(

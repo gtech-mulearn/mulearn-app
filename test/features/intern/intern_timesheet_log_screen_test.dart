@@ -555,7 +555,7 @@ void main() {
       adapter.routes[_prefill] = (_) =>
           FakeResponse(200, internEnvelope({'tasks': <Object>[]}));
       await pump(tester);
-      expect(find.text('None of your tasks is due this week.'), findsOneWidget);
+      expect(find.text('No open task is due this week.'), findsOneWidget);
       expect(find.textContaining('To submit a task'), findsNothing);
     });
 

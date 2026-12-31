@@ -117,6 +117,27 @@ void main() {
     expect(sentTo(adapter, _members), hasLength(1));
   });
 
+  testWidgets('it loads again when it is opened later', (tester) async {
+    var now = internTestNow;
+    final router = await pumpIntern(
+      tester,
+      adapter,
+      '/intern/team',
+      clock: () => now,
+    );
+    router.go('/home');
+    await settleIntern(tester);
+
+    now = now.add(const Duration(minutes: 3));
+    adapter.routes[_members] = (_) =>
+        teamWith([member('Ravi Kumar')], team: _backend);
+    router.go('/intern/team');
+    await settleIntern(tester);
+    expect(names(tester), ['Ravi Kumar']);
+    expect(find.text('Backend Builders'), findsOneWidget);
+    expect(sentTo(adapter, _members), hasLength(2));
+  });
+
   testWidgets('a screen reader hears a row as one', (tester) async {
     final semantics = tester.ensureSemantics();
     await pump(tester);

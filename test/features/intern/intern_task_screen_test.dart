@@ -78,10 +78,6 @@ void main() {
         fact('Reason for the delay', 'Power cut at home on the 8th.'),
         findsOneWidget,
       );
-      expect(
-        fact('Decision', 'Not accepted, karma is reduced'),
-        findsOneWidget,
-      );
 
       expect(fact('Karma', '108'), findsOneWidget);
       expect(fact('Rating', 'Excellent'), findsOneWidget);
@@ -161,19 +157,39 @@ void main() {
       expect(fact('Note', 'Thanks for helping out.'), findsOneWidget);
     });
 
-    testWidgets('a delay that was accepted', (tester) async {
+    for (final (status, says) in [
+      ('ACCEPTED', 'Accepted, no karma taken off'),
+      ('NOT_ACCEPTED', 'Not accepted, karma is reduced'),
+    ]) {
+      testWidgets('what was decided about a delay ($status), until the task is '
+          'appraised', (tester) async {
+        final decided = {'late_reason_status': status};
+        await pump(
+          tester,
+          'task-otp',
+          changes: {...decided, 'appraisal': null},
+        );
+        expect(fact('Decision', says), findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+
+        // Whoever appraised it decided for good, perhaps otherwise.
+        await pump(tester, 'task-otp', changes: decided);
+        expect(find.text('Decision'), findsNothing);
+        expect(fact('Late', '1 day, 10% taken off'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a delay that cost nothing', (tester) async {
       await pump(
         tester,
         'task-otp',
         changes: {
-          'late_reason_status': 'ACCEPTED',
           'appraisal': {
             ...internTaskJson('task-otp')['appraisal'] as Map<String, dynamic>,
             'late_cut': 0,
           },
         },
       );
-      expect(fact('Decision', 'Accepted, no karma taken off'), findsOneWidget);
       expect(fact('Late', '1 day, nothing taken off'), findsOneWidget);
     });
 

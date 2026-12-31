@@ -60,13 +60,18 @@ class _InternKarmaScreenState extends ConsumerState<InternKarmaScreen>
     hideOutdated(internKarmaControllerProvider);
   }
 
-  Future<void> _reload() => reloadInWorkspace(ref, () {
-    ref
-      // It has the total.
-      ..invalidate(internOverviewProvider)
-      ..invalidate(newestKarmaProvider);
-    return ref.read(internKarmaControllerProvider.future);
-  });
+  Future<void> _reload() async {
+    final before = ref.read(internOverviewProvider);
+    await reloadInWorkspace(ref, () {
+      ref
+        // It has the total.
+        ..invalidate(internOverviewProvider)
+        ..invalidate(newestKarmaProvider);
+      return ref.read(internKarmaControllerProvider.future);
+    });
+    // The rows are newer than a total that hasn't come with them.
+    if (mounted) hideIfReloaded(internOverviewProvider, since: before);
+  }
 
   /// Opens a task that waits for its karma. If it doesn't any more, this page
   /// says so, too.

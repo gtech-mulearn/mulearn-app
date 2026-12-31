@@ -248,7 +248,10 @@ class _Submission extends ConsumerWidget {
         ),
       if (task.lateReason case final reason?)
         MuFact('Reason for the delay', reason),
-      if (task.lateReasonAccepted case final accepted? when late > 0)
+      // Whoever appraises the task can decide otherwise. What was taken off
+      // stands with the appraisal then.
+      if (task.lateReasonAccepted case final accepted?
+          when late > 0 && task.appraisal == null)
         MuFact(
           'Decision',
           accepted
