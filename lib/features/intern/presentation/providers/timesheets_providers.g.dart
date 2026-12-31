@@ -243,50 +243,6 @@ final class InternTimesheetFamily extends $Family
   String toString() => r'internTimesheetProvider';
 }
 
-/// What a new timesheet can name today, or why there can be none.
-
-@ProviderFor(timesheetPrefill)
-final timesheetPrefillProvider = TimesheetPrefillProvider._();
-
-/// What a new timesheet can name today, or why there can be none.
-
-final class TimesheetPrefillProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<TimesheetPrefill>,
-          TimesheetPrefill,
-          FutureOr<TimesheetPrefill>
-        >
-    with $FutureModifier<TimesheetPrefill>, $FutureProvider<TimesheetPrefill> {
-  /// What a new timesheet can name today, or why there can be none.
-  TimesheetPrefillProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: noRetry,
-        name: r'timesheetPrefillProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$timesheetPrefillHash();
-
-  @$internal
-  @override
-  $FutureProviderElement<TimesheetPrefill> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<TimesheetPrefill> create(Ref ref) {
-    return timesheetPrefill(ref);
-  }
-}
-
-String _$timesheetPrefillHash() => r'80818872e1cffda4f1a962ac48457a5d2d8fc235';
-
 /// Which days are logged, which still can be, and which are leave. Fails only
 /// when it isn't known what is logged: without the rest, the backend decides.
 
@@ -332,7 +288,7 @@ final class TimesheetDaysProvider
   }
 }
 
-String _$timesheetDaysHash() => r'cea0b4fcb67e8b39f5c51e1f8d15ec52142bac76';
+String _$timesheetDaysHash() => r'07550bbe4e17198563cc7a0bcbcea3aa99ddad16';
 
 /// The days for the form that logs one: as they are now, not as the page
 /// below last saw them.

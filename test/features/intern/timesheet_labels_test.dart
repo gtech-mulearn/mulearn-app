@@ -142,6 +142,8 @@ void main() {
     expect(due(today), 'Log today');
     expect(due(today, logged: {today}), isNull);
     expect(due(today, prefill: const TimesheetPrefill(onLeave: true)), isNull);
+    // Then it isn't known whether it can be.
+    expect(due(today, prefill: null), isNull);
 
     final friday = DateTime(2027);
     expect(due(friday), 'Log today');

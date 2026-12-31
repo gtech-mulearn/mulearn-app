@@ -20,20 +20,25 @@ class InternStanding extends ConsumerWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref
-      .watch(internOverviewProvider)
-      .showingRetry
-      .when(
-        skipError: true,
-        skipLoadingOnReload: true,
-        loading: () =>
-            const SizedBox(height: 96, child: Center(child: MuDotsLoader())),
-        error: (error, _) =>
-            MuRetryLine(ApiException.messageFor(error), onRetry: onRetry),
-        data: (overview) => overview == null
-            ? const _NoTeam()
-            : _Standing(overview, readOnly: ref.watch(whyReadOnlyProvider)),
-      );
+  Widget build(BuildContext context, WidgetRef ref) => Semantics(
+    container: true,
+    // In a list, the texts would be read as one otherwise, before the status.
+    explicitChildNodes: true,
+    child: ref
+        .watch(internOverviewProvider)
+        .showingRetry
+        .when(
+          skipError: true,
+          skipLoadingOnReload: true,
+          loading: () =>
+              const SizedBox(height: 96, child: Center(child: MuDotsLoader())),
+          error: (error, _) =>
+              MuRetryLine(ApiException.messageFor(error), onRetry: onRetry),
+          data: (overview) => overview == null
+              ? const _NoTeam()
+              : _Standing(overview, readOnly: ref.watch(whyReadOnlyProvider)),
+        ),
+  );
 }
 
 class _Standing extends StatelessWidget {

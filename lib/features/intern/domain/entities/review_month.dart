@@ -43,6 +43,11 @@ abstract class ReviewMonth with _$ReviewMonth {
   /// sent.
   bool get canWrite => isOpen && (reviewId == null || _isOpenFor(status));
 
+  /// Whether the intern has to write the review now, or write it again. Not
+  /// after its last day, which can be over since this was loaded.
+  bool isDueOn(DateTime today) =>
+      canWrite && status != ReviewStatus.pending && !today.isAfter(closesOn);
+
   /// Whether [review] is the one of this month and can still be changed, or
   /// sent again.
   bool canChange(MonthlyReview review) =>

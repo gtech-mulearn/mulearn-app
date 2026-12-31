@@ -1,6 +1,7 @@
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
+import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_state.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
@@ -86,21 +87,23 @@ String? taskNextStep(InternTask task) => switch (task.state) {
 };
 
 /// What the workspace's home says about [tasks]: the most pressing of what is
-/// up to the intern. Null when nothing is.
+/// up to the intern, in the words of the list. Null when nothing is.
 String? tasksDueLabel(Iterable<InternTask> tasks, DateTime today) {
-  // The first to say, since nobody tells the intern that it happened.
-  if (tasks.any((task) => task.state == InternTaskState.sentBack)) {
-    return 'Sent back';
+  final states = {for (final task in tasks) task.state};
+  for (final pressing in [
+    // The first to say, since nobody tells the intern that it happened.
+    InternTaskState.sentBack,
+    InternTaskState.overdue,
+  ]) {
+    if (states.contains(pressing)) return taskStateLabel(pressing);
   }
-  // Only the first submission has to be in time.
-  final due = tasks.where((task) => task.isOpen && task.submittedAt == null);
-  final overdue = due.any(
-    (task) =>
-        task.state == InternTaskState.overdue ||
-        (task.deadline?.isBefore(today) ?? false),
-  );
-  if (overdue) return 'Overdue';
-  return due.any((task) => task.deadline == today) ? 'Due today' : null;
+  // Also what is late, but not overdue: the backend calls it that from the
+  // next night on, and no longer once the intern goes on with it.
+  final due = [
+    for (final task in tasks)
+      if (task.isDueBy(today)) ?task.deadline,
+  ]..sort();
+  return due.isEmpty ? null : formatDue(due.first, today);
 }
 
 /// A status as the list's filters name it.

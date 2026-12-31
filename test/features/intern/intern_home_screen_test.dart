@@ -180,6 +180,48 @@ void main() {
     expect(find.text('Retry'), findsNothing);
   });
 
+  for (final (what, reply, labels) in [
+    (
+      'how things stand',
+      FakeResponse(200, internFixture('intern_status', {'status': 'AT_RISK'})),
+      [
+        'Status: At risk',
+        'Pixel Pioneers',
+        'You’ve been flagged as at risk.',
+        'Intern since November 2026',
+        'Intern karma, 168',
+        'Rank, #2',
+        'Tasks completed, 6',
+      ],
+    ),
+    (
+      'that it can’t be loaded',
+      internRefusal('Down.', status: 500),
+      ['Down.', 'Retry'],
+    ),
+  ]) {
+    testWidgets('a screen reader hears $what in the order it is shown', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final adapter = internAdapter();
+      adapter.routes[_status] = (_) => reply;
+      await pumpIntern(tester, adapter, '/intern');
+      final heard = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          node.label,
+      ];
+      expect(
+        heard.sublist(
+          heard.indexOf('Intern workspace') + 1,
+          heard.indexOf('YOUR WORK'),
+        ),
+        labels,
+      );
+      semantics.dispose();
+    });
+  }
+
   testWidgets('pull-to-refresh loads it again', (tester) async {
     final adapter = internAdapter();
     await pumpIntern(tester, adapter, '/intern');
@@ -270,8 +312,9 @@ void main() {
 
     testWidgets('says when today isn’t logged yet', (tester) async {
       await pumpIntern(tester, internAdapter(), '/intern');
-      expect(find.text('Timesheets'), findsOneWidget);
-      expect(find.text('Log today'), findsOneWidget);
+      expect(row(tester, 'Timesheets').trailingLabel, 'Log today');
+      // There is all day for it.
+      expect(pillOf(tester, 'Timesheets'), isNull);
     });
 
     testWidgets('not on a weekend, when nobody has to', (tester) async {
@@ -305,6 +348,37 @@ void main() {
       expect(find.text('Log today'), findsNothing);
       expect(find.text('168'), findsOneWidget);
     });
+
+    final inactive = FakeResponse(
+      200,
+      internFixture('intern_status', {'status': 'INACTIVE'}),
+    );
+    final noTeam = FakeResponse(
+      400,
+      loadFixture('serializer/intern_status_no_team'),
+    );
+    for (final (who, status) in [
+      ('someone who works', null),
+      ('someone who isn’t active', inactive),
+      ('someone in no team', noTeam),
+    ]) {
+      for (final (what, reply) in [
+        if (status != null)
+          ('and can’t log', internRefusal('Not an active intern.')),
+        (
+          'while it isn’t known whether they can',
+          internRefusal('Down.', status: 500),
+        ),
+      ]) {
+        testWidgets('doesn’t ask $who $what', (tester) async {
+          final adapter = internAdapter();
+          adapter.routes['GET $internBase/timesheets/prefill/'] = (_) => reply;
+          if (status != null) adapter.routes[_status] = (_) => status;
+          await pumpIntern(tester, adapter, '/intern');
+          expect(row(tester, 'Timesheets').trailingLabel, isNull);
+        });
+      }
+    }
 
     testWidgets('follows once today is logged elsewhere', (tester) async {
       final adapter = internAdapter();
@@ -487,14 +561,35 @@ void main() {
       expect(pillOf(tester, 'Tasks'), isNull);
 
       // Half past midnight there each time, and the day before in London.
-      for (final (then, label) in [
-        (DateTime.utc(2026, 12, 31, 19), 'Due today'),
-        (DateTime.utc(2027, 1, 1, 19), 'Overdue'),
-      ]) {
-        now = then;
-        await pullToRefresh(tester, find.text('Intern workspace'));
-        expect(pillOf(tester, 'Tasks')?.label, label);
-      }
+      now = DateTime.utc(2026, 12, 31, 19);
+      await pullToRefresh(tester, find.text('Intern workspace'));
+      expect(pillOf(tester, 'Tasks')?.label, 'Due today');
+
+      now = DateTime.utc(2027, 1, 1, 19);
+      await pullToRefresh(tester, find.text('Intern workspace'));
+      final tasks = row(tester, 'Tasks');
+      // Too long to stand beside the title on this screen.
+      expect(tasks.time, 'What’s assigned to you · Was due yesterday');
+      expect(pillOf(tester, 'Tasks'), isNull);
+      expect((tasks.leading as MuFeedIcon).tone, MuFeedTone.pending);
+    });
+
+    testWidgets('says of a late one what the list says, whichever it is', (
+      tester,
+    ) async {
+      final adapter = internAdapter();
+      answerTasks(adapter, [
+        internTaskJson('task-icons', {'deadline': '2027-01-05'}),
+        // The intern goes on with it, so the backend doesn't call it overdue.
+        internTaskJson('task-checklist', {'deadline': '2026-12-29'}),
+      ]);
+      await pumpIntern(tester, adapter, '/intern');
+      await tester.tap(find.textContaining('Was due yesterday'));
+      await settleIntern(tester);
+      expect(
+        row(tester, 'Onboarding checklist').time,
+        'In progress · Was due yesterday',
+      );
     });
 
     testWidgets('says nothing when the next move isn’t theirs', (tester) async {
@@ -557,6 +652,24 @@ void main() {
         clock: () => DateTime.utc(2027, 1, 1, 19),
       );
       expect(due(tester)?.label, 'Due today');
+    });
+
+    testWidgets('says nothing once that is over, also offline', (tester) async {
+      var now = internTestNow;
+      final adapter = internAdapter();
+      await pumpIntern(tester, adapter, '/intern', clock: () => now);
+      expect(due(tester)?.label, 'Due Sat 2 Jan');
+
+      // On the 3rd, with what was loaded on 30 December.
+      now = DateTime.utc(2027, 1, 3, 5);
+      adapter.routes.updateAll(
+        (route, reply) => route.contains(internBase)
+            ? (_) => const FakeResponse(-1, null)
+            : reply,
+      );
+      await leaveAndComeBack(tester);
+      expect(row(tester, 'Monthly review').time, 'Look back at your month');
+      expect(due(tester), isNull);
     });
 
     testWidgets('says when the Lead wants another one', (tester) async {

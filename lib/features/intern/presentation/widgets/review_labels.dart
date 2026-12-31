@@ -112,8 +112,7 @@ String reviewOverLabel(DateTime month) =>
 /// What the workspace's home says about the review of [month]: "Due today",
 /// "Send again". Null when there is nothing to do.
 String? reviewDueLabel(ReviewMonth month, DateTime today) => switch (month) {
-  ReviewMonth(canWrite: false) ||
-  ReviewMonth(status: ReviewStatus.pending) => null,
+  _ when !month.isDueOn(today) => null,
   ReviewMonth(status: ReviewStatus.rejected) => 'Send again',
   _ => formatDue(month.closesOn, today),
 };

@@ -20,6 +20,7 @@ import 'package:mulearn_app/features/intern/domain/entities/timesheet_days.dart'
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_draft.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_task_choice.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_text.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/timesheet_prefill_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/timesheet_labels.dart';

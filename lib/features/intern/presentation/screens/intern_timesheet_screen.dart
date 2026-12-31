@@ -13,6 +13,7 @@ import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/mu_plain_text.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_prefill.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/timesheet_prefill_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_item_page.dart';

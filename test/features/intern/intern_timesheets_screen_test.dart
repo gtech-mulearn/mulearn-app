@@ -397,6 +397,35 @@ void main() {
       expect(find.text('3 days, 20.25 hours'), findsOneWidget);
     });
 
+    for (final (who, status, says) in [
+      (
+        'isn’t active',
+        () => FakeResponse(
+          200,
+          internFixture('intern_status', {'status': 'INACTIVE'}),
+        ),
+        'Your internship isn’t active. You can’t log days now.',
+      ),
+      (
+        'is in no team',
+        () =>
+            FakeResponse(400, loadFixture('serializer/intern_status_no_team')),
+        'You’re not in an intern team. You can’t log days now.',
+      ),
+    ]) {
+      testWidgets('someone who $who is told so by their status, too', (
+        tester,
+      ) async {
+        adapter
+          ..routes[_prefill] = ((_) => internRefusal('Down.', status: 500))
+          ..routes[_status] = (_) => status();
+        await pump(tester);
+        expect(find.text(says), findsOneWidget);
+        expect(find.byType(MuButton), findsNothing);
+        expect(day('Wednesday 30 December, today'), findsOneWidget);
+      });
+    }
+
     testWidgets('after the internship everything can still be read', (
       tester,
     ) async {

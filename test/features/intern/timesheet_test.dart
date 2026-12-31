@@ -176,6 +176,51 @@ void main() {
       expect(days(prefill: ended(DateTime(2026, 12, 28))).open, isEmpty);
     });
 
+    test('today is due on a working day, if it is known that it can be', () {
+      TimesheetDays on(
+        DateTime today, {
+        TimesheetPrefill? prefill = const TimesheetPrefill(),
+        Set<DateTime> logged = const {},
+      }) => TimesheetDays(today: today, logged: logged, prefill: prefill);
+
+      expect(on(today).isTodayDue, isTrue);
+      // Yesterday isn't today.
+      expect(on(today, logged: {yesterday}).isTodayDue, isTrue);
+      expect(on(today, logged: {today}).isTodayDue, isFalse);
+      for (final prefill in [
+        null,
+        const TimesheetPrefill(onLeave: true),
+        const TimesheetPrefill(refusal: 'Not an active intern.'),
+        TimesheetPrefill(refusal: 'It ended.', lastDay: yesterday),
+      ]) {
+        expect(
+          on(today, prefill: prefill).isTodayDue,
+          isFalse,
+          reason: '$prefill',
+        );
+      }
+
+      // Friday to Monday.
+      for (final (day, due) in [
+        (DateTime(2027), true),
+        (DateTime(2027, 1, 2), false),
+        (DateTime(2027, 1, 3), false),
+        (DateTime(2027, 1, 4), true),
+      ]) {
+        expect(on(day).isTodayDue, due, reason: '$day');
+      }
+    });
+
+    test('they are in this month, and on the 1st also in the last', () {
+      final december = DateTime(2026, 12);
+      expect(TimesheetDays.openMonths(today), {december});
+      expect(TimesheetDays.openMonths(DateTime(2026, 12, 2)), {december});
+      expect(TimesheetDays.openMonths(DateTime(2027)), {
+        DateTime(2027),
+        december,
+      });
+    });
+
     test('how a day stands in the calendar', () {
       final all = days(addedOn: DateTime(2026, 12, 17));
       TimesheetDayState state(int day, {bool isLogged = false}) =>

@@ -175,6 +175,34 @@ void main() {
     }
   });
 
+  test('it is due until its last day is over, unless it waits', () {
+    final open = ReviewMonth(
+      month: DateTime(2026, 12),
+      opensOn: DateTime(2026, 12, 30),
+      closesOn: DateTime(2027, 1, 2),
+      isOpen: true,
+    );
+    final last = open.closesOn;
+    expect(open.isDueOn(open.opensOn), isTrue);
+    expect(open.isDueOn(last), isTrue);
+    // It was loaded before that.
+    expect(open.isDueOn(DateTime(2027, 1, 3)), isFalse);
+    expect(open.copyWith(isOpen: false).isDueOn(last), isFalse);
+
+    for (final (status, due) in [
+      (ReviewStatus.rejected, true),
+      (ReviewStatus.pending, false),
+      (ReviewStatus.approved, false),
+      (null, false),
+    ]) {
+      expect(
+        open.copyWith(reviewId: 'r', status: status).isDueOn(last),
+        due,
+        reason: '$status',
+      );
+    }
+  });
+
   test('one that was sent can be changed while its month is open', () {
     final month = ReviewMonth(
       month: DateTime(2026, 12),

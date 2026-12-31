@@ -144,6 +144,10 @@ void main() {
         reviewDueLabel(month, DateTime(2026, 12, 30));
     expect(due(open), 'Due Sat 2 Jan');
     expect(reviewDueLabel(open, open.closesOn), 'Due today');
+    // What was loaded before then still says that it is open.
+    for (final month in [open, sent(ReviewStatus.rejected)]) {
+      expect(reviewDueLabel(month, DateTime(2027, 1, 3)), isNull);
+    }
     expect(due(sent(ReviewStatus.rejected)), 'Send again');
     expect(due(open.copyWith(isOpen: false)), isNull);
     for (final status in [ReviewStatus.pending, ReviewStatus.approved, null]) {

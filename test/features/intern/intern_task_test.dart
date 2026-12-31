@@ -18,6 +18,7 @@ void main() {
     bool reasonRequired = false,
     String? lateReason,
     String? link,
+    DateTime? deadline,
   }) => InternTask(
     id: 't',
     title: 'Release notes',
@@ -29,8 +30,33 @@ void main() {
     lateReasonRequired: reasonRequired,
     lateReason: lateReason,
     outputLink: link,
+    deadline: deadline,
   );
   final handedIn = DateTime.utc(2026, 12, 29);
+
+  test('it is due from its deadline on, until it is handed in', () {
+    final day = DateTime(2026, 12, 30);
+    bool isDue(InternTask task) => task.isDueBy(day);
+
+    expect(isDue(task(deadline: DateTime(2026, 12, 29))), isTrue);
+    expect(isDue(task(deadline: day)), isTrue);
+    expect(isDue(task(deadline: DateTime(2026, 12, 31))), isFalse);
+    expect(isDue(task()), isFalse);
+    // The backend's status can be older, or one the app doesn't know.
+    for (final status in [InternTaskStatus.overdue, null]) {
+      expect(isDue(task(status: status, deadline: day)), isTrue);
+    }
+
+    for (final done in [
+      task(deadline: day, status: InternTaskStatus.waitingForReview),
+      task(deadline: day, status: InternTaskStatus.completed),
+      task(deadline: day, verified: true),
+      // Sent back: only the first time has to be in time.
+      task(deadline: day, submittedAt: handedIn),
+    ]) {
+      expect(isDue(done), isFalse, reason: '$done');
+    }
+  });
 
   group('where a task is', () {
     for (final (status, state, open) in [

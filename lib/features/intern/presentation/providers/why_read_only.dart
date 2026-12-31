@@ -2,7 +2,7 @@ import 'package:mulearn_app/features/intern/domain/entities/intern_overview.dart
 import 'package:mulearn_app/features/intern/domain/entities/intern_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_prefill.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
-import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/timesheet_prefill_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'why_read_only.g.dart';

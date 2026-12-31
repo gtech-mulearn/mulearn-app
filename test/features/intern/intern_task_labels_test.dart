@@ -139,6 +139,7 @@ void main() {
   group('what the home says about all of them', () {
     final today = DateTime(2026, 12, 30);
     final yesterday = DateTime(2026, 12, 29);
+    final monday = DateTime(2026, 12, 28);
     final tomorrow = DateTime(2026, 12, 31);
 
     InternTask task(
@@ -158,13 +159,17 @@ void main() {
     test('the most pressing, whatever their order', () {
       final sentBack = task(InternTaskStatus.inProgress, handedIn: true);
       final overdue = task(InternTaskStatus.overdue, deadline: yesterday);
+      final late = task(InternTaskStatus.inProgress, deadline: yesterday);
+      final older = task(InternTaskStatus.onHold, deadline: monday);
       final dueToday = task(InternTaskStatus.notStarted, deadline: today);
       final later = task(InternTaskStatus.inProgress, deadline: tomorrow);
       for (final (tasks, label) in [
         ([later, dueToday, overdue, sentBack], 'Sent back'),
         ([sentBack, overdue], 'Sent back'),
-        ([later, dueToday, overdue], 'Overdue'),
+        ([later, dueToday, late, overdue], 'Overdue'),
         ([overdue, dueToday], 'Overdue'),
+        ([later, dueToday, late], 'Was due yesterday'),
+        ([late, older, dueToday], 'Was due Mon 28 Dec'),
         ([later, dueToday], 'Due today'),
         ([later], null),
         (<InternTask>[], null),
@@ -173,17 +178,25 @@ void main() {
       }
     });
 
-    test('overdue as the list calls it, or with its deadline passed', () {
-      // The backend only says so the night after, and still does when the
-      // Lead has moved the deadline.
-      for (final each in [
-        task(InternTaskStatus.notStarted, deadline: yesterday),
-        task(InternTaskStatus.inProgress, deadline: yesterday),
-        task(InternTaskStatus.onHold, deadline: yesterday),
-        task(InternTaskStatus.overdue, deadline: tomorrow),
-        task(InternTaskStatus.overdue),
-      ]) {
+    test('overdue is what the list calls overdue, nothing else', () {
+      for (final deadline in [yesterday, today, tomorrow, null]) {
+        final each = task(InternTaskStatus.overdue, deadline: deadline);
         expect(tasksDueLabel([each], today), 'Overdue', reason: '$each');
+      }
+      // The backend only says so from the next night on, and no longer once
+      // the intern goes on with it. The list says when it was due.
+      for (final status in [
+        InternTaskStatus.notStarted,
+        InternTaskStatus.inProgress,
+        InternTaskStatus.onHold,
+        null,
+      ]) {
+        final each = task(status, deadline: yesterday);
+        expect(
+          tasksDueLabel([each], today),
+          'Was due yesterday',
+          reason: '$each',
+        );
       }
     });
 

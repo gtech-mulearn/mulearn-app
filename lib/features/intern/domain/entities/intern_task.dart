@@ -98,6 +98,11 @@ abstract class InternTask with _$InternTask {
   /// The intern's move: not handed in, or sent back.
   bool get isOpen => !isVerified && !(status?.isSubmitted ?? false);
 
+  /// Whether it had to be submitted by [day] and wasn't. Only the first
+  /// submission has to be in time.
+  bool isDueBy(DateTime day) =>
+      isOpen && submittedAt == null && !(deadline?.isAfter(day) ?? true);
+
   /// The form has a field for the reason for a delay. Also after the Lead
   /// sent a late task back.
   bool get asksLateReason => lateReasonRequired || daysLate > 0;

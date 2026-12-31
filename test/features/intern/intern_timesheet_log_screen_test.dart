@@ -254,6 +254,23 @@ void main() {
       );
     });
 
+    testWidgets('for someone who isn’t active, if only their status says so', (
+      tester,
+    ) async {
+      adapter
+        ..routes[_prefill] = ((_) => internRefusal('Down.', status: 500))
+        ..routes['GET $internBase/overview/status/'] = (_) => FakeResponse(
+          200,
+          internFixture('intern_status', {'status': 'INACTIVE'}),
+        );
+      await pump(tester);
+      expect(find.text('Nothing to log'), findsOneWidget);
+      expect(
+        find.text('Your internship isn’t active. You can’t log days now.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('any more, since the page below was loaded', (tester) async {
       await pump(tester, location: '/intern/timesheets');
       logOnTheWeb();

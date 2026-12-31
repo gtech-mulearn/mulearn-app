@@ -113,6 +113,41 @@ void main() {
     });
   }
 
+  // A longer one needs more room.
+  for (final (status, room) in [
+    ('Overdue', 330.0),
+    ('Due Sat 2 Jan', 330.0),
+    ('Was due yesterday', 362.0),
+    ('Was due Mon 28 Dec', 370.0),
+  ]) {
+    testWidgets('“$status” is beside the title from $room dp on', (
+      tester,
+    ) async {
+      for (final (width, beside) in [(room - 1, false), (room, true)]) {
+        await pump(tester, [
+          row('Monthly review', status: status, urgent: true),
+          row('Tasks', status: 'New'),
+        ], width: width);
+        expect(
+          find.widgetWithText(MuPill, status),
+          beside ? findsOneWidget : findsNothing,
+          reason: '$width dp',
+        );
+        expect(
+          find.text('About Monthly review · $status'),
+          beside ? findsNothing : findsOneWidget,
+          reason: '$width dp',
+        );
+        // The row beside it goes by its own.
+        expect(
+          find.text('New'),
+          width < 330 ? findsNothing : findsOneWidget,
+          reason: '$width dp',
+        );
+      }
+    });
+  }
+
   testWidgets('large text moves the status under the title', (tester) async {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);

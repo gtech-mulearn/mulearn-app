@@ -43,6 +43,20 @@ abstract class TimesheetDays with _$TimesheetDays {
         day,
   ];
 
+  /// The months, by their first day, with the days that can be logged on
+  /// [today].
+  static Set<DateTime> openMonths(DateTime today) => {
+    firstOfMonth(today),
+    firstOfMonth(addDays(today, -1)),
+  };
+
+  /// Whether the intern still has to log today. Weekends count when they are
+  /// logged, but nobody has to. Not while it isn't known what can be logged.
+  bool get isTodayDue =>
+      prefill != null &&
+      today.weekday <= DateTime.friday &&
+      open.contains(today);
+
   /// The approved leave [day] is part of.
   InternLeave? leaveOn(DateTime day) =>
       leave?.where((leave) => leave.givesOff(day)).firstOrNull;

@@ -15,6 +15,8 @@ import 'package:mulearn_app/features/intern/presentation/providers/intern_overvi
 import 'package:mulearn_app/features/intern/presentation/providers/intern_tasks_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/leave_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reloading_actions.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/timesheet_prefill_provider.dart';
+import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'timesheets_providers.g.dart';
@@ -54,13 +56,6 @@ class InternTimesheetsController extends _$InternTimesheetsController
 Future<InternTimesheet> internTimesheet(Ref ref, String id) =>
     ref.watch(timesheetsRepositoryProvider).get(id);
 
-/// What a new timesheet can name today, or why there can be none.
-@Riverpod(retry: noRetry)
-Future<TimesheetPrefill> timesheetPrefill(Ref ref) {
-  ref.watch(indiaTodayProvider);
-  return ref.watch(timesheetsRepositoryProvider).prefill();
-}
-
 /// Which days are logged, which still can be, and which are leave. Fails only
 /// when it isn't known what is logged: without the rest, the backend decides.
 @Riverpod(retry: noRetry)
@@ -68,10 +63,11 @@ Future<TimesheetDays> timesheetDays(Ref ref) async {
   final today = ref.watch(indiaTodayProvider);
   // All watched before the first wait, so a change to any of them counts.
   final months = [
-    for (final month in {firstOfMonth(today), firstOfMonth(addDays(today, -1))})
+    for (final month in TimesheetDays.openMonths(today))
       ref.watch(monthTimesheetsProvider(month).future),
   ];
   final prefill = ref.watch(timesheetPrefillProvider.future).orNull();
+  final readOnly = ref.watch(whyReadOnlyProvider);
   final leave = ref.watch(approvedLeaveProvider.future).orNull();
   final overview = ref.watch(internOverviewProvider.future).orNull();
   final logged = {
@@ -81,7 +77,10 @@ Future<TimesheetDays> timesheetDays(Ref ref) async {
   return TimesheetDays(
     today: today,
     logged: logged,
-    prefill: await prefill,
+    prefill:
+        await prefill ??
+        // Their status can say it, too.
+        (readOnly == null ? null : TimesheetPrefill(refusal: readOnly)),
     leave: await leave,
     addedOn: (await overview)?.addedOn,
   );
