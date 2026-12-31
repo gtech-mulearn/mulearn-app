@@ -149,6 +149,21 @@ void main() {
       await letToastLeave(tester);
     });
 
+    testWidgets('a reason that is too long is refused, not cut', (
+      tester,
+    ) async {
+      await open(tester, 'task-notes');
+      await tester.enterText(field('Link to your work'), _link);
+      await tester.enterText(field('Reason for the delay'), 'a' * 1001);
+      await send(tester);
+      expect(
+        find.text('A reason can have at most 1000 characters.'),
+        findsOneWidget,
+      );
+      expect(typed(tester, 'Reason for the delay'), hasLength(1001));
+      expect(sent('task-notes'), isEmpty);
+    });
+
     testWidgets('one that was sent back shows what the Lead wants', (
       tester,
     ) async {

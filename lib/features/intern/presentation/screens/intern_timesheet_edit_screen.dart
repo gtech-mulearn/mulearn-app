@@ -200,7 +200,6 @@ class _EditFormState extends ConsumerState<_EditForm>
           label: 'Why you’re changing it',
           controller: _reason,
           help: 'Your Lead and admins can see this.',
-          maxLength: TimesheetChange.reasonMax,
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.done,
           error: errorOf(TimesheetChange.reasonField),

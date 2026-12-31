@@ -224,7 +224,6 @@ class _SubmitFormState extends ConsumerState<_SubmitForm>
                 'your reason is accepted.',
             minLines: 3,
             maxLines: 6,
-            maxLength: TaskSubmission.lateReasonMax,
             textCapitalization: TextCapitalization.sentences,
             error: errorOf(TaskSubmission.lateReasonField),
             onChanged: (_) => clearError(TaskSubmission.lateReasonField),

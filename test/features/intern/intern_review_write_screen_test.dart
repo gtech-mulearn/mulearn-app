@@ -208,6 +208,31 @@ void main() {
     expect(sent(_send), isEmpty);
   });
 
+  testWidgets('a text that is too long is refused, not cut', (tester) async {
+    await pump(tester, size: const Size(360, 4000));
+    const limits = {
+      learnings: 2000,
+      difficult: 2000,
+      plan: 2000,
+      ownWords: 5000,
+      heldUp: 2000,
+      suggestions: 2000,
+    };
+    for (final MapEntry(key: label, value: max) in limits.entries) {
+      await tester.enterText(field(label), 'a' * (max + 1));
+    }
+    await tap(tester, submit('Send review'));
+    expect(sent(_send), isEmpty);
+    for (final MapEntry(key: label, value: max) in limits.entries) {
+      expect(typed(tester, label), hasLength(max + 1));
+      expect(
+        error(tester, label),
+        'Use at most ${max == 5000 ? '5,000' : '2,000'} characters.',
+        reason: label,
+      );
+    }
+  });
+
   testWidgets('a rating can be taken back', (tester) async {
     await pump(tester);
     await tap(tester, rating('Good'));

@@ -277,7 +277,6 @@ class _ReviewFormState extends ConsumerState<_ReviewForm>
         _text(
           ReviewText.ownWordsField,
           _ownWords,
-          max: ReviewText.ownWordsMax,
           help: 'Optional if you filled in one of the three above.',
         ),
         _text(ReviewText.blockersField, _blockers, optional: true),
@@ -295,7 +294,6 @@ class _ReviewFormState extends ConsumerState<_ReviewForm>
   Widget _text(
     String field,
     TextEditingController controller, {
-    int max = ReviewText.answerMax,
     String? help,
     bool optional = false,
   }) => MuTextField(
@@ -309,7 +307,6 @@ class _ReviewFormState extends ConsumerState<_ReviewForm>
     help: help,
     minLines: 3,
     maxLines: 10,
-    maxLength: max,
     textCapitalization: TextCapitalization.sentences,
     error: errorOf(field),
     onChanged: (_) {

@@ -771,6 +771,28 @@ void main() {
       expect(find.text('A day has at most 24 hours.'), findsOneWidget);
     });
 
+    testWidgets('is a text that is too long, and it isn’t cut', (tester) async {
+      await pump(tester);
+      await fillIn(tester);
+      const limits = {
+        'What you did': 2000,
+        'What held you up (optional)': 1000,
+        'End of day note (optional)': 1000,
+      };
+      for (final MapEntry(key: label, value: max) in limits.entries) {
+        await tester.enterText(field(label), 'a' * (max + 1));
+      }
+      await save(tester);
+      expect(sent(), isEmpty);
+      for (final MapEntry(key: label, value: max) in limits.entries) {
+        expect(typed(tester, label), hasLength(max + 1));
+        expect(
+          tester.widget<MuTextField>(field(label)).error,
+          'Use at most ${max == 2000 ? '2,000' : '1,000'} characters.',
+        );
+      }
+    });
+
     testWidgets('the length is counted while typing', (tester) async {
       await pump(tester);
       expect(find.text('0 of at least 30 characters'), findsOneWidget);

@@ -209,6 +209,21 @@ void main() {
     );
   });
 
+  testWidgets('a text about you that is too long is refused, not cut', (
+    tester,
+  ) async {
+    final repo = await pump(tester, snapshot: _complete(MentorTier.ig));
+    final about = find.widgetWithText(MuTextField, 'About you');
+    const max = MentorApplicationDraft.aboutMax;
+    await tester.enterText(about, 'a' * (max + 1));
+    await tester.tap(find.text('Send application'));
+    await tester.pumpAndSettle();
+    final field = tester.widget<MuTextField>(about);
+    expect(field.error, 'Keep it under $max characters.');
+    expect(field.controller!.text, hasLength(max + 1));
+    expect(repo.sent, isEmpty);
+  });
+
   testWidgets('with $maxPreferredIgs groups picked, the rest fade', (
     tester,
   ) async {

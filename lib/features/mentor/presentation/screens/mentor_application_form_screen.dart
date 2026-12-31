@@ -364,7 +364,6 @@ class _FormState extends ConsumerState<_Form> {
             error: _errors[MentorField.about],
             minLines: 3,
             maxLines: 8,
-            maxLength: MentorApplicationDraft.aboutMax,
             textCapitalization: TextCapitalization.sentences,
           ),
           const SizedBox(height: MuSpacing.space4),

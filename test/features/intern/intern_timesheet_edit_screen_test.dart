@@ -287,6 +287,18 @@ void main() {
     await letToastLeave(tester);
   });
 
+  testWidgets('a long reason is refused, not cut', (tester) async {
+    await open(tester);
+    await type(tester, {
+      'Hours worked': '6',
+      'Why you’re changing it': 'a' * 301,
+    });
+    await save(tester);
+    expect(find.text('Use at most 300 characters.'), findsOneWidget);
+    expect(typed(tester, 'Why you’re changing it'), hasLength(301));
+    expect(sent(), isEmpty);
+  });
+
   testWidgets('a change that may be saved all the same can be undone', (
     tester,
   ) async {

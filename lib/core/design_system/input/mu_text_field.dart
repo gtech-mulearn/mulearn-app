@@ -87,6 +87,9 @@ class MuTextField extends StatefulWidget {
   final bool autofocus;
   final int maxLines;
   final int? minLines;
+
+  /// Where typing stops. Pasted text is cut there without a word, so check
+  /// the length of a long text when it is sent instead.
   final int? maxLength;
   final FocusNode? focusNode;
 
