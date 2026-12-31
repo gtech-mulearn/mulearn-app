@@ -54,6 +54,8 @@ class MuAvatar extends StatelessWidget {
     final initials = Center(
       child: Text(
         initialsOf(name),
+        // As large as their circle, which doesn't grow with the text.
+        textScaler: TextScaler.noScaling,
         style: mu.text.label.copyWith(
           color: c.inkPrint,
           fontSize: size * 0.36,
