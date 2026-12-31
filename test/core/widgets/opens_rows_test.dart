@@ -221,6 +221,37 @@ void main() {
     expect(_asked, ['']);
   });
 
+  for (final (how, item) in [
+    (
+      'that couldn’t load once more',
+      () => throw const ApiException(message: 'Offline.'),
+    ),
+    ('that still loads once more', () => Completer<_Row>().future),
+  ]) {
+    testWidgets('a page $how had shown something newer: the list loads', (
+      tester,
+    ) async {
+      final list = await pump(tester);
+      final reload = Completer<List<_Row>>();
+      _item = () => (id: 1, name: 'new');
+      await visit(
+        tester,
+        list,
+        meanwhile: () {
+          _rows = () => reload.future;
+          _item = item;
+          container.invalidate(_page);
+        },
+      );
+
+      expect(find.text('one'), findsNothing);
+      expect(_asked, ['', '']);
+      reload.complete([(id: 1, name: 'new')]);
+      await tester.pumpAndSettle();
+      expect(find.text('new'), findsOneWidget);
+    });
+  }
+
   testWidgets('unless the list loads again, too: something changed', (
     tester,
   ) async {

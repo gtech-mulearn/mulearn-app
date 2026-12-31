@@ -498,8 +498,56 @@ void main() {
       expect(find.text('Approved · #task-1 · Web Development'), findsOneWidget);
     });
 
+    testWidgets('that changed meanwhile, it says so among those of its status '
+        'before they have loaded again', (tester) async {
+      serveStored([row()]);
+      adapter.routes['GET $task'] = (_) =>
+          FakeResponse(200, okEnvelope({...recorded, 'title': 'Edited'}));
+      await pump(tester);
+      await tapChip(tester, 'Awaiting approval');
+      await tester.tap(find.text('Task 1'));
+      await settleMentor(tester);
+      adapter.holds['GET $_tasks'] = Completer<void>().future;
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Edited'), findsOneWidget);
+      expect(find.text('Task 1'), findsNothing);
+    });
+
     // Also when the list can't load again right then.
     FakeResponse offline(_) => const FakeResponse(-1, null);
+
+    testWidgets('that was edited but can’t be loaded, no list shows it as it '
+        'was', (tester) async {
+      serveStored([row()]);
+      serveTaskChoices(adapter);
+      adapter
+        ..routes['GET $task'] = ((_) => FakeResponse(200, okEnvelope(recorded)))
+        ..routes['PUT $task'] = (_) {
+          adapter.routes['GET $_tasks'] = offline;
+          adapter.routes['GET $task'] = offline;
+          return FakeResponse(
+            200,
+            loadFixture('serializer/mentor_task_updated'),
+          );
+        };
+      await pump(tester);
+      await tapChip(tester, 'Awaiting approval');
+      await tester.tap(find.text('Task 1'));
+      await settleMentor(tester);
+      await tester.tap(find.byTooltip('Edit task'));
+      await settleMentor(tester);
+      await tester.enterText(find.widgetWithText(MuTextField, 'Title'), 'Mine');
+      await tester.tap(find.widgetWithText(MuButton, 'Save changes'));
+      await settleMentor(tester);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MuFeedRow), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
+    });
 
     testWidgets('that is gone, it is off the list too', (tester) async {
       adapter.routes['GET $task'] = (_) {

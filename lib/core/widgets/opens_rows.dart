@@ -34,8 +34,13 @@ mixin OpensRows<W extends ConsumerStatefulWidget> on HidesOutdated<W> {
     if (deleted || now.isMissing) {
       rows().removeRow(row);
     } else if (now.isLoading || now.hasError) {
-      // What it is now isn't known. After a change the list loads again, too:
-      // the old rows would show it as it was before.
+      // What it is now isn't known. What its page showed last can be newer
+      // than the row, though.
+      if (now.value case final seen? when seen != row) {
+        if (!rows().isReloading) reload();
+      }
+      // After a change the list loads again, too: the old rows would show it
+      // as it was before.
       return hideIfReloaded(list(), since: before);
     } else if (now.value case final newer? when newer != row) {
       rows().replaceRow(newer);
