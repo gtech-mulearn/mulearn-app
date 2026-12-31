@@ -7,6 +7,13 @@ import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/widgets/hub_section.dart';
 
+class _Question extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void next() => state++;
+}
+
 /// A part of a workspace's home with the first few of something.
 void main() {
   const down = ApiException(message: 'Down.', kind: ApiErrorKind.server);
@@ -15,16 +22,16 @@ void main() {
 
   /// How many there are: each time it loads, the next answer.
   late List<FutureOr<int> Function()> answers;
-  final count = FutureProvider<int>(
-    (_) => answers.removeAt(0)(),
-    retry: (_, _) => null,
-  );
+  final question = NotifierProvider<_Question, int>(_Question.new);
+  final count = FutureProvider<int>((ref) {
+    ref.watch(question);
+    return answers.removeAt(0)();
+  }, retry: (_, _) => null);
 
   setUp(() => (opened, retried) = (0, 0));
 
-  /// Shows the section for the first of [replies], and returns what loads it
-  /// again for the next.
-  Future<Future<void> Function()> pump(
+  /// Shows the section for the first of [replies].
+  Future<ProviderContainer> pump(
     WidgetTester tester,
     List<FutureOr<int> Function()> replies,
   ) async {
@@ -57,11 +64,7 @@ void main() {
       ),
     );
     await tester.pump();
-    return () async {
-      container.invalidate(count);
-      await tester.pump();
-      await tester.pump();
-    };
+    return container;
   }
 
   testWidgets('has what there is, and the way to all of it', (tester) async {
@@ -96,23 +99,33 @@ void main() {
     expect((opened, retried), (0, 1));
   });
 
-  testWidgets('keeps what is there while that loads again, or can’t', (
-    tester,
-  ) async {
-    void isThere() {
-      expect(find.text('3 of them'), findsOneWidget);
-      expect(find.byType(MuDotsLoader), findsNothing);
-      expect(find.text('Retry'), findsNothing);
-    }
+  for (final (what, load) in <(String, void Function(ProviderContainer))>[
+    ('loads again', (container) => container.invalidate(count)),
+    (
+      'loads for something else',
+      (container) => container.read(question.notifier).next(),
+    ),
+  ]) {
+    testWidgets('keeps what is there while it $what, or can’t', (tester) async {
+      Future<void> isStillThere() async {
+        // What has changed arrives in the first, and is drawn in the second.
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('3 of them'), findsOneWidget);
+        expect(find.byType(MuDotsLoader), findsNothing);
+        expect(find.text('Retry'), findsNothing);
+      }
 
-    final second = Completer<int>();
-    final reload = await pump(tester, [() => 3, () => second.future]);
-    await reload();
-    isThere();
-    second.completeError(down);
-    await tester.pump();
-    isThere();
-  });
+      final second = Completer<int>();
+      final container = await pump(tester, [() => 3, () => second.future]);
+      load(container);
+      await isStillThere();
+      expect(container.read(count).isLoading, isTrue);
+      second.completeError(down);
+      await isStillThere();
+      expect(container.read(count).hasError, isTrue);
+    });
+  }
 
   for (final (what, reply, rest) in [
     ('there', () => 3, ['3 of them']),
