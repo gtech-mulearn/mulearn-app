@@ -27,4 +27,18 @@ abstract class TimesheetPrefill with _$TimesheetPrefill {
   /// Whether [day], today or yesterday, can be logged. The last day of an
   /// internship can be, on the day after it.
   bool allows(DateTime day) => !onLeave && (refusal == null || day == lastDay);
+
+  /// With those of the [ticked] tasks that aren't among the [tasks] any more:
+  /// another week has begun, or they were verified. Whoever ticked them takes
+  /// them off again; the backend says which it can't take.
+  TimesheetPrefill keeping(List<TimesheetTaskChoice> ticked) {
+    final listed = {for (final task in tasks) task.id};
+    return copyWith(
+      tasks: [
+        for (final task in ticked)
+          if (!listed.contains(task.id)) task,
+        ...tasks,
+      ],
+    );
+  }
 }

@@ -518,38 +518,47 @@ void main() {
       expect(typed(tester, 'What you did'), _description);
     });
 
-    testWidgets('one that is gone meanwhile takes its remark with it', (
+    /// Makes the backend offer the recorded tasks from the one at [index] on.
+    void offerFrom(int index) => adapter.routes[_prefill] = (_) {
+      final prefill = internFixture('intern_timesheet_prefill');
+      final response = prefill['response'] as Map<String, dynamic>;
+      return FakeResponse(200, {
+        ...prefill,
+        'response': {
+          ...response,
+          'tasks': (response['tasks'] as List<dynamic>).sublist(index),
+        },
+      });
+    };
+
+    /// The remarks, from top to bottom.
+    List<String> remarks(WidgetTester tester) => [
+      for (final field in tester.widgetList<EditableText>(
+        find.descendant(
+          of: field('Remark (optional)'),
+          matching: find.byType(EditableText),
+        ),
+      ))
+        field.controller.text,
+    ];
+
+    testWidgets('each keeps its own remark when the list changes', (
       tester,
     ) async {
       await open(tester);
       await fillIn(tester);
-      await tap(tester, task('Release notes page'));
-      await tester.enterText(field('Remark (optional)'), 'About the notes');
       await tap(tester, task('Search results page'));
-      await tester.enterText(
-        field('Remark (optional)').last,
-        'About the search',
-      );
-      adapter
-        ..routes[_save] = ((_) => internRefusal('Down.', status: 500))
-        ..routes[_prefill] = (_) {
-          final prefill = internFixture('intern_timesheet_prefill');
-          final response = prefill['response'] as Map<String, dynamic>;
-          return FakeResponse(200, {
-            ...prefill,
-            'response': {
-              ...response,
-              // The first one was verified.
-              'tasks': (response['tasks'] as List<dynamic>).sublist(1),
-            },
-          });
-        };
+      await tester.enterText(field('Remark (optional)'), 'About the search');
+      await tap(tester, task('Dark mode audit'));
+      await tester.enterText(field('Remark (optional)').last, 'About the dark');
+      // The one above them is verified while the form is open.
+      offerFrom(1);
+      adapter.routes[_save] = (_) => internRefusal('Down.', status: 500);
       await save(tester);
       await letToastLeave(tester);
 
       expect(task('Release notes page'), findsNothing);
-      expect(field('Remark (optional)'), findsOneWidget);
-      expect(typed(tester, 'Remark (optional)'), 'About the search');
+      expect(remarks(tester), ['About the search', 'About the dark']);
       await save(tester);
       expect((sent().last! as Map)['task'], [
         {
@@ -557,7 +566,79 @@ void main() {
           'status': 'IN_PROGRESS',
           'remark': 'About the search',
         },
+        {
+          'task_id': 'task-dark',
+          'status': 'WAITING_FOR_REVIEW',
+          'remark': 'About the dark',
+        },
       ]);
+      await letToastLeave(tester);
+    });
+
+    testWidgets('one that was taken off isn’t put back by its remark', (
+      tester,
+    ) async {
+      await pump(tester);
+      await tap(tester, task('Search results page'));
+      await tester.showKeyboard(field('Remark (optional)'));
+      // Both in one frame.
+      await tester.tap(task('Search results page'));
+      tester.testTextInput.enterText('Late');
+      await tester.pump();
+      expect(field('Remark (optional)'), findsNothing);
+    });
+
+    testWidgets('a ticked one stays when another week begins', (tester) async {
+      // Late on a Sunday.
+      var now = DateTime.utc(2026, 12, 27, 17);
+      await pump(tester, clock: () => now);
+      await fillIn(tester);
+      await tap(tester, task('Search results page'));
+      await tap(tester, chip('On hold'));
+      await tester.enterText(field('Remark (optional)'), 'Waiting for copy');
+
+      now = now.add(const Duration(hours: 2));
+      adapter.routes[_prefill] = (_) =>
+          FakeResponse(200, internEnvelope({'tasks': <Object>[]}));
+      await leaveAndComeBack(tester);
+      expect(find.byType(MuCheckboxTile), findsOneWidget);
+      expect(remarks(tester), ['Waiting for copy']);
+      expect(isPicked(tester, 'Yesterday, Sun 27 Dec'), isTrue);
+
+      await save(tester);
+      expect((sent().single! as Map)['task'], [
+        {
+          'task_id': 'task-search',
+          'status': 'ON_HOLD',
+          'remark': 'Waiting for copy',
+        },
+      ]);
+      await letToastLeave(tester);
+    });
+
+    testWidgets('one that was verified can be taken off again', (tester) async {
+      await open(tester);
+      await fillIn(tester);
+      await tap(tester, task('Release notes page'));
+      final works = adapter.routes[_save]!;
+      const verified = 'Task is already verified.';
+      adapter.routes[_save] = (_) => const FakeResponse(400, {
+        'hasError': true,
+        'statusCode': 400,
+        'message': {'general': <String>[]},
+        'response': {
+          'task': [verified],
+        },
+      });
+      offerFrom(1);
+      await save(tester);
+      expect(find.text(verified), findsOneWidget);
+      expect(task('Release notes page'), findsOneWidget);
+
+      await tap(tester, task('Release notes page'));
+      adapter.routes[_save] = works;
+      await save(tester);
+      expect((sent().last! as Map).containsKey('task'), isFalse);
       await letToastLeave(tester);
     });
   });

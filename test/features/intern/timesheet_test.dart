@@ -280,6 +280,22 @@ void main() {
     });
   });
 
+  group('what the backend has ready', () {
+    test('goes on with what is ticked, each task once', () {
+      TimesheetTaskChoice task(String id, [String title = 'Now']) =>
+          TimesheetTaskChoice(id: id, title: title);
+      final prefill = TimesheetPrefill(
+        tasks: [task('b'), task('c')],
+        refusal: 'It ended.',
+      );
+      expect(
+        prefill.keeping([task('a', 'Before'), task('b', 'Before')]),
+        prefill.copyWith(tasks: [task('a', 'Before'), task('b'), task('c')]),
+      );
+      expect(prefill.keeping(const []), prefill);
+    });
+  });
+
   group('the hours', () {
     for (final (typed, value) in [
       ('8', 8.0),

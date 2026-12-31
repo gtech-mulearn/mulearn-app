@@ -138,12 +138,31 @@ class _LogFormState extends ConsumerState<_LogForm>
     if (!_sending) _take(widget.days);
   }
 
-  /// Goes on with [days]. What couldn't be loaded again stays as it was: some
-  /// of the tasks may be ticked.
-  void _take(TimesheetDays days) => _days = days.copyWith(
-    prefill: days.prefill ?? _days.prefill,
-    leave: days.leave ?? _days.leave,
-  );
+  List<TimesheetTaskChoice> get _tasks => _days.prefill?.tasks ?? const [];
+
+  /// Goes on with [days]. What couldn't be loaded again stays as it was, and
+  /// so do the tasks that are ticked.
+  void _take(TimesheetDays days) {
+    final ticked = [
+      for (final task in _tasks)
+        if (_picked.containsKey(task.id)) task,
+    ];
+    _days = days.copyWith(
+      prefill: (days.prefill ?? _days.prefill)?.keeping(ticked),
+      leave: days.leave ?? _days.leave,
+    );
+  }
+
+  void _pick(String id, NamedTaskChange change) {
+    setState(
+      () => _picked = {
+        for (final MapEntry(:key, :value) in _picked.entries)
+          if (key != id) key: value,
+        id: ?change(_picked[id]),
+      },
+    );
+    clearError(TimesheetDraft.tasksField);
+  }
 
   Future<void> _send() async {
     // Two taps can land before the button is switched off.
@@ -158,10 +177,10 @@ class _LogFormState extends ConsumerState<_LogForm>
       day: day,
       text: typed,
       tasks: [
-        // One that is no longer due this week, or was verified, is left out.
-        for (final choice in _days.prefill?.tasks ?? <TimesheetTaskChoice>[])
-          if (_picked[choice.id] case final picked?)
-            choice.named(status: picked.status, remark: picked.remark),
+        // Its status can have changed since it was ticked.
+        for (final task in _tasks)
+          if (_picked[task.id] case final picked?)
+            task.named(status: picked.status, remark: picked.remark),
       ],
     );
     setState(() => _sending = true);
@@ -242,12 +261,7 @@ class _LogFormState extends ConsumerState<_LogForm>
             loading: widget.loading,
             picked: _picked,
             today: days.today,
-            onChanged: _sending
-                ? null
-                : (picked) {
-                    setState(() => _picked = picked);
-                    clearError(TimesheetDraft.tasksField);
-                  },
+            onChanged: _sending ? null : _pick,
             onRetry: () => ref.invalidate(timesheetPrefillProvider),
             error: errorOf(TimesheetDraft.tasksField),
           ),

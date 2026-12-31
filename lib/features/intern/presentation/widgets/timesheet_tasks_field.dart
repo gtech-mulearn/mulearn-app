@@ -6,6 +6,10 @@ import 'package:mulearn_app/features/intern/domain/entities/named_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_task_choice.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_task_labels.dart';
 
+/// What a change makes of a task as the timesheet names it by now. Null is
+/// one that isn't ticked.
+typedef NamedTaskChange = NamedTask? Function(NamedTask? now);
+
 /// The tasks a day's timesheet names. A ticked one says how far it is, and
 /// has room for a remark.
 class TimesheetTasksField extends StatelessWidget {
@@ -30,9 +34,10 @@ class TimesheetTasksField extends StatelessWidget {
   final Map<String, NamedTask> picked;
   final DateTime today;
 
-  /// Called with the ticked ones after each change. Null switches the field
-  /// off.
-  final ValueChanged<Map<String, NamedTask>>? onChanged;
+  /// Changes the task with an id. It gets the task as it is by then, which
+  /// can be newer than [picked]: a remark can be typed and another task ticked
+  /// in one frame. Null switches the field off.
+  final void Function(String id, NamedTaskChange change)? onChanged;
 
   /// Loads [choices] again.
   final VoidCallback onRetry;
@@ -40,16 +45,11 @@ class TimesheetTasksField extends StatelessWidget {
   /// What is wrong with the ticked ones.
   final String? error;
 
-  void _set(String id, NamedTask? task) => onChanged!({
-    for (final MapEntry(:key, :value) in picked.entries)
-      if (key != id) key: value,
-    id: ?task,
-  });
-
   @override
   Widget build(BuildContext context) {
     final mu = context.mu;
     final choices = this.choices;
+    final onChanged = this.onChanged;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -76,7 +76,7 @@ class TimesheetTasksField extends StatelessWidget {
               today: today,
               onChanged: onChanged == null
                   ? null
-                  : (task) => _set(choice.id, task),
+                  : (change) => onChanged(choice.id, change),
             ),
         MuFieldNote(
           help: choices == null || choices.isEmpty
@@ -105,8 +105,7 @@ class _Task extends StatelessWidget {
   final NamedTask? picked;
   final DateTime today;
 
-  /// Null takes it off.
-  final ValueChanged<NamedTask?>? onChanged;
+  final ValueChanged<NamedTaskChange>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +125,7 @@ class _Task extends StatelessWidget {
           value: picked != null,
           onChanged: onChanged == null
               ? null
-              : (on) => onChanged(on ? choice.named() : null),
+              : (on) => onChanged((_) => on ? choice.named() : null),
         ),
         if (picked != null)
           Padding(
@@ -152,7 +151,12 @@ class _Task extends StatelessWidget {
                     onChanged: onChanged == null
                         ? null
                         : (status) => onChanged(
-                            choice.named(status: status, remark: picked.remark),
+                            (now) => now == null
+                                ? null
+                                : choice.named(
+                                    status: status,
+                                    remark: now.remark,
+                                  ),
                           ),
                     help: picked.status == InternTaskStatus.waitingForReview
                         ? 'Submits it with the link it has.'
@@ -166,7 +170,9 @@ class _Task extends StatelessWidget {
                   textCapitalization: TextCapitalization.sentences,
                   textInputAction: TextInputAction.done,
                   onChanged: (remark) => onChanged?.call(
-                    choice.named(status: picked.status, remark: remark),
+                    (now) => now == null
+                        ? null
+                        : choice.named(status: now.status, remark: remark),
                   ),
                 ),
               ],
