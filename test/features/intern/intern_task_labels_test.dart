@@ -135,4 +135,71 @@ void main() {
       }
     });
   });
+
+  group('what the home says about all of them', () {
+    final today = DateTime(2026, 12, 30);
+    final yesterday = DateTime(2026, 12, 29);
+    final tomorrow = DateTime(2026, 12, 31);
+
+    InternTask task(
+      InternTaskStatus? status, {
+      DateTime? deadline,
+      bool handedIn = false,
+      bool verified = false,
+    }) => InternTask(
+      id: 't',
+      title: 'Release notes',
+      status: status,
+      deadline: deadline,
+      submittedAt: handedIn ? DateTime.utc(2026, 12, 28) : null,
+      isVerified: verified,
+    );
+
+    test('the most pressing, whatever their order', () {
+      final sentBack = task(InternTaskStatus.inProgress, handedIn: true);
+      final overdue = task(InternTaskStatus.overdue, deadline: yesterday);
+      final dueToday = task(InternTaskStatus.notStarted, deadline: today);
+      final later = task(InternTaskStatus.inProgress, deadline: tomorrow);
+      for (final (tasks, label) in [
+        ([later, dueToday, overdue, sentBack], 'Sent back'),
+        ([sentBack, overdue], 'Sent back'),
+        ([later, dueToday, overdue], 'Overdue'),
+        ([overdue, dueToday], 'Overdue'),
+        ([later, dueToday], 'Due today'),
+        ([later], null),
+        (<InternTask>[], null),
+      ]) {
+        expect(tasksDueLabel(tasks, today), label);
+      }
+    });
+
+    test('overdue as the list calls it, or with its deadline passed', () {
+      // The backend only says so the night after, and still does when the
+      // Lead has moved the deadline.
+      for (final each in [
+        task(InternTaskStatus.notStarted, deadline: yesterday),
+        task(InternTaskStatus.inProgress, deadline: yesterday),
+        task(InternTaskStatus.onHold, deadline: yesterday),
+        task(InternTaskStatus.overdue, deadline: tomorrow),
+        task(InternTaskStatus.overdue),
+      ]) {
+        expect(tasksDueLabel([each], today), 'Overdue', reason: '$each');
+      }
+    });
+
+    test('nothing about what isn’t due, or was handed in already', () {
+      for (final deadline in [yesterday, today, null]) {
+        for (final each in [
+          task(InternTaskStatus.waitingForReview, deadline: deadline),
+          task(InternTaskStatus.completed, deadline: deadline),
+          task(InternTaskStatus.inProgress, deadline: deadline, verified: true),
+          // Sent back, then put aside by the intern: the list says on hold.
+          task(InternTaskStatus.onHold, deadline: deadline, handedIn: true),
+          if (deadline == null) task(InternTaskStatus.notStarted),
+        ]) {
+          expect(tasksDueLabel([each], today), isNull, reason: '$each');
+        }
+      }
+    });
+  });
 }

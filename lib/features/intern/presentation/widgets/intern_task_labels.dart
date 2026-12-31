@@ -84,6 +84,24 @@ String? taskNextStep(InternTask task) => switch (task.state) {
   _ => null,
 };
 
+/// What the workspace's home says about [tasks]: the most pressing of what is
+/// up to the intern. Null when nothing is.
+String? tasksDueLabel(Iterable<InternTask> tasks, DateTime today) {
+  // The first to say, since nobody tells the intern that it happened.
+  if (tasks.any((task) => task.state == InternTaskState.sentBack)) {
+    return 'Sent back';
+  }
+  // Only the first submission has to be in time.
+  final due = tasks.where((task) => task.isOpen && task.submittedAt == null);
+  final overdue = due.any(
+    (task) =>
+        task.state == InternTaskState.overdue ||
+        (task.deadline?.isBefore(today) ?? false),
+  );
+  if (overdue) return 'Overdue';
+  return due.any((task) => task.deadline == today) ? 'Due today' : null;
+}
+
 /// A status as the list's filters name it.
 String taskStatusLabel(InternTaskStatus status) => switch (status) {
   InternTaskStatus.notStarted => 'Not started',
