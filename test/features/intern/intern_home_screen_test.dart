@@ -192,22 +192,46 @@ void main() {
     expect(find.text('276'), findsOneWidget);
   });
 
-  testWidgets('one that fails keeps what is there, and says so', (
-    tester,
-  ) async {
-    final adapter = internAdapter();
-    await pumpIntern(tester, adapter, '/intern');
-    adapter.routes[_status] = (_) => internRefusal('Down.', status: 500);
-    await pullToRefresh(tester, find.text('Intern workspace'));
+  // Each part, and the request that only it sends.
+  for (final (part, path, search) in [
+    ('the standing', 'overview/status/', null),
+    ('the rank', 'leaderboard/me/', null),
+    ('what is logged', 'timesheets/', '2026-12'),
+    ('the month to review', 'monthly-reviews/prefill/', null),
+    ('the activity', 'timesheets/', null),
+    ('the top interns', 'leaderboard/', null),
+  ]) {
+    testWidgets('one that fails for $part keeps what is there, and says so', (
+      tester,
+    ) async {
+      final adapter = internAdapter();
+      await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+      List<String> shown() => [
+        for (final text in tester.widgetList<RichText>(
+          find.descendant(
+            of: find.byType(MuWorkspacePage),
+            matching: find.byType(RichText),
+          ),
+        ))
+          text.text.toPlainText(),
+      ];
+      final before = shown();
 
-    expect(find.text('Down.'), findsOneWidget);
-    expect(find.text('Active'), findsOneWidget);
-    expect(find.text('168'), findsOneWidget);
-    expect(find.text('Retry'), findsNothing);
-    // The roles are as they were.
-    expect(sentTo(adapter, 'GET /api/v1/dashboard/user/info/'), hasLength(1));
-    await letToastLeave(tester);
-  });
+      final route = 'GET $internBase/$path';
+      final works = adapter.routes[route]!;
+      adapter.routes[route] = (request) =>
+          request.uri.queryParameters['search'] == search
+          ? internRefusal('Down.', status: 500)
+          : works(request);
+      await pullToRefresh(tester, find.text('Intern workspace'));
+
+      expect(find.text('Down.'), findsOneWidget);
+      expect(shown(), before);
+      // The roles are as they were.
+      expect(sentTo(adapter, 'GET /api/v1/dashboard/user/info/'), hasLength(1));
+      await letToastLeave(tester);
+    });
+  }
 
   for (final (who, reply) in [
     (
