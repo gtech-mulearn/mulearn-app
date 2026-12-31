@@ -16,10 +16,10 @@ abstract class TimesheetChange with _$TimesheetChange {
     /// Why it was changed; the Lead sees it.
     required String reason,
 
-    /// The fields that attempts before this one sent. They failed, but can
-    /// be saved all the same, with only the answer lost. So these are sent
-    /// again, also when they say what they did at first.
-    @Default(<String>{}) Set<String> sentBefore,
+    /// The attempt before this one. It failed, but can be saved all the same,
+    /// with only its answer lost. So its fields are sent again, also when they
+    /// say what they did at first.
+    TimesheetChange? before,
   }) = _TimesheetChange;
 
   const TimesheetChange._();
@@ -31,7 +31,7 @@ abstract class TimesheetChange with _$TimesheetChange {
   static const reasonField = 'edit_reason';
 
   /// The fields to send.
-  Set<String> get fields => {...to.changedFrom(from), ...sentBefore};
+  Set<String> get fields => {...to.changedFrom(from), ...?before?.fields};
 
   /// Whether [sheet] has this change: the backend made it, but its answer got
   /// lost on the way. What isn't among the [fields] wasn't sent, so it can
@@ -39,9 +39,16 @@ abstract class TimesheetChange with _$TimesheetChange {
   bool isSavedIn(InternTimesheet sheet) =>
       to.changedFrom(TimesheetText.of(sheet)).intersection(fields).isEmpty;
 
-  /// Whether [sheet] gives the [reason]. The backend takes none without a
-  /// change: when an earlier attempt was saved, its reason stays.
-  bool isReasonOf(InternTimesheet sheet) => sheet.editReason == reason.trim();
+  /// Whether [sheet] gives the reason of an attempt before this one instead of
+  /// the [reason]. The backend takes none without a change: once an attempt
+  /// was saved, its reason stays.
+  bool hasEarlierReason(InternTimesheet sheet) =>
+      sheet.editReason != reason.trim() &&
+      (before?._gave(sheet.editReason) ?? false);
+
+  /// Whether this attempt, or one before it, gave [reason].
+  bool _gave(String? reason) =>
+      reason == this.reason.trim() || (before?._gave(reason) ?? false);
 
   /// What is wrong, by field. The backend checks the same.
   Map<String, String> get problems => {

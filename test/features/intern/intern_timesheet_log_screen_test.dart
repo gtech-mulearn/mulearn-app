@@ -724,6 +724,47 @@ void main() {
       await letToastLeave(tester);
     });
 
+    testWidgets('one the Lead sent back meanwhile isn’t handed in again', (
+      tester,
+    ) async {
+      await pump(tester);
+      await fillIn(tester);
+      await tap(tester, task('Dark mode audit'));
+      await tester.enterText(field('Remark (optional)'), 'Fixed the links');
+      final works = adapter.routes[_save]!;
+      adapter
+        ..routes[_save] = ((_) => const FakeResponse(-1, null))
+        // Since the form was opened.
+        ..routes[_prefill] = (_) => FakeResponse(
+          200,
+          internEnvelope({
+            'tasks': [
+              {
+                'task_id': 'task-dark',
+                'title': 'Dark mode audit',
+                'status': 'IN_PROGRESS',
+                'output_link': 'https://github.com/pixel-pioneers/web/pull/30',
+              },
+            ],
+          }),
+        );
+      await save(tester);
+      await letToastLeave(tester);
+      expect(isPicked(tester, 'In progress'), isTrue);
+      expect(isPicked(tester, 'In review'), isFalse);
+
+      adapter.routes[_save] = works;
+      await save(tester);
+      expect((sent().last! as Map)['task'], [
+        {
+          'task_id': 'task-dark',
+          'status': 'IN_PROGRESS',
+          'remark': 'Fixed the links',
+        },
+      ]);
+      await letToastLeave(tester);
+    });
+
     testWidgets('one that was taken off isn’t put back by its remark', (
       tester,
     ) async {

@@ -142,16 +142,24 @@ class _LogFormState extends ConsumerState<_LogForm>
   List<TimesheetTaskChoice> get _tasks => _days.prefill?.tasks ?? const [];
 
   /// Goes on with [days]. What couldn't be loaded again stays as it was, and
-  /// so do the tasks that are ticked.
+  /// so do the tasks that are ticked. Their status can have changed since.
   void _take(TimesheetDays days) {
-    final ticked = [
+    final ticked = {
       for (final task in _tasks)
-        if (_picked.containsKey(task.id)) task,
-    ];
+        if (_picked.containsKey(task.id)) task.id: task,
+    };
     _days = days.copyWith(
-      prefill: (days.prefill ?? _days.prefill)?.keeping(ticked),
+      prefill: (days.prefill ?? _days.prefill)?.keeping([...ticked.values]),
       leave: days.leave ?? _days.leave,
     );
+    _picked = {
+      for (final task in _tasks)
+        if ((_picked[task.id], ticked[task.id]) case (
+          final named?,
+          final before?,
+        ))
+          task.id: task.renamed(named, before: before),
+    };
   }
 
   void _pick(String id, NamedTaskChange change) {
@@ -177,12 +185,7 @@ class _LogFormState extends ConsumerState<_LogForm>
     final draft = TimesheetDraft(
       day: day,
       text: typed,
-      tasks: [
-        // Its status can have changed since it was ticked.
-        for (final task in _tasks)
-          if (_picked[task.id] case final picked?)
-            task.named(status: picked.status, remark: picked.remark),
-      ],
+      tasks: [for (final task in _tasks) ?_picked[task.id]],
     );
     setState(() => _sending = true);
     showErrors(const {});

@@ -287,6 +287,29 @@ void main() {
     await letToastLeave(tester);
   });
 
+  testWidgets('nor is one that never came said to be there', (tester) async {
+    await open(tester);
+    await type(tester, {
+      'Hours worked': '6',
+      'Why you’re changing it': 'Counted lunch',
+    });
+    adapter.routes[_change] = (_) => const FakeResponse(-1, null);
+    await save(tester);
+    await letToastLeave(tester);
+
+    // So all is as it was, and there is nothing to change.
+    await type(tester, {'Hours worked': '7'});
+    adapter.routes[_change] = (_) => FakeResponse(
+      400,
+      loadFixture('serializer/intern_timesheet_edit_no_change'),
+    );
+    await save(tester);
+    expect(find.text('Changes saved.'), findsOneWidget);
+    expect(find.text('Edit timesheet'), findsNothing);
+    expect(find.text('7 hours'), findsOneWidget);
+    await letToastLeave(tester);
+  });
+
   testWidgets('a long reason is refused, not cut', (tester) async {
     await open(tester);
     await type(tester, {

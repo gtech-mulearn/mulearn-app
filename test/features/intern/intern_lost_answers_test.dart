@@ -142,26 +142,31 @@ void main() {
         adapter.routes[detail] = (_) =>
             FakeResponse(200, internFixture('intern_timesheet', changes));
 
+    final before = TimesheetChange(
+      from: from,
+      to: from.copyWith(hours: '6'),
+      reason: 'Tpyo',
+    );
+
+    /// The second try. Returns whether the first one's reason was kept.
     Future<bool> edit() => container
         .read(timesheetActionsProvider.notifier)
         .edit(
           'sheet-dec-28',
-          TimesheetChange(
-            from: from,
-            to: from.copyWith(hours: '6'),
-            reason: 'Counted lunch',
-          ),
+          before.copyWith(reason: 'Counted lunch', before: before),
         );
 
-    test('for the first time, with its reason', () async {
+    test('that the first try didn’t reach', () async {
       adapter.routes[send] = (_) => refusal('intern_timesheet_edited', 200);
-      expect(await edit(), isTrue);
+      expect(await edit(), isFalse);
     });
 
     test('that says so already, whatever else it says', () async {
-      for (final (reason, isSaved) in [
-        ('Counted lunch', true),
-        ('Tpyo', false),
+      for (final (reason, isKept) in [
+        ('Tpyo', true),
+        ('Counted lunch', false),
+        ('On the web', false),
+        (null, false),
       ]) {
         have({
           'hours': '6.00',
@@ -174,7 +179,7 @@ void main() {
         ]) {
           adapter.routes[send] = (_) => refusal(refused);
           // The backend keeps the reason it was changed with.
-          expect(await edit(), isSaved, reason: '$refused, $reason');
+          expect(await edit(), isKept, reason: '$refused, $reason');
         }
       }
     });

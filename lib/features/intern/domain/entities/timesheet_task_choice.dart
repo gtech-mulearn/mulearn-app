@@ -37,18 +37,26 @@ abstract class TimesheetTaskChoice with _$TimesheetTaskChoice {
           if (hasLink) InternTaskStatus.waitingForReview,
         ];
 
+  /// How a timesheet that [named] it when it was [before] names it now. The
+  /// status goes on if the intern chose it. That of a task that was handed in
+  /// they didn't: once the Lead sent it back, it is the usual one.
+  NamedTask renamed(NamedTask named, {required TimesheetTaskChoice before}) =>
+      this.named(
+        status: before.isSubmitted ? null : named.status,
+        remark: named.remark,
+      );
+
   /// How a timesheet names it, with [status] if that can be chosen. One that
   /// was handed in is named with the status it has: the backend stores what
   /// it is sent.
-  NamedTask named({InternTaskStatus? status, String? remark}) =>
-      NamedTask(
-        id: id,
-        title: title,
-        status: isSubmitted
-            ? this.status
-            : choices.contains(status)
-            ? status
-            : choices.first,
-        remark: remark,
-      );
+  NamedTask named({InternTaskStatus? status, String? remark}) => NamedTask(
+    id: id,
+    title: title,
+    status: isSubmitted
+        ? this.status
+        : choices.contains(status)
+        ? status
+        : choices.first,
+    remark: remark,
+  );
 }

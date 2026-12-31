@@ -95,8 +95,8 @@ class _EditFormState extends ConsumerState<_EditForm>
   late final TimesheetText _start = TimesheetText.of(widget.sheet);
   final _reason = TextEditingController();
 
-  /// What attempts that failed have sent; see [TimesheetChange.sentBefore].
-  var _sentBefore = const <String>{};
+  /// The last attempt that failed; see [TimesheetChange.before].
+  TimesheetChange? _before;
   bool _sending = false;
 
   @override
@@ -127,7 +127,7 @@ class _EditFormState extends ConsumerState<_EditForm>
       from: _start,
       to: typed,
       reason: _reason.text,
-      sentBefore: _sentBefore,
+      before: _before,
     );
     if (change.fields.isEmpty) {
       if (change.reason.trim().isEmpty) return _leave();
@@ -140,25 +140,25 @@ class _EditFormState extends ConsumerState<_EditForm>
     if (problems.isNotEmpty) return showErrors(problems);
     setState(() => _sending = true);
     showErrors(const {});
-    final bool isReasonSaved;
+    final bool hasEarlierReason;
     try {
-      isReasonSaved = await ref
+      hasEarlierReason = await ref
           .read(timesheetActionsProvider.notifier)
           .edit(widget.sheet.id, change);
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
         _sending = false;
-        _sentBefore = change.fields;
+        _before = change;
       });
       return showFailure(error);
     }
     if (!mounted) return;
     MuToast.show(
       context,
-      message: isReasonSaved
-          ? 'Changes saved.'
-          : 'Changes saved, but with the reason you gave before.',
+      message: hasEarlierReason
+          ? 'Changes saved, but with the reason you gave before.'
+          : 'Changes saved.',
       type: MuToastType.success,
     );
     _leave();

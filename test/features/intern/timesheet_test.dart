@@ -57,12 +57,13 @@ void main() {
       );
 
       // What may be saved already is sent, whatever it says.
-      final sentBefore = change(from).copyWith(sentBefore: {'hours'});
-      expect(sentBefore.fields, {'hours'});
-      expect(sentBefore.copyWith(to: from.copyWith(blockers: '')).fields, {
-        'hours',
-        'blockers',
-      });
+      final hours = change(from.copyWith(hours: '7.5'));
+      final undone = change(from).copyWith(before: hours);
+      expect(undone.fields, {'hours'});
+      final blockers = change(from.copyWith(blockers: ''));
+      expect(blockers.copyWith(before: hours).fields, {'hours', 'blockers'});
+      // Also what was sent before that.
+      expect(blockers.copyWith(before: undone).fields, {'hours', 'blockers'});
 
       expect(change(from).problems, isEmpty);
       expect(change(from, reason: ' ').problems, {
@@ -95,13 +96,13 @@ void main() {
         isTrue,
       );
       // Put back after an attempt that may have saved another one.
-      final undone = change.copyWith(to: from, sentBefore: {'hours'});
+      final undone = change.copyWith(to: from, before: change);
       expect(undone.isSavedIn(changed), isFalse);
       expect(undone.isSavedIn(sheet), isTrue);
     });
   });
 
-  test('the reason is on it if the timesheet says so', () {
+  test('a timesheet has the reason of the attempt that was saved', () {
     final sheet = InternTimesheet(
       id: 's',
       day: DateTime(2026, 12, 28),
@@ -110,15 +111,34 @@ void main() {
       editReason: 'Counted lunch',
     );
     const text = TimesheetText(hours: '7', description: 'Planned the week.');
-    TimesheetChange because(String reason) =>
-        TimesheetChange(from: text, to: text, reason: reason);
+    TimesheetChange because(String reason, {TimesheetChange? before}) =>
+        TimesheetChange(from: text, to: text, reason: reason, before: before);
 
-    expect(because('Counted lunch').isReasonOf(sheet), isTrue);
     // The backend keeps it without the spaces around it.
-    expect(because(' Counted lunch\n').isReasonOf(sheet), isTrue);
-    expect(because('Counted  lunch').isReasonOf(sheet), isFalse);
-    expect(because('Typo').isReasonOf(sheet), isFalse);
-    expect(because('').isReasonOf(sheet.copyWith(editReason: null)), isFalse);
+    final lunch = because(' Counted lunch\n');
+    expect(because('Typo', before: lunch).hasEarlierReason(sheet), isTrue);
+    expect(
+      because(
+        'Typo',
+        before: because('Forgot it', before: lunch),
+      ).hasEarlierReason(sheet),
+      isTrue,
+    );
+    // It is this one's.
+    expect(lunch.copyWith(before: lunch).hasEarlierReason(sheet), isFalse);
+    // Nobody gave it here.
+    expect(because('Typo').hasEarlierReason(sheet), isFalse);
+    expect(
+      because('Typo', before: because('Forgot it')).hasEarlierReason(sheet),
+      isFalse,
+    );
+    expect(
+      because(
+        'Typo',
+        before: lunch,
+      ).hasEarlierReason(sheet.copyWith(editReason: null)),
+      isFalse,
+    );
   });
 
   group('the days', () {
@@ -511,6 +531,40 @@ void main() {
         expect(
           submitted.named(status: InternTaskStatus.inProgress).status,
           status,
+        );
+      }
+    });
+
+    test('keeps what was picked when the task isn’t what it was', () {
+      const review = InternTaskStatus.waitingForReview;
+      final open = choice(InternTaskStatus.inProgress, link: true);
+      final submitted = choice(review, link: true);
+      NamedTask picked(InternTaskStatus status) =>
+          NamedTask(id: 't', title: 'Icons', status: status, remark: 'No copy');
+
+      for (final (what, before, now, status, expected) in [
+        ('chosen', open, open, review, review),
+        (
+          'chosen',
+          open,
+          open,
+          InternTaskStatus.onHold,
+          InternTaskStatus.onHold,
+        ),
+        ('handed in since', open, submitted, InternTaskStatus.onHold, review),
+        ('handed in', submitted, submitted, review, review),
+        // The intern didn't choose to hand it in.
+        ('sent back', submitted, open, review, InternTaskStatus.inProgress),
+      ]) {
+        expect(
+          now.renamed(picked(status), before: before),
+          NamedTask(
+            id: 't',
+            title: 'Icon set',
+            status: expected,
+            remark: 'No copy',
+          ),
+          reason: what,
         );
       }
     });

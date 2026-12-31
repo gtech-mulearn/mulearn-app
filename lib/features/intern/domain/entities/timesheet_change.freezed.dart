@@ -16,10 +16,10 @@ T _$identity<T>(T value) => value;
 mixin _$TimesheetChange {
 
  TimesheetText get from; TimesheetText get to;/// Why it was changed; the Lead sees it.
- String get reason;/// The fields that attempts before this one sent. They failed, but can
-/// be saved all the same, with only the answer lost. So these are sent
-/// again, also when they say what they did at first.
- Set<String> get sentBefore;
+ String get reason;/// The attempt before this one. It failed, but can be saved all the same,
+/// with only its answer lost. So its fields are sent again, also when they
+/// say what they did at first.
+ TimesheetChange? get before;
 /// Create a copy of TimesheetChange
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -31,20 +31,20 @@ $TimesheetChangeCopyWith<TimesheetChange> get copyWith => _$TimesheetChangeCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as TimesheetChange;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimesheetChange&&(identical(other.from, _this.from) || other.from == _this.from)&&(identical(other.to, _this.to) || other.to == _this.to)&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&const DeepCollectionEquality().equals(other.sentBefore, _this.sentBefore));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TimesheetChange&&(identical(other.from, _this.from) || other.from == _this.from)&&(identical(other.to, _this.to) || other.to == _this.to)&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&(identical(other.before, _this.before) || other.before == _this.before));
 }
 
 
 @override
 int get hashCode {
   final _this = this as TimesheetChange;
-  return Object.hash(runtimeType,_this.from,_this.to,_this.reason,const DeepCollectionEquality().hash(_this.sentBefore));
+  return Object.hash(runtimeType,_this.from,_this.to,_this.reason,_this.before);
 }
 
 @override
 String toString() {
   final _this = this as TimesheetChange;
-  return 'TimesheetChange(from: ${_this.from}, to: ${_this.to}, reason: ${_this.reason}, sentBefore: ${_this.sentBefore})';
+  return 'TimesheetChange(from: ${_this.from}, to: ${_this.to}, reason: ${_this.reason}, before: ${_this.before})';
 }
 
 
@@ -55,11 +55,11 @@ abstract mixin class $TimesheetChangeCopyWith<$Res>  {
   factory $TimesheetChangeCopyWith(TimesheetChange value, $Res Function(TimesheetChange) _then) = _$TimesheetChangeCopyWithImpl;
 @useResult
 $Res call({
- TimesheetText from, TimesheetText to, String reason, Set<String> sentBefore
+ TimesheetText from, TimesheetText to, String reason, TimesheetChange? before
 });
 
 
-$TimesheetTextCopyWith<$Res> get from;$TimesheetTextCopyWith<$Res> get to;
+$TimesheetTextCopyWith<$Res> get from;$TimesheetTextCopyWith<$Res> get to;$TimesheetChangeCopyWith<$Res>? get before;
 
 }
 /// @nodoc
@@ -72,13 +72,13 @@ class _$TimesheetChangeCopyWithImpl<$Res>
 
 /// Create a copy of TimesheetChange
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? from = null,Object? to = null,Object? reason = null,Object? sentBefore = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? from = null,Object? to = null,Object? reason = null,Object? before = freezed,}) {
   return _then(TimesheetChange(
 from: null == from ? _self.from : from // ignore: cast_nullable_to_non_nullable
 as TimesheetText,to: null == to ? _self.to : to // ignore: cast_nullable_to_non_nullable
 as TimesheetText,reason: null == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
-as String,sentBefore: null == sentBefore ? _self.sentBefore : sentBefore // ignore: cast_nullable_to_non_nullable
-as Set<String>,
+as String,before: freezed == before ? _self.before : before // ignore: cast_nullable_to_non_nullable
+as TimesheetChange?,
   ));
 }
 /// Create a copy of TimesheetChange
@@ -98,6 +98,18 @@ $TimesheetTextCopyWith<$Res> get to {
   
   return $TimesheetTextCopyWith<$Res>(_self.to, (value) {
     return _then(_self.copyWith(to: value));
+  });
+}/// Create a copy of TimesheetChange
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TimesheetChangeCopyWith<$Res>? get before {
+    if (_self.before == null) {
+    return null;
+  }
+
+  return $TimesheetChangeCopyWith<$Res>(_self.before!, (value) {
+    return _then(_self.copyWith(before: value));
   });
 }
 }
@@ -181,10 +193,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( TimesheetText from,  TimesheetText to,  String reason,  Set<String> sentBefore)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( TimesheetText from,  TimesheetText to,  String reason,  TimesheetChange? before)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TimesheetChange() when $default != null:
-return $default(_that.from,_that.to,_that.reason,_that.sentBefore);case _:
+return $default(_that.from,_that.to,_that.reason,_that.before);case _:
   return orElse();
 
 }
@@ -202,10 +214,10 @@ return $default(_that.from,_that.to,_that.reason,_that.sentBefore);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( TimesheetText from,  TimesheetText to,  String reason,  Set<String> sentBefore)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( TimesheetText from,  TimesheetText to,  String reason,  TimesheetChange? before)  $default,) {final _that = this;
 switch (_that) {
 case _TimesheetChange():
-return $default(_that.from,_that.to,_that.reason,_that.sentBefore);case _:
+return $default(_that.from,_that.to,_that.reason,_that.before);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -222,10 +234,10 @@ return $default(_that.from,_that.to,_that.reason,_that.sentBefore);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( TimesheetText from,  TimesheetText to,  String reason,  Set<String> sentBefore)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( TimesheetText from,  TimesheetText to,  String reason,  TimesheetChange? before)?  $default,) {final _that = this;
 switch (_that) {
 case _TimesheetChange() when $default != null:
-return $default(_that.from,_that.to,_that.reason,_that.sentBefore);case _:
+return $default(_that.from,_that.to,_that.reason,_that.before);case _:
   return null;
 
 }
@@ -237,26 +249,17 @@ return $default(_that.from,_that.to,_that.reason,_that.sentBefore);case _:
 
 
 class _TimesheetChange extends TimesheetChange {
-  const _TimesheetChange({required this.from, required this.to, required this.reason,  Set<String> sentBefore = const <String>{}}): _sentBefore = sentBefore,super._();
+  const _TimesheetChange({required this.from, required this.to, required this.reason, this.before}): super._();
   
 
 @override final  TimesheetText from;
 @override final  TimesheetText to;
 /// Why it was changed; the Lead sees it.
 @override final  String reason;
-/// The fields that attempts before this one sent. They failed, but can
-/// be saved all the same, with only the answer lost. So these are sent
-/// again, also when they say what they did at first.
- final  Set<String> _sentBefore;
-/// The fields that attempts before this one sent. They failed, but can
-/// be saved all the same, with only the answer lost. So these are sent
-/// again, also when they say what they did at first.
-@override@JsonKey() Set<String> get sentBefore {
-  if (_sentBefore is EqualUnmodifiableSetView) return _sentBefore;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableSetView(_sentBefore);
-}
-
+/// The attempt before this one. It failed, but can be saved all the same,
+/// with only its answer lost. So its fields are sent again, also when they
+/// say what they did at first.
+@override final  TimesheetChange? before;
 
 /// Create a copy of TimesheetChange
 /// with the given fields replaced by the non-null parameter values.
@@ -268,18 +271,18 @@ _$TimesheetChangeCopyWith<_TimesheetChange> get copyWith => __$TimesheetChangeCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TimesheetChange&&(identical(other.from, from) || other.from == from)&&(identical(other.to, to) || other.to == to)&&(identical(other.reason, reason) || other.reason == reason)&&const DeepCollectionEquality().equals(other.sentBefore, _sentBefore));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TimesheetChange&&(identical(other.from, from) || other.from == from)&&(identical(other.to, to) || other.to == to)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.before, before) || other.before == before));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,from,to,reason,const DeepCollectionEquality().hash(_sentBefore));
+    return Object.hash(runtimeType,from,to,reason,before);
 }
 
 @override
 String toString() {
-    return 'TimesheetChange(from: $from, to: $to, reason: $reason, sentBefore: $sentBefore)';
+    return 'TimesheetChange(from: $from, to: $to, reason: $reason, before: $before)';
 }
 
 
@@ -290,11 +293,11 @@ abstract mixin class _$TimesheetChangeCopyWith<$Res> implements $TimesheetChange
   factory _$TimesheetChangeCopyWith(_TimesheetChange value, $Res Function(_TimesheetChange) _then) = __$TimesheetChangeCopyWithImpl;
 @override @useResult
 $Res call({
- TimesheetText from, TimesheetText to, String reason, Set<String> sentBefore
+ TimesheetText from, TimesheetText to, String reason, TimesheetChange? before
 });
 
 
-@override $TimesheetTextCopyWith<$Res> get from;@override $TimesheetTextCopyWith<$Res> get to;
+@override $TimesheetTextCopyWith<$Res> get from;@override $TimesheetTextCopyWith<$Res> get to;@override $TimesheetChangeCopyWith<$Res>? get before;
 
 }
 /// @nodoc
@@ -307,13 +310,13 @@ class __$TimesheetChangeCopyWithImpl<$Res>
 
 /// Create a copy of TimesheetChange
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? from = null,Object? to = null,Object? reason = null,Object? sentBefore = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? from = null,Object? to = null,Object? reason = null,Object? before = freezed,}) {
   return _then(_TimesheetChange(
 from: null == from ? _self.from : from // ignore: cast_nullable_to_non_nullable
 as TimesheetText,to: null == to ? _self.to : to // ignore: cast_nullable_to_non_nullable
 as TimesheetText,reason: null == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
-as String,sentBefore: null == sentBefore ? _self._sentBefore : sentBefore // ignore: cast_nullable_to_non_nullable
-as Set<String>,
+as String,before: freezed == before ? _self.before : before // ignore: cast_nullable_to_non_nullable
+as TimesheetChange?,
   ));
 }
 
@@ -334,6 +337,18 @@ $TimesheetTextCopyWith<$Res> get to {
   
   return $TimesheetTextCopyWith<$Res>(_self.to, (value) {
     return _then(_self.copyWith(to: value));
+  });
+}/// Create a copy of TimesheetChange
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TimesheetChangeCopyWith<$Res>? get before {
+    if (_self.before == null) {
+    return null;
+  }
+
+  return $TimesheetChangeCopyWith<$Res>(_self.before!, (value) {
+    return _then(_self.copyWith(before: value));
   });
 }
 }
