@@ -16,6 +16,7 @@ import 'package:mulearn_app/features/intern/domain/entities/activity_kind.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_activity.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_activity_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/activity_row.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/hides_changed.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/opens_activity.dart';
 
 /// What the intern logged, sent and submitted, newest first, with a chip for
@@ -31,10 +32,19 @@ class InternActivityScreen extends ConsumerStatefulWidget {
 class _InternActivityScreenState extends ConsumerState<InternActivityScreen>
     with
         HidesOutdated<InternActivityScreen>,
+        HidesChanged<InternActivityScreen>,
         OpensRows<InternActivityScreen>,
         OpensActivity<InternActivityScreen> {
   /// Null is everything.
   ActivityKind? _kind;
+
+  @override
+  List<Shown> get changing => [internActivityControllerProvider(_kind)];
+
+  void _show(ActivityKind? kind) {
+    setState(() => _kind = kind);
+    hideChanged();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +62,7 @@ class _InternActivityScreenState extends ConsumerState<InternActivityScreen>
             values: ActivityKind.values,
             labelOf: _labelOf,
             selected: _kind,
-            onSelected: (kind) => setState(() => _kind = kind),
+            onSelected: _show,
           ),
           Expanded(
             child: activity.when(

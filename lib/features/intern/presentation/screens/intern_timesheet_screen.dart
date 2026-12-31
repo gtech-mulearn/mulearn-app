@@ -15,10 +15,10 @@ import 'package:mulearn_app/features/intern/domain/entities/timesheet_prefill.da
 import 'package:mulearn_app/features/intern/presentation/providers/timesheet_prefill_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/hides_changed.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_item_page.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/named_tasks.dart';
-import 'package:mulearn_app/features/intern/presentation/widgets/opens_forms.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/timesheet_labels.dart';
 
 /// One day's timesheet, with what the Lead wrote about it. Until the end of
@@ -36,22 +36,14 @@ class InternTimesheetScreen extends ConsumerStatefulWidget {
 class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
     with
         HidesOutdated<InternTimesheetScreen>,
-        OpensForms<InternTimesheetScreen> {
+        HidesChanged<InternTimesheetScreen> {
   @override
-  void initState() {
-    super.initState();
-    // A form that was opened by a link leads here once it has saved.
-    hideIfReloaded(internTimesheetProvider(widget.id));
-  }
+  List<Shown> get changing => [internTimesheetProvider(widget.id)];
 
-  Future<void> _edit() async {
-    final provider = internTimesheetProvider(widget.id);
+  void _edit() {
     // It may have changed since this page was loaded.
-    ref.invalidate(provider);
-    await openForm<void>(
-      RoutePaths.internTimesheetEditPath(widget.id),
-      changing: [provider],
-    );
+    ref.invalidate(internTimesheetProvider(widget.id));
+    unawaited(openForm<void>(RoutePaths.internTimesheetEditPath(widget.id)));
   }
 
   @override
@@ -77,7 +69,7 @@ class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
               icon: LucideIcons.pencil,
               variant: MuButtonVariant.outline,
               block: true,
-              onPressed: () => unawaited(_edit()),
+              onPressed: _edit,
             )
           : null,
       builder: (sheet) => [

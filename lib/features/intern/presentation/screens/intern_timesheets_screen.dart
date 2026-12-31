@@ -23,7 +23,7 @@ import 'package:mulearn_app/features/intern/domain/entities/timesheet_days.dart'
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
-import 'package:mulearn_app/features/intern/presentation/widgets/opens_forms.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/hides_changed.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/timesheet_labels.dart';
 
 /// The intern's daily timesheets: what can be logged now, a calendar of the
@@ -41,20 +41,29 @@ class InternTimesheetsScreen extends ConsumerStatefulWidget {
 class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
     with
         HidesOutdated<InternTimesheetsScreen>,
-        OpensForms<InternTimesheetsScreen> {
+        HidesChanged<InternTimesheetsScreen> {
   /// The month on show, by its first day; null is the one it is now.
   DateTime? _month;
 
   TimesheetActions get _timesheets =>
       ref.read(timesheetActionsProvider.notifier);
 
+  /// The month on show, those in which a day can be logged, and which days
+  /// can.
   @override
-  void initState() {
-    super.initState();
-    // A form that was opened by a link leads here once it has saved.
-    final month = firstOfMonth(ref.read(indiaTodayProvider));
-    hideIfReloaded(monthTimesheetsProvider(month));
-    hideIfReloaded(timesheetDaysProvider);
+  List<Shown> get changing => [
+    for (final month in {
+      ?_month,
+      ...TimesheetDays.openMonths(ref.read(indiaTodayProvider)),
+    })
+      monthTimesheetsProvider(month),
+    timesheetDaysProvider,
+  ];
+
+  /// Shows [month]; null is the one it is now.
+  void _show(DateTime? month) {
+    setState(() => _month = month);
+    hideChanged();
   }
 
   /// Loads all of the page again, which shows [month].
@@ -71,18 +80,13 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
   Future<void> _log(DateTime day) async {
     // The form starts from what can be logged by now.
     _timesheets.reload();
-    final months = TimesheetDays.openMonths(ref.read(indiaTodayProvider));
     final logged = await openForm<DateTime>(
       RoutePaths.internTimesheetLogPath(isoDay(day)),
-      changing: [
-        for (final month in months) monthTimesheetsProvider(month),
-        timesheetDaysProvider,
-      ],
     );
     if (logged == null || !mounted) return;
     final month = firstOfMonth(logged);
     final isNow = month == firstOfMonth(ref.read(indiaTodayProvider));
-    setState(() => _month = isNow ? null : month);
+    _show(isNow ? null : month);
   }
 
   /// Opens [sheet]'s page, which loads it fresh. When it says something else
@@ -158,7 +162,7 @@ class _InternTimesheetsScreenState extends ConsumerState<InternTimesheetsScreen>
               today: today,
               days: days,
               sheets: sheets.value,
-              onMonth: (month) => setState(() => _month = month),
+              onMonth: _show,
               onOpen: (sheet) => unawaited(_open(sheet)),
               onLog: (day) => unawaited(_log(day)),
               onLeave: (leave) =>

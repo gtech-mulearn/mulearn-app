@@ -19,10 +19,10 @@ import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.d
 import 'package:mulearn_app/features/intern/domain/entities/task_appraisal.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_tasks_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/hides_changed.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_item_page.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_task_labels.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
-import 'package:mulearn_app/features/intern/presentation/widgets/opens_forms.dart';
 
 /// One task: where it is and what comes next, what it asks for, what was
 /// handed in and what it brought. The intern marks it as in progress or on
@@ -37,7 +37,7 @@ class InternTaskScreen extends ConsumerStatefulWidget {
 }
 
 class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
-    with HidesOutdated<InternTaskScreen>, OpensForms<InternTaskScreen> {
+    with HidesOutdated<InternTaskScreen>, HidesChanged<InternTaskScreen> {
   /// The status that is being saved. Its chip is selected already.
   InternTaskStatus? _saving;
 
@@ -45,11 +45,7 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
   Future<void>? _saved;
 
   @override
-  void initState() {
-    super.initState();
-    // A form that was opened by a link leads here once it has saved.
-    hideIfReloaded(internTaskControllerProvider(widget.id));
-  }
+  List<Shown> get changing => [internTaskControllerProvider(widget.id)];
 
   /// Loads the task again. A status that is being saved goes first: the
   /// answer could still be without it.
@@ -85,14 +81,10 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
   }
 
   /// Opens the form that hands the task in, or changes what was handed in.
-  Future<void> _submit() async {
-    final provider = internTaskControllerProvider(widget.id);
+  void _submit() {
     // It may have changed since this page was loaded.
-    ref.invalidate(provider);
-    await openForm<void>(
-      RoutePaths.internTaskSubmitPath(widget.id),
-      changing: [provider],
-    );
+    ref.invalidate(internTaskControllerProvider(widget.id));
+    unawaited(openForm<void>(RoutePaths.internTaskSubmitPath(widget.id)));
   }
 
   @override
@@ -112,14 +104,14 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
           label: 'Submit task',
           icon: LucideIcons.send,
           block: true,
-          onPressed: _saving != null ? null : () => unawaited(_submit()),
+          onPressed: _saving != null ? null : _submit,
         ),
         _ => MuButton(
           label: 'Edit submission',
           icon: LucideIcons.pencil,
           variant: MuButtonVariant.outline,
           block: true,
-          onPressed: () => unawaited(_submit()),
+          onPressed: _submit,
         ),
       },
       builder: (task) => [

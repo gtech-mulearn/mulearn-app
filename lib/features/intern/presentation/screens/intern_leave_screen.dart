@@ -12,6 +12,7 @@ import 'package:mulearn_app/core/widgets/hides_outdated.dart';
 import 'package:mulearn_app/core/widgets/mu_plain_text.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_leave.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/leave_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/hides_changed.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_item_page.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/leave_labels.dart';
@@ -28,8 +29,11 @@ class InternLeaveScreen extends ConsumerStatefulWidget {
 }
 
 class _InternLeaveScreenState extends ConsumerState<InternLeaveScreen>
-    with HidesOutdated<InternLeaveScreen> {
+    with HidesOutdated<InternLeaveScreen>, HidesChanged<InternLeaveScreen> {
   bool _cancelling = false;
+
+  @override
+  List<Shown> get changing => [internLeaveProvider(widget.id)];
 
   Future<void> _cancel() async {
     final sure = await showMuConfirm(
@@ -52,7 +56,7 @@ class _InternLeaveScreenState extends ConsumerState<InternLeaveScreen>
     setState(() => _cancelling = false);
     // Whatever the answer was, or if there was none: it can be cancelled now,
     // decided on, or gone. The page says which once it has loaded again.
-    hideOutdated(internLeaveProvider(widget.id));
+    hideChanged();
     final isRefused = failure is ApiException && failure.statusCode == 400;
     MuToast.show(
       context,

@@ -10,26 +10,29 @@ part of 'intern_changes.dart';
 // ignore_for_file: type=lint, type=warning
 /// How often the intern has logged, sent, submitted or taken back something,
 /// or tried to: the backend can have done it before its answer got lost. For
-/// a page that shows what this changes, wherever it happened.
+/// a page that shows what this changes, wherever it happened, also if it
+/// opens only later.
 
 @ProviderFor(InternChanges)
 final internChangesProvider = InternChangesProvider._();
 
 /// How often the intern has logged, sent, submitted or taken back something,
 /// or tried to: the backend can have done it before its answer got lost. For
-/// a page that shows what this changes, wherever it happened.
+/// a page that shows what this changes, wherever it happened, also if it
+/// opens only later.
 final class InternChangesProvider
     extends $NotifierProvider<InternChanges, int> {
   /// How often the intern has logged, sent, submitted or taken back something,
   /// or tried to: the backend can have done it before its answer got lost. For
-  /// a page that shows what this changes, wherever it happened.
+  /// a page that shows what this changes, wherever it happened, also if it
+  /// opens only later.
   InternChangesProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
         name: r'internChangesProvider',
-        isAutoDispose: true,
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
@@ -50,11 +53,12 @@ final class InternChangesProvider
   }
 }
 
-String _$internChangesHash() => r'9551ee1e0002457d73f5f6b5464b6092721ec88d';
+String _$internChangesHash() => r'842dc269f38014a2107ce80e9cfa93346e0b1ad6';
 
 /// How often the intern has logged, sent, submitted or taken back something,
 /// or tried to: the backend can have done it before its answer got lost. For
-/// a page that shows what this changes, wherever it happened.
+/// a page that shows what this changes, wherever it happened, also if it
+/// opens only later.
 
 abstract class _$InternChanges extends $Notifier<int> {
   int build();

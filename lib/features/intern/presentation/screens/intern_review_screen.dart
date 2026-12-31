@@ -18,10 +18,10 @@ import 'package:mulearn_app/features/intern/domain/entities/review_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/review_text.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/hides_changed.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_item_page.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/named_tasks.dart';
-import 'package:mulearn_app/features/intern/presentation/widgets/opens_forms.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/review_button.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/review_labels.dart';
 
@@ -37,14 +37,16 @@ class InternReviewScreen extends ConsumerStatefulWidget {
 }
 
 class _InternReviewScreenState extends ConsumerState<InternReviewScreen>
-    with HidesOutdated<InternReviewScreen>, OpensForms<InternReviewScreen> {
-  Future<void> _change() async {
-    final provider = internReviewProvider(widget.id);
+    with HidesOutdated<InternReviewScreen>, HidesChanged<InternReviewScreen> {
+  @override
+  List<Shown> get changing => [internReviewProvider(widget.id)];
+
+  void _change() {
     // The Lead may have decided since this page was loaded.
     ref
-      ..invalidate(provider)
+      ..invalidate(internReviewProvider(widget.id))
       ..invalidate(reviewMonthProvider);
-    await openForm<void>(RoutePaths.internReviewWrite, changing: [provider]);
+    unawaited(openForm<void>(RoutePaths.internReviewWrite));
   }
 
   @override
@@ -66,7 +68,7 @@ class _InternReviewScreenState extends ConsumerState<InternReviewScreen>
       missingText: 'It may belong to another account.',
       orGoTo: RoutePaths.internReviews,
       bottom: (review) => canChange(review)
-          ? ReviewButton(review.status, onPressed: () => unawaited(_change()))
+          ? ReviewButton(review.status, onPressed: _change)
           : null,
       builder: (review) => [
         Semantics(

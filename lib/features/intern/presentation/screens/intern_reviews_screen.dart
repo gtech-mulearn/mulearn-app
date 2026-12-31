@@ -17,8 +17,8 @@ import 'package:mulearn_app/features/intern/domain/entities/review_month.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/hides_changed.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
-import 'package:mulearn_app/features/intern/presentation/widgets/opens_forms.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/review_button.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/review_labels.dart';
 
@@ -36,16 +36,15 @@ class InternReviewsScreen extends ConsumerStatefulWidget {
 class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
     with
         HidesOutdated<InternReviewsScreen>,
-        OpensForms<InternReviewsScreen>,
+        HidesChanged<InternReviewsScreen>,
         OpensRows<InternReviewsScreen> {
   ReviewActions get _reviews => ref.read(reviewActionsProvider.notifier);
 
   @override
-  void initState() {
-    super.initState();
-    // A form that was opened by a link leads here once it has sent a review.
-    hideIfReloaded(reviewMonthProvider);
-  }
+  List<Shown> get changing => [
+    internReviewsControllerProvider,
+    reviewMonthProvider,
+  ];
 
   Future<void> _reload() => reloadInWorkspace(ref, () {
     _reviews.reload();
@@ -56,16 +55,10 @@ class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
     ]);
   });
 
-  /// Opens the form, and shows what was sent there.
   void _write() {
     // The Lead may have decided since this page was loaded.
     _reviews.reload();
-    unawaited(
-      openForm<void>(
-        RoutePaths.internReviewWrite,
-        changing: [internReviewsControllerProvider, reviewMonthProvider],
-      ),
-    );
+    unawaited(openForm<void>(RoutePaths.internReviewWrite));
   }
 
   Future<void> _open(MonthlyReview review) async {

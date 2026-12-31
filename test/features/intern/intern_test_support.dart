@@ -167,6 +167,20 @@ Map<String, dynamic> _row(String fixture, String id) {
       .singleWhere((row) => row['id'] == id);
 }
 
+/// Makes [route] save, with the recorded [answer]. After that, what is in
+/// [lists] can't be loaded any more.
+void savesButLoses(
+  FakeHttpAdapter adapter,
+  String route,
+  String answer, {
+  required List<String> lists,
+}) => adapter.routes[route] = (_) {
+  for (final each in lists) {
+    adapter.routes[each] = (_) => internRefusal('Down.', status: 500);
+  }
+  return FakeResponse(200, loadFixture('serializer/$answer'));
+};
+
 /// A recorded intern's account, and the workspace's reads. [verified] false
 /// is someone whose Intern role nobody has verified.
 FakeHttpAdapter internAdapter({bool verified = true}) => FakeHttpAdapter({

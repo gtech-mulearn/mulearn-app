@@ -20,6 +20,7 @@ import 'package:mulearn_app/features/intern/domain/entities/intern_task_filter.d
 import 'package:mulearn_app/features/intern/domain/entities/intern_task_status.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_tasks_providers.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/hides_changed.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_task_labels.dart';
 
 /// The tasks the intern's Leads assigned to them, newest first, from every
@@ -33,7 +34,10 @@ class InternTasksScreen extends ConsumerStatefulWidget {
 }
 
 class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
-    with HidesOutdated<InternTasksScreen>, OpensRows<InternTasksScreen> {
+    with
+        HidesOutdated<InternTasksScreen>,
+        HidesChanged<InternTasksScreen>,
+        OpensRows<InternTasksScreen> {
   /// The chips after "All", what needs work first.
   static const _statuses = [
     InternTaskStatus.overdue,
@@ -47,13 +51,16 @@ class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
   final _search = TextEditingController();
   late final _debouncer = SearchDebouncer((query) {
     if (!mounted) return;
-    setState(
-      () => _filter = query.isEmpty
+    _filterBy(
+      query.isEmpty
           ? const InternTaskFilter.all()
           : InternTaskFilter.matching(query),
     );
   });
   InternTaskFilter _filter = const InternTaskFilter.all();
+
+  @override
+  List<Shown> get changing => [internTasksControllerProvider(_filter)];
 
   @override
   void dispose() {
@@ -67,11 +74,16 @@ class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
   void _show(InternTaskStatus? status) {
     _search.clear();
     _debouncer.reset();
-    setState(
-      () => _filter = status == null
+    _filterBy(
+      status == null
           ? const InternTaskFilter.all()
           : InternTaskFilter.withStatus(status),
     );
+  }
+
+  void _filterBy(InternTaskFilter filter) {
+    setState(() => _filter = filter);
+    hideChanged();
   }
 
   Future<void> _open(InternTask task) => openRow(

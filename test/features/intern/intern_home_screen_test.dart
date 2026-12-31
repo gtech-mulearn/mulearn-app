@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/widgets/hub_section.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_status_pill.dart';
@@ -407,15 +408,8 @@ void main() {
 
     setUp(() => adapter = internAdapter());
 
-    /// [route] saves, with the recorded [answer]. After that, what is in
-    /// [lists] can't be loaded any more.
     void saves(String route, String answer, {required List<String> lists}) =>
-        adapter.routes[route] = (_) {
-          for (final each in lists) {
-            adapter.routes[each] = (_) => internRefusal('Down.', status: 500);
-          }
-          return FakeResponse(200, loadFixture('serializer/$answer'));
-        };
+        savesButLoses(adapter, route, answer, lists: lists);
 
     Finder field(String label) => find.widgetWithText(MuTextField, label);
     Future<void> tap(WidgetTester tester, String text) async {
@@ -1014,33 +1008,33 @@ void main() {
     ]);
   });
 
-  testWidgets('a pull lasts until the slowest list is there, or fails', (
-    tester,
-  ) async {
-    final adapter = internAdapter();
-    await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
-    const route = 'GET $internBase/timesheets/';
-    final works = adapter.routes[route]!;
-    final reply = Completer<void>();
-    adapter
-      ..holds[route] = reply.future
+  for (final fails in ['timesheets', 'monthly-reviews']) {
+    testWidgets('a pull lasts until the slowest list is there, also when '
+        '$fails fail', (tester) async {
+      final adapter = internAdapter();
+      await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+      final reply = Completer<void>();
+      adapter.holds['GET $internBase/timesheets/'] = reply.future;
+      final route = 'GET $internBase/$fails/';
+      final works = adapter.routes[route]!;
       // Only for the activity.
-      ..routes[route] = (request) =>
+      adapter.routes[route] = (request) =>
           request.uri.queryParameters['search'] == null
           ? internRefusal('Down.', status: 500)
           : works(request);
-    await pullToRefresh(tester, find.text('Intern workspace'));
-    // The reviews and the tasks are there by now.
-    expect(find.byType(RefreshProgressIndicator), findsOneWidget);
-    expect(find.text('Down.'), findsNothing);
+      await pullToRefresh(tester, find.text('Intern workspace'));
+      // Only the timesheets aren't there yet.
+      expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+      expect(find.byIcon(LucideIcons.alertTriangle), findsNothing);
 
-    reply.complete();
-    await settleIntern(tester);
-    expect(find.byType(RefreshProgressIndicator), findsNothing);
-    expect(find.text('Down.'), findsOneWidget);
-    expect(rowsOf(tester, 'Recent activity'), hasLength(5));
-    await letToastLeave(tester);
-  });
+      reply.complete();
+      await settleIntern(tester);
+      expect(find.byType(RefreshProgressIndicator), findsNothing);
+      expect(find.byIcon(LucideIcons.alertTriangle), findsOneWidget);
+      expect(rowsOf(tester, 'Recent activity'), hasLength(5));
+      await letToastLeave(tester);
+    });
+  }
 
   testWidgets('a Retry anywhere loads all that is missing', (tester) async {
     final adapter = internAdapter();

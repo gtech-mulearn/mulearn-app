@@ -28,6 +28,7 @@ import 'package:mulearn_app/features/intern/presentation/providers/reviews_provi
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/activity_row.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/hides_changed.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_standing.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/intern_task_labels.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/opens_activity.dart';
@@ -51,21 +52,28 @@ class InternHomeScreen extends ConsumerStatefulWidget {
 class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
     with
         HidesOutdated<InternHomeScreen>,
+        HidesChanged<InternHomeScreen>,
         OpensRows<InternHomeScreen>,
         OpensActivity<InternHomeScreen> {
   static final _activity = internActivityControllerProvider(null);
+
+  @override
+  List<Shown> get changing => [
+    timesheetDaysProvider,
+    reviewMonthProvider,
+    allInternTasksProvider,
+    _activity,
+  ];
 
   @override
   void initState() {
     super.initState();
     // What was logged, sent or submitted, on whatever page, isn't to be done
     // any more, also when what shows it can't be loaded again.
-    ref.listenManual(internChangesProvider, (_, _) {
-      hideIfReloaded(timesheetDaysProvider);
-      hideIfReloaded(reviewMonthProvider);
-      hideIfReloaded(allInternTasksProvider);
-      hideIfReloaded(_activity);
-    });
+    ref.listenManual(
+      internChangesProvider,
+      (_, _) => changing.forEach(hideIfReloaded),
+    );
   }
 
   void _open(String path) => unawaited(context.push<void>(path));

@@ -16,8 +16,8 @@ import 'package:mulearn_app/core/widgets/opens_rows.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_leave.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/leave_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/why_read_only.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/hides_changed.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/leave_labels.dart';
-import 'package:mulearn_app/features/intern/presentation/widgets/opens_forms.dart';
 
 /// The intern's leave: how much was approved so far, and every request with
 /// what became of it. A row opens the request, the button the form for a new
@@ -32,8 +32,11 @@ class InternLeavesScreen extends ConsumerStatefulWidget {
 class _InternLeavesScreenState extends ConsumerState<InternLeavesScreen>
     with
         HidesOutdated<InternLeavesScreen>,
-        OpensForms<InternLeavesScreen>,
+        HidesChanged<InternLeavesScreen>,
         OpensRows<InternLeavesScreen> {
+  @override
+  List<Shown> get changing => [internLeavesControllerProvider];
+
   LeaveActions get _leave => ref.read(leaveActionsProvider.notifier);
 
   Future<void> _reload() => reloadInWorkspace(ref, () {
@@ -44,12 +47,6 @@ class _InternLeavesScreenState extends ConsumerState<InternLeavesScreen>
       ref.read(leaveDaysApprovedProvider.future),
     ]);
   });
-
-  /// Opens the form, and shows the request that was sent there.
-  Future<void> _request() => openForm<void>(
-    RoutePaths.internLeaveNew,
-    changing: [internLeavesControllerProvider],
-  );
 
   Future<void> _open(InternLeave leave) => openRow(
     leave,
@@ -73,7 +70,8 @@ class _InternLeavesScreenState extends ConsumerState<InternLeavesScreen>
               label: 'Request leave',
               icon: LucideIcons.plus,
               block: true,
-              onPressed: () => unawaited(_request()),
+              onPressed: () =>
+                  unawaited(openForm<void>(RoutePaths.internLeaveNew)),
             )
           : null,
       body: watchUpToDate(internLeavesControllerProvider).when(
