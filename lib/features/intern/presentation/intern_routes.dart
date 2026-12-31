@@ -5,6 +5,7 @@ import 'package:mulearn_app/core/session/role_titles.dart';
 import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/core/widgets/workspace_gate.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_home_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/screens/intern_leaderboard_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_leave_request_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_leave_screen.dart';
 import 'package:mulearn_app/features/intern/presentation/screens/intern_leaves_screen.dart';
@@ -64,6 +65,7 @@ List<RouteBase> internRoutes() => [
     (state) => InternReviewScreen(id: state.pathParameters['id']!),
   ),
   _route(RoutePaths.internTeam, (_) => const InternTeamScreen()),
+  _route(RoutePaths.internLeaderboard, (_) => const InternLeaderboardScreen()),
 ];
 
 GoRoute _route(String path, Widget Function(GoRouterState state) build) =>

@@ -155,6 +155,15 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
                   urgent: false,
                   onTap: () => unawaited(_open(RoutePaths.internTeam)),
                 ),
+                (
+                  icon: LucideIcons.trophy,
+                  tone: MuFeedTone.karma,
+                  title: 'Leaderboard',
+                  caption: 'Where interns stand by karma',
+                  status: null,
+                  urgent: false,
+                  onTap: () => unawaited(_open(RoutePaths.internLeaderboard)),
+                ),
               ],
             ),
             HubGroup(

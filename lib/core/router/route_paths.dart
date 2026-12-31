@@ -221,6 +221,9 @@ abstract final class RoutePaths {
   /// Who works in the intern's team.
   static const String internTeam = '/intern/team';
 
+  /// The board of all interns.
+  static const String internLeaderboard = '/intern/leaderboard';
+
   /// Read-only view of another user's profile by muid.
   static const String publicProfile = '/u/:muid';
   static String publicProfilePath(String muid) => '/u/$muid';

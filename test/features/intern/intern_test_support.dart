@@ -15,6 +15,7 @@ import 'package:mulearn_app/features/intern/presentation/intern_routes.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fake_secure_storage.dart';
+import '../../support/fake_token.dart';
 import '../../support/fixtures.dart';
 
 const internBase = '/api/v1/dashboard/intern';
@@ -180,10 +181,15 @@ FakeHttpAdapter internAdapter({bool verified = true}) => FakeHttpAdapter({
       FakeResponse(200, loadFixture('serializer/intern_review_month')),
   'GET $internBase/team/members/': (_) =>
       FakeResponse(200, loadFixture('serializer/intern_team')),
+  'GET $internBase/leaderboard/': (_) =>
+      FakeResponse(200, loadFixture('serializer/intern_leaderboard')),
+  'GET $internBase/leaderboard/me/': (_) =>
+      FakeResponse(200, loadFixture('serializer/intern_rank')),
 });
 
-/// Opens the app's own intern routes, gate included, at [location]. [clock]
-/// is for a test in which time passes, or that plays at another time.
+/// Opens the app's own intern routes, gate included, at [location], for the
+/// recorded intern: Arjun Menon. [clock] is for a test in which time passes,
+/// or that plays at another time.
 Future<GoRouter> pumpIntern(
   WidgetTester tester,
   FakeHttpAdapter adapter,
@@ -195,7 +201,10 @@ Future<GoRouter> pumpIntern(
 }) async {
   FlavorConfig.initialize(Flavor.dev);
   final tokens = TokenStorage(FakeSecureStorage());
-  await tokens.saveTokens(accessToken: 'a', refreshToken: 'r');
+  await tokens.saveTokens(
+    accessToken: fakeAccessToken({'id': 'arjun', 'muid': 'arjun@mulearn'}),
+    refreshToken: 'r',
+  );
   final container = ProviderContainer(
     retry: (_, __) => null,
     overrides: [

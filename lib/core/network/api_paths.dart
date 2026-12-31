@@ -661,6 +661,15 @@ abstract final class InternPaths {
   /// team, themselves too. `search` looks in the name and the μID; 400 with
   /// the reason for someone who isn't working in one.
   static const String teamMembers = '$_base/team/members/';
+
+  /// `GET ?page&page_size` (`InternLeaderboardAPI`) → `{data, pagination}`:
+  /// everyone who works in a team now, the most intern karma first. Pages are
+  /// asked for in another way than those of the lists above.
+  static const String leaderboard = '$_base/leaderboard/';
+
+  /// `GET` (`InternLeaderboardMeAPI`) → `{rank, karma}`: the caller's place on
+  /// the board; 400 for someone who isn't on it.
+  static const String ownRank = '${leaderboard}me/';
 }
 
 // --- Campus workspace — `api/dashboard/campus/urls.py` (Plan 4) ---

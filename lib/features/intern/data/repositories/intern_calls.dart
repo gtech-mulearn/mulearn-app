@@ -29,6 +29,17 @@ Future<T> internItem<T>(Future<T> Function() call) async {
   }
 }
 
+/// [internCall] for something the intern may not have at all: null when the
+/// backend answers 400.
+Future<T?> internCallOrNull<T>(Future<T> Function() call) async {
+  try {
+    return await internCall(call);
+  } on ApiException catch (e) {
+    if (e.statusCode == 400) return null;
+    rethrow;
+  }
+}
+
 /// A page out of `{data, pagination}`. A row that can't be read is left out
 /// and reported as [what].
 InternPage<T> internPage<T>(

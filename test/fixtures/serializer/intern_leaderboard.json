@@ -1,0 +1,102 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/intern/leaderboard/?page=1&page_size=20",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/leaderboard/leaderboard_views.py InternLeaderboardAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "data": [
+        {
+          "user_id": "meera",
+          "full_name": "Meera Nair",
+          "muid": "meera@mulearn",
+          "status": "ACTIVE",
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX"
+          },
+          "guild": "Pixel Pioneers",
+          "karma": 300,
+          "rank": 1,
+          "profile_pic": null
+        },
+        {
+          "user_id": "arjun",
+          "full_name": "Arjun Menon",
+          "muid": "arjun@mulearn",
+          "status": "ACTIVE",
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX"
+          },
+          "guild": "Pixel Pioneers",
+          "karma": 168,
+          "rank": 2,
+          "profile_pic": null
+        },
+        {
+          "user_id": "diya",
+          "full_name": "Diya Joseph",
+          "muid": "diya@mulearn",
+          "status": "ACTIVE",
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX"
+          },
+          "guild": "Pixel Pioneers",
+          "karma": 120,
+          "rank": 3,
+          "profile_pic": null
+        },
+        {
+          "user_id": "ravi",
+          "full_name": "Ravi Kumar",
+          "muid": "ravi@mulearn",
+          "status": "ACTIVE",
+          "team": {
+            "id": "team-be",
+            "name": "Backend Builders",
+            "code": "BE"
+          },
+          "guild": "Backend Builders",
+          "karma": 60,
+          "rank": 4,
+          "profile_pic": null
+        },
+        {
+          "user_id": "sana",
+          "full_name": "Sana Rahman",
+          "muid": "sana@mulearn",
+          "status": "ACTIVE",
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX"
+          },
+          "guild": "Pixel Pioneers",
+          "karma": 60,
+          "rank": 5,
+          "profile_pic": null
+        }
+      ],
+      "pagination": {
+        "count": 5,
+        "totalPages": 1,
+        "isNext": false,
+        "isPrev": false,
+        "nextPage": null
+      }
+    }
+  }
+}

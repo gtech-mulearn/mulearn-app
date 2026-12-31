@@ -12,6 +12,9 @@ import 'intern_test_support.dart';
 
 const _status = 'GET $internBase/overview/status/';
 
+/// Tall enough for all of the home, also with large text.
+const _tall = Size(360, 4800);
+
 void main() {
   void answer(FakeHttpAdapter adapter, Map<String, dynamic> changes) =>
       adapter.routes[_status] = (_) =>
@@ -248,7 +251,7 @@ void main() {
       await settleIntern(tester);
     }
 
-    await pumpIntern(tester, adapter, '/intern', size: const Size(360, 2600));
+    await pumpIntern(tester, adapter, '/intern', size: _tall);
     expect(find.text('Log today'), findsOneWidget);
     await tap(tester, 'Timesheets');
     await tap(tester, 'Log today');
@@ -370,7 +373,7 @@ void main() {
       internAdapter(),
       '/intern',
       opened: opened,
-      size: const Size(360, 2000),
+      size: _tall,
     );
 
     await tester.tap(find.text('Playbook'));
@@ -389,13 +392,7 @@ void main() {
       },
       'total_intern_karma': 1234567,
     });
-    await pumpIntern(
-      tester,
-      adapter,
-      '/intern',
-      size: const Size(360, 2400),
-      textScale: 2,
-    );
+    await pumpIntern(tester, adapter, '/intern', size: _tall, textScale: 2);
 
     expect(tester.takeException(), isNull);
     expect(find.text('At risk'), findsOneWidget);
@@ -485,6 +482,7 @@ void main() {
       '/intern/monthly-review',
       '/intern/monthly-review/review-nov',
       '/intern/team',
+      '/intern/leaderboard',
     ]) {
       testWidgets('$page closes on a pull when the role is gone', (
         tester,
