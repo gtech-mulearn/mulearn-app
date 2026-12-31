@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:mulearn_app/core/design_system/foundation/mu_avatar.dart';
 import 'package:mulearn_app/core/design_system/foundation/mu_keep_words.dart';
 import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
@@ -26,6 +27,17 @@ class MuRankEntry {
 
   /// Photo.
   final String? photoUrl;
+
+  /// The name as the board shows it: the viewer's own says so.
+  String _shownName({required bool isMe}) => isMe ? 'You · $name' : name;
+
+  /// What a screen reader says for this entry at [rank].
+  String _spoken(int rank, {required bool isMe}) => [
+    'Rank $rank',
+    _shownName(isMe: isMe),
+    ?subtitle,
+    '${muGrouped(karma)} karma',
+  ].join(', ');
 }
 
 /// "12,480".
@@ -49,10 +61,13 @@ const _placeCorners = BorderRadius.vertical(
 /// #1 volt, #2 cobalt, #3 night.
 class MuPodium extends StatelessWidget {
   /// A podium of exactly three [top] entries in rank order.
-  const MuPodium({required this.top, this.onOpen, super.key});
+  const MuPodium({required this.top, this.myRank, this.onOpen, super.key});
 
   /// Ranks 1, 2, 3.
   final List<MuRankEntry> top;
+
+  /// The viewer's own rank, if it is known.
+  final int? myRank;
 
   /// Opens a person.
   final ValueChanged<MuRankEntry>? onOpen;
@@ -64,6 +79,7 @@ class MuPodium extends StatelessWidget {
     final c = mu.colors;
     Widget place(int rank, int flex, double height, Color fill, Color fg) {
       final e = top[rank - 1];
+      final isMe = rank == myRank;
       final open = onOpen;
       final press = open == null ? null : () => open(e);
       return Expanded(
@@ -71,7 +87,9 @@ class MuPodium extends StatelessWidget {
         child: Semantics(
           container: true,
           button: press != null,
-          label: 'Rank $rank, ${e.name}, ${muGrouped(e.karma)} karma',
+          label: e._spoken(rank, isMe: isMe),
+          // The first is read first, although it stands in the middle.
+          sortKey: OrdinalSortKey(rank.toDouble()),
           excludeSemantics: true,
           // Excluding the detector's semantics drops its tap, so the place
           // takes it here for screen readers. Tab reaches each place and
@@ -96,7 +114,7 @@ class MuPodium extends StatelessWidget {
                   const SizedBox(height: 6),
                   MuKeepWords(
                     child: Text(
-                      e.name,
+                      e._shownName(isMe: isMe),
                       style: mu.text.label,
                       textAlign: TextAlign.center,
                     ),
@@ -183,7 +201,6 @@ class MuRankRow extends StatelessWidget {
     final share = maxKarma <= 0
         ? 0.0
         : (entry.karma / maxKarma).clamp(0.0, 1.0);
-    final name = isMe ? 'You · ${entry.name}' : entry.name;
     final row = Container(
       padding: EdgeInsets.symmetric(
         horizontal: isMe ? MuSpacing.space4 : 0,
@@ -225,7 +242,10 @@ class MuRankRow extends StatelessWidget {
                     // Names wrap: none is ever cut off or split.
                     Expanded(
                       child: MuKeepWords(
-                        child: Text(name, style: mu.text.bodyStrong),
+                        child: Text(
+                          entry._shownName(isMe: isMe),
+                          style: mu.text.bodyStrong,
+                        ),
                       ),
                     ),
                     const SizedBox(width: MuSpacing.space2),
@@ -269,8 +289,7 @@ class MuRankRow extends StatelessWidget {
     return Semantics(
       container: true,
       button: onTap != null,
-      label:
-          'Rank $rank, $name${entry.subtitle == null ? '' : ', ${entry.subtitle}'}, ${muGrouped(entry.karma)} karma',
+      label: entry._spoken(rank, isMe: isMe),
       excludeSemantics: true,
       // Excluding the detector's semantics drops its tap, so the row takes
       // it here for screen readers. Tab reaches the row and Enter or Space

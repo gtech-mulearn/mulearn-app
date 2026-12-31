@@ -120,6 +120,37 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the podium is read from the first on, and says which place is '
+      'yours', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        const MuPodium(
+          myRank: 2,
+          top: [
+            MuRankEntry(name: 'Nikhil K', karma: 52940, subtitle: 'CET'),
+            MuRankEntry(name: 'Rahul V', karma: 48210, subtitle: 'GEC'),
+            MuRankEntry(name: 'Sneha M', karma: 44875),
+          ],
+        ),
+      ),
+    );
+    expect(
+      [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          node.label,
+      ],
+      [
+        'Rank 1, Nikhil K, CET, 52,940 karma',
+        'Rank 2, You · Rahul V, GEC, 48,210 karma',
+        'Rank 3, Sneha M, 44,875 karma',
+      ],
+    );
+    expect(find.text('You · Rahul V'), findsOneWidget);
+    expect(find.text('Nikhil K'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('the podium’s numerals stay whole with large text', (
     tester,
   ) async {

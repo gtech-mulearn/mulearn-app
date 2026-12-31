@@ -56,6 +56,7 @@ class InternLeaderboardScreen extends ConsumerWidget {
               // Only for the real first three: one of them can be missing if
               // the app couldn't read them.
               final onPodium = all.length >= 3 && all[2].rank == 3 ? 3 : 0;
+              final mine = all.where((intern) => intern.muid == me).firstOrNull;
               final top = [
                 for (final each in all.take(onPodium)) rankEntryOf(each),
               ];
@@ -75,6 +76,7 @@ class InternLeaderboardScreen extends ConsumerWidget {
                   if (top.isNotEmpty) ...[
                     MuPodium(
                       top: top,
+                      myRank: mine?.rank,
                       onOpen: (entry) => open(all[top.indexOf(entry)]),
                     ),
                     const SizedBox(height: MuSpacing.space3),

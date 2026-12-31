@@ -82,6 +82,26 @@ void main() {
     expect(rows(tester).map((row) => row.isMe), everyElement(isFalse));
   });
 
+  testWidgets('is still there soon after', (tester) async {
+    final router = await pumpIntern(tester, adapter, '/intern/leaderboard');
+    router.go('/home');
+    await settleIntern(tester);
+    expect(find.byType(MuPodium), findsNothing);
+    router.go('/intern/leaderboard');
+    await settleIntern(tester);
+    expect(podium(tester), hasLength(3));
+    expect(find.text('You’re #2 with 168 karma.'), findsOneWidget);
+    for (final route in [_board, _own]) {
+      expect(sentTo(adapter, route), hasLength(1));
+    }
+  });
+
+  testWidgets('your own place on the podium is marked', (tester) async {
+    await pump(tester);
+    expect(find.text('You · Arjun Menon'), findsOneWidget);
+    expect(find.textContaining('You · '), findsOneWidget);
+  });
+
   testWidgets('your own row is marked', (tester) async {
     answer([
       for (var rank = 1; rank <= 5; rank++)
