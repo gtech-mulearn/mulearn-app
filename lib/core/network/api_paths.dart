@@ -670,6 +670,13 @@ abstract final class InternPaths {
   /// `GET` (`InternLeaderboardMeAPI`) → `{rank, karma}`: the caller's place on
   /// the board; 400 for someone who isn't on it.
   static const String ownRank = '${leaderboard}me/';
+
+  /// `GET ?search&sortBy&pageIndex&perPage` (`InternOverviewActivityAPI`) →
+  /// `{pending_appraisal: [{task_id, task_title, pending_karma,
+  /// submitted_at}], data: [{id, task_title, hashtag, source, karma,
+  /// created_at}], pagination}`: what counted for the caller's karma. Each
+  /// page has all the tasks that wait for an Appraiser.
+  static const String karma = '$_base/overview/activity/';
 }
 
 // --- Campus workspace — `api/dashboard/campus/urls.py` (Plan 4) ---

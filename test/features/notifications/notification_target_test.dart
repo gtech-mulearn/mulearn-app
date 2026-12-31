@@ -189,7 +189,7 @@ void main() {
     });
 
     test(
-      'karma notices open Profile; an announced episode opens in Weekly Twitches',
+      'karma notices open where it is listed; an episode opens in Weekly Twitches',
       () {
         expect(
           target(
@@ -211,11 +211,7 @@ void main() {
                 entityId: 'k2',
               ),
             ),
-            WebPage(
-              Uri.parse(
-                'https://mulearn-dashboard.vercel.app/dashboard/intern',
-              ),
-            ),
+            const AppRoute('/intern/karma'),
             reason: type,
           );
         }

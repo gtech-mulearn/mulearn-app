@@ -159,10 +159,9 @@ NotificationTarget? _fromType(AppNotification n, Uri base) {
       return const AppRoute(RoutePaths.opportunities);
     case 'karma_activity_log':
       return const AppRoute(RoutePaths.profile);
-    // Intern karma (backend 6633ffed, 2026-12-08) lives on the dashboard's
-    // intern page, which the app doesn't have.
+    // Intern karma has its own history (backend 6633ffed, 2026-12-08).
     case 'intern_karma_activity_log':
-      return web('/dashboard/intern');
+      return const AppRoute(RoutePaths.internKarma);
     // The month-end review window opening, and its last day (backend
     // 13cd238e): the list, which offers the form while it can be sent.
     case 'intern_monthly_review':

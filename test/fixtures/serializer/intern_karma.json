@@ -1,0 +1,100 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/intern/overview/activity/?pageIndex=1&perPage=20&sortBy=-created_at",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/overview/overview_views.py InternOverviewActivityAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "pending_appraisal": [
+        {
+          "task_id": "task-card",
+          "task_title": "Profile card component",
+          "hashtag": "#intern-pix-card",
+          "pending_karma": 120,
+          "submitted_at": "2026-12-17T10:30:20Z"
+        }
+      ],
+      "data": [
+        {
+          "id": "3656166b-df2e-4f01-9130-60cfa5441d94",
+          "task_title": "Daily timesheet submitted",
+          "hashtag": "#intern-daily-log",
+          "source": "DAILY_LOG",
+          "karma": 0,
+          "created_at": "2026-12-29T12:45:20Z"
+        },
+        {
+          "id": "f88be222-0c25-4ecd-90a2-0e428625ab4a",
+          "task_title": "Daily timesheet submitted",
+          "hashtag": "#intern-daily-log",
+          "source": "DAILY_LOG",
+          "karma": 0,
+          "created_at": "2026-12-28T12:50:20Z"
+        },
+        {
+          "id": "06200d90-522b-4d3e-befc-bb107edd57b4",
+          "task_title": "Daily timesheet submitted",
+          "hashtag": "#intern-daily-log",
+          "source": "DAILY_LOG",
+          "karma": 0,
+          "created_at": "2026-12-22T12:30:20Z"
+        },
+        {
+          "id": "a8cd8389-d4de-4ce6-a413-d7e9421c0082",
+          "task_title": "Login page with OTP",
+          "hashtag": "#intern-pix-otp",
+          "source": "TASK_APPRAISED",
+          "karma": 108,
+          "created_at": "2026-12-11T05:30:20Z"
+        },
+        {
+          "id": "7f71aacd-1d69-4608-b120-c5e09d453f63",
+          "task_title": "Monthly review approved",
+          "hashtag": "#intern-monthly-review",
+          "source": "MONTHLY_REVIEW",
+          "karma": 10,
+          "created_at": "2026-12-01T06:30:20Z"
+        },
+        {
+          "id": "7776e115-9322-4420-98f9-514cbd82274d",
+          "task_title": "Daily timesheet submitted",
+          "hashtag": "#intern-daily-log",
+          "source": "DAILY_LOG",
+          "karma": 0,
+          "created_at": "2026-11-27T12:35:20Z"
+        },
+        {
+          "id": "5e0ce178-528b-4afc-b92d-628f0e673a6c",
+          "task_title": "Daily timesheet submitted",
+          "hashtag": "#intern-daily-log",
+          "source": "DAILY_LOG",
+          "karma": 0,
+          "created_at": "2026-11-26T12:40:20Z"
+        },
+        {
+          "id": "b12c584a-658c-4f76-9c29-f854af683eae",
+          "task_title": "Set up the staging server",
+          "hashtag": "#intern-be-staging",
+          "source": "TASK_APPRAISED",
+          "karma": 50,
+          "created_at": "2026-11-05T11:51:00Z"
+        }
+      ],
+      "pagination": {
+        "count": 8,
+        "totalPages": 1,
+        "isNext": false,
+        "isPrev": false,
+        "nextPage": null
+      }
+    }
+  }
+}

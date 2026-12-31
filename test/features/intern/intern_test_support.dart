@@ -185,6 +185,8 @@ FakeHttpAdapter internAdapter({bool verified = true}) => FakeHttpAdapter({
       FakeResponse(200, loadFixture('serializer/intern_leaderboard')),
   'GET $internBase/leaderboard/me/': (_) =>
       FakeResponse(200, loadFixture('serializer/intern_rank')),
+  'GET $internBase/overview/activity/': (_) =>
+      FakeResponse(200, loadFixture('serializer/intern_karma')),
 });
 
 /// Opens the app's own intern routes, gate included, at [location], for the

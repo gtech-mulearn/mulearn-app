@@ -338,3 +338,51 @@ final class InternLeaderboardRepositoryProvider
 
 String _$internLeaderboardRepositoryHash() =>
     r'97834c3df06a1c98c21df0cbc68069009bf90892';
+
+@ProviderFor(internKarmaRepository)
+final internKarmaRepositoryProvider = InternKarmaRepositoryProvider._();
+
+final class InternKarmaRepositoryProvider
+    extends
+        $FunctionalProvider<
+          InternKarmaRepository,
+          InternKarmaRepository,
+          InternKarmaRepository
+        >
+    with $Provider<InternKarmaRepository> {
+  InternKarmaRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'internKarmaRepositoryProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$internKarmaRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<InternKarmaRepository> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  InternKarmaRepository create(Ref ref) {
+    return internKarmaRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(InternKarmaRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<InternKarmaRepository>(value),
+    );
+  }
+}
+
+String _$internKarmaRepositoryHash() =>
+    r'b532d8e4ddf3f940c12b6f61300a972961e9e23a';

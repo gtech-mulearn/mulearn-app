@@ -144,6 +144,20 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
               ],
             ),
             HubGroup(
+              'Progress',
+              rows: [
+                (
+                  icon: LucideIcons.zap,
+                  tone: MuFeedTone.karma,
+                  title: 'Karma history',
+                  caption: 'What brought you karma',
+                  status: null,
+                  urgent: false,
+                  onTap: () => unawaited(_open(RoutePaths.internKarma)),
+                ),
+              ],
+            ),
+            HubGroup(
               'People',
               rows: [
                 (

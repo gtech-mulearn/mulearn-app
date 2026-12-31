@@ -224,6 +224,9 @@ abstract final class RoutePaths {
   /// The board of all interns.
   static const String internLeaderboard = '/intern/leaderboard';
 
+  /// Where the intern's karma came from.
+  static const String internKarma = '/intern/karma';
+
   /// Read-only view of another user's profile by muid.
   static const String publicProfile = '/u/:muid';
   static String publicProfilePath(String muid) => '/u/$muid';

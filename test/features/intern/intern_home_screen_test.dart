@@ -482,6 +482,7 @@ void main() {
       '/intern/monthly-review',
       '/intern/monthly-review/review-nov',
       '/intern/team',
+      '/intern/karma',
       '/intern/leaderboard',
     ]) {
       testWidgets('$page closes on a pull when the role is gone', (
