@@ -1580,7 +1580,11 @@ void main() {
     testWidgets('approved while the form was open: is not sent, and what was '
         'typed stays until the mentor discards it', (tester) async {
       await openEdit(tester);
+      tester.view.physicalSize = const Size(1080, 1920);
+      await tester.pump();
       await type(tester, 'Description (optional)', 'An hour of work.');
+      await tester.ensureVisible(field('Usage count'));
+      await tester.pump();
       serve({
         'approval_status': 'approved',
         'active': true,

@@ -259,12 +259,9 @@ void main() {
       'intern_task_saved',
       lists: [_tasks, _task],
     );
-    await pumpIntern(
-      tester,
-      adapter,
-      '/intern/tasks',
-      size: const Size(360, 1800),
-    );
+    // The home below keeps the list of all tasks.
+    await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+    await tap(tester, find.text('What’s assigned to you'));
     await choose(tester, 'In progress');
     expect(find.text('Sent back'), findsOneWidget);
     await submitTask(tester);
