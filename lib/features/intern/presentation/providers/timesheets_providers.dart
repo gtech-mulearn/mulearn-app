@@ -2,9 +2,9 @@ import 'package:mulearn_app/core/network/paged_rows.dart';
 import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
+import 'package:mulearn_app/core/utils/or_null.dart';
 import 'package:mulearn_app/core/utils/recent_results.dart';
 import 'package:mulearn_app/features/intern/data/intern_repositories.dart';
-import 'package:mulearn_app/features/intern/domain/entities/intern_overview.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_page.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_change.dart';
@@ -71,11 +71,9 @@ Future<TimesheetDays> timesheetDays(Ref ref) async {
     for (final month in {firstOfMonth(today), firstOfMonth(addDays(today, -1))})
       ref.watch(monthTimesheetsProvider(month).future),
   ];
-  final prefill = _orNull(ref.watch(timesheetPrefillProvider.future));
-  final leave = _orNull(ref.watch(approvedLeaveProvider.future));
-  final overview = _orNull<InternOverview?>(
-    ref.watch(internOverviewProvider.future),
-  );
+  final prefill = ref.watch(timesheetPrefillProvider.future).orNull();
+  final leave = ref.watch(approvedLeaveProvider.future).orNull();
+  final overview = ref.watch(internOverviewProvider.future).orNull();
   final logged = {
     for (final sheets in await Future.wait(months))
       for (final sheet in sheets) sheet.day,
@@ -88,10 +86,6 @@ Future<TimesheetDays> timesheetDays(Ref ref) async {
     addedOn: (await overview)?.addedOn,
   );
 }
-
-/// [value], or null when it can't be loaded.
-Future<T?> _orNull<T>(Future<T> value) =>
-    value.then<T?>((value) => value, onError: (Object _) => null);
 
 /// The days for the form that logs one: as they are now, not as the page
 /// below last saw them.
