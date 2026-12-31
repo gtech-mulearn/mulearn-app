@@ -819,6 +819,34 @@ void main() {
       );
     });
 
+    for (final (refusal, says) in [
+      (() => internRefusal('You are on leave.'), 'You are on leave.'),
+      (taken, 'You already have a timesheet for this day.'),
+    ]) {
+      testWidgets('“$says” waits until the days are loaded again', (
+        tester,
+      ) async {
+        await pump(tester);
+        await fillIn(tester);
+        final reload = Completer<void>();
+        adapter.routes[_save] = (_) {
+          adapter.holds[_prefill] = reload.future;
+          return refusal();
+        };
+        bool isSaving() =>
+            tester.widget<MuButton>(find.byType(MuButton)).loading;
+        await save(tester);
+        expect(isSaving(), isTrue);
+        expect(find.text(says), findsNothing);
+
+        reload.complete();
+        await settleIntern(tester);
+        expect(isSaving(), isFalse);
+        expect(find.text(says), findsOneWidget);
+        await letToastLeave(tester);
+      });
+    }
+
     testWidgets('of the whole keeps what was typed, to send it again', (
       tester,
     ) async {
@@ -903,6 +931,23 @@ void main() {
       expect(isPicked(tester, 'Today, Wed 30 Dec'), isTrue);
       expect(typed(tester, 'What you did'), _description);
       expect(field('Hours worked'), findsOneWidget);
+    });
+
+    testWidgets('isn’t offered any more once another is picked', (
+      tester,
+    ) async {
+      await pump(tester, clock: () => noon(2026, 12, 31));
+      await fillIn(tester);
+      adapter.routes[_save] = (_) {
+        logOnTheWeb({'entry_date': '2026-12-31'});
+        return taken();
+      };
+      await save(tester);
+      expect(isPicked(tester, 'Today, Thu 31 Dec'), isTrue);
+
+      await tap(tester, chip('Yesterday, Wed 30 Dec'));
+      expect(chip('Today, Thu 31 Dec'), findsNothing);
+      expect(isPicked(tester, 'Yesterday, Wed 30 Dec'), isTrue);
     });
 
     testWidgets('is fine when it is this one: only the answer was lost', (

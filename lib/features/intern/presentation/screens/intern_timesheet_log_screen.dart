@@ -202,22 +202,18 @@ class _LogFormState extends ConsumerState<_LogForm>
 
   /// Says why it wasn't saved. When the backend refused it, something
   /// changed since the form opened: the day is logged by now, or over. Then
-  /// the form goes on with what can be logged now.
+  /// it waits for what can be logged now, which the page passes on.
   Future<void> _explain(Object error) async {
     final status = error is ApiException ? error.statusCode : null;
-    TimesheetDays? now;
     if (status == 409 || status == 400) {
       try {
-        now = await ref.read(timesheetLogFormProvider.future);
+        await ref.read(timesheetLogFormProvider.future);
       } on Object {
         // What the backend said is shown below.
       }
     }
     if (!mounted) return;
-    setState(() {
-      _sending = false;
-      _take(now ?? widget.days);
-    });
+    setState(() => _sending = false);
     if (status == 409) {
       return showErrors(const {
         TimesheetDraft.dayField: 'You already have a timesheet for this day.',
