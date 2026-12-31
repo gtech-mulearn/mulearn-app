@@ -117,6 +117,9 @@ class MuPodium extends StatelessWidget {
                     ),
                     child: Text(
                       '$rank',
+                      // As large as its block, which doesn't grow with the
+                      // text.
+                      textScaler: TextScaler.noScaling,
                       style: mu.text.poster.copyWith(
                         fontSize: 54,
                         height: 1,
@@ -239,7 +242,10 @@ class MuRankRow extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                   child: SizedBox(
                     height: 4,
+                    // Expand, so the fill gets the bar's 4 px height (a
+                    // loose stack sizes a childless ColoredBox to 0).
                     child: Stack(
+                      fit: StackFit.expand,
                       children: [
                         Positioned.fill(
                           child: ColoredBox(color: c.surfaceSunk),
