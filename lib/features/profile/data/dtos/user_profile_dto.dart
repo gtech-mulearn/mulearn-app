@@ -56,9 +56,9 @@ abstract class UserProfileDto with _$UserProfileDto {
       });
 
   /// The backend sends the karma in groups: per event, per interest group,
-  /// what the internship gave, and the rest per kind of task. One list out of
-  /// them. Its `level` group stays out: that is all of the same karma again,
-  /// per level of the task.
+  /// of interns' tasks, and the rest per kind of task. One list out of them.
+  /// Its `level` group stays out: that is all of the same karma again, per
+  /// level of the task.
   static List<Map<String, dynamic>> _karmaSources(Object? groups) {
     if (groups is! Map<String, dynamic>) return const [];
     List<Map<String, dynamic>> named(String group, String name) => [
@@ -74,7 +74,8 @@ abstract class UserProfileDto with _$UserProfileDto {
       ...named('events', 'event_title'),
       ...named('ig', 'ig_name'),
       if (groups['intern'] case {'karma': final num karma})
-        {'source': 'Internship', 'karma': karma},
+        // Not "Internship": anyone can do a task that an intern made.
+        {'source': 'Intern tasks', 'karma': karma},
       ...named('general', 'category'),
     ];
   }

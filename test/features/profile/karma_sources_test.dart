@@ -59,7 +59,7 @@ void main() {
     expect(spoken(tester), [
       'Campus Hackathon, 500 karma',
       'Web Development, 300 karma',
-      'Internship, 208 karma',
+      'Intern tasks, 208 karma',
       'Artificial Intelligence, 150 karma',
       'Foundation, 120 karma',
       'Open Source Evening, 50 karma',
@@ -101,6 +101,8 @@ void main() {
           karmaDistribution: [
             for (var i = 1; i <= count; i++)
               KarmaDistributionEntry(source: 'Event $i', karma: i * 10),
+            // Isn't shown, so it doesn't count.
+            const KarmaDistributionEntry(source: 'Correction', karma: -30),
           ],
         );
 
@@ -124,5 +126,28 @@ void main() {
 
     expect(find.text('Karma history'), findsOneWidget);
     expect(find.text('Where it comes from'), findsNothing);
+    expect(
+      find.text('No karma yet. Finish a task to earn some.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an internship’s karma isn’t missing without a word', (
+    tester,
+  ) async {
+    await show(
+      tester,
+      profileOf('user_profile_intern').copyWith(
+        karmaDistribution: const [
+          KarmaDistributionEntry(source: 'Intern tasks', karma: 208),
+        ],
+      ),
+    );
+    expect(spoken(tester), ['Intern tasks, 208 karma']);
+    expect(find.textContaining('No karma yet'), findsNothing);
+    expect(
+      find.text('Karma from an internship isn’t listed here.'),
+      findsOneWidget,
+    );
   });
 }

@@ -81,7 +81,7 @@ void main() {
         ('Open Source Evening', 50),
         ('Web Development', 300),
         ('Artificial Intelligence', 150),
-        ('Internship', 208),
+        ('Intern tasks', 208),
         ('Foundation', 120),
         ('Community', 20),
         ('Correction', -30),

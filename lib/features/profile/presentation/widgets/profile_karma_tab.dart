@@ -31,6 +31,7 @@ class ProfileKarmaTab extends ConsumerWidget {
             .value
             ?.completedTasks ??
         const <String>[];
+    final hasKarma = profile.karmaDistribution.any((e) => e.karma > 0);
 
     // A plain column: it lives inside the profile's single scroll.
     return Padding(
@@ -52,7 +53,7 @@ class ProfileKarmaTab extends ConsumerWidget {
               data: (entries) => _Heatmap(entries: entries),
             ),
           ),
-          if (profile.karmaDistribution.any((e) => e.karma > 0))
+          if (hasKarma)
             _Card(
               title: 'Where it comes from',
               child: _Distribution(entries: profile.karmaDistribution),
@@ -70,7 +71,10 @@ class ProfileKarmaTab extends ConsumerWidget {
               error: (_, _) => const SizedBox.shrink(),
               data: (entries) => entries.isEmpty
                   ? Text(
-                      'No karma yet. Finish a task to earn some.',
+                      hasKarma
+                          // The backend keeps that in a list of its own.
+                          ? 'Karma from an internship isn’t listed here.'
+                          : 'No karma yet. Finish a task to earn some.',
                       style: context.mu.text.body,
                     )
                   : _Ledger(entries: entries),
