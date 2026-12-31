@@ -98,6 +98,7 @@ void main() {
     testWidgets('says what will be here', (tester) async {
       await pump(tester);
       expect(find.text('No leave yet'), findsOneWidget);
+      expectNothingPictured(tester);
       expect(find.textContaining('What you ask for shows up'), findsOneWidget);
       expect(find.textContaining('approved'), findsNothing);
       expect(find.widgetWithText(MuButton, 'Request leave'), findsOneWidget);

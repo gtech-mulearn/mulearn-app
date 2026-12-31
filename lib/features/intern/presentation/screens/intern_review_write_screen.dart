@@ -62,7 +62,7 @@ class _InternReviewWriteScreenState
         data: (start) => SingleChildScrollView(
           padding: muListPadding,
           child: MuStateDisplay(
-            variant: MuStateVariant.noTasks,
+            variant: MuStateVariant.noResults,
             title: 'Nothing to send now',
             description: start.month.reviewId == null
                 ? reviewMonthNote(start.month, readOnly: readOnly)

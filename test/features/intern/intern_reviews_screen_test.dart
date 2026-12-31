@@ -245,6 +245,7 @@ void main() {
     await pump(tester);
     expect(find.text('December 2026'), findsOneWidget);
     expect(find.text('No reviews yet'), findsOneWidget);
+    expectNothingPictured(tester);
     expect(find.text('YOUR REVIEWS'), findsNothing);
     expect(button(tester)?.label, 'Write your review');
   });

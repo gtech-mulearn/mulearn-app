@@ -116,7 +116,7 @@ class _Nothing extends StatelessWidget {
       ActivityKind.task => ('No submitted tasks yet', 'The tasks you submit'),
     };
     return MuStateDisplay(
-      variant: MuStateVariant.noTasks,
+      variant: MuStateVariant.noResults,
       size: MuStateSize.sm,
       title: title,
       description: '$what show up here.',

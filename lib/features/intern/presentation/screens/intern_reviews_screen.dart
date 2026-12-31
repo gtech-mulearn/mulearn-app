@@ -125,7 +125,7 @@ class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
               if (reviews.isNotEmpty) const MuSectionEyebrow('Your reviews'),
             ],
             empty: const MuStateDisplay(
-              variant: MuStateVariant.noTasks,
+              variant: MuStateVariant.noResults,
               size: MuStateSize.sm,
               title: 'No reviews yet',
               description:

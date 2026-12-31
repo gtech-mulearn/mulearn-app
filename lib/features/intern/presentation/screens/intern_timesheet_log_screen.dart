@@ -70,7 +70,7 @@ class _InternTimesheetLogScreenState
         data: (days) => SingleChildScrollView(
           padding: muListPadding,
           child: MuStateDisplay(
-            variant: MuStateVariant.noTasks,
+            variant: MuStateVariant.noResults,
             title: 'Nothing to log',
             description: timesheetStanding(
               days,

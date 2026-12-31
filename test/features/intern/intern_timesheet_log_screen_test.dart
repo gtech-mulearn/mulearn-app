@@ -218,6 +218,7 @@ void main() {
       logOnTheWeb();
       await pump(tester);
       expect(find.text('Nothing to log'), findsOneWidget);
+      expectNothingPictured(tester);
       expect(find.text('Today and yesterday are logged.'), findsOneWidget);
       expect(find.text('Save timesheet'), findsNothing);
 

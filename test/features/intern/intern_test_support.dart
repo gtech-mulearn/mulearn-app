@@ -11,6 +11,7 @@ import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
+import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/intern/presentation/intern_routes.dart';
 
 import '../../support/fake_http_adapter.dart';
@@ -308,6 +309,13 @@ Future<void> pullToRefresh(WidgetTester tester, Finder scrollable) async {
   await tester.pump(const Duration(seconds: 1));
   await settleIntern(tester);
 }
+
+/// Expects the picture for a page with nothing on it. The one with the tasks
+/// is only for a list of tasks.
+void expectNothingPictured(WidgetTester tester) => expect(
+  tester.widget<MuStateDisplay>(find.byType(MuStateDisplay)).variant,
+  MuStateVariant.noResults,
+);
 
 /// The requests sent to [path] (method and all), in order.
 List<Uri> sentTo(FakeHttpAdapter adapter, String route) => [

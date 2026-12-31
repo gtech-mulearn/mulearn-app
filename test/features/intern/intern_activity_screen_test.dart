@@ -248,6 +248,7 @@ void main() {
         await choose(tester, chip);
         expect(find.text(title), findsOneWidget);
         expect(find.text(text), findsOneWidget);
+        expectNothingPictured(tester);
       }
     });
   });

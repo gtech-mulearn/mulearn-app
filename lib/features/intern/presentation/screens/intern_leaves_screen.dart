@@ -105,7 +105,7 @@ class _InternLeavesScreenState extends ConsumerState<InternLeavesScreen>
               ],
             ],
             empty: MuStateDisplay(
-              variant: MuStateVariant.noTasks,
+              variant: MuStateVariant.noResults,
               size: MuStateSize.sm,
               title: 'No leave yet',
               description:

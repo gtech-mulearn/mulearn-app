@@ -780,6 +780,7 @@ void main() {
     Future<void> check(WidgetTester tester, String why) async {
       await pump(tester);
       expect(find.text('Nothing to send now'), findsOneWidget);
+      expectNothingPictured(tester);
       expect(find.text(why), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
 
