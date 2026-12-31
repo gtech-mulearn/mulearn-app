@@ -3,6 +3,7 @@ import 'package:mulearn_app/features/intern/domain/entities/intern_activity.dart
 import 'package:mulearn_app/features/intern/domain/entities/intern_task.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
 import 'package:mulearn_app/features/intern/domain/entities/monthly_review.dart';
+import 'package:mulearn_app/features/intern/domain/entities/task_appraisal.dart';
 
 InternActivity _sheet(DateTime day, {DateTime? loggedAt}) =>
     InternActivity.timesheet(
@@ -25,15 +26,19 @@ InternActivity _review({DateTime? sentAt, DateTime? changedAt}) =>
       ),
     );
 
-InternActivity _task({DateTime? submittedAt, DateTime? changedAt}) =>
-    InternActivity.task(
-      InternTask(
-        id: 'task',
-        title: 'Task',
-        submittedAt: submittedAt,
-        updatedAt: changedAt,
-      ),
-    );
+InternActivity _task({
+  DateTime? submittedAt,
+  DateTime? changedAt,
+  TaskAppraisal? appraisal,
+}) => InternActivity.task(
+  InternTask(
+    id: 'task',
+    title: 'Task',
+    submittedAt: submittedAt,
+    updatedAt: changedAt,
+    appraisal: appraisal,
+  ),
+);
 
 void main() {
   // 00:30 on the 12th in India, still the 11th in Europe and America.
@@ -55,6 +60,20 @@ void main() {
         expect(activity.at, night);
         expect(activity.day, DateTime(2026, 12, 12));
       }
+    });
+
+    test('of an appraised task is that, also after a later correction', () {
+      final task = _task(
+        submittedAt: DateTime.utc(2026, 12, 5),
+        changedAt: night,
+        appraisal: TaskAppraisal(karma: 108, appraisedAt: before),
+      );
+      expect(task.at, before);
+      expect(task.day, DateTime(2026, 12, 9));
+      expect(
+        _task(changedAt: night, appraisal: const TaskAppraisal(karma: 108)).at,
+        night,
+      );
     });
 
     test('is that of the start when no change is known', () {

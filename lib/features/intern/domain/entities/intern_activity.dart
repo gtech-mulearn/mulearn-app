@@ -23,7 +23,10 @@ sealed class InternActivity with _$InternActivity {
   DateTime? get at => switch (this) {
     LoggedTimesheet(:final sheet) => sheet.createdAt,
     SentReview(:final review) => review.updatedAt ?? review.createdAt,
-    SubmittedTask(:final task) => task.updatedAt ?? task.submittedAt,
+    SubmittedTask(:final task) =>
+      // Its Lead can still correct its title after that. This doesn't make it
+      // new again.
+      task.appraisal?.appraisedAt ?? task.updatedAt ?? task.submittedAt,
   };
 
   /// The day it belongs to, in India. A timesheet belongs to the day it is

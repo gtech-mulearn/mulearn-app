@@ -72,7 +72,7 @@ void main() {
   /// Submitted tasks that changed at 11:30 on these days of December.
   void serveTasks(List<int> days) => serve(_tasks, [
     for (final day in days)
-      internTaskJson('task-otp', {
+      internTaskJson('task-dark', {
         'id': 'task-$day',
         'updated_at': '2026-12-${day}T06:00:00Z',
       }),
