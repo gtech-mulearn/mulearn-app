@@ -56,14 +56,20 @@ class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
     final mu = context.mu;
     final provider = internTimesheetProvider(widget.id);
     final today = ref.watch(indiaTodayProvider);
+    // While it isn't known, the backend decides.
+    final takesChanges =
+        ref.watch(timesheetPrefillProvider).value?.takesChanges ?? true;
     return InternItemPage<InternTimesheet>(
       title: 'Timesheet',
       item: watchUpToDate(provider),
-      reload: () => ref.refresh(provider.future),
+      reload: () {
+        ref.invalidate(timesheetPrefillProvider);
+        return ref.refresh(provider.future);
+      },
       missingTitle: 'Timesheet not found',
       missingText: 'It may belong to another account.',
       orGoTo: RoutePaths.internTimesheets,
-      bottom: (sheet) => sheet.isEditable(today)
+      bottom: (sheet) => takesChanges && sheet.isEditable(today)
           ? MuButton(
               label: 'Edit',
               icon: LucideIcons.pencil,
@@ -81,10 +87,12 @@ class _InternTimesheetScreenState extends ConsumerState<InternTimesheetScreen>
         Text(hoursLabel(sheet.hours), style: mu.text.bodyStrong),
         const SizedBox(height: MuSpacing.space1),
         Text(
-          sheet.isEditable(today)
+          !sheet.isEditable(today)
+              ? 'It can’t be changed any more.'
+              : takesChanges
               ? 'You can change it until the end of '
                     '${formatDay(sheet.editableUntil)}.'
-              : 'It can’t be changed any more.',
+              : 'You can’t change it while your internship isn’t active.',
           style: mu.text.caption,
         ),
         if (sheet.reviewNote case final note?) ...[

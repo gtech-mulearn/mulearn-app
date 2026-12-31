@@ -281,6 +281,16 @@ void main() {
   });
 
   group('what the backend has ready', () {
+    test('says whether a logged day can be changed', () {
+      const ready = TimesheetPrefill();
+      const refused = TimesheetPrefill(refusal: 'No.');
+      expect(ready.takesChanges, isTrue);
+      expect(ready.copyWith(onLeave: true).takesChanges, isTrue);
+      expect(refused.takesChanges, isFalse);
+      // The internship ended.
+      expect(refused.copyWith(lastDay: yesterday).takesChanges, isTrue);
+    });
+
     test('goes on with what is ticked, each task once', () {
       TimesheetTaskChoice task(String id, [String title = 'Now']) =>
           TimesheetTaskChoice(id: id, title: title);

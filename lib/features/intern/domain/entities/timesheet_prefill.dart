@@ -28,6 +28,10 @@ abstract class TimesheetPrefill with _$TimesheetPrefill {
   /// internship can be, on the day after it.
   bool allows(DateTime day) => !onLeave && (refusal == null || day == lastDay);
 
+  /// Whether a day that is logged can be changed: also on leave, and after
+  /// an internship ended.
+  bool get takesChanges => refusal == null || lastDay != null;
+
   /// With those of the [ticked] tasks that aren't among the [tasks] any more:
   /// another week has begun, or they were verified. Whoever ticked them takes
   /// them off again; the backend says which it can't take.

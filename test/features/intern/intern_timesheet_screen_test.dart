@@ -183,6 +183,60 @@ void main() {
       expect(find.textContaining('You can change it'), findsNothing);
     });
 
+    for (final (who, answer, offered) in [
+      (
+        'to someone who isn’t active',
+        internRefusal('Not an active intern.'),
+        false,
+      ),
+      (
+        'after the internship',
+        FakeResponse(
+          400,
+          loadFixture('serializer/intern_timesheet_prefill_ended'),
+        ),
+        true,
+      ),
+      (
+        'on leave',
+        FakeResponse(
+          200,
+          loadFixture('serializer/intern_timesheet_prefill_on_leave'),
+        ),
+        true,
+      ),
+      (
+        'while that can’t be found out',
+        internRefusal('Down.', status: 500),
+        true,
+      ),
+    ]) {
+      testWidgets('is ${offered ? 'also ' : 'not '}offered $who', (
+        tester,
+      ) async {
+        adapter.routes['GET $internBase/timesheets/prefill/'] = (_) => answer;
+        await pump(tester);
+        expect(edit, offered ? findsOneWidget : findsNothing);
+        expect(
+          find.text('You can’t change it while your internship isn’t active.'),
+          offered ? findsNothing : findsOneWidget,
+        );
+      });
+    }
+
+    testWidgets('is offered again after a pull, once they are active', (
+      tester,
+    ) async {
+      const prefill = 'GET $internBase/timesheets/prefill/';
+      final works = adapter.routes[prefill]!;
+      adapter.routes[prefill] = (_) => internRefusal('Not an active intern.');
+      await pump(tester);
+      expect(edit, findsNothing);
+      adapter.routes[prefill] = works;
+      await pullToRefresh(tester, find.text('Mon 28 Dec 2026'));
+      expect(edit, findsOneWidget);
+    });
+
     testWidgets('shows the new state afterwards, never the old one', (
       tester,
     ) async {
