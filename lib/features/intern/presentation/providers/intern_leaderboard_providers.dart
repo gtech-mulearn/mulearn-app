@@ -43,7 +43,6 @@ Future<InternRank?> internRank(Ref ref) {
 /// their place is further down. Fails only without the board.
 @Riverpod(retry: noRetry)
 Future<List<RankedIntern>> topInterns(Ref ref) async {
-  ref.keepRecent();
   // All watched before the first wait, so a change to any of them counts.
   final board = ref.watch(internLeaderboardControllerProvider.future);
   final place = ref.watch(internRankProvider.future).orNull();

@@ -164,4 +164,4 @@ final class TopInternsProvider
   }
 }
 
-String _$topInternsHash() => r'b8867d52cf70b8b1a58bbd30900642b650ea9f3e';
+String _$topInternsHash() => r'eef1f4d2417dfcffdadcb240ea8523a9d2c7d796';
