@@ -41,8 +41,8 @@ abstract class InternLeave with _$InternLeave {
   /// Whether the intern can still take it back.
   bool get isPending => status == LeaveStatus.pending;
 
-  /// Whether the intern doesn't work on [day] because of it. Like the
-  /// backend, this leaves out the types there no longer are.
+  /// Whether the intern doesn't work on [day] because of it. The types there
+  /// no longer are don't count.
   bool givesOff(DateTime day) =>
       status == LeaveStatus.approved &&
       type != null &&

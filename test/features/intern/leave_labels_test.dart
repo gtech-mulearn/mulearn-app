@@ -91,10 +91,10 @@ void main() {
       }),
       'Approved so far: 2 days casual, 1 day sick.',
     );
-    expect(leaveApprovedLabel(const {}), 'No approved leave so far.');
+    expect(leaveApprovedLabel(const {}), 'No days off approved so far.');
     expect(
       leaveApprovedLabel({for (final type in LeaveType.values) type: 0}),
-      'No approved leave so far.',
+      'No days off approved so far.',
     );
   });
 }

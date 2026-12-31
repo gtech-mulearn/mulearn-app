@@ -5,9 +5,8 @@ library;
 /// India is always 5 hours 30 minutes ahead of UTC, without summer time.
 const _aheadOfUtc = Duration(hours: 5, minutes: 30);
 
-/// The day it is in India at [instant], wherever the phone is. The
-/// backend's rules about days (timesheets, leave, review windows) go by
-/// India's clock.
+/// The day it is in India at [instant], wherever the phone is. The backend's
+/// rules about timesheets and monthly reviews go by it.
 DateTime indiaDay(DateTime instant) {
   final there = instant.toUtc().add(_aheadOfUtc);
   return DateTime(there.year, there.month, there.day);

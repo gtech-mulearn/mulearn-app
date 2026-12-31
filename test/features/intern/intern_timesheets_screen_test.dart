@@ -139,6 +139,24 @@ void main() {
     expect(isButton(tester, 'Saturday 26 December'), false);
   });
 
+  testWidgets('the legend and the days use the same words', (tester) async {
+    await pump(tester);
+    final calendar = tester.widget<MuMonthCalendar>(
+      find.byType(MuMonthCalendar),
+    );
+    for (final (date, words) in [
+      (22, 'Logged'),
+      (30, 'Can be logged'),
+      (23, 'Missed'),
+      (15, 'On leave'),
+    ]) {
+      final day = calendar.dayOf(DateTime(2026, 12, date));
+      expect(day.meaning, startsWith(words.toLowerCase()));
+      expect(calendar.legend[day.mark], words);
+      expect(find.text(words), findsOneWidget);
+    }
+  });
+
   group('leave', () {
     const leave = 'GET $internBase/leave/';
 

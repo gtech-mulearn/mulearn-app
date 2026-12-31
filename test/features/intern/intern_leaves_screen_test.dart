@@ -72,7 +72,28 @@ void main() {
         'Approved · Note from your Lead',
       ),
     ]);
+    expect(
+      [
+        for (final row in tester.widgetList<MuFeedRow>(find.byType(MuFeedRow)))
+          row.divider,
+      ],
+      [true, true, true, false],
+    );
     expect(find.widgetWithText(MuButton, 'Request leave'), findsOneWidget);
+  });
+
+  testWidgets('opened again soon it is there at once', (tester) async {
+    await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
+    await tap(tester, find.text('Ask for days off'));
+    await goBack(tester);
+    final asked = sentTo(adapter, _list).length;
+
+    adapter.holds[_list] = Completer<void>().future;
+    await tap(tester, find.text('Ask for days off'));
+    expect(rows(tester), hasLength(4));
+    expect(find.text(_approved), findsOneWidget);
+    expect(sentTo(adapter, _list), hasLength(asked));
+    expect(sentTo(adapter, _balance), hasLength(1));
   });
 
   testWidgets('one of a kind the app doesn’t know is still there', (
@@ -205,6 +226,17 @@ void main() {
       expect(find.textContaining('Could not reach the server'), findsOneWidget);
       await letToastLeave(tester);
       expect(rows(tester), hasLength(4));
+      expect(find.text(_approved), findsOneWidget);
+    });
+
+    testWidgets('of the approved days on a refresh is said, too', (
+      tester,
+    ) async {
+      await pump(tester);
+      adapter.routes[_balance] = (_) => const FakeResponse(-1, null);
+      await pullToRefresh(tester, find.text(_approved));
+      expect(find.textContaining('Could not reach the server'), findsOneWidget);
+      await letToastLeave(tester);
       expect(find.text(_approved), findsOneWidget);
     });
   });

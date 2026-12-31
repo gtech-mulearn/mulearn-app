@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
+import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/leave_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reviews_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/timesheets_providers.dart';
@@ -21,8 +22,10 @@ void main() {
 
   late FakeHttpAdapter adapter;
   late ProviderContainer container;
+  late DateTime now;
 
   setUp(() {
+    now = internTestNow;
     adapter = internAdapter();
     container = ProviderContainer.test(
       overrides: [
@@ -30,7 +33,7 @@ void main() {
         tokenStorageProvider.overrideWithValue(
           TokenStorage(FakeSecureStorage()),
         ),
-        clockProvider.overrideWithValue(() => internTestNow),
+        clockProvider.overrideWithValue(() => now),
       ],
     );
   });
@@ -83,6 +86,21 @@ void main() {
       leaveDaysApprovedProvider,
       approvedLeaveProvider,
     ], () => container.read(leaveActionsProvider.notifier).reload());
+  });
+
+  test('approved leave, once another day has begun', () async {
+    container.listen(approvedLeaveProvider, (_, _) {});
+    Future<int> askedAt(DateTime time) async {
+      now = time;
+      container.invalidate(indiaTodayProvider);
+      await pumpEventQueue(times: 100);
+      return adapter.requests.length;
+    }
+
+    expect(await askedAt(internTestNow), 1);
+    // Half past eleven at night in India, and half past twelve.
+    expect(await askedAt(DateTime.utc(2026, 12, 30, 18)), 1);
+    expect(await askedAt(DateTime.utc(2026, 12, 30, 19)), 2);
   });
 
   test('monthly reviews', () async {

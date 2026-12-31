@@ -312,6 +312,34 @@ void main() {
     }
   });
 
+  testWidgets('a day is painted again once it looks different', (tester) async {
+    Future<CustomPainter> look(MuDayMark mark, {MuTheme? theme}) async {
+      await _pump(
+        tester,
+        theme: theme,
+        dayOf: (_) => (mark: mark, meaning: null, onTap: null),
+      );
+      await tester.pumpAndSettle();
+      return tester
+          .widget<CustomPaint>(
+            find
+                .ancestor(
+                  of: find.text('24'),
+                  matching: find.byType(CustomPaint),
+                )
+                .first,
+          )
+          .painter!;
+    }
+
+    final off = await look(MuDayMark.off);
+    expect((await look(MuDayMark.off)).shouldRepaint(off), isFalse);
+    // These two only differ in their shape.
+    expect((await look(MuDayMark.plain)).shouldRepaint(off), isTrue);
+    final dark = await look(MuDayMark.off, theme: MuTheme.dark());
+    expect(dark.shouldRepaint(off), isTrue);
+  });
+
   group('the arrows', () {
     testWidgets('go to the months around it, over the end of a year', (
       tester,

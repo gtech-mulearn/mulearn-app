@@ -60,7 +60,8 @@ String? leaveNextStep(InternLeave leave, DateTime today) =>
       _ => null,
     };
 
-/// "Approved so far: 2 days casual, 1 day sick."
+/// "Approved so far: 2 days casual, 1 day sick." The list can also have
+/// approved requests of a type that doesn't count, like working from home.
 String leaveApprovedLabel(Map<LeaveType, int> days) {
   final parts = [
     for (final type in LeaveType.values)
@@ -68,6 +69,6 @@ String leaveApprovedLabel(Map<LeaveType, int> days) {
         '${countOf(days, 'day')} ${leaveTypeLabel(type).toLowerCase()}',
   ];
   return parts.isEmpty
-      ? 'No approved leave so far.'
+      ? 'No days off approved so far.'
       : 'Approved so far: ${parts.join(', ')}.';
 }
