@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/features/intern/data/datasources/intern_team_remote_datasource.dart';
 import 'package:mulearn_app/features/intern/data/repositories/intern_team_repository_impl.dart';
+import 'package:mulearn_app/features/intern/domain/entities/intern_team.dart';
 import 'package:mulearn_app/features/intern/domain/entities/team_member.dart';
 
 import '../../support/fake_http_adapter.dart';
@@ -12,11 +13,11 @@ const _members = 'GET $internBase/team/members/';
 
 void main() {
   late FakeHttpAdapter adapter;
-  late InternTeamRepositoryImpl team;
+  late InternTeamRepositoryImpl repository;
 
   setUp(() {
     adapter = internAdapter();
-    team = InternTeamRepositoryImpl(
+    repository = InternTeamRepositoryImpl(
       InternTeamRemoteDataSource(fakeDio(adapter)),
     );
   });
@@ -24,8 +25,12 @@ void main() {
   void answer(List<Map<String, dynamic>> rows) =>
       adapter.routes[_members] = (_) => FakeResponse(200, internPageOf(rows));
 
-  test('who is in the team, and who leads it', () async {
-    final page = await team.members(pageIndex: 1);
+  test('the team, who is in it, and who leads it', () async {
+    final (:team, members: page) = await repository.members(pageIndex: 1);
+    expect(
+      team,
+      const InternTeam(id: 'team-pix', name: 'Pixel Pioneers', code: 'PIX'),
+    );
     expect(page.items, const [
       TeamMember(muid: 'arjun@mulearn', name: 'Arjun Menon'),
       TeamMember(muid: 'diya@mulearn', name: 'Diya Joseph'),
@@ -33,6 +38,20 @@ void main() {
       TeamMember(muid: 'sana@mulearn', name: 'Sana Rahman'),
     ]);
     expect((page.count, page.hasNext), (4, false));
+  });
+
+  test('a team that can’t be read doesn’t cost its members', () async {
+    for (final odd in [
+      null,
+      'PIX',
+      {'name': 'No id'},
+    ]) {
+      adapter.routes[_members] = (_) =>
+          FakeResponse(200, internFixture('intern_team', {'team': odd}));
+      final page = await repository.members(pageIndex: 1);
+      expect(page.team, isNull);
+      expect(page.members.items, hasLength(4));
+    }
   });
 
   test('a photo; the μID for someone without a name', () async {
@@ -45,7 +64,7 @@ void main() {
       },
       {'full_name': '  ', 'muid': 'x@mulearn', 'profile_pic': ''},
     ]);
-    expect((await team.members(pageIndex: 1)).items, const [
+    expect((await repository.members(pageIndex: 1)).members.items, const [
       TeamMember(
         muid: 'diya@mulearn',
         name: 'Diya Joseph',
@@ -60,15 +79,16 @@ void main() {
       {'full_name': 'Nobody', 'muid': null},
       {'full_name': 'Diya Joseph', 'muid': 'diya@mulearn'},
     ]);
+    final page = await repository.members(pageIndex: 1);
     expect(
-      (await team.members(pageIndex: 1)).items.map((member) => member.name),
+      [for (final member in page.members.items) member.name],
       ['Diya Joseph'],
     );
   });
 
   test('asks for a page by name, and for a search', () async {
-    await team.members(pageIndex: 1);
-    await team.members(pageIndex: 2, search: 'di jo');
+    await repository.members(pageIndex: 1);
+    await repository.members(pageIndex: 2, search: 'di jo');
     expect(
       [for (final uri in sentTo(adapter, _members)) uri.queryParameters],
       [
@@ -87,7 +107,7 @@ void main() {
     adapter.routes[_members] = (_) =>
         FakeResponse(400, loadFixture('serializer/intern_team_ended'));
     expect(
-      team.members(pageIndex: 1),
+      repository.members(pageIndex: 1),
       throwsA(
         isA<ApiException>()
             .having((e) => e.kind, 'kind', ApiErrorKind.notFound)
@@ -103,7 +123,7 @@ void main() {
   test('a failure isn’t taken for no team', () {
     adapter.routes[_members] = (_) => internRefusal('Down.', status: 500);
     expect(
-      team.members(pageIndex: 1),
+      repository.members(pageIndex: 1),
       throwsA(
         isA<ApiException>().having(
           (e) => e.kind,

@@ -17,7 +17,6 @@ import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/core/widgets/mu_state_display.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_team.dart';
 import 'package:mulearn_app/features/intern/domain/entities/team_member.dart';
-import 'package:mulearn_app/features/intern/presentation/providers/intern_overview_provider.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/intern_team_providers.dart';
 
 /// The team the intern works in: its name, a search, and everyone in it, the
@@ -44,16 +43,15 @@ class _InternTeamScreenState extends ConsumerState<InternTeamScreen> {
   }
 
   Future<void> _reload() => reloadInWorkspace(ref, () {
-    // It has the team's name.
-    ref.invalidate(internOverviewProvider);
-    return ref.refresh(internTeamControllerProvider(_query).future);
+    ref.invalidate(firstTeamMembersProvider(_query));
+    return ref.read(internTeamControllerProvider(_query).future);
   });
 
   @override
   Widget build(BuildContext context) {
     final provider = internTeamControllerProvider(_query);
     final members = ref.watch(provider);
-    final team = ref.watch(internOverviewProvider).value?.team;
+    final team = ref.watch(firstTeamMembersProvider(_query)).value?.team;
     return MuWorkspacePage(
       title: 'Team',
       body: members.isMissing
@@ -189,7 +187,7 @@ class _NoTeam extends StatelessWidget {
         MuStateDisplay(
           variant: MuStateVariant.noResults,
           size: MuStateSize.sm,
-          title: 'No team right now',
+          title: 'No team to show',
           description: ApiException.messageFor(reason),
         ),
       ],
