@@ -213,9 +213,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm>
     if (!mounted) return;
     MuToast.show(
       context,
-      message: pending == null
-          ? 'Review sent. Your Lead looks at it next.'
-          : 'Changes saved.',
+      message: pending == null ? 'Review sent.' : 'Changes saved.',
       type: MuToastType.success,
     );
     closePage(orGoTo: RoutePaths.internReviews, result: true);

@@ -62,14 +62,14 @@ void main() {
     test('the Lead decides, and it can be taken back until then', () {
       expect(
         next(LeaveStatus.pending),
-        'Your Lead decides on it. You can cancel it until then.',
+        'Your Lead or an admin decides on it. You can cancel it until then.',
       );
     });
 
     test('approved leave is final, which matters until it is over', () {
       const text =
-          'Approved leave can’t be cancelled. Tell your Lead if your plans '
-          'change.';
+          'Approved leave can’t be cancelled. Tell your Lead or an admin if '
+          'your plans change.';
       expect(next(LeaveStatus.approved, on: DateTime(2026, 12, 30)), text);
       expect(next(LeaveStatus.approved), text);
       expect(next(LeaveStatus.approved, on: DateTime(2027, 1, 13)), isNull);

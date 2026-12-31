@@ -55,7 +55,7 @@ class _Standing extends StatelessWidget {
     final meaning =
         readOnly ??
         switch (status) {
-          InternStatus.atRisk => 'Your Lead has flagged you as at risk.',
+          InternStatus.atRisk => 'You’ve been flagged as at risk.',
           InternStatus.onLeave => 'You’re on approved leave.',
           _ => null,
         };

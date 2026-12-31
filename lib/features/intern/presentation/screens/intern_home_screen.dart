@@ -152,7 +152,7 @@ class _InternHomeScreenState extends ConsumerState<InternHomeScreen>
                   icon: LucideIcons.listChecks,
                   tone: MuFeedTone.event,
                   title: 'Tasks',
-                  caption: 'What your Lead assigned to you',
+                  caption: 'What’s assigned to you',
                   status: tasksDue,
                   urgent: tasksDue != null,
                   onTap: () => _open(RoutePaths.internTasks),

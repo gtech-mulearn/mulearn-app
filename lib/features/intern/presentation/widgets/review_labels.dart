@@ -31,7 +31,7 @@ String reviewTextLabel(String field, DateTime month) => switch (field) {
 
 /// What became of a review, in words.
 String reviewStatusLabel(ReviewStatus status) => switch (status) {
-  ReviewStatus.pending => 'Waiting for your Lead',
+  ReviewStatus.pending => 'Waiting for approval',
   ReviewStatus.approved => 'Approved',
   ReviewStatus.rejected => 'Not approved',
 };
@@ -54,13 +54,13 @@ StatusLook reviewStatusLook(ReviewStatus? status) => switch (status) {
 String? reviewNextStep(ReviewStatus? status, {required DateTime? until}) =>
     switch (status) {
       ReviewStatus.pending when until != null =>
-        'Your Lead decides on it. Until then you can change it, up to the end '
-            'of ${formatDay(until)}.',
+        'Your Lead or an admin decides on it. Until then you can change it, up '
+            'to the end of ${formatDay(until)}.',
       ReviewStatus.pending =>
-        'Your Lead decides on it. It can’t be changed any more.',
+        'Your Lead or an admin decides on it. It can’t be changed any more.',
       ReviewStatus.rejected when until != null =>
-        'Change what your Lead asks for, then send it again. You have until '
-            'the end of ${formatDay(until)}.',
+        'You can change it and send it again until the end of '
+            '${formatDay(until)}.',
       ReviewStatus.rejected => 'It can’t be sent again any more.',
       ReviewStatus.approved || null => null,
     };
@@ -89,7 +89,7 @@ String reviewExtrasLabel(ReviewMonth month) {
       ? 'No tasks were due that month.'
       : 'The ones you completed or submitted are added to your review.';
   if (month.leaveDays == 0) return tasks;
-  return '$tasks Your Lead also sees your leave that month: '
+  return '$tasks Whoever decides on it also sees your leave that month: '
       '${countOf(month.leaveDays, 'day')}.';
 }
 
@@ -97,10 +97,9 @@ String reviewExtrasLabel(ReviewMonth month) {
 /// it is [status].
 String reviewMovedOnLabel(ReviewStatus? status) => switch (status) {
   ReviewStatus.approved =>
-    'Your Lead has approved this review already. It can’t be changed any more.',
+    'This review is approved already. It can’t be changed any more.',
   ReviewStatus.rejected =>
-    'Your Lead didn’t approve this review. Read what they wrote, then send it '
-        'again.',
+    'This review wasn’t approved. You can change it and send it again.',
   ReviewStatus.pending =>
     'A review for this month was sent already. Saving again replaces it.',
   null => 'A review for this month was sent already.',

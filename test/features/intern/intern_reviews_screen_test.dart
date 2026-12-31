@@ -70,7 +70,7 @@ void main() {
   final november = internReviewJson('intern_review');
   final december = internReviewJson('intern_review_pending');
 
-  const november2026 = ('November 2026', 'Approved · Note from your Lead');
+  const november2026 = ('November 2026', 'Approved · With a note');
 
   testWidgets('says what can be sent until when, and what was sent', (
     tester,
@@ -93,18 +93,18 @@ void main() {
     answerMonth('intern_review_month_pending');
     answerList([december, november]);
     await pump(tester);
-    expect(pill(tester)?.label, 'Waiting for your Lead');
+    expect(pill(tester)?.label, 'Waiting for approval');
     expect(
       find.text(
-        'Your Lead decides on it. Until then you can change it, up to the '
-        'end of Sat 2 Jan.',
+        'Your Lead or an admin decides on it. Until then you can change it, '
+        'up to the end of Sat 2 Jan.',
       ),
       findsOneWidget,
     );
     expect(button(tester)?.label, 'Change your review');
     expect(button(tester)?.variant, MuButtonVariant.outline);
     expect(rows(tester), [
-      ('December 2026', 'Waiting for your Lead'),
+      ('December 2026', 'Waiting for approval'),
       november2026,
     ]);
   });
@@ -128,8 +128,7 @@ void main() {
       expect(pill(tester)?.label, 'Not approved');
       expect(
         find.text(
-          'Change what your Lead asks for, then send it again. You have until '
-          'the end of Sat 2 Jan.',
+          'You can change it and send it again until the end of Sat 2 Jan.',
         ),
         findsOneWidget,
       );
@@ -137,7 +136,7 @@ void main() {
       expect(find.text('Meera Nair wrote'), findsOneWidget);
       expect(button(tester)?.label, 'Change and send again');
       expect(rows(tester), [
-        ('December 2026', 'Not approved · Note from your Lead'),
+        ('December 2026', 'Not approved · With a note'),
         november2026,
       ]);
     });
@@ -147,7 +146,7 @@ void main() {
     ) async {
       await pump(tester);
       expect(find.text(note), findsOneWidget);
-      expect(find.text('Your Lead wrote'), findsOneWidget);
+      expect(find.text('Note'), findsOneWidget);
     });
   });
 
@@ -359,7 +358,7 @@ void main() {
     answerMonth('intern_review_month_pending');
     answerList([december, november]);
     await pullToRefresh(tester, find.text('December 2026'));
-    expect(pill(tester)?.label, 'Waiting for your Lead');
+    expect(pill(tester)?.label, 'Waiting for approval');
     expect(rows(tester), hasLength(2));
     // It says whether a review can be sent.
     expect(sentTo(adapter, _status), hasLength(2));
@@ -429,9 +428,9 @@ void main() {
       await goBack(tester);
       expect(rows(tester).first, (
         'December 2026',
-        'Not approved · Note from your Lead',
+        'Not approved · With a note',
       ));
-      expect(find.text('Waiting for your Lead'), findsNothing);
+      expect(find.text('Waiting for approval'), findsNothing);
       expect(find.text('Change your review'), findsNothing);
 
       reply.complete();
@@ -494,10 +493,7 @@ void main() {
       );
       await tap(tester, find.widgetWithText(MuButton, 'Send review'));
 
-      expect(
-        find.text('Review sent. Your Lead looks at it next.'),
-        findsOneWidget,
-      );
+      expect(find.text('Review sent.'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
       expect(rows(tester), isEmpty);
       expect(find.text('Write your review'), findsNothing);
@@ -505,7 +501,7 @@ void main() {
       list.complete();
       await settleIntern(tester);
       expect(rows(tester), [
-        ('December 2026', 'Waiting for your Lead'),
+        ('December 2026', 'Waiting for approval'),
         november2026,
       ]);
       // The month is still on its way.
@@ -514,7 +510,7 @@ void main() {
 
       month.complete();
       await settleIntern(tester);
-      expect(pill(tester)?.label, 'Waiting for your Lead');
+      expect(pill(tester)?.label, 'Waiting for approval');
       expect(button(tester)?.label, 'Change your review');
       await letToastLeave(tester);
     });

@@ -130,7 +130,7 @@ class _InternKarmaScreenState extends ConsumerState<InternKarmaScreen>
             title: 'No karma yet',
             description:
                 'You earn it when an Appraiser approves one of your '
-                'tasks, and when your Lead approves a monthly review.',
+                'tasks, and when a monthly review is approved.',
           ),
           itemBuilder: (context, entry, i) => _EntryRow(
             entry,
@@ -180,8 +180,7 @@ class _Pending extends StatelessWidget {
       ),
       const SizedBox(height: MuSpacing.space2),
       Text(
-        'About how much each task brings if the Appraiser agrees with your '
-        'Lead.',
+        'About how much each task brings if the Appraiser agrees.',
         style: context.mu.text.caption,
       ),
     ],

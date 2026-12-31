@@ -37,16 +37,15 @@ class InternTaskSubmitScreen extends ConsumerWidget {
       item: loaded,
       reload: () => ref.refresh(provider.future),
       missingTitle: 'Task not found',
-      missingText:
-          'Your Lead may have deleted it, or given it to someone else.',
+      missingText: 'It may have been deleted, or given to someone else.',
       orGoTo: RoutePaths.internTasks,
       builder: (_) => [_Verified(id: id)],
     );
   }
 }
 
-/// The Lead verified the task while its form was open, or the form was
-/// opened by a link.
+/// The task was verified while its form was open, or the form was opened by a
+/// link.
 class _Verified extends StatelessWidget {
   const _Verified({required this.id});
 
@@ -56,7 +55,7 @@ class _Verified extends StatelessWidget {
   Widget build(BuildContext context) => MuStateDisplay(
     variant: MuStateVariant.noResults,
     title: 'This task can’t be changed',
-    description: 'Your Lead has verified it.',
+    description: 'It’s verified already.',
     action: MuButton(
       label: 'See the task',
       onPressed: () => context.canPop()
@@ -136,9 +135,7 @@ class _SubmitFormState extends ConsumerState<_SubmitForm>
     if (!mounted) return;
     MuToast.show(
       context,
-      message: task.isOpen
-          ? 'Submitted. Your Lead checks it next.'
-          : 'Changes saved.',
+      message: task.isOpen ? 'Task submitted.' : 'Changes saved.',
       type: MuToastType.success,
     );
     _leave(saved: true);
@@ -194,9 +191,9 @@ class _SubmitFormState extends ConsumerState<_SubmitForm>
             const SizedBox(height: MuSpacing.space1),
             Text(
               task.isOpen
-                  ? 'Your Lead checks it next. You can change the link until '
-                        'they verify it.'
-                  : 'You can change this until your Lead verifies the task.',
+                  ? 'Your Lead or an admin checks it next. You can change the '
+                        'link until it’s verified.'
+                  : 'You can change this until the task is verified.',
               style: mu.text.body.copyWith(color: mu.colors.ink2),
             ),
           ],

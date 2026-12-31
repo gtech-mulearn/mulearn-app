@@ -126,7 +126,7 @@ void main() {
   testWidgets('a note without a name is the Lead’s', (tester) async {
     answer({'reviewed_by': null});
     await pump(tester);
-    expect(find.text('Your Lead wrote'), findsOneWidget);
+    expect(find.text('Note'), findsOneWidget);
   });
 
   testWidgets('says which team it was, when that was an earlier one', (

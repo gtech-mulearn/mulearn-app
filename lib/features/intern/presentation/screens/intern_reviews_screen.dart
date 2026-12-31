@@ -129,8 +129,7 @@ class _InternReviewsScreenState extends ConsumerState<InternReviewsScreen>
               size: MuStateSize.sm,
               title: 'No reviews yet',
               description:
-                  'The ones you send show up here, with what your Lead '
-                  'decides.',
+                  'The ones you send show up here, with what was decided.',
             ),
             itemBuilder: (context, review, i) => _ReviewRow(
               review,
@@ -233,7 +232,7 @@ class _ReviewRow extends StatelessWidget {
       subject: formatMonth(review.month),
       time: [
         if (review.status case final status?) reviewStatusLabel(status),
-        if (review.reviewNote != null) 'Note from your Lead',
+        if (review.reviewNote != null) 'With a note',
       ].join(' · '),
       divider: divider,
       onTap: onTap,

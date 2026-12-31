@@ -77,7 +77,7 @@ void main() {
       'AT_RISK',
       'At risk',
       MuPillTone.warning,
-      'Your Lead has flagged you as at risk.',
+      'You’ve been flagged as at risk.',
     ),
     ('ON_LEAVE', 'On leave', MuPillTone.cobalt, 'You’re on approved leave.'),
     (
@@ -411,7 +411,7 @@ void main() {
         lists: [tasks],
       );
       await pumpIntern(tester, adapter, '/intern', size: internHomeSize);
-      await tap(tester, 'What your Lead assigned to you');
+      await tap(tester, 'What’s assigned to you');
       await tap(tester, 'Search results page');
       await press(tester, 'Submit task');
       await press(tester, 'Submit task');
@@ -472,7 +472,7 @@ void main() {
       await pumpIntern(tester, internAdapter(), '/intern');
       expect(pillOf(tester, 'Tasks')?.label, 'Sent back');
 
-      await tester.tap(find.text('What your Lead assigned to you'));
+      await tester.tap(find.text('What’s assigned to you'));
       await settleIntern(tester);
       expect(row(tester, 'Search results page').time, contains('Sent back'));
     });

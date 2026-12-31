@@ -157,10 +157,7 @@ void main() {
     await tap(tester, submit('Send review'));
 
     expect(sent(_send), [all(sentText)]);
-    expect(
-      find.text('Review sent. Your Lead looks at it next.'),
-      findsOneWidget,
-    );
+    expect(find.text('Review sent.'), findsOneWidget);
     expect(field(learnings), findsNothing);
     expect(find.text('YOUR REVIEWS'), findsOneWidget);
     await letToastLeave(tester);
@@ -237,8 +234,8 @@ void main() {
     expect(find.byType(MuFeedRow), findsNWidgets(7));
     expect(
       find.text(
-        'The ones you completed or submitted are added to your review. Your '
-        'Lead also sees your leave that month: 2 days.',
+        'The ones you completed or submitted are added to your review. '
+        'Whoever decides on it also sees your leave that month: 2 days.',
       ),
       findsOneWidget,
     );
@@ -251,8 +248,8 @@ void main() {
       await pump(tester);
       expect(
         find.text(
-          'Your Lead decides on it. Until then you can change it, up to the '
-          'end of Sat 2 Jan.',
+          'Your Lead or an admin decides on it. Until then you can change it, '
+          'up to the end of Sat 2 Jan.',
         ),
         findsOneWidget,
       );
@@ -327,8 +324,7 @@ void main() {
     );
     expect(
       find.text(
-        'Change what your Lead asks for, then send it again. You have until '
-        'the end of Sat 2 Jan.',
+        'You can change it and send it again until the end of Sat 2 Jan.',
       ),
       findsOneWidget,
     );
@@ -340,10 +336,7 @@ void main() {
       all({...sentText, 'monthly_review': 'I built the **search page**.'}),
     ]);
     expect(sent(_change), isEmpty);
-    expect(
-      find.text('Review sent. Your Lead looks at it next.'),
-      findsOneWidget,
-    );
+    expect(find.text('Review sent.'), findsOneWidget);
     await letToastLeave(tester);
   });
 
@@ -511,10 +504,7 @@ void main() {
         return recorded('intern_review_duplicate', status: 409);
       };
       await tap(tester, submit('Send review'));
-      expect(
-        find.text('Review sent. Your Lead looks at it next.'),
-        findsOneWidget,
-      );
+      expect(find.text('Review sent.'), findsOneWidget);
       expect(field(learnings), findsNothing);
       await letToastLeave(tester);
     });
@@ -576,8 +566,7 @@ void main() {
       await save(tester, haveRejected);
       expect(
         find.text(
-          'Your Lead didn’t approve this review. Read what they wrote, then '
-          'send it again.',
+          'This review wasn’t approved. You can change it and send it again.',
         ),
         findsOneWidget,
       );
@@ -612,8 +601,7 @@ void main() {
         have({...december, 'status': 'APPROVED'});
       });
       const closed =
-          'Your Lead has approved this review already. It can’t be changed '
-          'any more.';
+          'This review is approved already. It can’t be changed any more.';
       // As a toast, and on the page for good.
       expect(find.text(closed), findsNWidgets(2));
       expect(button(tester).onPressed, isNull);

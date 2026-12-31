@@ -88,10 +88,11 @@ void main() {
     test('whose review waits', () {
       expect(
         note(sent(ReviewStatus.pending)),
-        'Your Lead decides on it. Until then you can change it, up to the end '
-        'of Sat 2 Jan.',
+        'Your Lead or an admin decides on it. Until then you can change it, up '
+        'to the end of Sat 2 Jan.',
       );
-      const tooLate = 'Your Lead decides on it. It can’t be changed any more.';
+      const tooLate =
+          'Your Lead or an admin decides on it. It can’t be changed any more.';
       expect(note(sent(ReviewStatus.pending, isOpen: false)), tooLate);
       expect(note(sent(ReviewStatus.pending), readOnly: ended), tooLate);
     });
@@ -99,8 +100,7 @@ void main() {
     test('whose review was sent back', () {
       expect(
         note(sent(ReviewStatus.rejected)),
-        'Change what your Lead asks for, then send it again. You have until '
-        'the end of Sat 2 Jan.',
+        'You can change it and send it again until the end of Sat 2 Jan.',
       );
       const tooLate = 'It can’t be sent again any more.';
       expect(note(sent(ReviewStatus.rejected, isOpen: false)), tooLate);
@@ -129,13 +129,13 @@ void main() {
     );
     expect(
       reviewExtrasLabel(open.copyWith(leaveDays: 1)),
-      'No tasks were due that month. Your Lead also sees your leave that '
-      'month: 1 day.',
+      'No tasks were due that month. Whoever decides on it also sees your '
+      'leave that month: 1 day.',
     );
     expect(
       reviewExtrasLabel(open.copyWith(tasks: tasks, leaveDays: 2)),
-      'The ones you completed or submitted are added to your review. Your '
-      'Lead also sees your leave that month: 2 days.',
+      'The ones you completed or submitted are added to your review. Whoever '
+      'decides on it also sees your leave that month: 2 days.',
     );
   });
 

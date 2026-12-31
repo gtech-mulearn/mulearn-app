@@ -59,18 +59,10 @@ void main() {
 
     expect(find.text(_approved), findsOneWidget);
     expect(rows(tester), [
-      ('Casual leave', '11–12 Jan 2027 · 2 days', 'Waiting for your Lead'),
+      ('Casual leave', '11–12 Jan 2027 · 2 days', 'Waiting for approval'),
       ('Emergency leave', '23 Dec 2026 · 1 day', 'Cancelled'),
-      (
-        'Sick leave',
-        '21 Dec 2026 · 1 day',
-        'Not approved · Note from your Lead',
-      ),
-      (
-        'Casual leave',
-        '14–15 Dec 2026 · 2 days',
-        'Approved · Note from your Lead',
-      ),
+      ('Sick leave', '21 Dec 2026 · 1 day', 'Not approved · With a note'),
+      ('Casual leave', '14–15 Dec 2026 · 2 days', 'Approved · With a note'),
     ]);
     expect(
       [
@@ -364,7 +356,7 @@ void main() {
         ))
         ..holds[_list] = reply.future;
       await goBack(tester);
-      expect(find.text('Waiting for your Lead'), findsNothing);
+      expect(find.text('Waiting for approval'), findsNothing);
       expect(find.byType(MuDotsLoader), findsOneWidget);
 
       reply.complete();
@@ -417,8 +409,8 @@ void main() {
       reply.complete();
       await settleIntern(tester);
       expect(rows(tester), [
-        ('Sick leave', '30 Dec 2026 · 1 day', 'Waiting for your Lead'),
-        ('Casual leave', '11–12 Jan 2027 · 2 days', 'Waiting for your Lead'),
+        ('Sick leave', '30 Dec 2026 · 1 day', 'Waiting for approval'),
+        ('Casual leave', '11–12 Jan 2027 · 2 days', 'Waiting for approval'),
       ]);
       await letToastLeave(tester);
     });

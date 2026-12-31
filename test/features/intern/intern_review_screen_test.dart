@@ -107,11 +107,11 @@ void main() {
 
     testWidgets('can be changed while its month is open', (tester) async {
       await pump(tester, december);
-      expect(status(tester), 'Waiting for your Lead');
+      expect(status(tester), 'Waiting for approval');
       expect(
         find.text(
-          'Your Lead decides on it. Until then you can change it, up to the '
-          'end of Sat 2 Jan.',
+          'Your Lead or an admin decides on it. Until then you can change it, '
+          'up to the end of Sat 2 Jan.',
         ),
         findsOneWidget,
       );
@@ -131,7 +131,9 @@ void main() {
       answerMonth('intern_review_month_closed');
       await pump(tester, december);
       expect(
-        find.text('Your Lead decides on it. It can’t be changed any more.'),
+        find.text(
+          'Your Lead or an admin decides on it. It can’t be changed any more.',
+        ),
         findsOneWidget,
       );
       expect(button(tester), isNull);
@@ -144,7 +146,9 @@ void main() {
       );
       await pump(tester, december);
       expect(
-        find.text('Your Lead decides on it. It can’t be changed any more.'),
+        find.text(
+          'Your Lead or an admin decides on it. It can’t be changed any more.',
+        ),
         findsOneWidget,
       );
       expect(button(tester), isNull);
@@ -153,9 +157,9 @@ void main() {
     testWidgets('says neither while that isn’t known', (tester) async {
       adapter.routes[_month] = (_) => internRefusal('Down.', status: 500);
       await pump(tester, december);
-      expect(status(tester), 'Waiting for your Lead');
+      expect(status(tester), 'Waiting for approval');
       expect(find.text('Testing on small screens.'), findsOneWidget);
-      expect(find.textContaining('Your Lead decides'), findsNothing);
+      expect(find.textContaining('decides on it'), findsNothing);
       expect(button(tester), isNull);
     });
 
@@ -174,7 +178,7 @@ void main() {
         hasLength(1),
       );
       await goBack(tester);
-      expect(status(tester), 'Waiting for your Lead');
+      expect(status(tester), 'Waiting for approval');
     });
   });
 
@@ -190,12 +194,11 @@ void main() {
     expect(status(tester), 'Not approved');
     expect(
       find.text(
-        'Change what your Lead asks for, then send it again. You have until '
-        'the end of Sat 2 Jan.',
+        'You can change it and send it again until the end of Sat 2 Jan.',
       ),
       findsOneWidget,
     );
-    expect(find.text('Your Lead wrote'), findsOneWidget);
+    expect(find.text('Note'), findsOneWidget);
     expect(
       find.text('Please write about the search page too.'),
       findsOneWidget,

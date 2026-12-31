@@ -81,8 +81,8 @@ void main() {
       [
         ('Timesheet', 'Yesterday · 8 hours', null),
         ('Community survey', 'Yesterday · Verified', '20 karma'),
-        ('Fix the footer links', 'Yesterday · Waiting for your Lead', null),
-        ('Dark mode audit', 'Yesterday · Waiting for your Lead', null),
+        ('Fix the footer links', 'Yesterday · Waiting for review', null),
+        ('Dark mode audit', 'Yesterday · Waiting for review', null),
         ('Timesheet', 'Mon 28 Dec · 7 hours', null),
         ('Timesheet', 'Tue 22 Dec · 5.25 hours', null),
         (
@@ -335,7 +335,7 @@ void main() {
 
     testWidgets('says what its page found out', (tester) async {
       await pump(tester);
-      expect(rows(tester)[3].time, 'Yesterday · Waiting for your Lead');
+      expect(rows(tester)[3].time, 'Yesterday · Waiting for review');
       serveInternTask(adapter, 'task-dark', {
         'is_verified': true,
         'updated_at': '2026-12-30T04:30:00Z',

@@ -104,8 +104,7 @@ class _InternTaskScreenState extends ConsumerState<InternTaskScreen>
       item: watchUpToDate(provider),
       reload: _reload,
       missingTitle: 'Task not found',
-      missingText:
-          'Your Lead may have deleted it, or given it to someone else.',
+      missingText: 'It may have been deleted, or given to someone else.',
       orGoTo: RoutePaths.internTasks,
       bottom: (task) => switch (task) {
         _ when readOnly != null || task.isVerified => null,
@@ -251,13 +250,13 @@ class _Submission extends ConsumerWidget {
         MuFact('Reason for the delay', reason),
       if (task.lateReasonAccepted case final accepted? when late > 0)
         MuFact(
-          'Lead’s decision',
+          'Decision',
           accepted
               ? 'Accepted, no karma taken off'
               : 'Not accepted, karma is reduced',
         ),
       if (task.remark case final remark? when !task.isOpen)
-        MuFact('Lead’s remark', remark),
+        MuFact('Note', remark),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

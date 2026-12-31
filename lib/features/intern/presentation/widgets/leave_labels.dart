@@ -29,9 +29,10 @@ String leaveDaysLabel(InternLeave leave) =>
     '${formatDays(leave.firstDay, leave.lastDay)} · '
     '${countOf(leave.days, 'day')}';
 
-/// What became of a request, in words.
+/// What became of a request, in words. It names nobody: the Lead decides, or
+/// an admin, or for a Lead's own request another Lead.
 String leaveStatusLabel(LeaveStatus status) => switch (status) {
-  LeaveStatus.pending => 'Waiting for your Lead',
+  LeaveStatus.pending => 'Waiting for approval',
   LeaveStatus.approved => 'Approved',
   LeaveStatus.rejected => 'Not approved',
   LeaveStatus.cancelled => 'Cancelled',
@@ -53,10 +54,10 @@ StatusLook leaveStatusLook(LeaveStatus? status) => switch (status) {
 String? leaveNextStep(InternLeave leave, DateTime today) =>
     switch (leave.status) {
       LeaveStatus.pending =>
-        'Your Lead decides on it. You can cancel it until then.',
+        'Your Lead or an admin decides on it. You can cancel it until then.',
       LeaveStatus.approved when !leave.lastDay.isBefore(today) =>
-        'Approved leave can’t be cancelled. Tell your Lead if your plans '
-            'change.',
+        'Approved leave can’t be cancelled. Tell your Lead or an admin if '
+            'your plans change.',
       _ => null,
     };
 

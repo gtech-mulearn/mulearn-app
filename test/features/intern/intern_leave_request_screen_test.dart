@@ -114,10 +114,7 @@ void main() {
     await tap(tester, button);
 
     expect(sent(), [loadFixtureSent('serializer/intern_leave_requested')]);
-    expect(
-      find.text('Leave requested. Your Lead decides on it.'),
-      findsOneWidget,
-    );
+    expect(find.text('Leave requested.'), findsOneWidget);
     expect(day('First day'), findsNothing);
     expect(find.textContaining('Approved so far'), findsOneWidget);
     await letToastLeave(tester);
@@ -353,10 +350,7 @@ void main() {
       adapter.routes[_send] = (_) => refused('overlap');
       await tap(tester, button);
       expect(find.text(overlap), findsNothing);
-      expect(
-        find.text('Leave requested. Your Lead decides on it.'),
-        findsOneWidget,
-      );
+      expect(find.text('Leave requested.'), findsOneWidget);
       expect(find.textContaining('20–21 Jan 2027'), findsOneWidget);
       await letToastLeave(tester);
     });

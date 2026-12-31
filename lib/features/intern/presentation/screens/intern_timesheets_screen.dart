@@ -298,7 +298,7 @@ class _Month extends StatelessWidget {
                   hoursLabel(sheet.hours),
                   if (sheet.tasks.isNotEmpty)
                     countOf(sheet.tasks.length, 'task'),
-                  if (sheet.reviewNote != null) 'Note from your Lead',
+                  if (sheet.reviewNote != null) 'With a note',
                   if (!sheet.isCurrentTeam) ?sheet.team?.name,
                 ].join(' · '),
                 divider: i < sheets.length - 1,

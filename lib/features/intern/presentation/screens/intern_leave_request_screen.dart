@@ -17,7 +17,7 @@ import 'package:mulearn_app/features/intern/domain/entities/leave_type.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/leave_providers.dart';
 import 'package:mulearn_app/features/intern/presentation/widgets/leave_labels.dart';
 
-/// Asks the Lead for leave: its type, the first and the last day, and why.
+/// Asks for leave: its type, the first and the last day, and why.
 /// Closes with true once the request is sent.
 class InternLeaveRequestScreen extends ConsumerStatefulWidget {
   const InternLeaveRequestScreen({super.key});
@@ -152,7 +152,7 @@ class _InternLeaveRequestScreenState
     if (!mounted) return;
     MuToast.show(
       context,
-      message: 'Leave requested. Your Lead decides on it.',
+      message: 'Leave requested.',
       type: MuToastType.success,
     );
     closePage(orGoTo: RoutePaths.internLeaves, result: true);
@@ -218,7 +218,7 @@ class _InternLeaveRequestScreenState
           key: fieldKey(LeaveRequest.reasonField),
           label: 'Reason',
           controller: _reason,
-          help: 'Your Lead reads it.',
+          help: 'Your Lead and admins can read it.',
           enabled: !_sending,
           minLines: 3,
           maxLines: 6,

@@ -238,10 +238,7 @@ void main() {
     );
     expect(find.text('~120'), findsOneWidget);
     expect(
-      find.text(
-        'About how much each task brings if the Appraiser agrees with your '
-        'Lead.',
-      ),
+      find.text('About how much each task brings if the Appraiser agrees.'),
       findsOneWidget,
     );
   });

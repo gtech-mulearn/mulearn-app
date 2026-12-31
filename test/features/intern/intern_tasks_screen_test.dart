@@ -61,12 +61,12 @@ void main() {
 
     for (final (title, says) in [
       // Only its first submission had to be in time.
-      ('Search results page', 'Sent back by your Lead'),
+      ('Search results page', 'Sent back'),
       ('Release notes page', 'Overdue · Was due Mon 28 Dec'),
       ('Storybook setup', 'On hold · Due Sun 3 Jan'),
       ('Icon set clean-up', 'Not started · Due Fri 1 Jan'),
       // Handed in: its deadline doesn't matter any more.
-      ('Dark mode audit', 'Waiting for your Lead'),
+      ('Dark mode audit', 'Waiting for review'),
       ('Empty states for every list', 'Returned by the Appraiser'),
       ('Profile card component', 'Waiting for appraisal'),
       // From the team before this one, and from before there were teams.
@@ -555,7 +555,7 @@ void main() {
         reply.complete();
         await settleIntern(tester);
         expect(
-          inRow('Onboarding checklist', 'Waiting for your Lead'),
+          inRow('Onboarding checklist', 'Waiting for review'),
           findsOneWidget,
         );
       });
@@ -607,7 +607,7 @@ void main() {
       await open(tester, 'Dark mode audit');
       await goBack(tester);
 
-      expect(inRow('Dark mode audit', 'Waiting for your Lead'), findsOneWidget);
+      expect(inRow('Dark mode audit', 'Waiting for review'), findsOneWidget);
       expect(sentTo(adapter, _list), hasLength(1));
     });
 

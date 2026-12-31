@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
+import 'package:mulearn_app/features/intern/presentation/widgets/lead_remark_card.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fixtures.dart';
@@ -78,7 +79,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        fact('Lead’s decision', 'Not accepted, karma is reduced'),
+        fact('Decision', 'Not accepted, karma is reduced'),
         findsOneWidget,
       );
 
@@ -157,7 +158,7 @@ void main() {
       );
       expect(find.text('SUBMISSION'), findsOneWidget);
       expect(find.text('Link to your work'), findsNothing);
-      expect(fact('Lead’s remark', 'Thanks for helping out.'), findsOneWidget);
+      expect(fact('Note', 'Thanks for helping out.'), findsOneWidget);
     });
 
     testWidgets('a delay that was accepted', (tester) async {
@@ -172,10 +173,7 @@ void main() {
           },
         },
       );
-      expect(
-        fact('Lead’s decision', 'Accepted, no karma taken off'),
-        findsOneWidget,
-      );
+      expect(fact('Decision', 'Accepted, no karma taken off'), findsOneWidget);
       expect(fact('Late', '1 day, nothing taken off'), findsOneWidget);
     });
 
@@ -184,7 +182,7 @@ void main() {
     ) async {
       // A leave approved later covers the days: the backend counts none.
       await pump(tester, 'task-otp', changes: {'days_late': 0});
-      expect(find.text('Lead’s decision'), findsNothing);
+      expect(find.text('Decision'), findsNothing);
       expect(
         tester
             .widgetList<MuFact>(find.byType(MuFact))
@@ -197,8 +195,8 @@ void main() {
     testWidgets('what the Lead wants changed, first', (tester) async {
       await pump(tester, 'task-search');
 
-      expect(pill('Sent back by your Lead'), findsOneWidget);
-      expect(find.text('Your Lead wrote'), findsOneWidget);
+      expect(pill('Sent back'), findsOneWidget);
+      expect(find.text('Note'), findsOneWidget);
       final remark = find.text('Handle a search that finds nothing.');
       expect(remark, findsOneWidget);
       expect(
@@ -214,8 +212,8 @@ void main() {
       tester,
     ) async {
       await pump(tester, 'task-dark', changes: {'remark': 'Looks good.'});
-      expect(find.text('Your Lead wrote'), findsNothing);
-      expect(fact('Lead’s remark', 'Looks good.'), findsOneWidget);
+      expect(find.byType(LeadRemarkCard), findsNothing);
+      expect(fact('Note', 'Looks good.'), findsOneWidget);
       expect(find.widgetWithText(MuButton, 'Edit submission'), findsOneWidget);
       expect(find.byType(MuFilterChip), findsNothing);
     });
@@ -379,7 +377,7 @@ void main() {
       await settleIntern(tester);
 
       expect(find.text('This task is already submitted.'), findsOneWidget);
-      expect(pill('Waiting for your Lead'), findsOneWidget);
+      expect(pill('Waiting for review'), findsOneWidget);
       expect(find.byType(MuFilterChip), findsNothing);
       await letToastLeave(tester);
     });

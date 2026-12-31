@@ -77,7 +77,10 @@ void main() {
     ) async {
       await open(tester, 'task-checklist');
       expect(find.text('Onboarding checklist'), findsOneWidget);
-      expect(find.textContaining('Your Lead checks it next'), findsOneWidget);
+      expect(
+        find.textContaining('Your Lead or an admin checks it next'),
+        findsOneWidget,
+      );
       // In time: nothing to explain.
       expect(field('Reason for the delay'), findsNothing);
 
@@ -97,7 +100,7 @@ void main() {
       expect(sent('task-checklist'), [
         {'status': 'WAITING_FOR_REVIEW', 'output_link': _link},
       ]);
-      expect(find.text('Submitted. Your Lead checks it next.'), findsOneWidget);
+      expect(find.text('Task submitted.'), findsOneWidget);
       // Back on the task's page, which doesn't show the old state.
       expect(find.text('Link to your work'), findsNothing);
       expect(find.byType(MuDotsLoader), findsOneWidget);
@@ -105,10 +108,7 @@ void main() {
 
       reload.complete();
       await settleIntern(tester);
-      expect(
-        find.widgetWithText(MuPill, 'Waiting for your Lead'),
-        findsOneWidget,
-      );
+      expect(find.widgetWithText(MuPill, 'Waiting for review'), findsOneWidget);
       expect(find.text(_link), findsOneWidget);
       await letToastLeave(tester);
     });
@@ -226,10 +226,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(frames, greaterThan(3));
-    expect(
-      find.widgetWithText(MuPill, 'Waiting for your Lead'),
-      findsOneWidget,
-    );
+    expect(find.widgetWithText(MuPill, 'Waiting for review'), findsOneWidget);
     await letToastLeave(tester);
   });
 
@@ -359,7 +356,7 @@ void main() {
       adapter.routes[change('task-checklist')] = (_) => saved();
       await send(tester);
       expect(sent('task-checklist'), hasLength(2));
-      expect(find.text('Submitted. Your Lead checks it next.'), findsOneWidget);
+      expect(find.text('Task submitted.'), findsOneWidget);
       await letToastLeave(tester);
     });
 
@@ -417,7 +414,7 @@ void main() {
       await open(tester, 'task-dark');
       const before = 'https://github.com/pixel-pioneers/web/pull/30';
       expect(typed(tester, 'Link to your work'), before);
-      expect(find.textContaining('until your Lead verifies'), findsOneWidget);
+      expect(find.textContaining('until the task is verified'), findsOneWidget);
 
       final reload = Completer<void>();
       adapter.routes[change('task-dark')] = (_) {
@@ -444,7 +441,7 @@ void main() {
     testWidgets('leaves an old remark out: it was seen to', (tester) async {
       await open(tester, 'task-dark', changes: {'remark': 'Make it darker.'});
       expect(field('Link to your work'), findsOneWidget);
-      expect(find.text('Your Lead wrote'), findsNothing);
+      expect(find.text('Make it darker.'), findsNothing);
     });
 
     testWidgets('without a change it closes, and nothing is sent', (
@@ -537,10 +534,7 @@ void main() {
       expect(find.byType(MuDotsLoader), findsOneWidget);
       reload.complete();
       await settleIntern(tester);
-      expect(
-        find.widgetWithText(MuPill, 'Waiting for your Lead'),
-        findsOneWidget,
-      );
+      expect(find.widgetWithText(MuPill, 'Waiting for review'), findsOneWidget);
       await letToastLeave(tester);
     });
 

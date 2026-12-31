@@ -100,7 +100,7 @@ void main() {
       [for (final row in rows) (row.subject, row.time)],
       [
         ('Tue 29 Dec', '8 hours'),
-        ('Mon 28 Dec', '7 hours · 2 tasks · Note from your Lead'),
+        ('Mon 28 Dec', '7 hours · 2 tasks · With a note'),
         ('Tue 22 Dec', '5.25 hours'),
       ],
     );

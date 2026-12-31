@@ -110,8 +110,7 @@ class _InternLeavesScreenState extends ConsumerState<InternLeavesScreen>
               title: 'No leave yet',
               description:
                   readOnly ??
-                  'What you ask for shows up here, with what your Lead '
-                      'decides.',
+                  'What you ask for shows up here, with what was decided.',
             ),
             itemBuilder: (context, leave, i) => _LeaveRow(
               leave,
@@ -165,7 +164,7 @@ class _LeaveRow extends StatelessWidget {
       body: leaveDaysLabel(leave),
       time: [
         if (leave.status case final status?) leaveStatusLabel(status),
-        if (leave.reviewNote != null) 'Note from your Lead',
+        if (leave.reviewNote != null) 'With a note',
       ].join(' · '),
       divider: divider,
       onTap: onTap,

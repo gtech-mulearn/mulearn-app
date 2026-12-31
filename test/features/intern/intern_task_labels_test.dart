@@ -82,11 +82,11 @@ void main() {
     test('sent back, handed in, returned', () {
       expect(
         taskNextStep(task(InternTaskStatus.inProgress, handedIn: true)),
-        startsWith('Change what your Lead asks for'),
+        startsWith('Change what was asked for'),
       );
       expect(
         taskNextStep(task(InternTaskStatus.completed, handedIn: true)),
-        startsWith('Your Lead checks it next.'),
+        startsWith('Your Lead or an admin checks it next.'),
       );
       expect(
         taskNextStep(
@@ -96,7 +96,7 @@ void main() {
             appraisal: AppraisalStatus.returned,
           ),
         ),
-        startsWith('The Appraiser sent it back to your Lead'),
+        startsWith('The Appraiser sent it back, so it’s checked again.'),
       );
     });
 
@@ -109,13 +109,13 @@ void main() {
       );
       expect(
         taskNextStep(waiting(1200)),
-        'Your Lead verified it. If the Appraiser agrees, you earn about '
+        'It’s verified. If the Appraiser agrees, you earn about '
         '1,200 karma.',
       );
       for (final karma in [null, 0]) {
         expect(
           taskNextStep(waiting(karma)),
-          'Your Lead verified it. The Appraiser decides its karma next.',
+          'It’s verified. The Appraiser decides its karma next.',
         );
       }
     });

@@ -195,7 +195,7 @@ class _EditFormState extends ConsumerState<_EditForm>
           enabled: !_sending,
           label: 'Why you’re changing it',
           controller: _reason,
-          help: 'Your Lead can see this.',
+          help: 'Your Lead and admins can see this.',
           maxLength: TimesheetChange.reasonMax,
           textCapitalization: TextCapitalization.sentences,
           textInputAction: TextInputAction.done,

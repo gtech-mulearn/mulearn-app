@@ -51,7 +51,8 @@ void main() {
       tester.widget<MuPill>(find.byType(MuPill)).label;
 
   const approvedForGood =
-      'Approved leave can’t be cancelled. Tell your Lead if your plans change.';
+      'Approved leave can’t be cancelled. Tell your Lead or an admin if your '
+      'plans change.';
 
   testWidgets('says who decided, when and why', (tester) async {
     await pump(tester, 'leave-dentist');
@@ -75,9 +76,11 @@ void main() {
 
   testWidgets('one that waits can be taken back', (tester) async {
     await pump(tester, 'leave-wedding');
-    expect(status(tester), 'Waiting for your Lead');
+    expect(status(tester), 'Waiting for approval');
     expect(
-      find.text('Your Lead decides on it. You can cancel it until then.'),
+      find.text(
+        'Your Lead or an admin decides on it. You can cancel it until then.',
+      ),
       findsOneWidget,
     );
     expect(find.widgetWithText(MuFact, 'Decided'), findsNothing);
@@ -126,7 +129,7 @@ void main() {
 
   testWidgets('a decision without a name', (tester) async {
     await pump(tester, 'leave-dentist', changes: {'reviewed_by': null});
-    expect(find.text('Your Lead wrote'), findsOneWidget);
+    expect(find.text('Note'), findsOneWidget);
     expect(fact('Decided', '17 Dec 2026'), findsOneWidget);
   });
 
@@ -212,7 +215,7 @@ void main() {
       await tester.tap(find.text('Keep it'));
       await settleIntern(tester);
       expect(sent(), isEmpty);
-      expect(status(tester), 'Waiting for your Lead');
+      expect(status(tester), 'Waiting for approval');
     });
 
     testWidgets('shows that it is cancelled, never the old state', (
@@ -231,7 +234,7 @@ void main() {
       await cancel(tester);
       expect(sent(), [loadFixtureSent('serializer/intern_leave_cancelled')]);
       expect(find.text('Request cancelled.'), findsOneWidget);
-      expect(find.text('Waiting for your Lead'), findsNothing);
+      expect(find.text('Waiting for approval'), findsNothing);
       expect(find.byType(MuDotsLoader), findsOneWidget);
       expect(button, findsNothing);
 
@@ -278,7 +281,7 @@ void main() {
       };
       await cancel(tester);
       expect(find.text(tooLate), findsOneWidget);
-      expect(find.text('Waiting for your Lead'), findsNothing);
+      expect(find.text('Waiting for approval'), findsNothing);
       expect(find.byType(MuDotsLoader), findsOneWidget);
 
       reload.complete();
@@ -309,7 +312,7 @@ void main() {
       adapter.routes[change] = (_) => const FakeResponse(-1, null);
       await cancel(tester);
       expect(find.textContaining('Could not reach the server'), findsOneWidget);
-      expect(status(tester), 'Waiting for your Lead');
+      expect(status(tester), 'Waiting for approval');
       // Only the page asks again: nobody said that it was decided on.
       expect(sentTo(adapter, detail), hasLength(2));
       await letToastLeave(tester);

@@ -166,7 +166,7 @@ class _InternTasksScreenState extends ConsumerState<InternTasksScreen>
                           size: MuStateSize.sm,
                           title: 'No tasks yet',
                           description:
-                              'The tasks your Lead assigns to you show up '
+                              'The tasks assigned to you show up '
                               'here.',
                         )
                       : const MuStateDisplay(
