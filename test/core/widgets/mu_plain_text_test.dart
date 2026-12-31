@@ -82,6 +82,15 @@ void main() {
       '**https://a.org/x** _https://b.org/y_ ~https://c.org/z~',
       ['https://a.org/x', 'https://b.org/y', 'https://c.org/z'],
     ),
+    // The ids of files and videos can end in one.
+    (
+      'https://a.org/x_ (https://b.org/y_).',
+      ['https://a.org/x_', 'https://b.org/y_'],
+    ),
+    (
+      '*see https://a.org/x* and ~https://b.org/y_~',
+      ['https://a.org/x', 'https://b.org/y_'],
+    ),
     (
       '`https://a.org/x`|https://b.org/y|',
       ['https://a.org/x', 'https://b.org/y'],

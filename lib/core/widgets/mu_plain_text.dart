@@ -60,7 +60,10 @@ class _MuPlainTextState extends ConsumerState<MuPlainText> {
     final parts = <({String text, TapGestureRecognizer? open})>[];
     var from = 0;
     for (final match in _link.allMatches(text)) {
-      final link = _withoutPunctuation(match[0]!);
+      final link = _withoutPunctuation(
+        match[0]!,
+        before: match.start == 0 ? '' : text[match.start - 1],
+      );
       final uri = tryParseWebLink(link);
       if (uri == null) continue;
       if (match.start > from) {
@@ -80,8 +83,9 @@ class _MuPlainTextState extends ConsumerState<MuPlainText> {
   }
 
   /// A full stop, a Markdown mark or a bracket right after a link belongs to
-  /// the sentence, unless the bracket was opened inside the link.
-  static String _withoutPunctuation(String link) {
+  /// the sentence, unless the bracket was opened inside the link. Ids can end
+  /// in an underscore, so that one only does if one comes [before] the link.
+  static String _withoutPunctuation(String link, {required String before}) {
     /// How many more brackets are closed than opened.
     int unopened(String open, String close) =>
         close.allMatches(link).length - open.allMatches(link).length;
@@ -92,7 +96,8 @@ class _MuPlainTextState extends ConsumerState<MuPlainText> {
       final belongs = switch (link[end - 1]) {
         ')' => round-- <= 0,
         ']' => square-- <= 0,
-        final last => !".,;:!?'’”…*_~".contains(last),
+        '_' => before != '_',
+        final last => !".,;:!?'’”…*~".contains(last),
       };
       if (belongs) break;
       end--;
