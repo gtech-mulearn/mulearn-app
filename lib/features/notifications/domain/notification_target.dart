@@ -45,6 +45,21 @@ final _event = RegExp(r'^/dashboard/events/?([^/]*)/?$');
 // The backend sends both forms (`dash_ig_view.py` notifications).
 final _interestGroup = RegExp(r'^(?:/dashboard)?/interest-groups/([^/]+)/?$');
 
+/// The dashboard's other pages that the app has, to its own.
+const _pages = {
+  '/dashboard/intern': RoutePaths.intern,
+  '/dashboard/intern/leaderboard': RoutePaths.internLeaderboard,
+  '/dashboard/intern/leave': RoutePaths.internLeaves,
+  '/dashboard/intern/monthly-review': RoutePaths.internReviews,
+  '/dashboard/intern/quest-log': RoutePaths.internActivity,
+  '/dashboard/intern/tasks': RoutePaths.internTasks,
+  '/dashboard/intern/team': RoutePaths.internTeam,
+  '/dashboard/intern/timesheet': RoutePaths.internTimesheets,
+  '/dashboard/jobs': RoutePaths.opportunities,
+  '/dashboard/profile': RoutePaths.profile,
+  '/dashboard/weekly-twitches': RoutePaths.weeklyTwitches,
+};
+
 /// The notification type announcing each Weekly Twitches show, to its route
 /// segment (`TwitchShow` in the weekly_twitches feature).
 const _twitchShows = {
@@ -76,17 +91,8 @@ NotificationTarget _fromPath(String pathAndQuery, Uri base) {
   if (group != null) {
     return AppRoute(RoutePaths.interestGroupDetailPath(group.group(1)!));
   }
-  if (path == '/dashboard/profile' || path == '/dashboard/profile/') {
-    return const AppRoute(RoutePaths.profile);
-  }
-  if (path == '/dashboard/weekly-twitches' ||
-      path == '/dashboard/weekly-twitches/') {
-    return const AppRoute(RoutePaths.weeklyTwitches);
-  }
-  if (path == '/dashboard/jobs' || path == '/dashboard/jobs/') {
-    return const AppRoute(RoutePaths.opportunities);
-  }
-  return WebPage(base.resolve(pathAndQuery));
+  final page = _pages[path.replaceFirst(RegExp(r'/$'), '')];
+  return page == null ? WebPage(base.resolve(pathAndQuery)) : AppRoute(page);
 }
 
 const _manageEventTypes = {

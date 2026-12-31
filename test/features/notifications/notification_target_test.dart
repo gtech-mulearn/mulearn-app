@@ -85,6 +85,39 @@ void main() {
       );
     });
 
+    test('pages the app has open there, with or without a last slash', () {
+      for (final (page, route) in [
+        ('intern', '/intern'),
+        ('intern/leaderboard', '/intern/leaderboard'),
+        ('intern/leave', '/intern/leave'),
+        ('intern/monthly-review', '/intern/monthly-review'),
+        ('intern/quest-log', '/intern/activity'),
+        ('intern/tasks', '/intern/tasks'),
+        ('intern/team', '/intern/team'),
+        ('intern/timesheet', '/intern/timesheets'),
+        ('jobs', '/opportunities'),
+        ('profile', '/profile'),
+        ('weekly-twitches', '/weekly-twitches'),
+      ]) {
+        for (final path in ['/dashboard/$page', '/dashboard/$page/']) {
+          expect(target(n(redirectUrl: path)), AppRoute(route), reason: path);
+        }
+      }
+      // One the app doesn't know, and pages that only sound like it.
+      for (final path in [
+        '/dashboard/intern/certificates',
+        '/dashboard/intern/tasks/t1',
+        '/dashboard/internteam',
+        '/dashboard',
+      ]) {
+        expect(
+          target(n(redirectUrl: path)),
+          WebPage(base.resolve(path)),
+          reason: path,
+        );
+      }
+    });
+
     test('other relative paths open on the web dashboard', () {
       expect(
         target(n(redirectUrl: '/dashboard/company/jobs')),
