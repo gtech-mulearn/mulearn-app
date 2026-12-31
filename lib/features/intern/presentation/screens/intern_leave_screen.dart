@@ -50,11 +50,10 @@ class _InternLeaveScreenState extends ConsumerState<InternLeaveScreen>
     }
     if (!mounted) return;
     setState(() => _cancelling = false);
-    // It was decided on, or is gone: the page says which.
+    // Whatever the answer was, or if there was none: it can be cancelled now,
+    // decided on, or gone. The page says which once it has loaded again.
+    hideOutdated(internLeaveProvider(widget.id));
     final isRefused = failure is ApiException && failure.statusCode == 400;
-    if (failure == null || isRefused) {
-      hideOutdated(internLeaveProvider(widget.id));
-    }
     MuToast.show(
       context,
       message: switch (failure) {
@@ -71,7 +70,7 @@ class _InternLeaveScreenState extends ConsumerState<InternLeaveScreen>
     final mu = context.mu;
     final provider = internLeaveProvider(widget.id);
     final today = ref.watch(indiaTodayProvider);
-    return InternItemPage<InternLeave>(
+    final page = InternItemPage<InternLeave>(
       title: 'Leave request',
       item: watchUpToDate(provider),
       reload: () => ref.refresh(provider.future),
@@ -129,6 +128,8 @@ class _InternLeaveScreenState extends ConsumerState<InternLeaveScreen>
         ],
       ],
     );
+    // Going back waits for the answer, so that a failure is told.
+    return MuDiscardGuard(saving: _cancelling, child: page);
   }
 
   List<Widget> _details(InternLeave leave) => [

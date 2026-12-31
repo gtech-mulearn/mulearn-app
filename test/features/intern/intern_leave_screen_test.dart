@@ -304,11 +304,9 @@ void main() {
       await letToastLeave(tester);
     });
 
-    testWidgets('offline says so, and can be tried again', (tester) async {
+    testWidgets('can be tried again when it failed', (tester) async {
       await pump(tester, 'leave-wedding');
-      adapter
-        ..routes[change] = ((_) => const FakeResponse(-1, null))
-        ..routes[detail] = (_) => const FakeResponse(-1, null);
+      adapter.routes[change] = (_) => const FakeResponse(-1, null);
       await cancel(tester);
       expect(find.textContaining('Could not reach the server'), findsOneWidget);
       expect(status(tester), 'Waiting for your Lead');
@@ -316,7 +314,7 @@ void main() {
       expect(sentTo(adapter, detail), hasLength(2));
       await letToastLeave(tester);
 
-      // It got there, only the answer was lost.
+      // It got there now, only the answer was lost.
       serveInternLeave(adapter, 'leave-wedding', {'status': 'CANCELLED'});
       adapter.routes[change] = (_) =>
           FakeResponse(400, loadFixture('serializer/intern_leave_not_pending'));
@@ -326,12 +324,58 @@ void main() {
       await letToastLeave(tester);
     });
 
-    testWidgets('goes on when the page is left, and the list hears of it', (
+    testWidgets('without an answer, it doesn’t claim that it still waits', (
+      tester,
+    ) async {
+      await pump(tester, 'leave-wedding');
+      adapter
+        ..routes[change] = ((_) => const FakeResponse(-1, null))
+        ..routes[detail] = (_) => const FakeResponse(-1, null);
+      await cancel(tester);
+      await letToastLeave(tester);
+      expect(find.textContaining('Could not reach the server'), findsOneWidget);
+      expect(find.byType(MuPill), findsNothing);
+      expect(button, findsNothing);
+
+      serveInternLeave(adapter, 'leave-wedding', {'status': 'CANCELLED'});
+      await tester.tap(find.text('Retry'));
+      await settleIntern(tester);
+      expect(status(tester), 'Cancelled');
+    });
+
+    testWidgets('going back waits for the answer, so a failure is told', (
+      tester,
+    ) async {
+      serveInternLeave(adapter, 'leave-wedding');
+      await pumpIntern(tester, adapter, '/intern/leave');
+      await tester.tap(find.textContaining('11–12 Jan 2027'));
+      await settleIntern(tester);
+      final reply = Completer<void>();
+      adapter
+        ..routes[change] = ((_) => const FakeResponse(-1, null))
+        ..holds[change] = reply.future;
+      await cancel(tester);
+      await goBack(tester);
+      await tester.tap(find.byTooltip('Back'));
+      await settleIntern(tester);
+      expect(find.text('Cancelling…'), findsOneWidget);
+
+      reply.complete();
+      await settleIntern(tester);
+      expect(find.textContaining('Could not reach the server'), findsOneWidget);
+      expect(button, findsOneWidget);
+      await letToastLeave(tester);
+      await goBack(tester);
+      expect(button, findsNothing);
+      expect(find.textContaining('Approved so far'), findsOneWidget);
+    });
+
+    testWidgets('goes on when a link leads away, and the list hears of it', (
       tester,
     ) async {
       const list = 'GET $internBase/leave/';
       serveInternLeave(adapter, 'leave-wedding');
-      await pumpIntern(tester, adapter, '/intern/leave');
+      final router = await pumpIntern(tester, adapter, '/intern/leave');
       await tester.tap(find.textContaining('11–12 Jan 2027'));
       await settleIntern(tester);
       final reply = Completer<void>();
@@ -340,7 +384,9 @@ void main() {
             FakeResponse(200, loadFixture('serializer/intern_leave_cancelled')))
         ..holds[change] = reply.future;
       await cancel(tester);
-      await goBack(tester);
+      router.go('/intern/leave');
+      await settleIntern(tester);
+      expect(find.text('Cancelling…'), findsNothing);
       expect(sentTo(adapter, list), hasLength(1));
 
       reply.complete();

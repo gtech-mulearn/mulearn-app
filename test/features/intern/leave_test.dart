@@ -82,18 +82,17 @@ void main() {
         lastDay: trip.lastDay,
         reason: ' Trip\n',
       );
-      expect(request.isSavedAs(trip), isTrue);
-      expect(
-        request.isSavedAs(trip.copyWith(status: LeaveStatus.pending)),
-        isTrue,
-      );
+      final saved = trip.copyWith(status: LeaveStatus.pending);
+      expect(request.isSavedAs(saved), isTrue);
       for (final (what, other) in [
-        ('another type', trip.copyWith(type: LeaveType.sick)),
-        ('another start', trip.copyWith(firstDay: DateTime(2026, 12, 29))),
-        ('another end', trip.copyWith(lastDay: DateTime(2027, 1, 3))),
-        ('another reason', trip.copyWith(reason: 'Trip home')),
-        ('one that was refused', trip.copyWith(status: LeaveStatus.rejected)),
-        ('one taken back', trip.copyWith(status: LeaveStatus.cancelled)),
+        ('another type', saved.copyWith(type: LeaveType.sick)),
+        ('another start', saved.copyWith(firstDay: DateTime(2026, 12, 29))),
+        ('another end', saved.copyWith(lastDay: DateTime(2027, 1, 3))),
+        ('another reason', saved.copyWith(reason: 'Trip home')),
+        // Asked for before.
+        for (final status in [...LeaveStatus.values, null])
+          if (status != LeaveStatus.pending)
+            ('one that is $status', saved.copyWith(status: status)),
       ]) {
         expect(request.isSavedAs(other), isFalse, reason: what);
       }

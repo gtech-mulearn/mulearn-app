@@ -1,7 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:mulearn_app/core/utils/calendar_day.dart';
 import 'package:mulearn_app/features/intern/domain/entities/intern_leave.dart';
-import 'package:mulearn_app/features/intern/domain/entities/leave_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/leave_type.dart';
 
 part 'leave_request.freezed.dart';
@@ -45,11 +44,11 @@ abstract class LeaveRequest with _$LeaveRequest {
   }
 
   /// Whether [leave] is this request, saved: the backend took it, but its
-  /// answer got lost on the way.
+  /// answer got lost on the way. One that was decided on is an earlier one.
   bool isSavedAs(InternLeave leave) =>
+      leave.isPending &&
       leave.type == type &&
       leave.firstDay == firstDay &&
       leave.lastDay == lastDay &&
-      leave.reason.trim() == reason.trim() &&
-      (leave.isPending || leave.status == LeaveStatus.approved);
+      leave.reason.trim() == reason.trim();
 }

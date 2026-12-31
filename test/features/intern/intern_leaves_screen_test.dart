@@ -398,6 +398,49 @@ void main() {
       expect(rows(tester), hasLength(4));
       expect(sentTo(adapter, _list), hasLength(1));
     });
+
+    testWidgets('nor does it after a refresh that failed', (tester) async {
+      await pump(tester);
+      adapter.routes[_list] = (_) => const FakeResponse(-1, null);
+      await pullToRefresh(tester, find.text(_approved));
+      await letToastLeave(tester);
+      await tap(tester, find.widgetWithText(MuButton, 'Request leave'));
+      await goBack(tester);
+      expect(rows(tester), hasLength(4));
+      expect(sentTo(adapter, _list), hasLength(2));
+    });
+
+    testWidgets('one whose answer got lost isn’t missing without a word', (
+      tester,
+    ) async {
+      await pump(tester, size: const Size(360, 1400));
+      await tap(tester, find.widgetWithText(MuButton, 'Request leave'));
+      adapter
+        ..routes['POST $internBase/leave/'] = ((_) =>
+            const FakeResponse(-1, null))
+        ..routes[_list] = (_) => const FakeResponse(-1, null);
+      await tester.tap(find.widgetWithText(MuFilterChip, 'Sick'));
+      await tester.enterText(find.byType(TextField), 'Fever');
+      await tap(tester, find.widgetWithText(MuPickField, 'First day'));
+      await tap(tester, find.text('OK'));
+      await tap(tester, find.widgetWithText(MuButton, 'Request leave'));
+      expect(find.textContaining('Could not reach the server'), findsOneWidget);
+      await letToastLeave(tester);
+
+      await goBack(tester);
+      await tap(tester, find.text('Discard'));
+      expect(rows(tester), isEmpty);
+      expect(find.textContaining('Could not reach the server'), findsOneWidget);
+
+      adapter.routes[_list] = (_) => FakeResponse(
+        200,
+        internPageOf([
+          internLeaveJson('leave-wedding', {'leave_type': 'SICK'}),
+        ]),
+      );
+      await tap(tester, find.text('Retry'));
+      expect(rows(tester).single.$1, 'Sick leave');
+    });
   });
 
   testWidgets('fits a small phone with twice the text size', (tester) async {

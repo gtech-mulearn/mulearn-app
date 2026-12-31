@@ -44,8 +44,15 @@ class _InternLeavesScreenState extends ConsumerState<InternLeavesScreen>
 
   /// Opens the form, and shows the request that was sent there.
   Future<void> _request() async {
+    final before = ref.read(internLeavesControllerProvider);
     final sent = await context.push<bool>(RoutePaths.internLeaveNew) ?? false;
-    if (sent && mounted) hideOutdated(internLeavesControllerProvider);
+    if (!mounted) return;
+    if (sent) {
+      hideOutdated(internLeavesControllerProvider);
+    } else {
+      // Sending it failed, but it can have arrived.
+      hideIfReloaded(internLeavesControllerProvider, since: before);
+    }
   }
 
   Future<void> _open(InternLeave leave) => openRow(
