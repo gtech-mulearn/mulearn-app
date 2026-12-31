@@ -91,6 +91,20 @@ void main() {
       '*see https://a.org/x* and ~https://b.org/y_~',
       ['https://a.org/x', 'https://b.org/y_'],
     ),
+    // Italics can hold more than the link.
+    ('_see https://a.org/x_', ['https://a.org/x']),
+    ('_Read https://a.org/x._ Then', ['https://a.org/x']),
+    (
+      '_(https://a.org/x)_ _[here](https://b.org/y)_ _**https://c.org/z**_',
+      ['https://a.org/x', 'https://b.org/y', 'https://c.org/z'],
+    ),
+    // Here they are over, or there are none.
+    ('_See_ https://a.org/x_', ['https://a.org/x_']),
+    ('_see\nhttps://a.org/x_', ['https://a.org/x_']),
+    ('my_ _ é_ https://a.org/x_', ['https://a.org/x_']),
+    ('snake_case https://a.org/x_', ['https://a.org/x_']),
+    ('café_crème https://a.org/x_', ['https://a.org/x_']),
+    ('a _ https://a.org/x_', ['https://a.org/x_']),
     (
       '`https://a.org/x`|https://b.org/y|',
       ['https://a.org/x', 'https://b.org/y'],

@@ -27,6 +27,13 @@ class _MuPlainTextState extends ConsumerState<MuPlainText> {
   /// table or as Markdown.
   static final _link = RegExp(r'https?://[^\s<>"|`]+', caseSensitive: false);
 
+  /// The end of a line in which an underscore has begun italics, as Markdown
+  /// has them, that go on.
+  static final _inItalics = RegExp(
+    r'(?<![\p{L}\p{N}_])_+(?!\s)[^_\n]*$',
+    unicode: true,
+  );
+
   /// The text in parts; a part with a link opens it.
   List<({String text, TapGestureRecognizer? open})> _parts = const [];
 
@@ -62,7 +69,7 @@ class _MuPlainTextState extends ConsumerState<MuPlainText> {
     for (final match in _link.allMatches(text)) {
       final link = _withoutPunctuation(
         match[0]!,
-        before: match.start == 0 ? '' : text[match.start - 1],
+        before: text.substring(0, match.start),
       );
       final uri = tryParseWebLink(link);
       if (uri == null) continue;
@@ -84,11 +91,13 @@ class _MuPlainTextState extends ConsumerState<MuPlainText> {
 
   /// A full stop, a Markdown mark or a bracket right after a link belongs to
   /// the sentence, unless the bracket was opened inside the link. Ids can end
-  /// in an underscore, so that one only does if one comes [before] the link.
+  /// in an underscore, so that one only does if it ends italics that began
+  /// [before] the link.
   static String _withoutPunctuation(String link, {required String before}) {
     /// How many more brackets are closed than opened.
     int unopened(String open, String close) =>
         close.allMatches(link).length - open.allMatches(link).length;
+    late final inItalics = _inItalics.hasMatch(before);
     var round = unopened('(', ')');
     var square = unopened('[', ']');
     var end = link.length;
@@ -96,7 +105,7 @@ class _MuPlainTextState extends ConsumerState<MuPlainText> {
       final belongs = switch (link[end - 1]) {
         ')' => round-- <= 0,
         ']' => square-- <= 0,
-        '_' => before != '_',
+        '_' => !inItalics,
         final last => !".,;:!?'’”…*~".contains(last),
       };
       if (belongs) break;
