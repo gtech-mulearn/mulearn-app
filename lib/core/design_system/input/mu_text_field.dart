@@ -205,6 +205,7 @@ class _MuTextFieldState extends State<MuTextField> {
           readOnly: widget.readOnly,
           enabled: widget.enabled,
           multiline: multiline,
+          childIsField: true,
           onTap: widget.enabled ? _focus.requestFocus : null,
           trailing: widget.obscure
               ? Semantics(
@@ -234,7 +235,7 @@ class _MuTextFieldState extends State<MuTextField> {
                   ),
                 )
               : widget.trailing,
-          child: input,
+          child: Semantics(label: widget.label, child: input),
         );
       },
     );

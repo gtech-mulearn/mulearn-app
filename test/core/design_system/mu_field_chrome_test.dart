@@ -62,6 +62,37 @@ void main() {
     expect(tester.getSize(find.byType(MuFieldNote)), Size.zero);
   });
 
+  testWidgets('a screen reader hears the frame, unless the child is a field', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    Future<Iterable<Object>> stops({required bool childIsField}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MuFieldChrome(
+              label: 'Name',
+              childIsField: childIsField,
+              onTap: () {},
+              child: Semantics(container: true, child: const Text('Aysha')),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Name'), findsOneWidget);
+      return tester.semantics.simulatedAccessibilityTraversal();
+    }
+
+    final name = isSemantics(label: 'Aysha', hasTapAction: false);
+    expect(await stops(childIsField: true), [name]);
+    expect(await stops(childIsField: false), [
+      isSemantics(label: 'Name'),
+      isSemantics(label: '', hasTapAction: true),
+      name,
+    ]);
+    handle.dispose();
+  });
+
   // At large text sizes a single line outgrows the box's 56dp minimum.
   final cases = <(String, bool, double)>[
     ('', false, 1),

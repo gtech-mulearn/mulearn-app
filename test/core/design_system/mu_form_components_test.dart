@@ -68,6 +68,41 @@ void main() {
       );
     });
 
+    testWidgets('a screen reader hears the label with the field, once, and '
+        'the line under it after it', (tester) async {
+      final handle = tester.ensureSemantics();
+      Future<void> hears(MuTextField field, List<Matcher> stops) async {
+        await tester.pumpWidget(
+          _host(KeyedSubtree(key: UniqueKey(), child: field)),
+        );
+        expect(
+          tester.semantics.simulatedAccessibilityTraversal(),
+          stops,
+          reason: field.label,
+        );
+      }
+
+      await hears(
+        const MuTextField(
+          label: 'Remark',
+          initialValue: 'Nearly done',
+          help: 'Optional.',
+        ),
+        [
+          isSemantics(label: 'Remark', value: 'Nearly done', isTextField: true),
+          isSemantics(label: 'Optional.', isLiveRegion: false),
+        ],
+      );
+      await hears(
+        const MuTextField(label: 'Hours', hint: '7.5', error: 'Add hours.'),
+        [
+          isSemantics(label: 'Hours\n7.5', value: '', isTextField: true),
+          isSemantics(label: 'Add hours.', isLiveRegion: true),
+        ],
+      );
+      handle.dispose();
+    });
+
     testWidgets('a server error shows until the text changes', (tester) async {
       await tester.pumpWidget(
         _host(const MuTextField(label: 'muid', error: 'This muid is taken.')),
