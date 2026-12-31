@@ -188,6 +188,7 @@ void main() {
   group('cancelling', () {
     const change = 'PATCH $internBase/leave/leave-wedding/';
     const detail = 'GET $internBase/leave/leave-wedding/';
+    const tooLate = 'This request can’t be cancelled any more.';
     final button = find.widgetWithText(MuButton, 'Cancel request');
 
     List<Object?> sent() => [
@@ -276,7 +277,7 @@ void main() {
         );
       };
       await cancel(tester);
-      expect(find.text('This request was decided on already.'), findsOneWidget);
+      expect(find.text(tooLate), findsOneWidget);
       expect(find.text('Waiting for your Lead'), findsNothing);
       expect(find.byType(MuDotsLoader), findsOneWidget);
 
@@ -298,7 +299,7 @@ void main() {
         );
       };
       await cancel(tester);
-      expect(find.text('This request doesn’t exist any more.'), findsOneWidget);
+      expect(find.text(tooLate), findsOneWidget);
       expect(find.text('Leave request not found'), findsOneWidget);
       await letToastLeave(tester);
     });

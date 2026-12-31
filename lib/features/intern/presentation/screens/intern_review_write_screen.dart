@@ -204,7 +204,7 @@ class _ReviewFormState extends ConsumerState<_ReviewForm>
     final reviews = ref.read(reviewActionsProvider.notifier);
     try {
       await (pending == null
-          ? reviews.send(text)
+          ? reviews.send(_now.month.month, text)
           : reviews.change(pending.id, text));
     } on Object catch (error) {
       return _explain(error);

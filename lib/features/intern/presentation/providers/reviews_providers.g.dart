@@ -283,7 +283,7 @@ final class ReviewActionsProvider
   }
 }
 
-String _$reviewActionsHash() => r'f2c34de2cd15da5b5d977b598d17b406a1c44e81';
+String _$reviewActionsHash() => r'5930264919bd274b0307bd6b74ef63fb08818d06';
 
 /// Sends reviews and changes them.
 

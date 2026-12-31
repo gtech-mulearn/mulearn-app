@@ -50,18 +50,16 @@ class _InternLeaveScreenState extends ConsumerState<InternLeaveScreen>
     }
     if (!mounted) return;
     setState(() => _cancelling = false);
-    final isDecided = failure is ApiException && failure.statusCode == 400;
-    // Either way it isn't what the page shows any more.
-    if (failure == null || isDecided) {
+    // It was decided on, or is gone: the page says which.
+    final isRefused = failure is ApiException && failure.statusCode == 400;
+    if (failure == null || isRefused) {
       hideOutdated(internLeaveProvider(widget.id));
     }
     MuToast.show(
       context,
       message: switch (failure) {
         null => 'Request cancelled.',
-        ApiException(kind: ApiErrorKind.notFound) =>
-          'This request doesn’t exist any more.',
-        _ when isDecided => 'This request was decided on already.',
+        _ when isRefused => 'This request can’t be cancelled any more.',
         _ => ApiException.messageFor(failure),
       },
       type: failure == null ? MuToastType.success : MuToastType.error,

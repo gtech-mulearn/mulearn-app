@@ -277,7 +277,7 @@ final class LeaveActionsProvider extends $NotifierProvider<LeaveActions, void> {
   }
 }
 
-String _$leaveActionsHash() => r'10c4ab21a5c7a983c4dcc10d27872bc6cc5ebc2b';
+String _$leaveActionsHash() => r'0b0762bc5256f35556782ed2e27fb045ecc571fa';
 
 /// Asks for leave and takes requests back.
 

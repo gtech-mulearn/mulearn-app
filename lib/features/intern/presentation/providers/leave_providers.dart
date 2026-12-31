@@ -1,4 +1,3 @@
-import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/paged_rows.dart';
 import 'package:mulearn_app/core/utils/india_today.dart';
 import 'package:mulearn_app/core/utils/no_retry.dart';
@@ -9,7 +8,6 @@ import 'package:mulearn_app/features/intern/domain/entities/intern_page.dart';
 import 'package:mulearn_app/features/intern/domain/entities/leave_request.dart';
 import 'package:mulearn_app/features/intern/domain/entities/leave_status.dart';
 import 'package:mulearn_app/features/intern/domain/entities/leave_type.dart';
-import 'package:mulearn_app/features/intern/domain/repositories/leave_repository.dart';
 import 'package:mulearn_app/features/intern/presentation/providers/reloading_actions.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -71,43 +69,23 @@ class LeaveActions extends _$LeaveActions with ReloadingActions {
     ..invalidate(approvedLeaveProvider);
 
   /// Asks for leave.
-  Future<void> request(LeaveRequest request) => thenReload(() async {
+  Future<void> request(LeaveRequest request) {
     final leave = ref.read(leaveRepositoryProvider);
-    try {
-      await leave.request(request);
-    } on ApiException catch (e) {
-      // Some of the days were asked for already. That can have been this very
-      // request, with only its answer lost.
-      final overlaps = e.fieldErrors.containsKey(LeaveRequest.daysField);
-      if (!overlaps || !await _isSaved(leave, request)) rethrow;
-    }
-  });
-
-  /// Whether [request] is among the latest ones the backend has. Not if that
-  /// can't be found out.
-  static Future<bool> _isSaved(
-    LeaveRepository leave,
-    LeaveRequest request,
-  ) async {
-    try {
-      final latest = await leave.list(pageIndex: 1);
-      return latest.items.any(request.isSavedAs);
-    } on ApiException {
-      return false;
-    }
+    return thenReload(
+      () => leave.request(request),
+      isDone: () async {
+        final latest = await leave.list(pageIndex: 1);
+        return latest.items.any(request.isSavedAs);
+      },
+    );
   }
 
   /// Takes a request back.
-  Future<void> cancel(String id) => thenReload(() async {
+  Future<void> cancel(String id) {
     final leave = ref.read(leaveRepositoryProvider);
-    try {
-      await leave.cancel(id);
-    } on ApiException catch (e) {
-      // It isn't pending. It can be cancelled already, with only the answer
-      // lost.
-      if (e.statusCode != 400) rethrow;
-      final now = await leave.get(id);
-      if (now.status != LeaveStatus.cancelled) rethrow;
-    }
-  });
+    return thenReload(
+      () => leave.cancel(id),
+      isDone: () async => (await leave.get(id)).status == LeaveStatus.cancelled,
+    );
+  }
 }

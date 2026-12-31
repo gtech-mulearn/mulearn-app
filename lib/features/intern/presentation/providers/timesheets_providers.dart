@@ -97,16 +97,30 @@ class TimesheetActions extends _$TimesheetActions with ReloadingActions {
     ..invalidate(timesheetPrefillProvider)
     ..invalidate(approvedLeaveProvider);
 
-  Future<void> log(TimesheetDraft draft) => thenReload(
-    () => ref.read(timesheetsRepositoryProvider).log(draft),
-    // It sets the status of its tasks.
-    also: draft.tasks.isEmpty
-        ? null
-        : () => ref
-            ..invalidate(internTasksControllerProvider)
-            ..invalidate(internTaskControllerProvider),
-  );
+  /// Logs a day.
+  Future<void> log(TimesheetDraft draft) {
+    final timesheets = ref.read(timesheetsRepositoryProvider);
+    return thenReload(
+      () => timesheets.log(draft),
+      isDone: () async {
+        final month = await timesheets.ofMonth(firstOfMonth(draft.day));
+        return month.any(draft.isSavedAs);
+      },
+      // It sets the status of its tasks.
+      also: draft.tasks.isEmpty
+          ? null
+          : () => ref
+              ..invalidate(internTasksControllerProvider)
+              ..invalidate(internTaskControllerProvider),
+    );
+  }
 
-  Future<void> edit(String id, TimesheetChange change) =>
-      thenReload(() => ref.read(timesheetsRepositoryProvider).edit(id, change));
+  /// Changes a timesheet.
+  Future<void> edit(String id, TimesheetChange change) {
+    final timesheets = ref.read(timesheetsRepositoryProvider);
+    return thenReload(
+      () => timesheets.edit(id, change),
+      isDone: () async => change.isSavedIn(await timesheets.get(id)),
+    );
+  }
 }

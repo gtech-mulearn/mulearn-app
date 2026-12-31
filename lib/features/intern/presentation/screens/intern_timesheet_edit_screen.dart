@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
-import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/missing_item.dart';
 import 'package:mulearn_app/core/router/closes_when_done.dart';
 import 'package:mulearn_app/core/router/route_paths.dart';
@@ -136,35 +135,13 @@ class _EditFormState extends ConsumerState<_EditForm>
           .read(timesheetActionsProvider.notifier)
           .edit(widget.sheet.id, change);
     } on Object catch (error) {
-      return _explain(error, change);
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _sentBefore = change.fields;
+      });
+      return showFailure(error);
     }
-    _done();
-  }
-
-  /// Says why it wasn't saved.
-  Future<void> _explain(Object error, TimesheetChange change) async {
-    if (error case ApiException(statusCode: 400)) {
-      try {
-        final now = await ref.read(
-          timesheetEditFormProvider(widget.sheet.id).future,
-        );
-        // It was saved before, and only the answer got lost.
-        if (change.to.changedFrom(TimesheetText.of(now)).isEmpty) {
-          return _done();
-        }
-      } on Object {
-        // What the backend said is shown below.
-      }
-    }
-    if (!mounted) return;
-    setState(() {
-      _sending = false;
-      _sentBefore = change.fields;
-    });
-    showFailure(error);
-  }
-
-  void _done() {
     if (!mounted) return;
     MuToast.show(context, message: 'Changes saved.', type: MuToastType.success);
     _leave(saved: true);

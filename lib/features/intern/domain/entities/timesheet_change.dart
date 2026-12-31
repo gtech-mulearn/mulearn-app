@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:mulearn_app/features/intern/domain/entities/intern_timesheet.dart';
 import 'package:mulearn_app/features/intern/domain/entities/timesheet_text.dart';
 
 part 'timesheet_change.freezed.dart';
@@ -31,6 +32,12 @@ abstract class TimesheetChange with _$TimesheetChange {
 
   /// The fields to send.
   Set<String> get fields => {...to.changedFrom(from), ...sentBefore};
+
+  /// Whether [sheet] has this change: the backend made it, but its answer got
+  /// lost on the way. What isn't among the [fields] wasn't sent, so it can
+  /// say anything.
+  bool isSavedIn(InternTimesheet sheet) =>
+      to.changedFrom(TimesheetText.of(sheet)).intersection(fields).isEmpty;
 
   /// What is wrong, by field. The backend checks the same.
   Map<String, String> get problems => {

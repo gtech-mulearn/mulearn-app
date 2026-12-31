@@ -1,0 +1,26 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "POST /api/v1/dashboard/intern/timesheets/",
+    "status": 400,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/timesheet/timesheet_views.py InternTimesheetAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up.",
+    "sent": {
+      "entry_date": "2026-12-25",
+      "description": "Worked on the checklist and the icons, and reviewed two pull requests.",
+      "hours": "5"
+    }
+  },
+  "body": {
+    "hasError": true,
+    "statusCode": 400,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "entry_date": [
+        "Timesheets can only be submitted for today or yesterday."
+      ]
+    }
+  }
+}

@@ -680,6 +680,41 @@ void main() {
     });
   });
 
+  testWidgets('a day that is over is said to be, and the new one is offered', (
+    tester,
+  ) async {
+    var now = noon(2026, 12, 31);
+    await pump(tester, clock: () => now);
+    await tap(tester, chip('Yesterday, Wed 30 Dec'));
+    await fillIn(tester);
+
+    // Midnight passes while the form is open.
+    now = noon(2027, 1, 1);
+    adapter.routes[_save] = (_) => FakeResponse(
+      400,
+      loadFixture('serializer/intern_timesheet_refused_old'),
+    );
+    await save(tester);
+    expect(
+      find.text('Timesheets can only be submitted for today or yesterday.'),
+      findsOneWidget,
+    );
+    expect(
+      [
+        for (final chip in tester.widgetList<MuFilterChip>(
+          find.byType(MuFilterChip),
+        ))
+          (chip.label, chip.selected),
+      ],
+      [
+        ('Today, Fri 1 Jan', false),
+        ('Yesterday, Thu 31 Dec', false),
+        ('Wed 30 Dec', true),
+      ],
+    );
+    expect(typed(tester, 'What you did'), _description);
+  });
+
   group('a day that is logged already', () {
     testWidgets('is said under the day, and the text stays', (tester) async {
       await open(tester);
@@ -717,6 +752,41 @@ void main() {
       expect(field('Hours worked'), findsNothing);
       expect(find.text('Today and yesterday are logged.'), findsOneWidget);
       await letToastLeave(tester);
+    });
+
+    testWidgets('isn’t this one once a task says something else', (
+      tester,
+    ) async {
+      await open(tester);
+      await fillIn(tester);
+      await tap(tester, task('Onboarding checklist'));
+      adapter.routes[_save] = (_) {
+        logOnTheWeb({
+          'hours': '6.00',
+          'description': _description,
+          'task': [
+            {
+              'task_id': 'task-checklist',
+              'title': 'Onboarding checklist',
+              'status': 'IN_PROGRESS',
+              'remark': '',
+            },
+          ],
+        });
+        return const FakeResponse(-1, null);
+      };
+      await save(tester);
+      await letToastLeave(tester);
+
+      adapter.routes[_save] = (_) => taken();
+      await tap(tester, chip('On hold'));
+      await save(tester);
+      expect(
+        find.text('You already have a timesheet for this day.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Timesheet saved.'), findsNothing);
+      expect(isPicked(tester, 'On hold'), isTrue);
     });
 
     testWidgets('is said also when the month can’t be loaded', (tester) async {

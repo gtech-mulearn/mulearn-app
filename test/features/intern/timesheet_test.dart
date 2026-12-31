@@ -77,6 +77,27 @@ void main() {
         'edit_reason',
       ]);
     });
+
+    test('is there once all that was sent is, whatever the rest says', () {
+      const from = TimesheetText(hours: '7', description: 'Planned the week.');
+      final change = TimesheetChange(
+        from: from,
+        to: from.copyWith(hours: '6,50'),
+        reason: 'Counted lunch',
+      );
+      expect(change.isSavedIn(sheet), isFalse);
+
+      final changed = sheet.copyWith(hours: 6.5);
+      expect(change.isSavedIn(changed), isTrue);
+      expect(
+        change.isSavedIn(changed.copyWith(endOfDayNote: 'From the web.')),
+        isTrue,
+      );
+      // Put back after an attempt that may have saved another one.
+      final undone = change.copyWith(to: from, sentBefore: {'hours'});
+      expect(undone.isSavedIn(changed), isFalse);
+      expect(undone.isSavedIn(sheet), isTrue);
+    });
   });
 
   group('the days', () {
@@ -399,43 +420,48 @@ void main() {
   });
 
   test('a stored timesheet is the draft when day, text and tasks agree', () {
-    const task = NamedTask(id: 'a', title: 'A');
+    const task = NamedTask(
+      id: 'a',
+      title: 'A',
+      status: InternTaskStatus.onHold,
+      remark: ' No copy yet ',
+    );
+    const other = NamedTask(id: 'b', title: 'B');
     final draft = TimesheetDraft(
       day: today,
       text: const TimesheetText(
         hours: '7,50',
         description: ' Fixed the footer links on every page. ',
       ),
-      tasks: const [
-        task,
-        NamedTask(id: 'b', title: 'B'),
-      ],
+      tasks: const [task, other],
     );
+    // The backend keeps the title a task had then.
+    final same = task.copyWith(title: 'Old A', remark: 'No copy yet');
     final stored = InternTimesheet(
       id: 's',
       day: today,
       hours: 7.5,
       description: 'Fixed the footer links on every page.',
-      tasks: const [
-        NamedTask(id: 'b', title: 'B'),
-        task,
-      ],
+      tasks: [other, same],
     );
     expect(draft.isSavedAs(stored), isTrue);
     expect(draft.isSavedAs(stored.copyWith(day: yesterday)), isFalse);
     expect(draft.isSavedAs(stored.copyWith(hours: 7)), isFalse);
     expect(draft.isSavedAs(stored.copyWith(blockers: 'None')), isFalse);
-    expect(draft.isSavedAs(stored.copyWith(tasks: const [task])), isFalse);
-    expect(
-      draft.isSavedAs(
-        stored.copyWith(
-          tasks: const [
-            task,
-            NamedTask(id: 'c', title: 'C'),
-          ],
-        ),
-      ),
-      isFalse,
-    );
+    for (final tasks in [
+      [same],
+      [same, other, const NamedTask(id: 'c', title: 'C')],
+      [same, const NamedTask(id: 'c', title: 'C')],
+      [same.copyWith(status: InternTaskStatus.inProgress), other],
+      [same.copyWith(remark: 'No copy'), other],
+      [same.copyWith(remark: null), other],
+      [same, other.copyWith(remark: 'Done')],
+    ]) {
+      expect(
+        draft.isSavedAs(stored.copyWith(tasks: tasks)),
+        isFalse,
+        reason: '$tasks',
+      );
+    }
   });
 }

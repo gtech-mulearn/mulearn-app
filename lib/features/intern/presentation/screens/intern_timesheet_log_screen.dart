@@ -169,27 +169,27 @@ class _LogFormState extends ConsumerState<_LogForm>
     try {
       await ref.read(timesheetActionsProvider.notifier).log(draft);
     } on Object catch (error) {
-      return _explain(error, draft);
+      return _explain(error);
     }
-    _done(day);
+    if (!mounted) return;
+    final until = formatDay(addDays(day, InternTimesheet.editDays));
+    MuToast.show(
+      context,
+      message: 'Timesheet saved. You can change it until $until.',
+      type: MuToastType.success,
+    );
+    closePage(orGoTo: RoutePaths.internTimesheets, result: day);
   }
 
   /// Says why it wasn't saved. When the backend refused it, something
   /// changed since the form opened: the day is logged by now, or over. Then
   /// the form goes on with what can be logged now.
-  Future<void> _explain(Object error, TimesheetDraft draft) async {
+  Future<void> _explain(Object error) async {
     final status = error is ApiException ? error.statusCode : null;
-    final isTaken = status == 409;
     TimesheetDays? now;
-    if (isTaken || status == 400) {
+    if (status == 409 || status == 400) {
       try {
         now = await ref.read(timesheetLogFormProvider.future);
-        if (isTaken) {
-          final month = monthTimesheetsProvider(firstOfMonth(draft.day));
-          final sheets = await ref.read(month.future);
-          // It was saved before, and only the answer got lost.
-          if (sheets.any(draft.isSavedAs)) return _done(draft.day);
-        }
       } on Object {
         // What the backend said is shown below.
       }
@@ -199,23 +199,12 @@ class _LogFormState extends ConsumerState<_LogForm>
       _sending = false;
       _take(now ?? widget.days);
     });
-    if (isTaken) {
+    if (status == 409) {
       return showErrors(const {
         TimesheetDraft.dayField: 'You already have a timesheet for this day.',
       });
     }
     showFailure(error);
-  }
-
-  void _done(DateTime day) {
-    if (!mounted) return;
-    final until = formatDay(addDays(day, InternTimesheet.editDays));
-    MuToast.show(
-      context,
-      message: 'Timesheet saved. You can change it until $until.',
-      type: MuToastType.success,
-    );
-    closePage(orGoTo: RoutePaths.internTimesheets, result: day);
   }
 
   @override
