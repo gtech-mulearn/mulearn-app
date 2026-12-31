@@ -390,6 +390,42 @@ void main() {
       expect(asked, [DateTime(2027), DateTime(2026, 12)]);
     });
 
+    testWidgets('in a list, it is read from the title to the legend', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(extensions: [MuTheme.light()]),
+          home: Scaffold(
+            body: ListView(
+              children: [
+                MuMonthCalendar(
+                  month: _today,
+                  today: _today,
+                  dayOf: _plain,
+                  onMonth: (_) {},
+                  legend: _legend,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final read = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          '${node.tooltip}${node.label}',
+      ];
+      expect(read.take(4), [
+        'Previous month',
+        'December 2026',
+        'Next month',
+        'Tuesday 1 December',
+      ]);
+      expect(read.last, _legend.values.join('\n'));
+      handle.dispose();
+    });
+
     testWidgets('and a screen reader hears which month it is now', (
       tester,
     ) async {

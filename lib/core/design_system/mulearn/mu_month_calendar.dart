@@ -96,7 +96,7 @@ class MuMonthCalendar extends StatelessWidget {
               ),
               Expanded(
                 child: Semantics(
-                  // By itself, without the legend.
+                  // By itself, between the arrows.
                   container: true,
                   header: true,
                   // The arrows change it; say so.
@@ -146,21 +146,25 @@ class MuMonthCalendar extends StatelessWidget {
             ),
           if (legend.isNotEmpty) ...[
             const SizedBox(height: MuSpacing.space2),
-            Wrap(
-              spacing: MuSpacing.space4,
-              runSpacing: MuSpacing.space1,
-              children: [
-                for (final MapEntry(key: mark, value: meaning)
-                    in legend.entries)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _DayShape(mark: mark, size: 14, radius: 5),
-                      const SizedBox(width: MuSpacing.space1 + 2),
-                      Flexible(child: Text(meaning, style: mu.text.caption)),
-                    ],
-                  ),
-              ],
+            Semantics(
+              // After the days, not in front of them.
+              container: true,
+              child: Wrap(
+                spacing: MuSpacing.space4,
+                runSpacing: MuSpacing.space1,
+                children: [
+                  for (final MapEntry(key: mark, value: meaning)
+                      in legend.entries)
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _DayShape(mark: mark, size: 14, radius: 5),
+                        const SizedBox(width: MuSpacing.space1 + 2),
+                        Flexible(child: Text(meaning, style: mu.text.caption)),
+                      ],
+                    ),
+                ],
+              ),
             ),
           ],
         ],
