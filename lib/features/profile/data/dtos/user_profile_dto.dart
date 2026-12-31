@@ -11,14 +11,14 @@ part 'user_profile_dto.g.dart';
 /// `GET /api/v1/dashboard/profile/user-profile/`.
 ///
 /// Field types confirmed directly against a real response (rules.md §3/§9) —
-/// `roles`/`interest_groups`/`role_verification`/`karma_distribution` are
-/// arrays (`interest_groups` is an array of objects), and `karma`/`rank` are
+/// `roles`/`interest_groups`/`role_verification` are arrays
+/// (`interest_groups` is an array of objects), and `karma`/`rank` are
 /// numeric, not the nullable `String` guesses this project originally
 /// shipped with (which crashed parsing for any account with an actual role
 /// assigned). `karma`/`rank`/`percentile` are typed `num` — the reference
 /// dashboard's own schema coerces these defensively (`z.coerce.number()`),
 /// suggesting the backend isn't always strictly consistent about int vs
-/// double.
+/// double. `karma_distribution` is an object, see [_karmaSources].
 @freezed
 abstract class UserProfileDto with _$UserProfileDto {
   // Field names are auto-mapped to snake_case (see build.yaml).
@@ -50,23 +50,33 @@ abstract class UserProfileDto with _$UserProfileDto {
   const UserProfileDto._();
 
   factory UserProfileDto.fromJson(Map<String, dynamic> json) =>
-      _$UserProfileDtoFromJson(_normalizeKarmaDistribution(json));
+      _$UserProfileDtoFromJson({
+        ...json,
+        'karma_distribution': _karmaSources(json['karma_distribution']),
+      });
 
-  /// The backend serializes `karma_distribution` as `{}` rather than `[]`
-  /// for an account with no karma yet — confirmed live against a real
-  /// account (rules.md §3/§9). `json_serializable`'s generated
-  /// `as List<dynamic>?` cast throws on a Map, so this normalizes that
-  /// one known empty-object shape to an empty list before delegating to
-  /// the generated parser. Any actual (non-empty) `karma_distribution` is
-  /// still an array on this backend, so a `Map` value here always means
-  /// "no data," never real entries needing recovery.
-  static Map<String, dynamic> _normalizeKarmaDistribution(
-    Map<String, dynamic> json,
-  ) {
-    if (json['karma_distribution'] is Map) {
-      return {...json, 'karma_distribution': const <dynamic>[]};
-    }
-    return json;
+  /// The backend sends the karma in groups: per event, per interest group,
+  /// what the internship gave, and the rest per kind of task. One list out of
+  /// them. Its `level` group stays out: that is all of the same karma again,
+  /// per level of the task.
+  static List<Map<String, dynamic>> _karmaSources(Object? groups) {
+    if (groups is! Map<String, dynamic>) return const [];
+    List<Map<String, dynamic>> named(String group, String name) => [
+      if (groups[group] case final List<dynamic> entries)
+        for (final entry in entries.whereType<Map<String, dynamic>>())
+          if ((entry[name], entry['karma']) case (
+            final String source,
+            final num karma,
+          ))
+            {'source': source, 'karma': karma},
+    ];
+    return [
+      ...named('events', 'event_title'),
+      ...named('ig', 'ig_name'),
+      if (groups['intern'] case {'karma': final num karma})
+        {'source': 'Internship', 'karma': karma},
+      ...named('general', 'category'),
+    ];
   }
 
   /// Maps to the domain entity. This mapper is the single place a backend
