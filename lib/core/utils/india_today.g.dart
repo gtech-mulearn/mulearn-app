@@ -10,21 +10,24 @@ part of 'india_today.dart';
 // ignore_for_file: type=lint, type=warning
 /// The day it is in India, for whatever depends on it: what is due today,
 /// which days can be logged. Someone who comes back to the app on another day
-/// finds everything that watches this up to date.
+/// finds everything that watches this up to date. Who has it open at midnight
+/// does after a pull (`reloadInWorkspace`): nothing here loads by a timer.
 
 @ProviderFor(indiaToday)
 final indiaTodayProvider = IndiaTodayProvider._();
 
 /// The day it is in India, for whatever depends on it: what is due today,
 /// which days can be logged. Someone who comes back to the app on another day
-/// finds everything that watches this up to date.
+/// finds everything that watches this up to date. Who has it open at midnight
+/// does after a pull (`reloadInWorkspace`): nothing here loads by a timer.
 
 final class IndiaTodayProvider
     extends $FunctionalProvider<DateTime, DateTime, DateTime>
     with $Provider<DateTime> {
   /// The day it is in India, for whatever depends on it: what is due today,
   /// which days can be logged. Someone who comes back to the app on another day
-  /// finds everything that watches this up to date.
+  /// finds everything that watches this up to date. Who has it open at midnight
+  /// does after a pull (`reloadInWorkspace`): nothing here loads by a timer.
   IndiaTodayProvider._()
     : super(
         from: null,

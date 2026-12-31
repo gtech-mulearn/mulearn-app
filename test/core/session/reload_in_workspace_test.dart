@@ -7,11 +7,17 @@ import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/session/my_profile_payload.dart';
 import 'package:mulearn_app/core/session/reload_in_workspace.dart';
 import 'package:mulearn_app/core/session/session_providers.dart';
+import 'package:mulearn_app/core/utils/clock.dart';
+import 'package:mulearn_app/core/utils/india_today.dart';
 
 void main() {
   late Map<String, int> loads;
+  late DateTime now;
 
-  setUp(() => loads = {'roles': 0, 'verified': 0});
+  setUp(() {
+    loads = {'roles': 0, 'verified': 0};
+    now = DateTime.utc(2026, 12, 30, 12);
+  });
 
   /// A page that keeps the account's roles loaded, like the gate does.
   Future<WidgetRef> pump(WidgetTester tester) async {
@@ -28,13 +34,15 @@ void main() {
             loads['verified'] = loads['verified']! + 1;
             return const {};
           }),
+          clockProvider.overrideWithValue(() => now),
         ],
         child: Consumer(
           builder: (context, ref, _) {
             page = ref;
             ref
               ..watch(currentUserProvider)
-              ..watch(myProfilePayloadProvider);
+              ..watch(myProfilePayloadProvider)
+              ..watch(indiaTodayProvider);
             return const SizedBox();
           },
         ),
@@ -61,6 +69,19 @@ void main() {
     await tester.pump();
     expect(done, isTrue);
     expect(loads, {'roles': 1, 'verified': 1});
+  });
+
+  testWidgets('goes by the day it is now', (tester) async {
+    final page = await pump(tester);
+    now = DateTime.utc(2026, 12, 31, 12);
+    expect(page.read(indiaTodayProvider), DateTime(2026, 12, 30));
+
+    late DateTime today;
+    await reloadInWorkspace(
+      page,
+      () async => today = page.read(indiaTodayProvider),
+    );
+    expect(today, DateTime(2026, 12, 31));
   });
 
   testWidgets('a role that is gone: the account is loaded again', (

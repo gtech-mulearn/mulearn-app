@@ -454,6 +454,19 @@ void main() {
     expect(sentTo(adapter, _status), hasLength(2));
   });
 
+  testWidgets('a pull past midnight shows the new day', (tester) async {
+    var now = internTestNow;
+    await pump(tester, clock: () => now);
+    now = noon(2026, 12, 31);
+    await pullToRefresh(tester, find.byType(MuMonthCalendar));
+
+    expect(find.text('You can log today and yesterday.'), findsOneWidget);
+    expect(day('Thursday 31 December, today, can be logged'), findsOneWidget);
+    // Asked for once, not for each of the two days.
+    expect(months(), ['2026-12', '2026-12']);
+    expect(sentTo(adapter, _prefill), hasLength(2));
+  });
+
   testWidgets('coming back on another day shows that day', (tester) async {
     var now = internTestNow;
     await pump(tester, clock: () => now);

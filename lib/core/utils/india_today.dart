@@ -7,7 +7,8 @@ part 'india_today.g.dart';
 
 /// The day it is in India, for whatever depends on it: what is due today,
 /// which days can be logged. Someone who comes back to the app on another day
-/// finds everything that watches this up to date.
+/// finds everything that watches this up to date. Who has it open at midnight
+/// does after a pull (`reloadInWorkspace`): nothing here loads by a timer.
 @riverpod
 DateTime indiaToday(Ref ref) {
   final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
