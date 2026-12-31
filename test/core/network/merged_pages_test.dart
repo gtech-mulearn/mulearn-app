@@ -17,7 +17,7 @@ MergedPages<String> _merge(List<PagedState<String>> lists) =>
 void main() {
   group('complete lists', () {
     test('are one, in order', () {
-      final (:rows, :next) = _merge([
+      final (:rows, :next, loaded: _) = _merge([
         _list(['a9', 'a5', 'a1']),
         _list(['b8', 'b2']),
         _list(['c3']),
@@ -28,7 +28,7 @@ void main() {
     });
 
     test('keep the order of the lists where the rows are alike', () {
-      final (:rows, next: _) = _merge([
+      final (:rows, next: _, loaded: _) = _merge([
         _list(['a5', 'a3']),
         _list(['b5', 'b3']),
       ]);
@@ -50,7 +50,7 @@ void main() {
 
   group('while there is more', () {
     test('rows after the end of a list wait for the rest of it', () {
-      final (:rows, :next) = _merge([
+      final (:rows, :next, loaded: _) = _merge([
         _list(['a9', 'a5'], more: true),
         _list(['b8', 'b6', 'b4', 'b2']),
       ]);
@@ -61,7 +61,7 @@ void main() {
     });
 
     test('the list that ends first goes on', () {
-      final (:rows, :next) = _merge([
+      final (:rows, :next, loaded: _) = _merge([
         _list(['a9', 'a2'], more: true),
         _list(['b8', 'b6'], more: true),
         _list(['c7', 'c4'], more: true),
@@ -71,7 +71,7 @@ void main() {
     });
 
     test('a complete one never does, however soon it ends', () {
-      final (:rows, :next) = _merge([
+      final (:rows, :next, loaded: _) = _merge([
         _list(['a9']),
         _list(['b8', 'b3'], more: true),
       ]);
@@ -80,7 +80,7 @@ void main() {
     });
 
     test('nothing is known before a list without rows so far', () {
-      final (:rows, :next) = _merge([
+      final (:rows, :next, loaded: _) = _merge([
         _list(['a9'], more: true),
         _list([], more: true),
       ]);
@@ -90,7 +90,7 @@ void main() {
     });
 
     test('a list that is only roughly in order goes to its lowest row', () {
-      final (:rows, :next) = _merge([
+      final (:rows, :next, loaded: _) = _merge([
         _list(['a9', 'a4', 'a6'], more: true),
         _list(['b8', 'b5', 'b1']),
       ]);
@@ -111,6 +111,17 @@ void main() {
       expect(
         _merge([loading, failed]).rows,
         _list(['b7'], more: true).copyWith(loadMoreError: 'down'),
+      );
+    });
+
+    test('those that wait are known, too, for a page with the first few', () {
+      expect(
+        _merge([
+          _list(['a9', 'a5'], more: true),
+          _list(['b8', 'b4', 'b2']),
+          _list([], more: true),
+        ]).loaded,
+        ['a9', 'b8', 'a5', 'b4', 'b2'],
       );
     });
   });

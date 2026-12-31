@@ -4,7 +4,10 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 /// Several paged lists as one: its rows, and in `next` the place of the list
 /// to load more of, null when all of them are complete.
-typedef MergedPages<T> = ({PagedState<T> rows, int? next});
+///
+/// `loaded` also has the rows that wait until `next` goes on. It is for a page
+/// that shows the first few and never goes on.
+typedef MergedPages<T> = ({PagedState<T> rows, List<T> loaded, int? next});
 
 /// Puts [lists] together in the order of [compare]. Each of them is in that
 /// order already, at least roughly.
@@ -27,12 +30,14 @@ MergedPages<T> mergePages<T>(List<PagedState<T>> lists, Comparator<T> compare) {
     final end = rows.lastIndexWhere((row) => row.list == list) + 1;
     if (next == null || end < known) (next, known) = (list, end);
   }
-  final items = [for (final row in rows.take(known)) row.item];
+  final loaded = [for (final row in rows) row.item];
+  final items = loaded.sublist(0, known);
   return (
     rows: next == null
         ? PagedState(items: items, hasMore: false)
         // It is loading, or couldn't, where that list is or couldn't.
         : lists[next].copyWith(items: items),
+    loaded: loaded,
     next: next,
   );
 }
