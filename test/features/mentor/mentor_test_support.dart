@@ -193,10 +193,12 @@ List<String> captureClipboard(WidgetTester tester) {
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
     SystemChannels.platform,
     (call) async {
-      if (call.method == 'Clipboard.setData')
+      if (call.method == 'Clipboard.setData') {
         copied.add((call.arguments as Map)['text'] as String);
-      if (call.method == 'Clipboard.getData')
+      }
+      if (call.method == 'Clipboard.getData') {
         return {'text': copied.isEmpty ? null : copied.last};
+      }
       return null;
     },
   );
