@@ -87,6 +87,9 @@ class MuTextField extends StatefulWidget {
   final bool autofocus;
   final int maxLines;
   final int? minLines;
+
+  /// Where typing stops. Pasted text is cut there without a word, so check
+  /// the length of a long text when it is sent instead.
   final int? maxLength;
   final FocusNode? focusNode;
 
@@ -205,6 +208,7 @@ class _MuTextFieldState extends State<MuTextField> {
           readOnly: widget.readOnly,
           enabled: widget.enabled,
           multiline: multiline,
+          childIsField: true,
           onTap: widget.enabled ? _focus.requestFocus : null,
           trailing: widget.obscure
               ? Semantics(
@@ -234,7 +238,7 @@ class _MuTextFieldState extends State<MuTextField> {
                   ),
                 )
               : widget.trailing,
-          child: input,
+          child: Semantics(label: widget.label, child: input),
         );
       },
     );

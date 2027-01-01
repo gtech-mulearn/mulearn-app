@@ -1,0 +1,27 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/intern/leave/balance/",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/leave/leave_views.py InternLeaveBalanceAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "SICK": {
+        "used": 0
+      },
+      "CASUAL": {
+        "used": 2
+      },
+      "EMERGENCY": {
+        "used": 0
+      }
+    }
+  }
+}

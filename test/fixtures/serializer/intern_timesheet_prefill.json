@@ -1,0 +1,91 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/intern/timesheets/prefill/",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/timesheet/timesheet_views.py InternTimesheetPrefillAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "tasks": [
+        {
+          "task_id": "task-notes",
+          "title": "Release notes page",
+          "category": "Content",
+          "deadline": "2026-12-28",
+          "status": "OVERDUE",
+          "complexity": "LOW",
+          "output_link": null,
+          "is_overdue": true
+        },
+        {
+          "task_id": "task-search",
+          "title": "Search results page",
+          "category": "Development",
+          "deadline": "2026-12-30",
+          "status": "IN_PROGRESS",
+          "complexity": "CRITICAL",
+          "output_link": "https://github.com/pixel-pioneers/web/pull/32",
+          "is_overdue": false
+        },
+        {
+          "task_id": "task-dark",
+          "title": "Dark mode audit",
+          "category": "Design",
+          "deadline": "2026-12-31",
+          "status": "WAITING_FOR_REVIEW",
+          "complexity": "MEDIUM",
+          "output_link": "https://github.com/pixel-pioneers/web/pull/30",
+          "is_overdue": false
+        },
+        {
+          "task_id": "task-footer",
+          "title": "Fix the footer links",
+          "category": "Development",
+          "deadline": "2026-12-31",
+          "status": "COMPLETED",
+          "complexity": "LOW",
+          "output_link": "https://github.com/pixel-pioneers/web/pull/31",
+          "is_overdue": false
+        },
+        {
+          "task_id": "task-icons",
+          "title": "Icon set clean-up",
+          "category": "Design",
+          "deadline": "2027-01-01",
+          "status": "NOT_STARTED",
+          "complexity": "LOW",
+          "output_link": null,
+          "is_overdue": false
+        },
+        {
+          "task_id": "task-checklist",
+          "title": "Onboarding checklist",
+          "category": "Development",
+          "deadline": "2027-01-02",
+          "status": "IN_PROGRESS",
+          "complexity": "HIGH",
+          "output_link": null,
+          "is_overdue": false
+        },
+        {
+          "task_id": "task-storybook",
+          "title": "Storybook setup",
+          "category": "Development",
+          "deadline": "2027-01-03",
+          "status": "ON_HOLD",
+          "complexity": "MEDIUM",
+          "output_link": null,
+          "is_overdue": false
+        }
+      ],
+      "on_leave": false
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "POST /api/v1/dashboard/intern/monthly-reviews/",
+    "status": 400,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/monthly_review/monthly_review_views.py InternMonthlyReviewAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up.",
+    "sent": {
+      "rating": 4
+    }
+  },
+  "body": {
+    "hasError": true,
+    "statusCode": 400,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "monthly_review": [
+        "Write your monthly review, or fill in learnings, challenges faced or next month's plan."
+      ]
+    }
+  }
+}

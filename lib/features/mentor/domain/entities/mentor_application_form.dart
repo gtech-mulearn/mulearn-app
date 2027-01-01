@@ -65,7 +65,8 @@ class MentorApplicationDraft {
           : 'Pick the company you mentor from.',
     if (about.trim().length < aboutMin)
       MentorField.about: 'Write at least $aboutMin characters about yourself.',
-    if (about.trim().length > aboutMax)
+    // An emoji is one character, as the backend counts.
+    if (about.trim().runes.length > aboutMax)
       MentorField.about: 'Keep it under $aboutMax characters.',
     if (expertise.length < expertiseMin)
       MentorField.expertise: 'Add at least $expertiseMin areas of expertise.',

@@ -85,6 +85,39 @@ void main() {
       );
     });
 
+    test('pages the app has open there, with or without a last slash', () {
+      for (final (page, route) in [
+        ('intern', '/intern'),
+        ('intern/leaderboard', '/intern/leaderboard'),
+        ('intern/leave', '/intern/leave'),
+        ('intern/monthly-review', '/intern/monthly-review'),
+        ('intern/quest-log', '/intern/activity'),
+        ('intern/tasks', '/intern/tasks'),
+        ('intern/team', '/intern/team'),
+        ('intern/timesheet', '/intern/timesheets'),
+        ('jobs', '/opportunities'),
+        ('profile', '/profile'),
+        ('weekly-twitches', '/weekly-twitches'),
+      ]) {
+        for (final path in ['/dashboard/$page', '/dashboard/$page/']) {
+          expect(target(n(redirectUrl: path)), AppRoute(route), reason: path);
+        }
+      }
+      // One the app doesn't know, and pages that only sound like it.
+      for (final path in [
+        '/dashboard/intern/certificates',
+        '/dashboard/intern/tasks/t1',
+        '/dashboard/internteam',
+        '/dashboard',
+      ]) {
+        expect(
+          target(n(redirectUrl: path)),
+          WebPage(base.resolve(path)),
+          reason: path,
+        );
+      }
+    });
+
     test('other relative paths open on the web dashboard', () {
       expect(
         target(n(redirectUrl: '/dashboard/company/jobs')),
@@ -150,16 +183,37 @@ void main() {
       );
     });
 
-    test("an intern's monthly review notices open the dashboard's form", () {
+    test("an intern's monthly review notices open their reviews", () {
       for (final type in [
         'INTERN_MONTHLY_REVIEW_OPEN',
         'INTERN_MONTHLY_REVIEW_LAST_DAY',
       ]) {
         expect(
-          target(n(type: type, entityType: 'intern_monthly_review')),
+          target(
+            // The month, not a review: there may be none yet.
+            n(
+              type: type,
+              entityType: 'intern_monthly_review',
+              entityId: '2026-12',
+            ),
+          ),
+          const AppRoute('/intern/monthly-review'),
+          reason: type,
+        );
+      }
+    });
+
+    test("a Lead's and an Appraiser's notices open their pages on the web", () {
+      for (final (type, page) in [
+        ('INTERN_TASK_ADJUSTED', 'tasks'),
+        ('INTERN_TASK_RETURNED', 'tasks'),
+        ('INTERN_APPRAISAL_OVERDUE', 'appraisal'),
+      ]) {
+        expect(
+          target(n(type: type, entityType: 'intern_task', entityId: 't1')),
           WebPage(
             Uri.parse(
-              'https://mulearn-dashboard.vercel.app/dashboard/intern/monthly-review',
+              'https://mulearn-dashboard.vercel.app/dashboard/management/manage-interns/$page',
             ),
           ),
           reason: type,
@@ -168,7 +222,7 @@ void main() {
     });
 
     test(
-      'karma notices open Profile; an announced episode opens in Weekly Twitches',
+      'karma notices open where it is listed; an episode opens in Weekly Twitches',
       () {
         expect(
           target(
@@ -190,11 +244,7 @@ void main() {
                 entityId: 'k2',
               ),
             ),
-            WebPage(
-              Uri.parse(
-                'https://mulearn-dashboard.vercel.app/dashboard/intern',
-              ),
-            ),
+            const AppRoute('/intern/karma'),
             reason: type,
           );
         }

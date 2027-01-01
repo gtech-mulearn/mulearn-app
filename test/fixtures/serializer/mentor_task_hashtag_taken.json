@@ -1,0 +1,20 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "POST /api/v1/dashboard/mentor/tasks/",
+    "status": 400,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/mentor/task_serializers.py MentorTaskCreateSerializer",
+    "note": "Recorded by running the real view: the hashtag of another task."
+  },
+  "body": {
+    "hasError": true,
+    "statusCode": 400,
+    "message": {
+      "general": [],
+      "hashtag": [
+        "A task with this hashtag already exists."
+      ]
+    },
+    "response": {}
+  }
+}

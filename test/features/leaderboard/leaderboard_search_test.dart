@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,14 +14,8 @@ import 'package:mulearn_app/features/leaderboard/presentation/screens/leaderboar
 import '../../support/fake_http_adapter.dart';
 import '../../support/fake_leaderboard.dart';
 import '../../support/fake_secure_storage.dart';
+import '../../support/fake_token.dart';
 import '../../support/fixtures.dart';
-
-/// An unsigned access token for [muid], like the authserver's.
-String _tokenFor(String muid) {
-  String part(Map<String, Object> json) =>
-      base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll('=', '');
-  return '${part({'alg': 'HS256'})}.${part({'id': 'u', 'muid': muid})}.sig';
-}
 
 const _colleges = [
   {
@@ -94,7 +86,10 @@ void main() {
     Size size = const Size(1080, 6000),
   }) async {
     final tokens = TokenStorage(FakeSecureStorage());
-    await tokens.saveTokens(accessToken: _tokenFor(me), refreshToken: 'r');
+    await tokens.saveTokens(
+      accessToken: fakeAccessToken({'id': 'u', 'muid': me}),
+      refreshToken: 'r',
+    );
     container = ProviderContainer(
       retry: (_, __) => null,
       overrides: [

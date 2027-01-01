@@ -48,6 +48,7 @@ import 'package:mulearn_app/features/events/presentation/screens/event_detail_sc
 import 'package:mulearn_app/features/events/presentation/screens/events_screen.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/screens/interest_group_detail_screen.dart';
 import 'package:mulearn_app/features/interest_groups/presentation/screens/interest_groups_screen.dart';
+import 'package:mulearn_app/features/intern/presentation/intern_routes.dart';
 import 'package:mulearn_app/features/leaderboard/presentation/screens/leaderboard_screen.dart';
 import 'package:mulearn_app/features/learning_circles/presentation/screens/create_learning_circle_screen.dart';
 import 'package:mulearn_app/features/learning_circles/presentation/screens/create_meeting_screen.dart';
@@ -62,6 +63,9 @@ import 'package:mulearn_app/features/mentor/presentation/screens/mentor_applicat
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_hub_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_session_detail_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_sessions_screen.dart';
+import 'package:mulearn_app/features/mentor/presentation/screens/mentor_task_form_screen.dart';
+import 'package:mulearn_app/features/mentor/presentation/screens/mentor_task_screen.dart';
+import 'package:mulearn_app/features/mentor/presentation/screens/mentor_tasks_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/session_form_screen.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/student_requests_screen.dart';
 import 'package:mulearn_app/features/notifications/presentation/screens/notifications_screen.dart';
@@ -299,6 +303,7 @@ GoRouter goRouter(Ref ref) {
           builder: (_) => const CampusOverviewScreen(),
         ),
       ),
+      ...internRoutes(),
       // The Admin workspace (docs/admin-workspace.md): its home, then each
       // tool's routes from its own feature.
       ...adminRoutes(),
@@ -449,6 +454,40 @@ GoRouter goRouter(Ref ref) {
           select: (a) => a.mentor,
           role: 'Mentor',
           builder: (_) => const StudentRequestsScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.mentorTasks,
+        builder: (_, __) => WorkspaceGate(
+          select: (a) => a.mentor,
+          role: 'Mentor',
+          builder: (_) => const MentorTasksScreen(),
+        ),
+      ),
+      // Before mentorTask, whose id would match "new".
+      GoRoute(
+        path: RoutePaths.mentorTaskNew,
+        builder: (_, _) => WorkspaceGate(
+          select: (a) => a.mentor,
+          role: 'Mentor',
+          builder: (_) => const MentorTaskFormScreen(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.mentorTask,
+        builder: (_, state) => WorkspaceGate(
+          select: (a) => a.mentor,
+          role: 'Mentor',
+          builder: (_) => MentorTaskScreen(id: state.pathParameters['id']!),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.mentorTaskEdit,
+        builder: (_, state) => WorkspaceGate(
+          select: (a) => a.mentor,
+          role: 'Mentor',
+          builder: (_) =>
+              MentorTaskFormScreen(taskId: state.pathParameters['id']),
         ),
       ),
       // No WorkspaceGate: applying is how a mentor gets the workspace.

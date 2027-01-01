@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$KarmaDistributionEntry {
 
- String get taskType; num get karma;
+ String get source; num get karma;
 /// Create a copy of KarmaDistributionEntry
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $KarmaDistributionEntryCopyWith<KarmaDistributionEntry> get copyWith => _$KarmaD
 @override
 bool operator ==(Object other) {
   final _this = this as KarmaDistributionEntry;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is KarmaDistributionEntry&&(identical(other.taskType, _this.taskType) || other.taskType == _this.taskType)&&(identical(other.karma, _this.karma) || other.karma == _this.karma));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is KarmaDistributionEntry&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.karma, _this.karma) || other.karma == _this.karma));
 }
 
 
 @override
 int get hashCode {
   final _this = this as KarmaDistributionEntry;
-  return Object.hash(runtimeType,_this.taskType,_this.karma);
+  return Object.hash(runtimeType,_this.source,_this.karma);
 }
 
 @override
 String toString() {
   final _this = this as KarmaDistributionEntry;
-  return 'KarmaDistributionEntry(taskType: ${_this.taskType}, karma: ${_this.karma})';
+  return 'KarmaDistributionEntry(source: ${_this.source}, karma: ${_this.karma})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $KarmaDistributionEntryCopyWith<$Res>  {
   factory $KarmaDistributionEntryCopyWith(KarmaDistributionEntry value, $Res Function(KarmaDistributionEntry) _then) = _$KarmaDistributionEntryCopyWithImpl;
 @useResult
 $Res call({
- String taskType, num karma
+ String source, num karma
 });
 
 
@@ -68,9 +68,9 @@ class _$KarmaDistributionEntryCopyWithImpl<$Res>
 
 /// Create a copy of KarmaDistributionEntry
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? taskType = null,Object? karma = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? source = null,Object? karma = null,}) {
   return _then(KarmaDistributionEntry(
-taskType: null == taskType ? _self.taskType : taskType // ignore: cast_nullable_to_non_nullable
+source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as String,karma: null == karma ? _self.karma : karma // ignore: cast_nullable_to_non_nullable
 as num,
   ));
@@ -157,10 +157,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String taskType,  num karma)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String source,  num karma)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _KarmaDistributionEntry() when $default != null:
-return $default(_that.taskType,_that.karma);case _:
+return $default(_that.source,_that.karma);case _:
   return orElse();
 
 }
@@ -178,10 +178,10 @@ return $default(_that.taskType,_that.karma);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String taskType,  num karma)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String source,  num karma)  $default,) {final _that = this;
 switch (_that) {
 case _KarmaDistributionEntry():
-return $default(_that.taskType,_that.karma);case _:
+return $default(_that.source,_that.karma);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -198,10 +198,10 @@ return $default(_that.taskType,_that.karma);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String taskType,  num karma)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String source,  num karma)?  $default,) {final _that = this;
 switch (_that) {
 case _KarmaDistributionEntry() when $default != null:
-return $default(_that.taskType,_that.karma);case _:
+return $default(_that.source,_that.karma);case _:
   return null;
 
 }
@@ -213,10 +213,10 @@ return $default(_that.taskType,_that.karma);case _:
 
 
 class _KarmaDistributionEntry implements KarmaDistributionEntry {
-  const _KarmaDistributionEntry({required this.taskType, required this.karma});
+  const _KarmaDistributionEntry({required this.source, required this.karma});
   
 
-@override final  String taskType;
+@override final  String source;
 @override final  num karma;
 
 /// Create a copy of KarmaDistributionEntry
@@ -229,18 +229,18 @@ _$KarmaDistributionEntryCopyWith<_KarmaDistributionEntry> get copyWith => __$Kar
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _KarmaDistributionEntry&&(identical(other.taskType, taskType) || other.taskType == taskType)&&(identical(other.karma, karma) || other.karma == karma));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _KarmaDistributionEntry&&(identical(other.source, source) || other.source == source)&&(identical(other.karma, karma) || other.karma == karma));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,taskType,karma);
+    return Object.hash(runtimeType,source,karma);
 }
 
 @override
 String toString() {
-    return 'KarmaDistributionEntry(taskType: $taskType, karma: $karma)';
+    return 'KarmaDistributionEntry(source: $source, karma: $karma)';
 }
 
 
@@ -251,7 +251,7 @@ abstract mixin class _$KarmaDistributionEntryCopyWith<$Res> implements $KarmaDis
   factory _$KarmaDistributionEntryCopyWith(_KarmaDistributionEntry value, $Res Function(_KarmaDistributionEntry) _then) = __$KarmaDistributionEntryCopyWithImpl;
 @override @useResult
 $Res call({
- String taskType, num karma
+ String source, num karma
 });
 
 
@@ -268,9 +268,9 @@ class __$KarmaDistributionEntryCopyWithImpl<$Res>
 
 /// Create a copy of KarmaDistributionEntry
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? taskType = null,Object? karma = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? source = null,Object? karma = null,}) {
   return _then(_KarmaDistributionEntry(
-taskType: null == taskType ? _self.taskType : taskType // ignore: cast_nullable_to_non_nullable
+source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as String,karma: null == karma ? _self.karma : karma // ignore: cast_nullable_to_non_nullable
 as num,
   ));

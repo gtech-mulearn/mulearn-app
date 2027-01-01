@@ -7,7 +7,8 @@ import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 /// A 36dp filter pill: `surface` with a hairline ring; when selected,
 /// `night` with a 1.5px `ink-2` outline. In dark mode `night` is only one
 /// step above `surface`, so the outline is what shows the chip is on.
-/// Rows of these scroll sideways, first chip "All".
+/// Rows of these scroll sideways, first chip "All". As a choice in a form,
+/// see `MuChipField`.
 class MuFilterChip extends StatelessWidget {
   /// A chip reading [label].
   const MuFilterChip({
@@ -24,8 +25,9 @@ class MuFilterChip extends StatelessWidget {
   /// Whether this filter is on.
   final bool selected;
 
-  /// Toggles or selects.
-  final VoidCallback onTap;
+  /// Toggles or selects. Null switches the chip off, while a form is being
+  /// saved for example.
+  final VoidCallback? onTap;
 
   /// Optional leading 16dp icon.
   final IconData? icon;
@@ -38,6 +40,7 @@ class MuFilterChip extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
+      enabled: onTap != null,
       selected: selected,
       label: label,
       // excludeSemantics drops MuPressable's tap, so a screen reader
@@ -55,6 +58,7 @@ class MuFilterChip extends StatelessWidget {
             // hugs the pill, so rows and wraps of chips keep their size.
             child: MuFocusRing(
               onActivate: onTap,
+              enabled: onTap != null,
               outside: true,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
@@ -74,7 +78,15 @@ class MuFilterChip extends StatelessWidget {
                       Icon(icon, size: MuSizes.iconSm, color: fg),
                       const SizedBox(width: 6),
                     ],
-                    Text(label, style: mu.text.label.copyWith(color: fg)),
+                    // Cut only where it is wider than the screen, in big text.
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: mu.text.label.copyWith(color: fg),
+                      ),
+                    ),
                   ],
                 ),
               ),

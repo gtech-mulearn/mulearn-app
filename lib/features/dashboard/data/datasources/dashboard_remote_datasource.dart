@@ -25,6 +25,10 @@ class DashboardRemoteDataSource {
         await _dio.get<dynamic>(CampusPaths.homeSummary),
       );
 
+  /// `GET intern/overview/status/`: Home reads the team and the karma.
+  Future<Map<String, dynamic>> fetchInternStatus() async =>
+      ApiEnvelope.unwrapObject(await _dio.get<dynamic>(InternPaths.status));
+
   Future<Map<String, dynamic>> fetchLearnerSummary() async =>
       ApiEnvelope.unwrapObject(
         await _dio.get<dynamic>(ApiPaths.learnerSummary),

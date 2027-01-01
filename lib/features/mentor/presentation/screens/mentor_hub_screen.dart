@@ -9,36 +9,50 @@ import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
+import 'package:mulearn_app/core/widgets/hub_group.dart';
+import 'package:mulearn_app/core/widgets/hub_title.dart';
 import 'package:mulearn_app/core/widgets/mu_refresh.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_analytics.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_profile_completion.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_scope.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_session.dart';
+import 'package:mulearn_app/features/mentor/domain/mentor_abilities.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/mentor_hub_providers.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/mentor_sessions_controller.dart';
+import 'package:mulearn_app/features/mentor/presentation/providers/mentor_tasks_providers.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/persona_controller.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/acting_as_menu.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/meeting_actions.dart';
+import 'package:mulearn_app/features/mentor/presentation/widgets/no_scope_card.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/session_labels.dart';
 
 /// The mentor workspace's home (M1): who you act as, New session, the next
-/// session as a night slab with Join when it's time, requests and
-/// availability, the profile's completeness as a bar, your totals as tiles
-/// and each scope with how many of its learners are active. Loads on open
-/// and on pull-to-refresh.
+/// session as a night slab with Join when it's time, the rest of the
+/// workspace in groups ([HubGroup]), the profile's completeness as a bar,
+/// your totals as tiles and each scope with how many of its learners are
+/// active. Loads on open and on pull-to-refresh.
 class MentorHubScreen extends ConsumerWidget {
   const MentorHubScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mu = context.mu;
     final canCreate =
         ref.watch(sessionTargetsProvider).value?.isNotEmpty ?? false;
+    final can = MentorAbilities(
+      ref.watch(mentorOverviewProvider).value ?? const [],
+    );
+    final tasks = ref.watch(mentorTaskCountsProvider);
+    final hasTasks = switch (tasks.value) {
+      final counts? => counts.all > 0,
+      // The count failed. The list tells, and has its own retry.
+      null => tasks.hasError,
+    };
     return MuWorkspacePage(
       body: MuRefresh(
         onRefresh: () => Future.wait([
           ref.refresh(mentorNextSessionsProvider.future),
           ref.refresh(mentorRequestCountProvider.future),
+          ref.refresh(mentorTaskCountsProvider.future),
           ref.refresh(mentorProfileCompletionProvider.future),
           ref.refresh(mentorAnalyticsProvider.future),
           ref.refresh(mentorOverviewProvider.future),
@@ -50,13 +64,7 @@ class MentorHubScreen extends ConsumerWidget {
           ),
           padding: muListPadding,
           children: [
-            Semantics(
-              header: true,
-              child: Text(
-                'Mentor workspace',
-                style: mu.text.display.copyWith(fontSize: 32),
-              ),
-            ),
+            const HubTitle('Mentor workspace'),
             const ActingAsMenu(),
             const SizedBox(height: MuSpacing.space4),
             Row(
@@ -121,36 +129,47 @@ class MentorHubScreen extends ConsumerWidget {
                           ],
                         ),
                 ),
-            const SizedBox(height: MuSpacing.space4),
-            MuFeedGroup(
-              children: [
-                _RequestsRow(
-                  count: ref.watch(mentorRequestCountProvider).value,
+            HubGroup(
+              'Sessions',
+              rows: [
+                _requestsRow(
+                  context,
+                  ref.watch(mentorRequestCountProvider).value,
                 ),
-                MuFeedRow(
-                  leading: const MuFeedIcon(
-                    LucideIcons.clock,
-                    tone: MuFeedTone.event,
-                  ),
-                  subject: 'Weekly availability',
-                  time: 'When learners can book you',
-                  trailing: const _Chevron(),
+                (
+                  icon: LucideIcons.clock,
+                  tone: MuFeedTone.event,
+                  title: 'Weekly availability',
+                  caption: 'When learners can book you',
+                  status: null,
+                  urgent: false,
                   onTap: () => context.push(RoutePaths.mentorAvailability),
                 ),
-                MuFeedRow(
-                  leading: const MuFeedIcon(
-                    LucideIcons.fileCheck,
-                    tone: MuFeedTone.event,
-                  ),
-                  subject: 'Your applications',
-                  time: 'Apply for another tier',
-                  trailing: const _Chevron(),
-                  divider: false,
+              ],
+            ),
+            HubGroup(
+              'Create',
+              rows: [
+                // Also for a mentor who can't propose one now but has some.
+                if (can.canRequestTasks || hasTasks)
+                  _tasksRow(context, ref, tasks.value),
+              ],
+            ),
+            HubGroup(
+              'You',
+              rows: [
+                (
+                  icon: LucideIcons.fileCheck,
+                  tone: MuFeedTone.event,
+                  title: 'Your applications',
+                  caption: 'Apply for another tier',
+                  status: null,
+                  urgent: false,
                   onTap: () => context.push(RoutePaths.mentorApplications),
                 ),
               ],
             ),
-            const SizedBox(height: MuSpacing.space4),
+            const SizedBox(height: MuSpacing.space3),
             ref
                 .watch(mentorProfileCompletionProvider)
                 .when(
@@ -194,7 +213,7 @@ class MentorHubScreen extends ConsumerWidget {
                     () => ref.invalidate(mentorOverviewProvider),
                   ),
                   data: (scopes) {
-                    if (scopes.isEmpty) return const _NoScope();
+                    if (scopes.isEmpty) return const NoScopeCard();
                     // The scope you act in comes first.
                     final active = ref.watch(personaControllerProvider).value;
                     final activeId = active != null && active.isMentor
@@ -222,6 +241,55 @@ class MentorHubScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Learners' session requests. [count] is null while loading or after a
+/// failure; the row still opens the list.
+HubRow _requestsRow(BuildContext context, int? count) {
+  final waiting = (count ?? 0) > 0;
+  return (
+    icon: LucideIcons.inbox,
+    tone: MuFeedTone.neutral,
+    title: 'Session requests',
+    caption: count == null ? null : 'Learners asking for time with you',
+    status: count == null
+        ? null
+        : waiting
+        ? '$count waiting'
+        : 'None waiting',
+    urgent: waiting,
+    onTap: () => context.push(RoutePaths.mentorRequests),
+  );
+}
+
+/// The tasks the mentor proposed: how many they have to change, else how
+/// many await approval. [counts] is null while loading or after a failure;
+/// the row still opens the list.
+HubRow _tasksRow(
+  BuildContext context,
+  WidgetRef ref,
+  MentorTaskCounts? counts,
+) {
+  final toChange = counts?.toChange ?? 0;
+  final pending = counts?.pending ?? 0;
+  return (
+    icon: LucideIcons.clipboardList,
+    tone: MuFeedTone.event,
+    title: 'Task requests',
+    caption: toChange == 0 && pending > 0
+        ? '$pending awaiting approval'
+        : 'Tasks you propose for learners',
+    status: toChange > 0 ? '$toChange to change' : null,
+    urgent: toChange > 0,
+    onTap: () async {
+      // The list is kept for a while after it was open, so these counts may
+      // be newer.
+      ref.invalidate(mentorTasksControllerProvider);
+      await context.push(RoutePaths.mentorTasks);
+      // Now it is the other way round.
+      if (context.mounted) ref.invalidate(mentorTaskCountsProvider);
+    },
+  );
 }
 
 class _Chevron extends StatelessWidget {
@@ -369,42 +437,6 @@ class _SessionRow extends ConsumerWidget {
   }
 }
 
-class _RequestsRow extends StatelessWidget {
-  const _RequestsRow({required this.count});
-
-  /// Null while loading or after a failure.
-  final int? count;
-
-  @override
-  Widget build(BuildContext context) {
-    final waiting = (count ?? 0) > 0;
-    return MuFeedRow(
-      leading: MuFeedIcon(
-        LucideIcons.inbox,
-        tone: waiting ? MuFeedTone.pending : MuFeedTone.neutral,
-      ),
-      subject: 'Session requests',
-      time: count == null ? null : 'Learners asking for time with you',
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (count != null && waiting)
-            MuPill(
-              '$count waiting',
-              tone: MuPillTone.warning,
-              icon: LucideIcons.bell,
-            )
-          else if (count != null)
-            Text('None waiting', style: context.mu.text.caption),
-          const SizedBox(width: MuSpacing.space1),
-          const _Chevron(),
-        ],
-      ),
-      onTap: () => context.push(RoutePaths.mentorRequests),
-    );
-  }
-}
-
 const _checklistLabels = {
   'about': 'About',
   'expertise': 'Expertise',
@@ -509,8 +541,8 @@ class _Totals extends StatelessWidget {
   }
 }
 
-/// A scope you mentor: its name and type, how many of its learners are
-/// active (a bar), its upcoming sessions and circles.
+/// A scope you mentor: its name and type, how many of its people are active
+/// (a bar), its upcoming sessions and, except for a company, its circles.
 class _ScopeCard extends StatelessWidget {
   const _ScopeCard({required this.scope, this.active = false});
 
@@ -521,6 +553,9 @@ class _ScopeCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final mu = context.mu;
     final m = scope.metrics;
+    // A campus and a company count everyone linked to them, with their leads
+    // and mentors.
+    final who = scope.type == MentorScopeType.igMentor ? 'learners' : 'people';
     return MuSurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -542,7 +577,7 @@ class _ScopeCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${muGrouped(m.activeIgLearners)} of ${muGrouped(m.totalIgLearners)} learners active',
+                  '${muGrouped(m.activeLearners)} of ${muGrouped(m.totalLearners)} $who active',
                   style: mu.text.body,
                 ),
               ),
@@ -550,9 +585,9 @@ class _ScopeCard extends StatelessWidget {
           ),
           const SizedBox(height: MuSpacing.space2),
           MuBar(
-            value: m.totalIgLearners <= 0
+            value: m.totalLearners <= 0
                 ? 0
-                : m.activeIgLearners / m.totalIgLearners,
+                : m.activeLearners / m.totalLearners,
           ),
           const SizedBox(height: MuSpacing.space3),
           Wrap(
@@ -565,36 +600,12 @@ class _ScopeCard extends StatelessWidget {
                     : '${m.upcomingSessions} upcoming sessions',
                 icon: LucideIcons.calendar,
               ),
-              MuPill(
-                m.igLearningCircles == 1
-                    ? '1 circle'
-                    : '${m.igLearningCircles} circles',
-                icon: LucideIcons.users,
-              ),
+              if (m.circles case final circles?)
+                MuPill(
+                  circles == 1 ? '1 circle' : '$circles circles',
+                  icon: LucideIcons.users,
+                ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NoScope extends StatelessWidget {
-  const _NoScope();
-
-  @override
-  Widget build(BuildContext context) {
-    final mu = context.mu;
-    return MuSurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('No mentoring scope yet', style: mu.text.title3),
-          const SizedBox(height: MuSpacing.space1),
-          Text(
-            'An admin assigns the interest group, campus or company you mentor. '
-            'You can create sessions once you have one.',
-            style: mu.text.body.copyWith(color: mu.colors.ink2),
           ),
         ],
       ),

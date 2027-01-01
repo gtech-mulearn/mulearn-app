@@ -1,0 +1,20 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/intern/leaderboard/me/",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/leaderboard/leaderboard_views.py InternLeaderboardMeAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "rank": 2,
+      "karma": 168
+    }
+  }
+}

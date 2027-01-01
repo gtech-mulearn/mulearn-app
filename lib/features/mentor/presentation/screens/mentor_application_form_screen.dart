@@ -244,6 +244,13 @@ class _FormState extends ConsumerState<_Form> {
     });
   }
 
+  /// Its text is another one now. The next try can have the same error, which
+  /// the field shows again only if it was gone.
+  void _clearError(MentorField field) {
+    if (!_errors.containsKey(field)) return;
+    setState(() => _errors = {..._errors}..remove(field));
+  }
+
   static const _backendFields = {
     'mentor_tier': MentorField.tier,
     'org': MentorField.organization,
@@ -362,9 +369,9 @@ class _FormState extends ConsumerState<_Form> {
             hint: 'What you do, what you’ve built, what you can teach',
             help: 'At least ${MentorApplicationDraft.aboutMin} characters.',
             error: _errors[MentorField.about],
+            onChanged: (_) => _clearError(MentorField.about),
             minLines: 3,
             maxLines: 8,
-            maxLength: MentorApplicationDraft.aboutMax,
             textCapitalization: TextCapitalization.sentences,
           ),
           const SizedBox(height: MuSpacing.space4),
@@ -382,6 +389,7 @@ class _FormState extends ConsumerState<_Form> {
             hint: 'What you hope learners get from you',
             help: 'At least ${MentorApplicationDraft.reasonMin} characters.',
             error: _errors[MentorField.reason],
+            onChanged: (_) => _clearError(MentorField.reason),
             minLines: 2,
             maxLines: 6,
             textCapitalization: TextCapitalization.sentences,
@@ -402,6 +410,7 @@ class _FormState extends ConsumerState<_Form> {
             controller: _linkedin,
             hint: 'https://www.linkedin.com/in/you',
             error: _errors[MentorField.linkedin],
+            onChanged: (_) => _clearError(MentorField.linkedin),
             keyboardType: TextInputType.url,
             autofillHints: const [AutofillHints.url],
           ),

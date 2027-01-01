@@ -1,0 +1,107 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/intern/leave/?pageIndex=1&perPage=20&sortBy=-created_at",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/leave/leave_views.py InternLeaveRequestAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "data": [
+        {
+          "id": "leave-wedding",
+          "leave_type": "CASUAL",
+          "start_date": "2027-01-11",
+          "end_date": "2027-01-12",
+          "reason": "My sister’s wedding",
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX",
+            "is_active": true
+          },
+          "status": "PENDING",
+          "review_note": null,
+          "reviewed_by": null,
+          "reviewed_at": null,
+          "created_at": "2026-12-30T05:00:20Z"
+        },
+        {
+          "id": "leave-exam",
+          "leave_type": "EMERGENCY",
+          "start_date": "2026-12-23",
+          "end_date": "2026-12-23",
+          "reason": "Exam moved to this day",
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX",
+            "is_active": true
+          },
+          "status": "CANCELLED",
+          "review_note": null,
+          "reviewed_by": null,
+          "reviewed_at": null,
+          "created_at": "2026-12-17T10:31:40Z"
+        },
+        {
+          "id": "leave-dentist",
+          "leave_type": "SICK",
+          "start_date": "2026-12-21",
+          "end_date": "2026-12-21",
+          "reason": "Dentist",
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX",
+            "is_active": true
+          },
+          "status": "REJECTED",
+          "review_note": "We have the demo that day. Can you move it?",
+          "reviewed_by": {
+            "id": "meera",
+            "full_name": "Meera Nair",
+            "muid": "meera@mulearn"
+          },
+          "reviewed_at": "2026-12-17T10:31:20Z",
+          "created_at": "2026-12-17T10:31:00Z"
+        },
+        {
+          "id": "leave-trip",
+          "leave_type": "CASUAL",
+          "start_date": "2026-12-14",
+          "end_date": "2026-12-15",
+          "reason": "Family trip",
+          "team": {
+            "id": "team-pix",
+            "name": "Pixel Pioneers",
+            "code": "PIX",
+            "is_active": true
+          },
+          "status": "APPROVED",
+          "review_note": "Have fun!",
+          "reviewed_by": {
+            "id": "meera",
+            "full_name": "Meera Nair",
+            "muid": "meera@mulearn"
+          },
+          "reviewed_at": "2026-12-11T06:01:00Z",
+          "created_at": "2026-12-11T06:00:40Z"
+        }
+      ],
+      "pagination": {
+        "count": 4,
+        "totalPages": 1,
+        "isNext": false,
+        "isPrev": false,
+        "nextPage": null
+      }
+    }
+  }
+}

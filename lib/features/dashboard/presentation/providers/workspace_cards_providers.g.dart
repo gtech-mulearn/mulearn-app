@@ -108,3 +108,52 @@ final class CampusHeadlineProvider
 }
 
 String _$campusHeadlineHash() => r'1ac2f3387ec729e23474bc90290a3ade1e273f31';
+
+/// The Home intern card's line; watched only when the intern workspace is
+/// open.
+
+@ProviderFor(internHeadline)
+final internHeadlineProvider = InternHeadlineProvider._();
+
+/// The Home intern card's line; watched only when the intern workspace is
+/// open.
+
+final class InternHeadlineProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<({int karma, String team})>,
+          ({int karma, String team}),
+          FutureOr<({int karma, String team})>
+        >
+    with
+        $FutureModifier<({int karma, String team})>,
+        $FutureProvider<({int karma, String team})> {
+  /// The Home intern card's line; watched only when the intern workspace is
+  /// open.
+  InternHeadlineProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: noRetry,
+        name: r'internHeadlineProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$internHeadlineHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<({int karma, String team})> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<({int karma, String team})> create(Ref ref) {
+    return internHeadline(ref);
+  }
+}
+
+String _$internHeadlineHash() => r'59647cc67d243de5c4d6dfee96522b5c68c4c021';

@@ -107,6 +107,27 @@ void main() {
     },
   );
 
+  testWidgets('the link to a profile holds all of its μID', (tester) async {
+    for (final (muid, path) in [
+      ('anu-1@mulearn', 'anu-1@mulearn'),
+      ('anu#1@mulearn', 'anu%231@mulearn'),
+      ('a?b/c@mulearn', 'a%3Fb%2Fc@mulearn'),
+    ]) {
+      final public = _profile(isPublic: true).copyWith(muid: muid);
+      await tester.pumpWidget(
+        _host([
+          profileControllerProvider.overrideWith(() => _FakeProfile(public)),
+        ], (c) => ShareProfileSheet.show(c, public)),
+      );
+      await tester.tap(find.text('open'));
+      await _settle(tester);
+      final link = 'app.mulearn.org/profile/$path';
+      expect(find.text(link), findsOneWidget);
+      expect(Uri.parse('https://$link').pathSegments, ['profile', muid]);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('socials: names each network, saves what was typed and closes', (
     tester,
   ) async {

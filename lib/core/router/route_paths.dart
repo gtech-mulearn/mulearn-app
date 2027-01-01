@@ -154,6 +154,14 @@ abstract final class RoutePaths {
   static const String mentorSessionDetail = '/mentor/sessions/:id';
   static String mentorSessionDetailPath(String id) => '/mentor/sessions/$id';
 
+  /// The tasks a mentor proposed.
+  static const String mentorTasks = '/mentor/tasks';
+  static const String mentorTaskNew = '/mentor/tasks/new';
+  static const String mentorTask = '/mentor/tasks/:id';
+  static const String mentorTaskEdit = '/mentor/tasks/:id/edit';
+  static String mentorTaskPath(String id) => '/mentor/tasks/$id';
+  static String mentorTaskEditPath(String id) => '/mentor/tasks/$id/edit';
+
   /// A mentor's applications, and the form (open to anyone with the Mentor
   /// role, approved or not: it's how they get approved).
   static const String mentorApplications = '/mentor/applications';
@@ -167,9 +175,65 @@ abstract final class RoutePaths {
   static String mentorApplyTierPath(String tier) =>
       '/mentor/apply?tier=${Uri.encodeQueryComponent(tier)}';
 
+  // --- Intern workspace (intern) ----------------------------------------
+
+  /// The intern workspace's home.
+  static const String intern = '/intern';
+
+  /// The tasks the Lead assigned, one of them, and the form that hands it in.
+  static const String internTasks = '/intern/tasks';
+  static const String internTask = '/intern/tasks/:id';
+  static const String internTaskSubmit = '/intern/tasks/:id/submit';
+  static String internTaskPath(String id) =>
+      '/intern/tasks/${Uri.encodeComponent(id)}';
+  static String internTaskSubmitPath(String id) =>
+      '${internTaskPath(id)}/submit';
+
+  /// The daily timesheets, the form that logs a day, one timesheet, and the
+  /// form that changes it.
+  static const String internTimesheets = '/intern/timesheets';
+  static const String internTimesheetLog = '/intern/timesheets/new';
+  static const String internTimesheet = '/intern/timesheets/:id';
+  static const String internTimesheetEdit = '/intern/timesheets/:id/edit';
+
+  /// The form with a day already picked ("2026-12-31").
+  static String internTimesheetLogPath(String day) =>
+      '$internTimesheetLog?day=${Uri.encodeQueryComponent(day)}';
+  static String internTimesheetPath(String id) =>
+      '/intern/timesheets/${Uri.encodeComponent(id)}';
+  static String internTimesheetEditPath(String id) =>
+      '${internTimesheetPath(id)}/edit';
+
+  /// The requests for leave, the form that asks for some, and one request.
+  static const String internLeaves = '/intern/leave';
+  static const String internLeaveNew = '/intern/leave/new';
+  static const String internLeave = '/intern/leave/:id';
+  static String internLeavePath(String id) =>
+      '$internLeaves/${Uri.encodeComponent(id)}';
+
+  /// The monthly reviews, the form that sends or changes one, and one review.
+  static const String internReviews = '/intern/monthly-review';
+  static const String internReviewWrite = '/intern/monthly-review/write';
+  static const String internReview = '/intern/monthly-review/:id';
+  static String internReviewPath(String id) =>
+      '$internReviews/${Uri.encodeComponent(id)}';
+
+  /// Who works in the intern's team.
+  static const String internTeam = '/intern/team';
+
+  /// The board of all interns.
+  static const String internLeaderboard = '/intern/leaderboard';
+
+  /// What the intern logged, sent and submitted.
+  static const String internActivity = '/intern/activity';
+
+  /// Where the intern's karma came from.
+  static const String internKarma = '/intern/karma';
+
   /// Read-only view of another user's profile by muid.
   static const String publicProfile = '/u/:muid';
-  static String publicProfilePath(String muid) => '/u/$muid';
+  static String publicProfilePath(String muid) =>
+      '/u/${Uri.encodeComponent(muid)}';
 
   /// A college's public page (the dashboard's /dashboard/campus/:id).
   static const String publicCampus = '/campuses/:id';

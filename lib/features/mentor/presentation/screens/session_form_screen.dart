@@ -16,6 +16,7 @@ import 'package:mulearn_app/features/mentor/domain/entities/session_draft.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/session_enums.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/mentor_sessions_controller.dart';
 import 'package:mulearn_app/features/mentor/presentation/providers/persona_controller.dart';
+import 'package:mulearn_app/features/mentor/presentation/widgets/no_scope_card.dart';
 import 'package:mulearn_app/features/mentor/presentation/widgets/session_labels.dart';
 
 /// Create a session, or edit one when [sessionId] is given. An edit changes
@@ -386,20 +387,7 @@ class _SessionFormState extends ConsumerState<_SessionForm> {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         children: [
           if (noTarget)
-            MuSurfaceCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('No mentoring scope yet', style: mu.text.bodyStrong),
-                  const SizedBox(height: MuSpacing.space1),
-                  Text(
-                    'An admin assigns the interest group, campus or company you mentor. '
-                    'You can create sessions once you have one.',
-                    style: mu.text.body.copyWith(color: c.ink2),
-                  ),
-                ],
-              ),
-            )
+            const NoScopeCard()
           else if (_isEdit)
             MuFieldChrome(
               label: 'Where',

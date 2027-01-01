@@ -31,6 +31,7 @@ class ProfileKarmaTab extends ConsumerWidget {
             .value
             ?.completedTasks ??
         const <String>[];
+    final hasKarma = profile.karmaDistribution.any((e) => e.karma > 0);
 
     // A plain column: it lives inside the profile's single scroll.
     return Padding(
@@ -52,7 +53,7 @@ class ProfileKarmaTab extends ConsumerWidget {
               data: (entries) => _Heatmap(entries: entries),
             ),
           ),
-          if (profile.karmaDistribution.any((e) => e.karma > 0))
+          if (hasKarma)
             _Card(
               title: 'Where it comes from',
               child: _Distribution(entries: profile.karmaDistribution),
@@ -70,7 +71,10 @@ class ProfileKarmaTab extends ConsumerWidget {
               error: (_, _) => const SizedBox.shrink(),
               data: (entries) => entries.isEmpty
                   ? Text(
-                      'No karma yet. Finish a task to earn some.',
+                      hasKarma
+                          // The backend keeps that in a list of its own.
+                          ? 'Karma from an internship isn’t listed here.'
+                          : 'No karma yet. Finish a task to earn some.',
                       style: context.mu.text.body,
                     )
                   : _Ledger(entries: entries),
@@ -544,33 +548,43 @@ class _HeatmapSkeleton extends StatelessWidget {
   );
 }
 
-/// Karma by task type as bars scaled to the largest.
-class _Distribution extends StatelessWidget {
+/// Where the karma comes from, as bars scaled to the largest. Every event has
+/// a row of its own, so a long list starts with its largest rows.
+class _Distribution extends StatefulWidget {
   const _Distribution({required this.entries});
 
   final List<KarmaDistributionEntry> entries;
 
   @override
+  State<_Distribution> createState() => _DistributionState();
+}
+
+class _DistributionState extends State<_Distribution> {
+  static const _atFirst = 8;
+
+  bool _all = false;
+
+  @override
   Widget build(BuildContext context) {
     final mu = context.mu;
     final c = mu.colors;
-    final rows = entries.where((e) => e.karma > 0).toList()
+    final rows = widget.entries.where((e) => e.karma > 0).toList()
       ..sort((a, b) => b.karma.compareTo(a.karma));
     final max = rows.first.karma;
     return Column(
       children: [
-        for (final e in rows)
+        for (final e in _all ? rows : rows.take(_atFirst))
           Padding(
             padding: const EdgeInsets.only(bottom: MuSpacing.space3),
             child: Semantics(
-              label: '${e.taskType}, ${muGrouped(e.karma.round())} karma',
+              label: '${e.source}, ${muGrouped(e.karma.round())} karma',
               excludeSemantics: true,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text(e.taskType, style: mu.text.label)),
+                      Expanded(child: Text(e.source, style: mu.text.label)),
                       Text(
                         muGrouped(e.karma.round()),
                         style: mu.text.code.copyWith(
@@ -585,10 +599,9 @@ class _Distribution extends StatelessWidget {
                     child: SizedBox(
                       height: 8,
                       child: Stack(
+                        fit: StackFit.expand,
                         children: [
-                          Positioned.fill(
-                            child: ColoredBox(color: c.surfaceSunk),
-                          ),
+                          ColoredBox(color: c.surfaceSunk),
                           FractionallySizedBox(
                             // Grow from the start edge (the default centres the bar).
                             alignment: AlignmentDirectional.centerStart,
@@ -602,6 +615,12 @@ class _Distribution extends StatelessWidget {
                 ],
               ),
             ),
+          ),
+        if (!_all && rows.length > _atFirst)
+          MuButton(
+            label: 'Show all ${rows.length}',
+            variant: MuButtonVariant.ghost,
+            onPressed: () => setState(() => _all = true),
           ),
       ],
     );

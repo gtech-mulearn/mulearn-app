@@ -48,15 +48,16 @@ const _allowedSignedInExtra = {
 };
 
 /// Role workspaces (Plan 4): `/mentor…`, `/campus…`, `/enabler…`, the
-/// Zonal and District Campus Leads' `/zone…` and `/district…`, and the
-/// Admin workspace's `/admin…`. Access is decided by `WorkspaceGate` on the
-/// screen, not here.
+/// Zonal and District Campus Leads' `/zone…` and `/district…`, the interns'
+/// `/intern…`, and the Admin workspace's `/admin…`. Access is decided by
+/// `WorkspaceGate` on the screen, not here.
 bool _isWorkspace(String path) => const [
   '/mentor',
   '/campus',
   '/enabler',
   '/zone',
   '/district',
+  '/intern',
   '/admin',
 ].any((root) => path == root || path.startsWith('$root/'));
 

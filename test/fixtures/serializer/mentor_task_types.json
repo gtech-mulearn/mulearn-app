@@ -1,0 +1,26 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/task/task-types/",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/task/dash_task_view.py TaskTypesDropDownAPI",
+    "note": "Recorded by running the real view on an empty test database; the rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": [
+      {
+        "id": "type-course",
+        "title": "Course"
+      },
+      {
+        "id": "type-project",
+        "title": "Project"
+      }
+    ]
+  }
+}

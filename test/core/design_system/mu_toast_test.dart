@@ -51,6 +51,40 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a toast replaced on its last frame goes once', (tester) async {
+    const frame = Duration(milliseconds: 16);
+    var n = 0;
+    await tester.pumpWidget(
+      _host((c) => MuToast.show(c, message: 'Toast ${++n}')),
+    );
+    Future<void> showUntilItLeaves() async {
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 4));
+    }
+
+    await showUntilItLeaves();
+    var frames = 0;
+    while (find.text('Toast 1').evaluate().isNotEmpty) {
+      await tester.pump(frame);
+      frames++;
+    }
+
+    await showUntilItLeaves();
+    for (var i = 1; i < frames; i++) {
+      await tester.pump(frame);
+    }
+    expect(find.text('Toast 2'), findsOneWidget);
+    await tester.tap(find.text('go'));
+    await tester.pump(frame);
+    expect(tester.takeException(), isNull);
+    expect(find.text('Toast 2'), findsNothing);
+    expect(find.text('Toast 3'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Toast 3'), findsNothing);
+  });
+
   testWidgets('the action runs and closes the toast', (tester) async {
     var undone = 0;
     await tester.pumpWidget(

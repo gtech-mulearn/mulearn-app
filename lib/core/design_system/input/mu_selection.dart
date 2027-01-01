@@ -491,6 +491,7 @@ class _Row extends StatelessWidget {
     return Semantics(
       container: true,
       label: semantics.$1,
+      hint: subtitle,
       checked: semantics.checked,
       toggled: semantics.toggled,
       enabled: onTap != null,
