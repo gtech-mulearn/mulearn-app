@@ -45,9 +45,7 @@ abstract class InternTimesheetDto with _$InternTimesheetDto {
     day: entryDate ?? (throw FormatException('Timesheet $id has no day')),
     hours: hours ?? 0,
     description: description ?? '',
-    tasks: [
-      for (final json in task) NamedTaskDto.fromJson(json).toDomain(),
-    ],
+    tasks: [for (final json in task) NamedTaskDto.fromJson(json).toDomain()],
     blockers: blockers,
     endOfDayNote: endOfDayNote,
     editReason: editReason,
