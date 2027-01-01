@@ -8,6 +8,7 @@ import 'package:mulearn_app/core/design_system/design_system.dart'
     show MuNavCapsule, MuNavItem, MuSpacing;
 import 'package:mulearn_app/core/design_system/input/mu_button.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
+import 'package:mulearn_app/core/network/api_paths.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/core/utils/external_links.dart';
@@ -25,7 +26,7 @@ import '../../support/fake_secure_storage.dart';
 import '../../support/fixtures.dart';
 
 const _muid = 'qastudentone@mulearn';
-const _earned = '/api/v1/dashboard/achievement/list/user/$_muid/';
+final _earned = ApiPaths.userAchievements(_muid);
 const _eligible = '/api/v1/dashboard/achievement/eligible/';
 const _progress = '/api/v1/dashboard/achievement/progress/';
 const _catalog = '/api/v1/dashboard/achievement/list/';

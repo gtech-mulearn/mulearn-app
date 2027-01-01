@@ -68,6 +68,41 @@ void main() {
       );
     });
 
+    testWidgets('a screen reader hears the label with the field, once, and '
+        'the line under it after it', (tester) async {
+      final handle = tester.ensureSemantics();
+      Future<void> hears(MuTextField field, List<Matcher> stops) async {
+        await tester.pumpWidget(
+          _host(KeyedSubtree(key: UniqueKey(), child: field)),
+        );
+        expect(
+          tester.semantics.simulatedAccessibilityTraversal(),
+          stops,
+          reason: field.label,
+        );
+      }
+
+      await hears(
+        const MuTextField(
+          label: 'Remark',
+          initialValue: 'Nearly done',
+          help: 'Optional.',
+        ),
+        [
+          isSemantics(label: 'Remark', value: 'Nearly done', isTextField: true),
+          isSemantics(label: 'Optional.', isLiveRegion: false),
+        ],
+      );
+      await hears(
+        const MuTextField(label: 'Hours', hint: '7.5', error: 'Add hours.'),
+        [
+          isSemantics(label: 'Hours\n7.5', value: '', isTextField: true),
+          isSemantics(label: 'Add hours.', isLiveRegion: true),
+        ],
+      );
+      handle.dispose();
+    });
+
     testWidgets('a server error shows until the text changes', (tester) async {
       await tester.pumpWidget(
         _host(const MuTextField(label: 'muid', error: 'This muid is taken.')),
@@ -115,12 +150,14 @@ void main() {
       tester,
     ) async {
       String? picked;
+      MuOption? whole;
       await tester.pumpWidget(
         _host(
           MuSelectField(
             label: 'College',
             options: colleges,
             onChanged: (v) => picked = v,
+            onPicked: (o) => whole = o,
           ),
         ),
       );
@@ -135,6 +172,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(picked, 'gec');
+      expect(whole, const MuOption('gec', 'GEC Thrissur'));
       expect(find.text('GEC Thrissur'), findsOneWidget);
     });
 
@@ -247,6 +285,180 @@ void main() {
       expect(form.currentState!.validate(), isFalse);
       await tester.pump();
       expect(find.text('Pick your college to continue.'), findsOneWidget);
+      expect(
+        find.semantics.byLabel(
+          'College, Select, Pick your college to continue.',
+        ),
+        findsOne,
+      );
+    });
+
+    testWidgets('reads its error after what it shows, and is announced when '
+        'one appears', (tester) async {
+      for (final error in [null, '', 'No longer listed.']) {
+        await tester.pumpWidget(
+          _host(
+            Column(
+              children: [
+                MuSelectField(
+                  label: 'College',
+                  options: colleges,
+                  value: 'gec',
+                  onChanged: (_) {},
+                  error: error,
+                ),
+                MuMultiSelectField(
+                  label: 'Colleges',
+                  options: colleges,
+                  selected: colleges.take(2).toList(),
+                  onChanged: (_) {},
+                  error: error,
+                ),
+              ],
+            ),
+          ),
+        );
+        final told = error != null && error.isNotEmpty;
+        for (final field in ['College, GEC Thrissur', 'Colleges, 2 selected']) {
+          expect(
+            find.semantics
+                .byLabel(told ? '$field, $error' : field)
+                .evaluate()
+                .single,
+            isSemantics(isButton: true, isLiveRegion: told, hasTapAction: true),
+          );
+        }
+      }
+    });
+
+    testWidgets('a pick counts when the value changed behind the sheet', (
+      tester,
+    ) async {
+      String? value = 'cet';
+      late StateSetter set;
+      await tester.pumpWidget(
+        _host(
+          StatefulBuilder(
+            builder: (context, setState) {
+              set = setState;
+              return MuSelectField(
+                label: 'College',
+                options: colleges,
+                value: value,
+                onChanged: (v) => setState(() => value = v),
+              );
+            },
+          ),
+        ),
+      );
+      await tester.tap(find.bySemanticsLabel('College, CET Trivandrum'));
+      await tester.pumpAndSettle();
+      set(() => value = null);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('GEC Thrissur'));
+      await tester.pumpAndSettle();
+
+      expect(value, 'gec');
+      expect(find.bySemanticsLabel('College, GEC Thrissur'), findsOneWidget);
+    });
+
+    testWidgets('a field that went away behind its sheet reports nothing', (
+      tester,
+    ) async {
+      final reported = <Object?>[];
+      for (final (label, done, field) in [
+        (
+          'College, Select',
+          null,
+          MuSelectField(
+            label: 'College',
+            options: colleges,
+            onChanged: reported.add,
+            onPicked: reported.add,
+          ),
+        ),
+        (
+          'Colleges, 0 selected',
+          'Done (1 selected)',
+          MuMultiSelectField(
+            label: 'Colleges',
+            options: colleges,
+            selected: const [],
+            onChanged: reported.add,
+          ),
+        ),
+      ]) {
+        await tester.pumpWidget(_host(field));
+        await tester.tap(find.bySemanticsLabel(label));
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(_host(const SizedBox()));
+        await tester.tap(find.text('GEC Thrissur'));
+        await tester.pump();
+        if (done != null) await tester.tap(find.text(done));
+        await tester.pumpAndSettle();
+
+        expect(find.text('GEC Thrissur'), findsNothing, reason: label);
+        expect(reported, isEmpty, reason: label);
+      }
+    });
+
+    // The keyboard of the sheet's search can push the field that far away.
+    testWidgets('in a lazy list, a pick counts though the field scrolled away '
+        'behind its sheet', (tester) async {
+      final reported = <Object?>[];
+      for (final (label, done, field, pick) in [
+        (
+          'College, Select',
+          null,
+          MuSelectField(
+            label: 'College',
+            options: colleges,
+            onChanged: reported.add,
+          ),
+          'gec',
+        ),
+        (
+          'Colleges, 0 selected',
+          'Done (1 selected)',
+          MuMultiSelectField(
+            label: 'Colleges',
+            options: colleges,
+            selected: const [],
+            onChanged: reported.addAll,
+          ),
+          const MuOption('gec', 'GEC Thrissur'),
+        ),
+      ]) {
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey(label),
+            home: Scaffold(
+              body: ListView(
+                controller: scroll,
+                children: [field, const SizedBox(height: 5000)],
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.bySemanticsLabel(label));
+        await tester.pumpAndSettle();
+        scroll.jumpTo(3000);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('GEC Thrissur'));
+        await tester.pump();
+        if (done != null) await tester.tap(find.text(done));
+        await tester.pumpAndSettle();
+
+        expect(reported, [pick], reason: label);
+        expect(
+          find.byWidget(field, skipOffstage: false),
+          findsNothing,
+          reason: '$label: kept only while its sheet is open',
+        );
+        reported.clear();
+      }
     });
   });
 
@@ -299,6 +511,39 @@ void main() {
       expect(
         tester.getSemantics(find.bySemanticsLabel('Task reviews')),
         isSemantics(isToggled: true),
+      );
+    });
+
+    testWidgets('a screen reader hears a row’s second line too', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          Column(
+            children: [
+              MuCheckboxTile(
+                label: 'Build the search page',
+                subtitle: 'Due today',
+                value: true,
+                onChanged: (_) {},
+              ),
+              MuSwitchTile(
+                label: 'Reminders',
+                subtitle: 'An hour before',
+                value: false,
+                onChanged: (_) {},
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Build the search page')),
+        isSemantics(hint: 'Due today', isChecked: true),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Reminders')),
+        isSemantics(hint: 'An hour before', isToggled: false),
       );
     });
 

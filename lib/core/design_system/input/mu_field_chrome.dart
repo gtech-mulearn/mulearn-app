@@ -19,6 +19,7 @@ class MuFieldChrome extends StatelessWidget {
     this.readOnly = false,
     this.enabled = true,
     this.multiline = false,
+    this.childIsField = false,
     this.trailing,
     this.onTap,
     super.key,
@@ -42,6 +43,10 @@ class MuFieldChrome extends StatelessWidget {
 
   /// Grows with its text instead of staying 56 tall.
   final bool multiline;
+
+  /// Whether the [child] is a field to a screen reader by itself, one that says
+  /// the [label] and takes a tap: then the frame adds neither.
+  final bool childIsField;
 
   /// Inside the box, at the end.
   final Widget? trailing;
@@ -99,21 +104,52 @@ class MuFieldChrome extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label, style: mu.text.label.copyWith(color: c.ink2)),
+          ExcludeSemantics(
+            excluding: childIsField,
+            child: Text(label, style: mu.text.label.copyWith(color: c.ink2)),
+          ),
           const SizedBox(height: 6),
           if (onTap == null)
             box
           else
             GestureDetector(
               behavior: HitTestBehavior.translucent,
+              excludeFromSemantics: childIsField,
               onTap: onTap,
               child: box,
             ),
-          if (hasError) ...[
-            const SizedBox(height: 6),
-            Semantics(
-              liveRegion: true,
-              child: Row(
+          MuFieldNote(help: help, error: error),
+        ],
+      ),
+    );
+  }
+}
+
+/// The line under a field: [error], how to fix it, or else [help]. Takes no
+/// room when there is neither.
+class MuFieldNote extends StatelessWidget {
+  /// The line under a field.
+  const MuFieldNote({this.help, this.error, super.key});
+
+  final String? help;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final mu = context.mu;
+    final c = mu.colors;
+    final error = this.error ?? '';
+    final help = this.help ?? '';
+    if (error.isEmpty && help.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Semantics(
+        // A stop of its own, after the field.
+        container: true,
+        liveRegion: error.isNotEmpty,
+        child: error.isEmpty
+            ? Text(help, style: mu.text.caption.copyWith(color: c.ink3))
+            : Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
@@ -127,7 +163,7 @@ class MuFieldChrome extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      error!,
+                      error,
                       style: mu.text.caption.copyWith(
                         color: c.danger,
                         fontWeight: FontWeight.w600,
@@ -136,12 +172,6 @@ class MuFieldChrome extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
-          ] else if (help != null && help!.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(help!, style: mu.text.caption.copyWith(color: c.ink3)),
-          ],
-        ],
       ),
     );
   }

@@ -49,6 +49,8 @@ List<(String, Color, Color)> _markPairs(MuPalette p) => [
   ('focusRing/chalk', p.focusRing, p.chalk),
   ('focusRing/surface', p.focusRing, p.surface),
   ('cobalt/chalk', p.cobalt, p.chalk),
+  // The outline of a day that can be done now.
+  ('cobalt/surface (open day)', p.cobalt, p.surface),
   // The outline on a selected chip, segment or day.
   ('ink2/chalk (selected outline)', p.ink2, p.chalk),
   ('ink2/surface (selected outline)', p.ink2, p.surface),

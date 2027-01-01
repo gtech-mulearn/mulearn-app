@@ -36,9 +36,10 @@ The official μLearn mobile app, built with Flutter. It's the mobile companion t
 
 **Role workspaces** (for members who hold the role)
 
-- **Mentor** — sessions, student requests, availability, attendance
+- **Mentor** — sessions, student requests, availability, attendance, task requests
 - **Campus Lead** — campus overview with charts, students, groups, approvals
 - **Enabler** — campuses and notes
+- **Intern** — timesheets, tasks, monthly reviews, leave, team, leaderboard, karma history and activity
 
 The UI is built on the μLearn mobile design system in `lib/core/design_system/` (tokens, components and patterns; see [`docs/rules.md` §8](docs/rules.md)).
 

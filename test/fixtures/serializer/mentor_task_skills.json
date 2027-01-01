@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/skill/dropdown/",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/skill/skill_views.py SkillDropdownAPI",
+    "note": "Recorded by running the real view on an empty test database; the rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": [
+      {
+        "id": "skill-dart",
+        "name": "Dart",
+        "code": "DART"
+      },
+      {
+        "id": "skill-flutter",
+        "name": "Flutter",
+        "code": "FLUTTER"
+      }
+    ]
+  }
+}

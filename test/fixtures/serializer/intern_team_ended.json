@@ -1,0 +1,19 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/intern/team/members/",
+    "status": 400,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/team/team_views.py InternTeamMembersAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up."
+  },
+  "body": {
+    "hasError": true,
+    "statusCode": 400,
+    "message": {
+      "general": [
+        "Your internship ended on 05 Jan 2027."
+      ]
+    },
+    "response": {}
+  }
+}

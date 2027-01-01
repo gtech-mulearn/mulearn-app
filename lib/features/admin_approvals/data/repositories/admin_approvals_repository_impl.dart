@@ -132,42 +132,7 @@ class AdminApprovalsRepositoryImpl implements AdminApprovalsRepository {
     try {
       return await action();
     } on DioException catch (e) {
-      throw _apiError(e);
-    }
-  }
-
-  /// [ApiException.fromDioException], except that `organisation/verify/`
-  /// puts its serializer's errors in `message.general` as an object
-  /// (`CustomResponse(general_message=serializer.errors)`), which would read
-  /// as `{org_id: [...]}`; this keeps the messages and drops the shape.
-  static ApiException _apiError(DioException e) {
-    final error = ApiException.fromDioException(e);
-    final data = e.response?.data;
-    final message = data is Map<String, dynamic> ? data['message'] : null;
-    final general = message is Map ? message['general'] : null;
-    if (general is List && general.any((g) => g is Map)) {
-      final lines = [for (final g in general) ..._leaves(g)];
-      if (lines.isNotEmpty) {
-        return ApiException(
-          message: lines.join('\n'),
-          statusCode: error.statusCode,
-        );
-      }
-    }
-    return error;
-  }
-
-  static Iterable<String> _leaves(Object? node) sync* {
-    if (node is String && node.trim().isNotEmpty) yield node.trim();
-    if (node is List) {
-      for (final n in node) {
-        yield* _leaves(n);
-      }
-    }
-    if (node is Map) {
-      for (final n in node.values) {
-        yield* _leaves(n);
-      }
+      throw ApiException.fromDioException(e);
     }
   }
 }

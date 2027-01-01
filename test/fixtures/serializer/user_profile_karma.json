@@ -1,0 +1,114 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/profile/user-profile/",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/profile/profile_serializer.py get_karma_breakdown",
+    "note": "user_profile_intern with karma of every kind: karma_distribution recorded by running the real function on an empty test database, karma is its sum; the people and rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "id": "arjun",
+      "joined": "2026-11-12T10:48:41Z",
+      "full_name": "Arjun Menon",
+      "gender": null,
+      "muid": "arjun@mulearn",
+      "roles": [
+        "Intern",
+        "Student"
+      ],
+      "role_verification": [
+        {
+          "role": "Student",
+          "is_verified": true
+        },
+        {
+          "role": "Intern",
+          "is_verified": true
+        }
+      ],
+      "lead_enabler_verified": false,
+      "college_id": "ad3a3793-d780-4ec1-b03e-fac92e0faa0d",
+      "college_code": "SJC",
+      "org_district_id": "ac9927a2-c1ea-4b50-8eef-2b702dc232b4",
+      "karma": 1318,
+      "rank": 1,
+      "karma_distribution": {
+        "events": [
+          {
+            "event_id": "event-hack",
+            "event_title": "Campus Hackathon",
+            "event_type": "hackathon",
+            "karma": 500
+          },
+          {
+            "event_id": "event-talk",
+            "event_title": "Open Source Evening",
+            "event_type": "tech_talk",
+            "karma": 50
+          }
+        ],
+        "ig": [
+          {
+            "ig_id": "ig-web",
+            "ig_name": "Web Development",
+            "ig_code": "WEB",
+            "karma": 300
+          },
+          {
+            "ig_id": "ig-ai",
+            "ig_name": "Artificial Intelligence",
+            "ig_code": "AI",
+            "karma": 150
+          }
+        ],
+        "intern": {
+          "karma": 208
+        },
+        "general": [
+          {
+            "category": "Foundation",
+            "karma": 120
+          },
+          {
+            "category": "Community",
+            "karma": 20
+          },
+          {
+            "category": "Correction",
+            "karma": -30
+          }
+        ],
+        "level": [
+          {
+            "level_id": "level-2",
+            "level_name": "lvl2",
+            "karma": 550
+          },
+          {
+            "level_id": "level-1",
+            "level_name": "lvl1",
+            "karma": 420
+          },
+          {
+            "level_id": null,
+            "level_name": null,
+            "karma": 180
+          }
+        ]
+      },
+      "level": "lvl1",
+      "grit": 100,
+      "profile_pic": null,
+      "cover_pic": null,
+      "interest_groups": [],
+      "is_public": false,
+      "percentile": 100.0
+    }
+  }
+}

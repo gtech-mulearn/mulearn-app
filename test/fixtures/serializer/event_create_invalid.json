@@ -1,0 +1,22 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "POST /api/v1/dashboard/events/manage/ with {\"title\": \"\", \"event_scope\" and the dates missing}",
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/events/manage_views.py ManageEventListCreateAPI.post (CustomResponse(general_message=serializer.errors)); api/dashboard/events/serializers.py EventWriteSerializer; utils/response.py CustomResponse",
+    "note": "Printed by running EventWriteSerializer and CustomResponse themselves, not written by hand. About 40 backend views answer in this shape."
+  },
+  "body": {
+    "hasError": true,
+    "statusCode": 400,
+    "message": {
+      "general": [
+        {
+          "title": ["This field may not be blank."],
+          "start_datetime": ["This field is required."],
+          "end_datetime": ["This field is required."]
+        }
+      ]
+    },
+    "response": {}
+  }
+}

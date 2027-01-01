@@ -1,0 +1,38 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/mentor/overview/",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/mentor/mentor_views.py MentorOverviewAPI; dash_mentor_helper.py get_mentor_overview",
+    "note": "Answer of the real view to a real request, on an in-memory database with made-up rows; not written by hand. A Company Mentor."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": [
+        "Mentor dashboard fetched successfully."
+      ]
+    },
+    "response": {
+      "scopes": [
+        {
+          "scope_type": "COMPANY_MENTOR",
+          "scope_id": "org-company",
+          "scope_name": "Test Company",
+          "metrics": {
+            "total_assigned_learners": 4,
+            "active_learners": 1,
+            "inactive_learners": 3,
+            "gigs_tasks": 0,
+            "pending_appraisals": 0,
+            "completed_appraisals": 0,
+            "upcoming_sessions": 0,
+            "completed_sessions": 0,
+            "open_opportunities": 0
+          }
+        }
+      ]
+    }
+  }
+}

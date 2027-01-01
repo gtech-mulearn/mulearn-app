@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/session_enums.dart';
 import 'package:mulearn_app/features/mentor/presentation/screens/mentor_session_detail_screen.dart';
+import 'package:mulearn_app/features/mentor/presentation/widgets/no_scope_card.dart';
 
 import '../../support/fake_http_adapter.dart';
 import '../../support/fixtures.dart';
@@ -268,7 +269,7 @@ void main() {
         FakeResponse(200, okEnvelope({'scopes': <Object>[]}));
     await pumpMentor(tester, adapter, '/mentor/sessions/new');
 
-    expect(find.text('No mentoring scope yet'), findsOneWidget);
+    expect(find.byType(NoScopeCard), findsOneWidget);
     expect(
       tester
           .widget<MuButton>(find.widgetWithText(MuButton, 'Create session'))

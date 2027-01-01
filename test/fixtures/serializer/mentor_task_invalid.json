@@ -1,0 +1,35 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "POST /api/v1/dashboard/mentor/tasks/",
+    "status": 400,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/mentor/task_serializers.py MentorTaskCreateSerializer",
+    "note": "Recorded by running the real view: what each refused field answers."
+  },
+  "body": {
+    "hasError": true,
+    "statusCode": 400,
+    "message": {
+      "general": [],
+      "hashtag": [
+        "hashtag must start with '#'"
+      ],
+      "title": [
+        "Value contains disallowed HTML/script content."
+      ],
+      "description": [
+        "Value contains disallowed HTML/script content."
+      ],
+      "type": [
+        "Invalid pk \"nope\" - object does not exist."
+      ],
+      "level": [
+        "Invalid pk \"nope\" - object does not exist."
+      ],
+      "ig": [
+        "You are not assigned as a mentor for this Interest Group."
+      ]
+    },
+    "response": {}
+  }
+}

@@ -60,20 +60,20 @@ abstract final class ApiPaths {
   /// `GET` — another user's profile by muid. Same shape as [userProfile].
   /// Confirmed live.
   static String publicUserProfile(String muid) =>
-      '/api/v1/dashboard/profile/user-profile/$muid/';
+      '/api/v1/dashboard/profile/user-profile/${Uri.encodeComponent(muid)}/';
 
   /// `GET` — another user's activity log by muid. Same shape as [userLog].
   static String publicUserLog(String muid) =>
-      '/api/v1/dashboard/profile/user-log/$muid/';
+      '/api/v1/dashboard/profile/user-log/${Uri.encodeComponent(muid)}/';
 
   /// `GET` — another user's level progress by muid. Same shape as
   /// [userLevels].
   static String publicUserLevels(String muid) =>
-      '/api/v1/dashboard/profile/get-user-levels/$muid/';
+      '/api/v1/dashboard/profile/get-user-levels/${Uri.encodeComponent(muid)}/';
 
   /// `GET` — another user's social links by muid. Same shape as [socials].
   static String publicSocials(String muid) =>
-      '/api/v1/dashboard/profile/socials/$muid/';
+      '/api/v1/dashboard/profile/socials/${Uri.encodeComponent(muid)}/';
 
   /// `GET` pre-fill payload for the edit-profile form; `PATCH` to save it —
   /// same path, different verb. Confirmed live: `{full_name, email, mobile,
@@ -185,11 +185,12 @@ abstract final class ApiPaths {
 
   /// `GET` — badges (completed TFP task titles) for [muid]. Confirmed live —
   /// no trailing slash, unlike almost every other endpoint here.
-  static String badges(String muid) => '/api/v1/dashboard/profile/badges/$muid';
+  static String badges(String muid) =>
+      '/api/v1/dashboard/profile/badges/${Uri.encodeComponent(muid)}';
 
   /// `GET` — a user's earned achievements by [muid].
   static String userAchievements(String muid) =>
-      '/api/v1/dashboard/achievement/list/user/$muid/';
+      '/api/v1/dashboard/achievement/list/user/${Uri.encodeComponent(muid)}/';
 
   /// `GET` — achievements the signed-in user can claim now.
   static const String achievementEligible =
@@ -222,7 +223,7 @@ abstract final class ApiPaths {
 
   /// `GET` — DIDs already connected/verified for [muid] via QSeverse.
   static String qseverseConnectedUsers(String muid) =>
-      '/api/v1/integrations/qseverse/connected-users/search?key=muid&value=$muid';
+      '/api/v1/integrations/qseverse/connected-users/search?key=muid&value=${Uri.encodeComponent(muid)}';
 
   // --- Search — confirmed live (rules.md §3/§9) ---
 
@@ -573,6 +574,110 @@ abstract final class MentorPaths {
 
   /// `GET` → `[{id, name}]`: the interest groups the mentor can use.
   static const String igDropdown = '$_base/tasks/ig-dropdown/';
+}
+
+// --- Intern workspace — `api/dashboard/intern/urls.py` ---
+
+/// Intern endpoints, each `role_required([Intern])`: the role must be held
+/// and verified. One that names an item answers 400, not 404, when it isn't
+/// there or isn't the caller's.
+abstract final class InternPaths {
+  const InternPaths._();
+
+  static const String _base = '/api/v1/dashboard/intern';
+
+  /// `GET` (`InternOverviewStatusAPI`) → `{team: {id, name, code}, status,
+  /// join_date, total_intern_karma, completed_tasks, total_interns}`; 400
+  /// "Not an intern." for someone in no team.
+  static const String status = '$_base/overview/status/';
+
+  /// `GET ?all&search&sortBy&pageIndex&perPage` (`InternTaskMineAPI`) →
+  /// `{data, pagination}`: the caller's tasks. Without `all=true` those of
+  /// earlier teams are left out. `search` looks in the title and the status.
+  static const String tasks = '$_base/tasks/mine/';
+
+  /// `PATCH {status?, output_link?, late_reason?}` (`InternTaskSubmitAPI`):
+  /// moves one of the caller's tasks, hands it in or changes what was handed
+  /// in. Answers with a message only; 400 for whatever isn't allowed.
+  static String task(String id) => '$_base/tasks/${Uri.encodeComponent(id)}/';
+
+  /// `GET` one of the caller's tasks (`InternTaskDetailAPI`); 400 when there
+  /// is none.
+  static String taskDetail(String id) => '${task(id)}detail/';
+
+  /// `GET ?scope&search&sortBy&pageIndex&perPage` (`InternTimesheetAPI`) →
+  /// `{data, pagination}`: the caller's timesheets. `scope=all` has those of
+  /// earlier teams too; `search` looks in the day, "2026-12" for a month.
+  /// `POST {entry_date, hours, description, task?: [{task_id, status,
+  /// remark?}], blockers?, end_of_day_note?}` logs today or yesterday. It
+  /// answers with a message only; 409 when the day has one already.
+  static const String timesheets = '$_base/timesheets/';
+
+  /// `GET` one of the caller's timesheets; 400 when there is none.
+  /// `PATCH {hours?, description?, blockers?, end_of_day_note?, edit_reason}`
+  /// changes it until the end of the second day after its own.
+  static String timesheet(String id) =>
+      '$timesheets${Uri.encodeComponent(id)}/';
+
+  /// `GET` (`InternTimesheetPrefillAPI`) → `{tasks: [{task_id, title, status,
+  /// deadline, output_link, …}], on_leave}`: this week's tasks; 400 with the
+  /// reason for someone who can't log anything.
+  static const String timesheetPrefill = '${timesheets}prefill/';
+
+  /// `GET ?search&sortBy&pageIndex&perPage` (`InternLeaveRequestAPI`) →
+  /// `{data, pagination}`: what the caller asked for. `search` looks in the
+  /// type and the status.
+  /// `POST {leave_type, start_date, end_date, reason}` asks for leave.
+  /// Answers with a message only.
+  static const String leave = '$_base/leave/';
+
+  /// `GET` one of the caller's requests; 400 when there is none.
+  /// `PATCH {action: "cancel"}` takes it back while it is pending.
+  static String leaveRequest(String id) => '$leave${Uri.encodeComponent(id)}/';
+
+  /// `GET` (`InternLeaveBalanceAPI`) → `{SICK: {used}, CASUAL: {used},
+  /// EMERGENCY: {used}}`: the days approved so far.
+  static const String leaveBalance = '${leave}balance/';
+
+  /// `GET ?pageIndex&perPage` (`InternMonthlyReviewAPI`) → `{data,
+  /// pagination}`: the caller's reviews, the latest month first.
+  /// `POST {rating?, learnings?, challenges_faced?, next_month_plan?,
+  /// monthly_review?, blockers?, suggestions?}` sends the review of the month
+  /// that is open, or replaces a rejected one; 409 when there is another.
+  static const String reviews = '$_base/monthly-reviews/';
+
+  /// `GET` one of the caller's reviews; 400 when there is none. `PATCH` with
+  /// the fields of the `POST` changes it while it is pending and its month is
+  /// open.
+  static String review(String id) => '$reviews${Uri.encodeComponent(id)}/';
+
+  /// `GET` (`InternMonthlyReviewPrefillAPI`) → `{year, month, opens_on,
+  /// closes_on, window_open, existing_review: {id, status, review_note}?,
+  /// leave_days, tasks}`: the month that is open for review, or else the next
+  /// one.
+  static const String reviewPrefill = '${reviews}prefill/';
+
+  /// `GET ?search&sortBy&pageIndex&perPage` (`InternTeamMembersAPI`) →
+  /// `{team: {id, name, code}, data, pagination}`: who works in the caller's
+  /// team, themselves too. `search` looks in the name and the μID; 400 with
+  /// the reason for someone who isn't working in one.
+  static const String teamMembers = '$_base/team/members/';
+
+  /// `GET ?page&page_size` (`InternLeaderboardAPI`) → `{data, pagination}`:
+  /// everyone who works in a team now, the most intern karma first. Pages are
+  /// asked for in another way than those of the lists above.
+  static const String leaderboard = '$_base/leaderboard/';
+
+  /// `GET` (`InternLeaderboardMeAPI`) → `{rank, karma}`: the caller's place on
+  /// the board; 400 for someone who isn't on it.
+  static const String ownRank = '${leaderboard}me/';
+
+  /// `GET ?search&sortBy&pageIndex&perPage` (`InternOverviewActivityAPI`) →
+  /// `{pending_appraisal: [{task_id, task_title, pending_karma,
+  /// submitted_at}], data: [{id, task_title, hashtag, source, karma,
+  /// created_at}], pagination}`: what counted for the caller's karma. Each
+  /// page has all the tasks that wait for an Appraiser.
+  static const String karma = '$_base/overview/activity/';
 }
 
 // --- Campus workspace — `api/dashboard/campus/urls.py` (Plan 4) ---

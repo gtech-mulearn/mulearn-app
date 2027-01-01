@@ -3,13 +3,8 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mulearn_app/core/design_system/design_system.dart';
 import 'package:mulearn_app/core/utils/count_format.dart';
 import 'package:mulearn_app/core/utils/date_format.dart';
+import 'package:mulearn_app/core/utils/first_line.dart';
 import 'package:mulearn_app/features/error_log/domain/entities/error_log_entry.dart';
-
-/// The first line of [text], cut to [max] characters.
-String firstLine(String? text, {int max = 140}) {
-  final line = (text ?? '').trim().split('\n').first.trim();
-  return line.length <= max ? line : '${line.substring(0, max).trimRight()}…';
-}
 
 /// One error in the log: its type and message, the request it broke and
 /// when it last happened, and how many times it has.

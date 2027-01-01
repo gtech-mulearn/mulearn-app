@@ -1,0 +1,22 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "PATCH /api/v1/dashboard/intern/leave/leave-new/",
+    "status": 400,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/leave/leave_views.py InternLeaveRequestAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up.",
+    "sent": {
+      "action": "cancel"
+    }
+  },
+  "body": {
+    "hasError": true,
+    "statusCode": 400,
+    "message": {
+      "general": [
+        "Pending leave request not found."
+      ]
+    },
+    "response": {}
+  }
+}

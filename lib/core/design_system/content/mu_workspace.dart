@@ -1,6 +1,6 @@
 /// Building blocks for the role workspaces (campus, enabler, mentor):
 /// the page frame, section eyebrows with an action, stat tiles, bars and
-/// labelled bar lists, surface cards, empty lines and rank discs.
+/// labelled bar lists, surface cards, facts, empty lines and rank discs.
 library;
 
 import 'package:flutter/material.dart';
@@ -254,6 +254,32 @@ class MuSurfaceCard extends StatelessWidget {
     ),
     child: child,
   );
+}
+
+/// A label over its value, for a card of details.
+class MuFact extends StatelessWidget {
+  const MuFact(this.label, this.value, {super.key});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final mu = context.mu;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: MuSpacing.space2),
+      child: MergeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: mu.text.caption),
+            const SizedBox(height: 2),
+            Text(value, style: mu.text.body),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// A muted line for an empty section.

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter_riverpod/misc.dart' show KeepAliveLink;
+import 'package:mulearn_app/core/auth/app_auth_controller.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -31,11 +32,26 @@ class RecentResults {
   }
 
   void _remove(KeepAliveLink link) => _links.remove(link);
+
+  void _releaseAll() {
+    while (_links.isNotEmpty) {
+      _links.removeFirst().close();
+    }
+  }
 }
 
-/// The app-wide [RecentResults].
+/// The app-wide [RecentResults]. Signing in or out empties it, so nothing
+/// kept for one account shows up for the next.
 @Riverpod(keepAlive: true)
-RecentResults recentResults(Ref ref) => RecentResults();
+RecentResults recentResults(Ref ref) {
+  final recent = RecentResults();
+  ref.listen(appAuthControllerProvider, (before, now) {
+    // Null while the app still finds out, at launch, who is signed in.
+    final was = before?.value;
+    if (was != null && was != now.value) recent._releaseAll();
+  });
+  return recent;
+}
 
 /// Keeps a search provider's result in memory for a while; see [RecentResults].
 extension KeepRecentResults on Ref {

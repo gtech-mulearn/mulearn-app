@@ -219,14 +219,17 @@ class _GroupPageState extends ConsumerState<_GroupPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _Fact('Resource link', group.resource ?? 'Not set'),
-                  _Fact('Office hours', group.officeHours ?? 'Not set'),
-                  _Fact('Leads', _names(group.leads)),
-                  _Fact('Mentors', _names(group.mentors)),
+                  MuFact('Resource link', group.resource ?? 'Not set'),
+                  MuFact('Office hours', group.officeHours ?? 'Not set'),
+                  MuFact('Leads', _names(group.leads)),
+                  MuFact('Mentors', _names(group.mentors)),
                   if (group.createdAt != null || group.createdBy != null)
-                    _Fact('Created', changed(group.createdAt, group.createdBy)),
+                    MuFact(
+                      'Created',
+                      changed(group.createdAt, group.createdBy),
+                    ),
                   if (group.updatedAt != null || group.updatedBy != null)
-                    _Fact(
+                    MuFact(
                       'Last changed',
                       changed(group.updatedAt, group.updatedBy),
                     ),
@@ -252,30 +255,4 @@ class _GroupPageState extends ConsumerState<_GroupPage> {
       at.year != now.year && now.difference(at).inDays > 1
       ? '${formatDay(at)} ${at.year}'
       : formatAgo(at, now);
-}
-
-/// A label over its value.
-class _Fact extends StatelessWidget {
-  const _Fact(this.label, this.value);
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final mu = context.mu;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: MuSpacing.space2),
-      child: MergeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: mu.text.caption),
-            const SizedBox(height: 2),
-            Text(value, style: mu.text.body),
-          ],
-        ),
-      ),
-    );
-  }
 }

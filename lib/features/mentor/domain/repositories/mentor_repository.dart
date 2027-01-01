@@ -15,7 +15,7 @@ typedef SessionPage = ({List<MentorSession> items, bool hasNext, int count});
 
 /// The mentor workspace (`api/dashboard/mentor/`). Throws `ApiException`.
 abstract interface class MentorRepository {
-  /// `overview/` → the mentor's scopes.
+  /// `overview/` → the mentor's scopes; empty when they have none.
   Future<List<MentorScope>> getOverview();
 
   Future<MentorAnalytics> getAnalytics();
@@ -50,10 +50,8 @@ abstract interface class MentorRepository {
   Future<List<IgOption>> getMentorIgs();
 
   /// `session/participant/list/<id>/`, page by page.
-  Future<({List<SessionParticipant> items, bool hasNext, int count})> getParticipants(
-    String sessionId, {
-    required int pageIndex,
-  });
+  Future<({List<SessionParticipant> items, bool hasNext, int count})>
+  getParticipants(String sessionId, {required int pageIndex});
 
   /// `session/participant/update/<link_id>/`: sends only what's given.
   Future<String> updateParticipant(
@@ -70,7 +68,8 @@ abstract interface class MentorRepository {
   Future<String> completeSession(String id);
 
   /// Learners' requests in the mentor's scopes, page by page.
-  Future<({List<StudentSessionRequest> items, bool hasNext, int count})> getStudentRequests({required int pageIndex});
+  Future<({List<StudentSessionRequest> items, bool hasNext, int count})>
+  getStudentRequests({required int pageIndex});
 
   /// Approves or rejects a request with [body] (see `verifyBody`).
   Future<String> answerRequest(String id, Map<String, Object?> body);

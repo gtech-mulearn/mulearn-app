@@ -32,6 +32,11 @@ abstract class WorkspaceAccess with _$WorkspaceAccess {
     @Default(WorkspaceState.hidden) WorkspaceState zonal,
     @Default(WorkspaceState.hidden) WorkspaceState district,
 
+    /// The intern workspace: tasks, timesheets, leave and monthly reviews,
+    /// open once the Intern role is verified (backend
+    /// `role_required([Intern])` on `intern/`).
+    @Default(WorkspaceState.hidden) WorkspaceState intern,
+
     /// Campus Lead or Lead Enabler held **and** verified: start, edit and
     /// remove the campus's IG chapters (backend `role_required([Campus Lead,
     /// Lead Enabler])` on `ig-chapters/`).
@@ -149,6 +154,7 @@ const _verifiedRoles = [
   ..._campusRoles,
   RoleTitles.zonalCampusLead,
   RoleTitles.districtCampusLead,
+  RoleTitles.intern,
   ..._adminRoles,
 ];
 
@@ -161,8 +167,8 @@ const _verifiedRoles = [
 /// pending workspace says so instead of failing screens. REJECTED and
 /// GRANT_REVOKED show nothing: "awaiting admin approval" would be untrue.
 ///
-/// Campus and regional (Zonal / District Campus Lead) roles: open when a
-/// held role is verified in [roleVerified] (lower-case titles, as the
+/// Campus, regional (Zonal / District Campus Lead) and Intern roles: open
+/// when a held role is verified in [roleVerified] (lower-case titles, as the
 /// dashboard compares them), pending otherwise.
 WorkspaceAccess deriveWorkspaceAccess({
   required List<String> roles,
@@ -242,6 +248,7 @@ WorkspaceAccess deriveWorkspaceAccess({
     enablerCampuses: roleState(_enablerRoles),
     zonal: roleState(const [RoleTitles.zonalCampusLead]),
     district: roleState(const [RoleTitles.districtCampusLead]),
+    intern: roleState(const [RoleTitles.intern]),
     campusLead:
         roles.contains(RoleTitles.campusLead) &&
         verified(RoleTitles.campusLead),

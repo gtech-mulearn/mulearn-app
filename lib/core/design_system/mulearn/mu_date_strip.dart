@@ -1,33 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:mulearn_app/core/design_system/foundation/mu_day_names.dart';
 import 'package:mulearn_app/core/design_system/input/mu_focus_ring.dart';
 import 'package:mulearn_app/core/design_system/theme/mu_theme.dart';
 import 'package:mulearn_app/core/design_system/tokens/mu_tokens.g.dart';
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const _weekdaysLong = [
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
-  'Saturday',
-  'Sunday',
-];
-const _monthsLong = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -230,7 +208,7 @@ class _MuDateStripState extends State<MuDateStrip> {
     final past = day.isBefore(today);
     final count = widget.counts[day] ?? 0;
     final label = [
-      '${_weekdaysLong[day.weekday - 1]} ${day.day} ${_monthsLong[day.month - 1]}',
+      muDayName(day),
       if (day == today) 'today',
       if (count == 1) '1 item' else if (count > 1) '$count items',
     ].join(', ');

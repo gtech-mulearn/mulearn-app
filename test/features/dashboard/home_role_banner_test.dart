@@ -236,6 +236,23 @@ void main() {
     },
   );
 
+  testWidgets('Home names an unverified Intern, and opens no intern door', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      adapterFor(
+        userInfo: 'serializer/user_info_intern',
+        profile: 'serializer/user_profile_intern',
+        verified: const {'Intern': false},
+      ),
+      const HomeScreen(),
+    );
+
+    expect(find.text('Intern account pending verification'), findsOneWidget);
+    expect(find.text('Intern workspace'), findsNothing);
+  });
+
   testWidgets('Home opens the district for a verified District Campus Lead', (
     tester,
   ) async {

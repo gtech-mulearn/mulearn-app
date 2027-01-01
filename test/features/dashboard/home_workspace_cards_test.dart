@@ -19,6 +19,7 @@ import '../../support/fake_secure_storage.dart';
 import '../../support/fixtures.dart';
 
 const _overview = 'GET /api/v1/dashboard/mentor/overview/';
+const _internStatus = 'GET /api/v1/dashboard/intern/overview/status/';
 
 /// Plan 4, Task 2 (UX-01): role workspaces open from Home and Profile, not
 /// new tabs (spec §8.2 item 5).
@@ -45,6 +46,8 @@ void main() {
     _overview: (_) => FakeResponse(200, loadFixture('dev/mentor_overview')),
     'GET /api/v1/dashboard/campus/home-summary/': (_) =>
         FakeResponse(200, loadFixture('dev/campus_home_summary')),
+    _internStatus: (_) =>
+        FakeResponse(200, loadFixture('serializer/intern_status')),
     'GET /api/v1/notification/unread-count/': (_) => const FakeResponse(200, {
       'hasError': false,
       'statusCode': 200,
@@ -73,6 +76,7 @@ void main() {
         GoRoute(path: '/s', builder: (_, __) => screen),
         GoRoute(path: '/mentor', builder: (_, __) => const Text('mentor hub')),
         GoRoute(path: '/admin', builder: (_, __) => const Text('admin home')),
+        GoRoute(path: '/intern', builder: (_, __) => const Text('intern home')),
         GoRoute(
           path: '/campus',
           builder: (_, __) => const Text('campus overview'),
@@ -207,6 +211,194 @@ void main() {
       expect(find.text('campus overview'), findsOneWidget);
     },
   );
+
+  group('intern workspace', () {
+    FakeHttpAdapter internAdapter() => adapterFor(
+      userInfo: 'serializer/user_info_intern',
+      profile: 'serializer/user_profile_intern',
+    );
+
+    Iterable<Object> statusCalls() => adapter.requests.where(
+      (r) => r.uri.path == '/api/v1/dashboard/intern/overview/status/',
+    );
+
+    testWidgets('Home shows an intern their workspace, team and karma', (
+      tester,
+    ) async {
+      adapter = internAdapter();
+      await pump(tester, const HomeScreen());
+
+      expect(find.text('Intern workspace'), findsOneWidget);
+      expect(find.text('168 karma · Pixel Pioneers'), findsOneWidget);
+      expect(find.text('Mentor workspace'), findsNothing);
+      // Nothing waits for someone to verify it.
+      expect(find.textContaining('pending verification'), findsNothing);
+
+      await tester.tap(find.text('Intern workspace'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('intern home'), findsOneWidget);
+    });
+
+    /// The totals the backend counts, from now on.
+    void answer(Map<String, dynamic> changes) {
+      final body = loadFixture('serializer/intern_status');
+      adapter.routes[_internStatus] = (_) => FakeResponse(200, {
+        ...body,
+        'response': {...body['response'] as Map<String, dynamic>, ...changes},
+      });
+    }
+
+    testWidgets('the card follows what the workspace showed', (tester) async {
+      adapter = internAdapter();
+      final router = await pump(tester, const HomeScreen());
+      await tester.tap(find.text('Intern workspace'));
+      await tester.pump(const Duration(milliseconds: 400));
+      answer({'total_intern_karma': 276});
+      expect(statusCalls(), hasLength(1));
+
+      router.pop();
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(statusCalls(), hasLength(2));
+      expect(find.text('276 karma · Pixel Pioneers'), findsOneWidget);
+    });
+
+    testWidgets('the card says what it holds when its line fails to load', (
+      tester,
+    ) async {
+      adapter = internAdapter();
+      adapter.routes[_internStatus] = (_) =>
+          FakeResponse(400, loadFixture('serializer/intern_status_no_team'));
+      await pump(tester, const HomeScreen());
+
+      expect(find.text('Intern workspace'), findsOneWidget);
+      expect(find.text('Tasks, timesheets and leave'), findsOneWidget);
+    });
+
+    testWidgets('without a team name the card shows the karma alone', (
+      tester,
+    ) async {
+      adapter = internAdapter();
+      answer({'team': null, 'total_intern_karma': 1208});
+      await pump(tester, const HomeScreen());
+
+      expect(find.text('1,208 karma'), findsOneWidget);
+    });
+
+    testWidgets('no karma yet is none', (tester) async {
+      adapter = internAdapter();
+      answer({'total_intern_karma': null});
+      await pump(tester, const HomeScreen());
+
+      expect(find.text('0 karma · Pixel Pioneers'), findsOneWidget);
+    });
+
+    testWidgets('pull-to-refresh loads the cards’ lines again', (tester) async {
+      adapter = internAdapter();
+      await pump(tester, const HomeScreen());
+      expect(statusCalls(), hasLength(1));
+      answer({'total_intern_karma': 276});
+
+      unawaited(
+        tester
+            .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+            .onRefresh(),
+      );
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(find.text('276 karma · Pixel Pioneers'), findsOneWidget);
+      expect(statusCalls(), hasLength(2));
+    });
+
+    testWidgets('an unverified Intern gets no door, and Home asks nothing', (
+      tester,
+    ) async {
+      adapter = adapterFor(
+        userInfo: 'serializer/user_info_intern',
+        profile: 'serializer/user_profile_intern',
+        verified: const {'Intern': false},
+      );
+      await pump(tester, const HomeScreen());
+
+      expect(find.text('Intern account pending verification'), findsOneWidget);
+      expect(find.text('Intern workspace'), findsNothing);
+      expect(statusCalls(), isEmpty);
+    });
+
+    testWidgets('someone else gets no intern door and Home asks nothing', (
+      tester,
+    ) async {
+      adapter = adapterFor(
+        userInfo: 'dev/user_info',
+        profile: 'dev/user_profile',
+      );
+      await pump(tester, const HomeScreen());
+
+      expect(find.text('Intern workspace'), findsNothing);
+      expect(statusCalls(), isEmpty);
+    });
+
+    testWidgets('Profile lists the Intern workspace', (tester) async {
+      adapter = internAdapter();
+      await pump(tester, const Scaffold(body: WorkspaceLinks()));
+
+      await tester.tap(find.text('Intern workspace'));
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text('intern home'), findsOneWidget);
+    });
+
+    testWidgets('but not to an Intern nobody has verified', (tester) async {
+      adapter = adapterFor(
+        userInfo: 'serializer/user_info_intern',
+        profile: 'serializer/user_profile_intern',
+        verified: const {'Intern': false},
+      );
+      await pump(tester, const Scaffold(body: WorkspaceLinks()));
+      expect(find.text('Intern workspace'), findsNothing);
+    });
+  });
+
+  for (final (userInfo, profile, verified, path) in [
+    ('user_info_mentor', 'user_profile_mentor', 'Mentor', 'mentor/overview/'),
+    (
+      'user_info_enabler',
+      'user_profile_enabler',
+      'Enabler',
+      'campus/home-summary/',
+    ),
+  ]) {
+    testWidgets('pull-to-refresh loads the $verified card’s line again', (
+      tester,
+    ) async {
+      adapter = adapterFor(
+        userInfo: 'dev/$userInfo',
+        profile: 'dev/$profile',
+        verified: {verified: true},
+      );
+      int calls() => adapter.requests
+          .where((r) => r.uri.path == '/api/v1/dashboard/$path')
+          .length;
+      await pump(tester, const HomeScreen());
+      expect(calls(), 1);
+
+      unawaited(
+        tester
+            .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+            .onRefresh(),
+      );
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(calls(), 2);
+    });
+  }
 
   group('admin workspace', () {
     /// The Fellow profile with the Fellow role not verified yet.

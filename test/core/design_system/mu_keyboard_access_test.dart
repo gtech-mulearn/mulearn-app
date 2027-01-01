@@ -207,6 +207,22 @@ final List<(String, Widget Function(VoidCallback press), Pattern)> _controls = [
     RegExp('^Monday 7 December'),
   ),
   (
+    "MuMonthCalendar's day",
+    (press) => MuMonthCalendar(
+      month: DateTime(2026, 12),
+      today: DateTime(2026, 12, 9),
+      first: DateTime(2026, 12),
+      last: DateTime(2026, 12),
+      dayOf: (day) => (
+        mark: MuDayMark.open,
+        meaning: null,
+        onTap: day.day == 9 ? press : null,
+      ),
+      onMonth: (_) {},
+    ),
+    'Wednesday 9 December, today',
+  ),
+  (
     'MuKarmaMeter',
     (press) => MuKarmaMeter(total: 1250, onTap: press),
     '1,250 karma',

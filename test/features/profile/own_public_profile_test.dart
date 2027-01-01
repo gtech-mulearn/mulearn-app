@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:mulearn_app/core/network/api_paths.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
+import 'package:mulearn_app/core/router/route_paths.dart';
 import 'package:mulearn_app/core/session/discord_connect.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
 import 'package:mulearn_app/features/profile/presentation/screens/profile_screen.dart';
@@ -37,9 +39,9 @@ void main() {
           FakeResponse(200, loadFixture('dev/user_profile')),
       'GET /api/v1/dashboard/profile/': (_) =>
           FakeResponse(200, loadFixture('dev/editable_profile')),
-      'GET /api/v1/dashboard/profile/user-profile/qastudentone@mulearn/': (_) =>
+      'GET ${ApiPaths.publicUserProfile('qastudentone@mulearn')}': (_) =>
           privateProfile,
-      'GET /api/v1/dashboard/profile/user-profile/someone@mulearn/': (_) =>
+      'GET ${ApiPaths.publicUserProfile('someone@mulearn')}': (_) =>
           privateProfile,
     });
   });
@@ -94,9 +96,7 @@ void main() {
     expect(find.byTooltip('Back'), findsOneWidget);
     expect(
       adapter.requests.where(
-        (r) => r.uri.path.toLowerCase().endsWith(
-          '/user-profile/qastudentone@mulearn/',
-        ),
+        (r) => r.uri.path.toLowerCase().contains('/user-profile/qastudentone'),
       ),
       isEmpty,
     );
@@ -110,6 +110,18 @@ void main() {
     await settle(tester);
 
     expect(find.text('Profile not found'), findsOneWidget);
+  });
+
+  // A μID is made of a name, so it can have a character that ends a path.
+  testWidgets('any μID opens that person', (tester) async {
+    const profile = '/api/v1/dashboard/profile/user-profile/anu%231%40mulearn/';
+    adapter.routes['GET $profile'] = (_) => privateProfile;
+    final router = await pump(tester);
+    unawaited(router.push(RoutePaths.publicProfilePath('anu#1@mulearn')));
+    await settle(tester);
+
+    expect(find.text('Profile not found'), findsOneWidget);
+    expect(adapter.requests.last.uri.path, profile);
   });
 
   testWidgets('the You tab has no back button', (tester) async {
