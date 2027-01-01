@@ -88,6 +88,7 @@ class PendingRoleBanners extends ConsumerWidget {
       if (access.zonal == WorkspaceState.pending) RoleTitles.zonalCampusLead,
       if (access.district == WorkspaceState.pending)
         RoleTitles.districtCampusLead,
+      if (access.intern == WorkspaceState.pending) RoleTitles.intern,
       // Each admin-type role held but not verified yet; the backend's
       // "Admins" reads "Admin", as on the Admin workspace's own banner.
       for (final role in access.pendingAdminRoles)

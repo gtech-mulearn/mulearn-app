@@ -1,10 +1,23 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mulearn_app/core/auth/app_auth_controller.dart';
 import 'package:mulearn_app/core/utils/clock.dart';
 import 'package:mulearn_app/core/utils/recent_results.dart';
 
+class _Auth extends AppAuthController {
+  _Auth(this.signedInAtLaunch);
+
+  final Future<bool> signedInAtLaunch;
+
+  @override
+  Future<bool> build() => signedInAtLaunch;
+}
+
 void main() {
   late DateTime now;
+  late Completer<bool> signedInAtLaunch;
   late ProviderContainer container;
   late Map<String, int> builds;
 
@@ -22,6 +35,9 @@ void main() {
     final c = ProviderContainer(
       overrides: [
         clockProvider.overrideWithValue(() => now),
+        appAuthControllerProvider.overrideWith(
+          () => _Auth(signedInAtLaunch.future),
+        ),
         if (recent != null) recentResultsProvider.overrideWithValue(recent),
       ],
     );
@@ -31,6 +47,7 @@ void main() {
 
   setUp(() {
     now = DateTime(2026, 12, 22, 10);
+    signedInAtLaunch = Completer();
     builds = {};
     container = containerWith();
   });
@@ -75,5 +92,49 @@ void main() {
 
     expect(container.read(result('ana').exists), isFalse);
     expect(container.read(result('anas').exists), isTrue);
+  });
+
+  group('another account', () {
+    Future<AppAuthController> launched({required bool signedIn}) async {
+      signedInAtLaunch.complete(signedIn);
+      await container.read(appAuthControllerProvider.future);
+      return container.read(appAuthControllerProvider.notifier);
+    }
+
+    test('never gets what was kept for the one that signed out', () async {
+      final auth = await launched(signedIn: true);
+      final screen = await show('ana');
+      (await show('anas')).close();
+
+      auth.setSignedOut();
+      await container.pump();
+      expect(container.read(result('anas').exists), isFalse);
+      expect(
+        container.read(result('ana').exists),
+        isTrue,
+        reason: 'its screen is still closing',
+      );
+
+      screen.close();
+      await container.pump();
+      expect(container.read(result('ana').exists), isFalse);
+    });
+
+    test('nor what was loaded while nobody was signed in', () async {
+      final auth = await launched(signedIn: false);
+      (await show('ana')).close();
+
+      auth.setSignedIn();
+      await container.pump();
+      expect(container.read(result('ana').exists), isFalse);
+    });
+
+    test('finding out at launch who is signed in lets go of nothing', () async {
+      (await show('ana')).close();
+
+      await launched(signedIn: true);
+      await container.pump();
+      expect(container.read(result('ana').exists), isTrue);
+    });
   });
 }

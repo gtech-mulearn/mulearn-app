@@ -65,7 +65,11 @@ void main() {
         DioException(
           requestOptions: req(),
           type: DioExceptionType.badResponse,
-          response: Response<dynamic>(requestOptions: req(), statusCode: 400, data: ['First.', 'Second.']),
+          response: Response<dynamic>(
+            requestOptions: req(),
+            statusCode: 400,
+            data: ['First.', 'Second.'],
+          ),
         ),
       );
       expect(e.message, 'First.\nSecond.');
@@ -89,8 +93,7 @@ void main() {
       expect(e.errorFor('email'), 'This field is required.');
     });
 
-    test(
-        'flattens field errors nested inside message under the request '
+    test('flattens field errors nested inside message under the request '
         "body's own key (e.g. POST /api/v1/register/'s nested `user` object) "
         '— confirmed directly against https://dev.mulearn.org', () {
       final e = ApiException.fromDioException(
@@ -135,8 +138,25 @@ void main() {
       });
 
       expect(e.message, 'Cannot select more than 3 interest groups');
-      expect(e.errorFor('interest_group'), 'Cannot select more than 3 interest groups');
+      expect(
+        e.errorFor('interest_group'),
+        'Cannot select more than 3 interest groups',
+      );
       expect(e.statusCode, 400);
+    });
+
+    test('a stock sentence names its field there too', () {
+      final e = ApiException.fromEnvelopeBody({
+        'hasError': true,
+        'statusCode': 400,
+        'message': {'general': <String>[]},
+        'response': {
+          'interest_group': ['This field is required.'],
+        },
+      });
+
+      expect(e.message, 'Interest group: This field is required.');
+      expect(e.errorFor('interest_group'), 'This field is required.');
     });
 
     test('flattens nested response field errors to the leaf field', () {
@@ -178,17 +198,20 @@ void main() {
       expect(e.message, 'Enter a valid email address.');
     });
 
-    test('ignores plain data strings under response (only DRF list leaves are errors)', () {
-      final e = ApiException.fromEnvelopeBody({
-        'hasError': true,
-        'statusCode': 400,
-        'message': {'general': <String>[]},
-        'response': {'circle_id': '3f2a9c1e-0000-4000-8000-000000000000'},
-      });
+    test(
+      'ignores plain data strings under response (only DRF list leaves are errors)',
+      () {
+        final e = ApiException.fromEnvelopeBody({
+          'hasError': true,
+          'statusCode': 400,
+          'message': {'general': <String>[]},
+          'response': {'circle_id': '3f2a9c1e-0000-4000-8000-000000000000'},
+        });
 
-      expect(e.message, 'Request failed (400).');
-      expect(e.fieldErrors, isEmpty);
-    });
+        expect(e.message, 'Request failed (400).');
+        expect(e.fieldErrors, isEmpty);
+      },
+    );
 
     test('falls back to a generic message when nothing explains the error', () {
       final e = ApiException.fromEnvelopeBody({
@@ -202,17 +225,171 @@ void main() {
     });
   });
 
+  // `CustomResponse(general_message=serializer.errors)`: the backend wraps
+  // the serializer's whole error object in the `general` list (events,
+  // projects, admin tasks, interest groups, roles and more).
+  group('ApiException.fromEnvelopeBody with an error object in general', () {
+    ApiException parse(Object message) => ApiException.fromEnvelopeBody({
+      'hasError': true,
+      'statusCode': 400,
+      'message': message,
+      'response': <String, dynamic>{},
+    });
+
+    test('reads what the event serializer really answers', () {
+      final e = ApiException.fromEnvelopeBody(
+        loadFixture('serializer/event_create_invalid'),
+      );
+
+      expect(e.message, 'Title: This field may not be blank.');
+      expect(e.errorFor('title'), 'This field may not be blank.');
+      expect(e.errorFor('start_datetime'), 'This field is required.');
+      expect(e.errorFor('end_datetime'), 'This field is required.');
+      expect(e.statusCode, 400);
+      expect(e.kind, ApiErrorKind.validation);
+    });
+
+    // "This field" says nothing in a toast, away from the field.
+    test('a stock sentence names its field, a written one stands alone', () {
+      final stock = parse({
+        'general': [
+          {
+            'redirect_url': [
+              'Ensure this field has no more than 255 characters.',
+            ],
+          },
+        ],
+      });
+      final written = parse({
+        'hashtag': ['A task with this hashtag already exists.'],
+      });
+
+      expect(
+        stock.message,
+        'Redirect url: Ensure this field has no more than 255 characters.',
+      );
+      expect(
+        stock.errorFor('redirect_url'),
+        'Ensure this field has no more than 255 characters.',
+      );
+      expect(written.message, 'A task with this hashtag already exists.');
+    });
+
+    test('two sentences are both shown', () {
+      final e = parse({
+        'general': ['Could not save the event.', 'Try again later.'],
+      });
+
+      expect(e.message, 'Could not save the event.\nTry again later.');
+    });
+
+    test('a sentence beside the object stays the message', () {
+      final e = parse({
+        'general': [
+          'Could not save the event.',
+          {
+            'title': ['This field is required.'],
+          },
+        ],
+      });
+
+      expect(e.message, 'Could not save the event.');
+      expect(e.errorFor('title'), 'This field is required.');
+    });
+
+    test('nested objects are read down to the field', () {
+      final e = parse({
+        'general': [
+          {
+            'user': {
+              'email': ['Enter a valid email address.'],
+            },
+          },
+        ],
+      });
+
+      expect(e.message, 'Enter a valid email address.');
+      expect(e.errorFor('email'), 'Enter a valid email address.');
+    });
+
+    // A `many=True` serializer answers one object per row, `{}` for the
+    // rows that were fine.
+    test('one object per row: every row counts, none hides another', () {
+      final e = parse({
+        'general': [
+          <String, dynamic>{},
+          {
+            'muid': ['Unknown muID.'],
+          },
+          {
+            'muid': ['Suspended.'],
+          },
+        ],
+      });
+
+      expect(e.message, 'Unknown muID.');
+      expect(e.fieldErrors, {
+        'muid': ['Unknown muID.', 'Suspended.'],
+      });
+    });
+
+    test('rows beside a sentence under one field are still read', () {
+      final e = parse({
+        'general': <String>[],
+        'rules': [
+          'Two rules are wrong.',
+          {
+            'rule_value': ['Pick an active skill.'],
+          },
+        ],
+      });
+
+      expect(e.errorFor('rule_value'), 'Pick an active skill.');
+    });
+
+    test('rows under a field are read the same way', () {
+      final e = parse({
+        'general': <String>[],
+        'rules': [
+          <String, dynamic>{},
+          {
+            'rule_value': ['Pick an active skill.'],
+          },
+        ],
+      });
+
+      expect(e.message, 'Pick an active skill.');
+      expect(e.fieldErrors, {
+        'rule_value': ['Pick an active skill.'],
+      });
+    });
+
+    test('an empty object says nothing', () {
+      final e = parse({
+        'general': [<String, dynamic>{}],
+      });
+
+      expect(e.message, 'Request failed (400).');
+      expect(e.fieldErrors, isEmpty);
+    });
+  });
+
   group('ApiException.kind', () {
     ApiException fromStatus(int status) => ApiException.fromEnvelopeBody({
-          'hasError': true,
-          'statusCode': status,
-          'message': {'general': ['x']},
-          'response': <String, dynamic>{},
-        });
+      'hasError': true,
+      'statusCode': status,
+      'message': {
+        'general': ['x'],
+      },
+      'response': <String, dynamic>{},
+    });
 
     test('a timeout is a timeout (and still a network error)', () {
       final e = ApiException.fromDioException(
-        DioException(requestOptions: req(), type: DioExceptionType.connectionTimeout),
+        DioException(
+          requestOptions: req(),
+          type: DioExceptionType.connectionTimeout,
+        ),
       );
       expect(e.kind, ApiErrorKind.timeout);
       expect(e.isNetworkError, isTrue);
@@ -220,7 +397,10 @@ void main() {
 
     test('no connection is a network error', () {
       final e = ApiException.fromDioException(
-        DioException(requestOptions: req(), type: DioExceptionType.connectionError),
+        DioException(
+          requestOptions: req(),
+          type: DioExceptionType.connectionError,
+        ),
       );
       expect(e.kind, ApiErrorKind.network);
     });
@@ -234,7 +414,9 @@ void main() {
     });
 
     test('field errors recorded live are a validation error', () {
-      final e = ApiException.fromEnvelopeBody(loadFixture('dev/profile_patch_invalid_email'));
+      final e = ApiException.fromEnvelopeBody(
+        loadFixture('dev/profile_patch_invalid_email'),
+      );
       expect(e.kind, ApiErrorKind.validation);
     });
 

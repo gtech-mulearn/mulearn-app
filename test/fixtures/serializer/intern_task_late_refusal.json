@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "PATCH /api/v1/dashboard/intern/tasks/task-notes/",
+    "status": 400,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/tasks/tasks_views.py InternTaskSubmitAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up.",
+    "sent": {
+      "status": "COMPLETED",
+      "output_link": "https://github.com/pixel-pioneers/web/pull/40"
+    }
+  },
+  "body": {
+    "hasError": true,
+    "statusCode": 400,
+    "message": {
+      "general": [
+        "This task is past its deadline. Give a reason for the delay (late_reason)."
+      ]
+    },
+    "response": {}
+  }
+}

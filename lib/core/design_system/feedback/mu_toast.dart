@@ -75,7 +75,9 @@ abstract final class MuToast {
         duration: shown,
         action: action,
         onGone: () {
-          if (_current == entry) _current = null;
+          // The toast that replaced this one has already removed it.
+          if (_current != entry) return;
+          _current = null;
           entry.remove();
         },
       ),

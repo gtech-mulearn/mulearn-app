@@ -55,6 +55,8 @@ void main() {
         '/district',
         '/district/students',
         '/district/colleges',
+        '/intern',
+        '/intern/tasks/abc',
         '/admin',
         '/admin/approvals',
         '/admin/members/someone%40mulearn',
@@ -83,6 +85,7 @@ void main() {
       expect(appRedirect(auth: signedIn, uri: u('/admins')), isNotNull);
       expect(appRedirect(auth: signedIn, uri: u('/zones')), isNotNull);
       expect(appRedirect(auth: signedIn, uri: u('/districts')), isNotNull);
+      expect(appRedirect(auth: signedIn, uri: u('/interns')), isNotNull);
     });
 
     test('the old Platform and Team roots are gone (now under /admin)', () {

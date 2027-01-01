@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -23,10 +25,12 @@ class WorkspaceCards extends ConsumerWidget {
     final campus = access.campus == WorkspaceState.open;
     final zone = access.zonal == WorkspaceState.open;
     final district = access.district == WorkspaceState.open;
+    final intern = access.intern == WorkspaceState.open;
     final admin = access.admin == WorkspaceState.open;
     final cards = [
       if (mentor) const _MentorCard(),
       if (campus) const _CampusCard(),
+      if (intern) const _InternCard(),
       if (admin)
         _AdminCard(approvals: access.adminTools.contains(AdminTool.approvals)),
       if (zone)
@@ -105,6 +109,35 @@ class _MentorCard extends ConsumerWidget {
       title: 'Mentor workspace',
       subtitle: subtitle,
       onTap: () => context.push(RoutePaths.mentor),
+    );
+  }
+}
+
+class _InternCard extends ConsumerWidget {
+  const _InternCard();
+
+  /// The workspace may have shown a newer line than Home's.
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+    await context.push<void>(RoutePaths.intern);
+    if (context.mounted) ref.invalidate(internHeadlineProvider);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final h = ref.watch(internHeadlineProvider).value;
+    final subtitle = h == null
+        ? 'Tasks, timesheets and leave'
+        // The card cuts what doesn't fit: better a long name than the karma.
+        : [
+            '${formatCount(h.karma)} karma',
+            if (h.team.isNotEmpty) h.team,
+          ].join(' · ');
+    return MuDoorCard(
+      icon: LucideIcons.briefcase,
+      tone: IgCategory.maker,
+      title: 'Intern workspace',
+      subtitle: subtitle,
+      onTap: () => unawaited(_open(context, ref)),
     );
   }
 }

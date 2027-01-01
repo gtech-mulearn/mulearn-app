@@ -96,6 +96,51 @@ void main() {
     expect(find.text('Delete session?'), findsOneWidget);
   });
 
+  testWidgets('a long confirm on a small phone with large text keeps its '
+      'buttons on screen and scrolls its text', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    bool? result;
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(360, 640),
+          textScaler: TextScaler.linear(2),
+        ),
+        child: _host(
+          (context) async => result = await showMuConfirm(
+            context,
+            title: 'Delete this task?',
+            body: '${List.filled(12, 'Its title is long.').join(' ')} The end.',
+            confirmLabel: 'Delete',
+            destructive: true,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Delete').hitTestable(), findsOneWidget);
+    expect(find.text('Cancel').hitTestable(), findsOneWidget);
+
+    // The rest of the text is a drag away.
+    final body = find.textContaining('The end.');
+    final hidden = tester.getBottomLeft(body).dy;
+    await tester.drag(find.text('Delete this task?'), const Offset(0, -2000));
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(body).dy, lessThan(hidden));
+    expect(
+      tester.getBottomLeft(body).dy,
+      lessThanOrEqualTo(tester.getTopLeft(find.text('Cancel')).dy),
+    );
+
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(result, isTrue);
+  });
+
   testWidgets('sheet surface stays above viewInsets instead of filling below', (
     tester,
   ) async {

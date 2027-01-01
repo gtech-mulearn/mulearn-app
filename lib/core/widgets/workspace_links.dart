@@ -22,6 +22,8 @@ class WorkspaceLinks extends ConsumerWidget {
         (LucideIcons.graduationCap, 'Mentor workspace', RoutePaths.mentor),
       if (access.campus == WorkspaceState.open)
         (LucideIcons.school, 'Campus workspace', RoutePaths.campus),
+      if (access.intern == WorkspaceState.open)
+        (LucideIcons.briefcase, 'Intern workspace', RoutePaths.intern),
       if (access.admin == WorkspaceState.open)
         (LucideIcons.shield, 'Admin workspace', RoutePaths.admin),
       if (access.enablerCampuses == WorkspaceState.open)

@@ -3,6 +3,7 @@ import 'package:mulearn_app/core/network/api_envelope.dart';
 import 'package:mulearn_app/core/network/api_exception.dart';
 import 'package:mulearn_app/core/network/api_paths.dart';
 import 'package:mulearn_app/core/session/mentor_application.dart';
+import 'package:mulearn_app/features/mentor/data/parse_choices.dart';
 import 'package:mulearn_app/features/mentor/domain/entities/mentor_application_form.dart';
 import 'package:mulearn_app/features/mentor/domain/repositories/mentor_applications_repository.dart';
 
@@ -81,13 +82,6 @@ class MentorApplicationsRepositoryImpl implements MentorApplicationsRepository {
     final s = '$v'.trim();
     return s.isEmpty ? null : s;
   }
-
-  static List<MentorChoice> _choices(Object? rows, {String name = 'title'}) => [
-    if (rows is List)
-      for (final r in rows.whereType<Map<String, dynamic>>())
-        if (_str(r['id']) case final id?)
-          if (_str(r[name]) case final label?) (id: id, name: label),
-  ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
   /// `GET /mentor/profile/`: `{about, expertise: "a, b", hours, linkedin,
   /// applications: [{id, mentor_tier, org, org_name, reason,
@@ -227,7 +221,7 @@ class MentorApplicationsRepositoryImpl implements MentorApplicationsRepository {
 
   @override
   Future<List<MentorChoice>> interestGroups() => _guard(
-    () async => _choices(
+    () async => parseChoicesByName(
       (await _remote.fetchInterestGroups())['interestGroup'],
       name: 'name',
     ),
@@ -235,11 +229,17 @@ class MentorApplicationsRepositoryImpl implements MentorApplicationsRepository {
 
   @override
   Future<List<MentorChoice>> companies() => _guard(
-    () async => _choices((await _remote.fetchCompanies())['companies']),
+    () async => parseChoicesByName(
+      (await _remote.fetchCompanies())['companies'],
+      name: 'title',
+    ),
   );
 
   @override
   Future<List<MentorChoice>> searchColleges(String query) => _guard(
-    () async => _choices((await _remote.searchColleges(query))['data']),
+    () async => parseChoicesByName(
+      (await _remote.searchColleges(query))['data'],
+      name: 'title',
+    ),
   );
 }

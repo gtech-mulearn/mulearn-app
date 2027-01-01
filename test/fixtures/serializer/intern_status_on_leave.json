@@ -1,0 +1,29 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/intern/overview/status/",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/overview/overview_views.py InternOverviewStatusAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "team": {
+        "id": "team-pix",
+        "name": "Pixel Pioneers",
+        "code": "PIX"
+      },
+      "guild": "Pixel Pioneers",
+      "status": "ON_LEAVE",
+      "join_date": "2026-11-02",
+      "total_intern_karma": 168,
+      "completed_tasks": 6,
+      "total_interns": 5
+    }
+  }
+}

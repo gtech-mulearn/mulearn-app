@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mulearn_app/core/design_system/mulearn/mu_leaderboard.dart';
 import 'package:mulearn_app/core/design_system/mulearn/mu_level_path.dart';
@@ -98,7 +99,78 @@ void main() {
       find.byType(FractionallySizedBox),
     );
     expect(bar.widthFactor, closeTo(12480 / 52940, 1e-9));
+    // The cobalt fill is drawn, 4 tall, on a track as wide as the row's text.
+    final fill = tester.getSize(
+      find.descendant(
+        of: find.byType(FractionallySizedBox),
+        matching: find.byType(ColoredBox),
+      ),
+    );
+    final track = tester.getSize(
+      find
+          .ancestor(
+            of: find.byType(FractionallySizedBox),
+            matching: find.byType(Stack),
+          )
+          .first,
+    );
+    expect(fill.height, 4);
+    expect(track.width, greaterThan(200));
+    expect(fill.width, closeTo(track.width * 12480 / 52940, 1));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the podium is read from the first on, and says which place is '
+      'yours', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _host(
+        const MuPodium(
+          myRank: 2,
+          top: [
+            MuRankEntry(name: 'Nikhil K', karma: 52940, subtitle: 'CET'),
+            MuRankEntry(name: 'Rahul V', karma: 48210, subtitle: 'GEC'),
+            MuRankEntry(name: 'Sneha M', karma: 44875),
+          ],
+        ),
+      ),
+    );
+    expect(
+      [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          node.label,
+      ],
+      [
+        'Rank 1, Nikhil K, CET, 52,940 karma',
+        'Rank 2, You · Rahul V, GEC, 48,210 karma',
+        'Rank 3, Sneha M, 44,875 karma',
+      ],
+    );
+    expect(find.text('You · Rahul V'), findsOneWidget);
+    expect(find.text('Nikhil K'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('the podium’s numerals stay whole with large text', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      _host(
+        const MuPodium(
+          top: [
+            MuRankEntry(name: 'Nikhil K', karma: 52940),
+            MuRankEntry(name: 'Rahul V', karma: 48210),
+            MuRankEntry(name: 'Sneha M', karma: 44875),
+          ],
+        ),
+      ),
+    );
+    for (final numeral in ['1', '2', '3']) {
+      final text = tester.renderObject<RenderParagraph>(find.text(numeral));
+      expect(text.textSize.height, lessThanOrEqualTo(text.size.height));
+    }
   });
 
   testWidgets('voice bubble renders its line', (tester) async {

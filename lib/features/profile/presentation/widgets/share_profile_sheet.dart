@@ -25,7 +25,12 @@ class ShareProfileSheet extends ConsumerWidget {
 
   // The production dashboard is app.mulearn.org (mulearn-dashboard.vercel.app
   // is a preview alias). Confirmed live: `/profile/{muid}`, not `/u/{muid}`.
-  static const _profileUrlBase = 'https://app.mulearn.org/profile';
+  // A μID is made of a name, so it can hold a mark that would end the path.
+  static String _profileUrl(String muid) => Uri(
+    scheme: 'https',
+    host: 'app.mulearn.org',
+    pathSegments: ['profile', muid],
+  ).toString();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,7 +40,7 @@ class ShareProfileSheet extends ConsumerWidget {
     final isPublic =
         ref.watch(profileControllerProvider).value?.isPublic ??
         profile.isPublic;
-    final profileUrl = '$_profileUrlBase/${profile.muid}';
+    final profileUrl = _profileUrl(profile.muid);
     final qrUrl =
         'https://quickchart.io/qr'
         '?text=${Uri.encodeComponent(profileUrl)}'

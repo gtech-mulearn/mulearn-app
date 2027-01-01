@@ -7,7 +7,7 @@ part 'karma_distribution_entry_dto.g.dart';
 @freezed
 abstract class KarmaDistributionEntryDto with _$KarmaDistributionEntryDto {
   const factory KarmaDistributionEntryDto({
-    required String taskType,
+    required String source,
     required num karma,
   }) = _KarmaDistributionEntryDto;
 
@@ -17,5 +17,5 @@ abstract class KarmaDistributionEntryDto with _$KarmaDistributionEntryDto {
       _$KarmaDistributionEntryDtoFromJson(json);
 
   KarmaDistributionEntry toDomain() =>
-      KarmaDistributionEntry(taskType: taskType, karma: karma);
+      KarmaDistributionEntry(source: source, karma: karma);
 }

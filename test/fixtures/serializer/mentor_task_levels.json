@@ -1,0 +1,28 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/task/level/",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/task/dash_task_view.py LevelDropdownAPI",
+    "note": "Recorded by running the real view on an empty test database; the rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": [
+      {
+        "id": "lvl-1",
+        "name": "lvl1",
+        "level_order": 1
+      },
+      {
+        "id": "lvl-2",
+        "name": "lvl2",
+        "level_order": 2
+      }
+    ]
+  }
+}

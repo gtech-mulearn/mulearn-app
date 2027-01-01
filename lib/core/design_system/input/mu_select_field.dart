@@ -135,31 +135,35 @@ class MuSelectField extends StatelessWidget {
       builder: (field) {
         final chosen = _labelFor(field.value);
         final canOpen = enabled && !loading;
+        final problem = error ?? field.errorText;
 
         Future<void> open() async {
           FocusManager.instance.primaryFocus?.unfocus();
-          final picked = await showMuSheet<MuOption>(
+          final picked = await _keepField(
             context,
-            builder: (_) => _SelectSheet(
-              title: label,
-              options: options,
-              selected: field.value,
-              allowOther: allowOther,
-              otherLabel: otherLabel,
-              search: search,
+            showMuSheet<MuOption>(
+              context,
+              builder: (_) => _SelectSheet(
+                title: label,
+                options: options,
+                selected: field.value,
+                allowOther: allowOther,
+                otherLabel: otherLabel,
+                search: search,
+              ),
             ),
           );
-          if (picked != null) {
-            field.didChange(picked.id);
-            onChanged(picked.id);
-            onPicked?.call(picked);
-          }
+          if (picked == null || !context.mounted) return;
+          // Not mounted once the value changed behind the sheet (see key).
+          if (field.mounted) field.didChange(picked.id);
+          onChanged(picked.id);
+          onPicked?.call(picked);
         }
 
-        return Semantics(
-          button: true,
-          label: '$label, ${chosen ?? hint}',
-          excludeSemantics: true,
+        return _FieldSemantics(
+          label: label,
+          shown: chosen ?? hint,
+          error: problem,
           onTap: canOpen ? open : null,
           child: _KeyboardFocus(
             onActivate: canOpen ? open : null,
@@ -167,7 +171,7 @@ class MuSelectField extends StatelessWidget {
               label: label,
               focused: focused,
               help: help,
-              error: error ?? field.errorText,
+              error: problem,
               enabled: enabled,
               onTap: canOpen ? open : null,
               trailing: SizedBox.square(
@@ -197,6 +201,51 @@ class MuSelectField extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Waits for the [sheet] opened by the field at [context], which is kept
+/// until then. A lazy list drops what scrolls out of view, the keyboard can
+/// push the field that far, and what is picked would have nowhere to go.
+Future<T?> _keepField<T>(BuildContext context, Future<T?> sheet) async {
+  final handle = KeepAliveHandle();
+  KeepAliveNotification(handle).dispatch(context);
+  try {
+    return await sheet;
+  } finally {
+    handle.dispose();
+  }
+}
+
+/// A select field to a screen reader: one button that reads its label, what
+/// it shows, then its error. The frame's own error is excluded with the rest,
+/// so the field itself is announced when an error appears.
+class _FieldSemantics extends StatelessWidget {
+  const _FieldSemantics({
+    required this.label,
+    required this.shown,
+    required this.error,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String label;
+  final String shown;
+  final String? error;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final problem = error ?? '';
+    return Semantics(
+      button: true,
+      liveRegion: problem.isNotEmpty,
+      label: [label, shown, if (problem.isNotEmpty) problem].join(', '),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: child,
     );
   }
 }
@@ -489,29 +538,30 @@ class MuMultiSelectField extends StatelessWidget {
 
     Future<void> open() async {
       FocusManager.instance.primaryFocus?.unfocus();
-      final result = await showMuSheet<List<MuOption>>(
+      final result = await _keepField(
         context,
-        builder: (_) => _MultiSelectSheet(
-          title: label,
-          options: options,
-          initialSelected: selected,
-          searchHint: searchHint ?? 'Search ${label.toLowerCase()}',
-          search: search,
-          searchPaged: searchPaged,
+        showMuSheet<List<MuOption>>(
+          context,
+          builder: (_) => _MultiSelectSheet(
+            title: label,
+            options: options,
+            initialSelected: selected,
+            searchHint: searchHint ?? 'Search ${label.toLowerCase()}',
+            search: search,
+            searchPaged: searchPaged,
+          ),
         ),
       );
-      if (result != null) {
-        onChanged(result);
-      }
+      if (result != null && context.mounted) onChanged(result);
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          button: true,
-          label: '$label, ${selected.length} selected',
-          excludeSemantics: true,
+        _FieldSemantics(
+          label: label,
+          shown: '${selected.length} selected',
+          error: error,
           onTap: canOpen ? open : null,
           child: _KeyboardFocus(
             onActivate: canOpen ? open : null,

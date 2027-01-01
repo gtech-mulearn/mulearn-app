@@ -45,4 +45,26 @@ void main() {
       expect(await tapLink(tester, href), isEmpty);
     });
   }
+
+  testWidgets('a line break is one on screen only when it is asked for', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: MuThemeData.light(),
+          home: const Scaffold(
+            body: Column(
+              children: [
+                MuMarkdown('one\ntwo'),
+                MuMarkdown('three\nfour', keepLineBreaks: true),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('one two', findRichText: true), findsOneWidget);
+    expect(find.text('three\nfour', findRichText: true), findsOneWidget);
+  });
 }

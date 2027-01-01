@@ -1,0 +1,56 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "GET /api/v1/dashboard/intern/team/members/?pageIndex=1&perPage=20",
+    "status": 200,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/team/team_views.py InternTeamMembersAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up."
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "team": {
+        "id": "team-pix",
+        "name": "Pixel Pioneers",
+        "code": "PIX"
+      },
+      "data": [
+        {
+          "full_name": "Arjun Menon",
+          "muid": "arjun@mulearn",
+          "profile_pic": null,
+          "is_lead": false
+        },
+        {
+          "full_name": "Diya Joseph",
+          "muid": "diya@mulearn",
+          "profile_pic": null,
+          "is_lead": false
+        },
+        {
+          "full_name": "Meera Nair",
+          "muid": "meera@mulearn",
+          "profile_pic": null,
+          "is_lead": true
+        },
+        {
+          "full_name": "Sana Rahman",
+          "muid": "sana@mulearn",
+          "profile_pic": null,
+          "is_lead": false
+        }
+      ],
+      "pagination": {
+        "count": 4,
+        "totalPages": 1,
+        "isNext": false,
+        "isPrev": false,
+        "nextPage": null
+      }
+    }
+  }
+}

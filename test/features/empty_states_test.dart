@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mulearn_app/app/widgets/not_found_screen.dart';
+import 'package:mulearn_app/core/network/api_paths.dart';
 import 'package:mulearn_app/core/network/dio_provider.dart';
 import 'package:mulearn_app/core/storage/cache_store_provider.dart';
 import 'package:mulearn_app/core/storage/secure_storage_provider.dart';
@@ -185,7 +186,7 @@ void main() {
   testWidgets('a private or missing profile uses the dashboard copy', (
     tester,
   ) async {
-    adapter.routes['GET /api/v1/dashboard/profile/user-profile/someone@mulearn/'] =
+    adapter.routes['GET ${ApiPaths.publicUserProfile('someone@mulearn')}'] =
         (_) => const FakeResponse(400, {
           'hasError': true,
           'statusCode': 400,

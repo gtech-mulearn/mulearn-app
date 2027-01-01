@@ -47,6 +47,20 @@ void main() {
     },
   );
 
+  testWidgets('initials stay in their circle with large text', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(
+      _host(const MuAvatar(name: 'Meera Maria', size: 40)),
+    );
+    final circle = tester.getRect(find.byType(MuAvatar));
+    final initials = tester.getRect(find.text('MM'));
+    // One line, inside the circle.
+    expect(initials.height, lessThan(20));
+    expect(circle.deflate(4).contains(initials.topLeft), isTrue);
+    expect(circle.deflate(4).contains(initials.bottomRight), isTrue);
+  });
+
   testWidgets('stack shows three faces then +N', (tester) async {
     await tester.pumpWidget(
       _host(

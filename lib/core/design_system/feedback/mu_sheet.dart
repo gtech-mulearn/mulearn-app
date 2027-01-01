@@ -366,14 +366,26 @@ class _ConfirmDialog extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: mu.text.title2),
-                      if (body != null) ...[
-                        const SizedBox(height: MuSpacing.space2),
-                        Text(
-                          body!,
-                          style: mu.text.body.copyWith(color: mu.colors.ink2),
+                      // A long text scrolls; the buttons stay on screen.
+                      Flexible(
+                        child: SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(title, style: mu.text.title2),
+                              if (body != null) ...[
+                                const SizedBox(height: MuSpacing.space2),
+                                Text(
+                                  body!,
+                                  style: mu.text.body.copyWith(
+                                    color: mu.colors.ink2,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
-                      ],
+                      ),
                       const SizedBox(height: MuSpacing.space5),
                       Row(
                         children: [

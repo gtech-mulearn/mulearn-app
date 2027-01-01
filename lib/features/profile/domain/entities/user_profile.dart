@@ -9,9 +9,9 @@ part 'user_profile.freezed.dart';
 ///
 /// Field shapes confirmed directly against a real
 /// `GET /api/v1/dashboard/profile/user-profile/` response (rules.md §3/§9):
-/// `roles`/`interest_groups`/`karma_distribution` are arrays (`interest_groups`
-/// is an array of objects, not strings), `rank`/`karma`/`percentile` are
-/// numeric. It carries no email, mobile or department — those come from
+/// `roles`/`interest_groups` are arrays (`interest_groups` is an array of
+/// objects, not strings), `rank`/`karma`/`percentile` are numeric. It carries
+/// no email, mobile or department — those come from
 /// `GET /api/v1/dashboard/profile/` ([EditableProfile]).
 @freezed
 abstract class UserProfile with _$UserProfile {

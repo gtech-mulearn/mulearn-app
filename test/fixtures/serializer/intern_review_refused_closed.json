@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "POST /api/v1/dashboard/intern/monthly-reviews/",
+    "status": 400,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/monthly_review/monthly_review_views.py InternMonthlyReviewAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up.",
+    "sent": {
+      "learnings": "Late"
+    }
+  },
+  "body": {
+    "hasError": true,
+    "statusCode": 400,
+    "message": {
+      "general": [
+        "The monthly review window is closed. The January 2027 review opens on 30 Jan 2027 and closes on 02 Feb 2027."
+      ]
+    },
+    "response": {
+      "window": {
+        "window_open": false,
+        "year": 2027,
+        "month": 1,
+        "month_name": "January",
+        "period_start": "2027-01-01",
+        "period_end": "2027-01-31",
+        "opens_on": "2027-01-30",
+        "closes_on": "2027-02-02"
+      }
+    }
+  }
+}

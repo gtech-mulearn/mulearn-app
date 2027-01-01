@@ -1,0 +1,23 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "endpoint": "PATCH /api/v1/dashboard/intern/timesheets/sheet-dec-30/",
+    "status": 400,
+    "backend_ref": "mulearnbackend@04a2333b api/dashboard/intern/timesheet/timesheet_views.py InternTimesheetAPI",
+    "note": "Recorded by running the real view on an empty test database; the people and rows are made up.",
+    "sent": {
+      "hours": "7.5",
+      "edit_reason": "Nothing"
+    }
+  },
+  "body": {
+    "hasError": true,
+    "statusCode": 400,
+    "message": {
+      "general": [
+        "No editable fields provided or no changes detected."
+      ]
+    },
+    "response": {}
+  }
+}

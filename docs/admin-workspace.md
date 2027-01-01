@@ -109,7 +109,7 @@ duplicate rule 3 forbids.
 | Edit user (full form) and delete user | The backend's full edit replaces *all* of a user's roles and marks them verified; delete is a hard delete. Too destructive for a small screen. |
 | Suspend user | No backend endpoint exists yet ([mulearnbackend#3513](https://github.com/gtech-mulearn/mulearnbackend/issues/3513)). |
 | Mentor roster, assign, revoke, deactivate | Rare and destructive (revoke deletes the role). Approving applications is in Approvals. |
-| Session verification, Manage interns | Not asked for in this round. |
+| Session verification, Manage interns | Not asked for in this round. The interns' own pages are in the Intern workspace. |
 | Organisation merge and transfer | Moves every member and deletes the source organisation; cannot be undone. |
 | Achievement rules, simulate, debug, bulk issue | Rule authoring and testing; desk work. |
 | Dynamic types | Grants admin permissions to people; security configuration. |

@@ -1,0 +1,34 @@
+{
+  "_meta": {
+    "source": "serializer",
+    "note": "Built from the dev enabler recording; roles replaced with Student + Intern (backend UserInfoSerializer roles), the person with the made-up intern of the intern_* fixtures"
+  },
+  "body": {
+    "hasError": false,
+    "statusCode": 200,
+    "message": {
+      "general": []
+    },
+    "response": {
+      "muid": "arjun@mulearn",
+      "full_name": "Arjun Menon",
+      "email": "user@example.com",
+      "mobile": null,
+      "gender": null,
+      "dob": null,
+      "exist_in_guild": false,
+      "joined": "2026-11-12 10:48:41+00:00",
+      "roles": [
+        "Student",
+        "Intern"
+      ],
+      "profile_pic": null,
+      "dynamic_type": [],
+      "user_domains": [],
+      "user_endgoals": [],
+      "interested_in_work": false,
+      "interested_in_gig_work": false,
+      "company": null
+    }
+  }
+}
